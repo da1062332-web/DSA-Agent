@@ -210,6 +210,17 @@ export const STANDARD_CAPABILITY_DESCRIPTORS: CapabilityDescriptor[] = [
     supportedProviders: ['KARZA', 'SETU', 'MOCK'],
   },
   {
+    // P4-15 (additive, 2026-11-28, owner Vaibhav). Asynchronous: submit, then a signed webhook or a poll. The vendor is undecided,
+    // so only the simulated provider is listed; it is refused in production.
+    capability: 'BANKING.ANALYSE',
+    displayName: 'Bank Statement Analysis',
+    category: 'BANKING',
+    description: 'Asynchronous bank-statement analysis: average balance, salary, EMI debits, bounces and cash-deposit share',
+    requiredConfigFields: [],
+    dataClassification: 'S3',
+    supportedProviders: ['MOCK_BANKING'],
+  },
+  {
     capability: 'STORAGE.DOC_SCAN',
     displayName: 'Document Malware Scan',
     category: 'STORAGE',
