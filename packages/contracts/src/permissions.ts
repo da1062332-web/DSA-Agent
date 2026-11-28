@@ -169,6 +169,9 @@ export const PERMISSION_CODES = [
   'lender_policy.read',
   'lender_policy.manage',
   'lender_match.run',
+  // Added 2026-11-28 (additive; migration M-106, P4-15 bank-statement analysis, owner Vaibhav).
+  'bank_analysis.run',
+  'bank_analysis.read',
 ] as const;
 
 export type PermissionCode = (typeof PERMISSION_CODES)[number];

@@ -223,6 +223,11 @@ export const PERMISSION_GROUPS: readonly PermissionModuleGroup[] = [
           'verification.complete',
         ],
       },
+      {
+        id: 'bank-analysis',
+        label: 'Bank statement analysis',
+        codes: ['bank_analysis.run', 'bank_analysis.read'],
+      },
     ],
   },
   {
