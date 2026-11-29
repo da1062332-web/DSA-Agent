@@ -171,7 +171,7 @@ async function checkProductVersion(
 }
 
 /** The history row, the outbox event and the audit event, all in the transition's transaction. */
-async function writeTransition(
+export async function writeTransition(
   deps: ApiDeps,
   tx: Tx,
   ctx: RequestContext,

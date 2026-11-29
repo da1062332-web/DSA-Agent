@@ -4,16 +4,24 @@
 // moves the file on where the step has a transition and the caller holds its permission (T-APP-01 start documents, T-APP-02 send to
 // credit review, T-APP-04 ready for submission), and opens the next step. Later steps move on by the lender case, so their "Save & next"
 // only opens the next step once the file has moved past. Every write sends the version just read (If-Match).
+// Automatic credit review (migration 0155): when the tenant has it on, "Save & next" on Credit review starts a server-side run instead
+// of asking for a reviewer; its checks tick here as they finish, and the next step opens once the system has marked the file ready.
 import { Alert, Box, Stack, Typography } from '@mui/material';
-import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { apiRequest, errorText } from '../../../api/client';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { apiFetch, apiRequest, errorText } from '../../../api/client';
 import { hasPermission, useMe } from '../../../api/useMe';
 import { AppButton } from '../../../ui';
 import type { Application } from '../ApplicationsPage';
 import { JOURNEY, type JourneyState } from '../loan-file';
 import { canEditDetails } from '../rules';
 import { FORWARD, stepProblems, type LoanRequestForm, type StepProblem } from '../step-validation';
+import {
+  AutoReviewProgress,
+  reviewInProgress,
+  type AutoReviewRun,
+  type AutoReviewState,
+} from './AutoReviewProgress';
 import { JourneyStepper } from './JourneyStepper';
 import { LoanRequestFields, ProductPicker } from './LoanRequestFields';
 import { StagePanel, useFileFacts } from './StagePanel';
@@ -74,6 +82,31 @@ export function CompleteApplication({
     setNotice(null);
   }, [index]);
 
+  // Automatic credit review: the tenant setting and the latest run, polled every second while a run is in progress.
+  const autoPath = `/v1/applications/${app.id}/auto-review`;
+  const auto = useQuery({
+    queryKey: [autoPath],
+    queryFn: () => apiFetch<AutoReviewState>(autoPath),
+    enabled: stage.key === 'review',
+    refetchInterval: (q) => (reviewInProgress(q.state.data?.latest) ? 1000 : false),
+  });
+  const autoOn = !!auto.data?.enabled;
+  const [watching, setWatchingState] = useState<string | null>(null);
+  const watchingRef = useRef<string | null>(null);
+  const setWatching = (id: string | null) => {
+    watchingRef.current = id;
+    setWatchingState(id);
+  };
+  const run: AutoReviewRun | null = auto.data?.latest ?? null;
+  useEffect(() => {
+    if (!run || run.id !== watching || reviewInProgress(run)) return;
+    setWatching(null);
+    setBusy(false);
+    void refresh().then(() => {
+      if (run.status === 'APPROVED') onStep(index + 1);
+    });
+  }, [run?.id, run?.status]);
+
   const problems: StepProblem[] = stepProblems({
     stage: stage.key,
     status: app.status,
@@ -121,6 +154,13 @@ export function CompleteApplication({
       }
       // 2. Move the file on, when it is at this step and the step has a transition the caller may run.
       const forward = FORWARD[stage.key];
+      // Credit review with the tenant's automatic review on: the system checks the file and marks it ready itself.
+      if (stage.key === 'review' && app.status === 'UNDER_REVIEW' && autoOn) {
+        const started = await apiRequest<AutoReviewRun>(autoPath, { method: 'POST' });
+        qc.setQueryData([autoPath], { enabled: true, latest: started.data });
+        setWatching(started.data.id);
+        return; // busy stays on until the run finishes (the effect above)
+      }
       if (forward && app.status === stage.status) {
         if (!hasPermission(me.data, forward.permission as never)) {
           await refresh();
@@ -144,9 +184,10 @@ export function CompleteApplication({
     } catch (e) {
       setFailure(errorText(e));
       await refresh();
-    } finally {
       setBusy(false);
+      return;
     }
+    setBusy((b) => (watchingRef.current ? b : false));
   }
 
   const draftFields = (
@@ -196,6 +237,10 @@ export function CompleteApplication({
       >
         <JourneyStepper state={journey} selected={index} onSelect={onStep} />
       </Box>
+
+      {stage.key === 'review' && run && (autoOn || run.status !== 'QUEUED') && (
+        <AutoReviewProgress run={run} />
+      )}
 
       <StagePanel
         app={app}
@@ -255,7 +300,9 @@ export function CompleteApplication({
             Previous
           </AppButton>
           <Typography variant="caption" color="text.secondary" sx={{ display: { xs: 'none', md: 'block' } }}>
-            {stage.movesOn}
+            {stage.key === 'review' && autoOn
+              ? 'The system checks the file and marks it ready when every check passes; otherwise a reviewer decides.'
+              : stage.movesOn}
           </Typography>
           <AppButton
             variant="primary"
@@ -263,7 +310,13 @@ export function CompleteApplication({
             onClick={() => void saveAndNext()}
             dataTestId="application.step-next"
           >
-            {last ? 'Finish' : 'Save & next'}
+            {last
+              ? 'Finish'
+              : stage.key === 'review' && autoOn && app.status === 'UNDER_REVIEW'
+                ? watching
+                  ? 'Verifying…'
+                  : 'Verify & next'
+                : 'Save & next'}
           </AppButton>
         </Stack>
       </Box>
