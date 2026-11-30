@@ -25,6 +25,7 @@ export * from './lenders';
 export * from './products';
 export * from './lender-policy'; // P1-04 (Dipanshu)
 export * from './lender-pack'; // P2-04 (Dipanshu)
+export * from './dsa-dashboard'; // P2-05 (Dipanshu)
 export * from './commission';
 export * from './payouts';
 export * from './reconciliation';
