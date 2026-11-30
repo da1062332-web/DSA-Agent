@@ -152,14 +152,6 @@ export function registerPaths(registry: OpenAPIRegistry): void {
   });
   registerOperation(registry, {
     method: 'get',
-    path: '/v1/connectors/:id/downline',
-    operationId: 'CON-GET-CONNECTORS-BY-ID-DOWNLINE',
-    summary:
-      'GET /v1/connectors/:id/downline (P2-03: the sub-agents below a connector, with level and split rates)',
-    tag,
-  });
-  registerOperation(registry, {
-    method: 'get',
     path: '/v1/connectors/:id/activity',
     operationId: 'CON-GET-CONNECTORS-BY-ID-ACTIVITY',
     summary:

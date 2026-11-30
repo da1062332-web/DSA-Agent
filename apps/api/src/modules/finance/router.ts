@@ -77,7 +77,7 @@ export function createRouter(deps: ApiDeps): Router {
     repository,
     audit: deps.audit,
     outbox: deps.outboxPort,
-    connectorHierarchy: deps.connectorHierarchyPort,
+    connectorShare: deps.connectorSharePort,
   });
 
   // --- COMMISSION PLANS ---
