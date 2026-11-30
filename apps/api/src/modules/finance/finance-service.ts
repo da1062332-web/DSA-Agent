@@ -83,6 +83,21 @@ function computeAmountWithRate(amountPaise: bigint, rate: number): bigint {
 }
 
 /** The calendar month containing `date`, in UTC, as [start, endExclusive). event_date is a DATE column. */
+// A `date` column (effective_from, effective_to) is a calendar day, not an instant. The driver hands one back as a
+// Date at LOCAL midnight, so toISOString() moves it to the previous day in every zone ahead of UTC — in IST a slab
+// saved for the 30th reads back as the 29th. These two keep the day whole in both directions, and round-trip exactly:
+// read the parts in the same zone the driver wrote them in, and build the Date locally rather than from a string,
+// since new Date('2026-11-30') is UTC midnight and lands on the 29th for a server behind UTC.
+function dateOnlyToDate(value: string): Date {
+  const [year, month, day] = value.slice(0, 10).split('-').map(Number);
+  return new Date(year, month - 1, day);
+}
+
+function dateToDateOnly(value: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${value.getFullYear()}-${pad(value.getMonth() + 1)}-${pad(value.getDate())}`;
+}
+
 function monthBoundsUtc(date: Date): { start: Date; endExclusive: Date } {
   const start = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1));
   const endExclusive = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 1));
@@ -1596,8 +1611,8 @@ export class FinanceService {
       volume_to: parsed.volumeTo ?? null,
       rate_bps: parsed.rateBps ?? null,
       flat_amount: parsed.flatAmount ?? null,
-      effective_from: new Date(parsed.effectiveFrom),
-      effective_to: parsed.effectiveTo ? new Date(parsed.effectiveTo) : null,
+      effective_from: dateOnlyToDate(parsed.effectiveFrom),
+      effective_to: parsed.effectiveTo ? dateOnlyToDate(parsed.effectiveTo) : null,
       lock_version: 0,
       created_at: now,
       created_by: ctx.principal.id,
@@ -1662,12 +1677,12 @@ export class FinanceService {
       volume_to: input.volumeTo === undefined ? current.volume_to : input.volumeTo,
       rate_bps: input.rateBps === undefined ? current.rate_bps : input.rateBps,
       flat_amount: input.flatAmount === undefined ? current.flat_amount : input.flatAmount,
-      effective_from: input.effectiveFrom ? new Date(input.effectiveFrom) : current.effective_from,
+      effective_from: input.effectiveFrom ? dateOnlyToDate(input.effectiveFrom) : current.effective_from,
       effective_to:
         input.effectiveTo === undefined
           ? current.effective_to
           : input.effectiveTo
-            ? new Date(input.effectiveTo)
+            ? dateOnlyToDate(input.effectiveTo)
             : null,
     };
     if ((merged.rate_bps === null) === (merged.flat_amount === null)) {
@@ -1787,8 +1802,8 @@ export class FinanceService {
       volumeTo: row.volume_to === null ? null : String(row.volume_to),
       rateBps: row.rate_bps,
       flatAmount: row.flat_amount === null ? null : String(row.flat_amount),
-      effectiveFrom: row.effective_from.toISOString().slice(0, 10),
-      effectiveTo: row.effective_to ? row.effective_to.toISOString().slice(0, 10) : null,
+      effectiveFrom: dateToDateOnly(row.effective_from),
+      effectiveTo: row.effective_to ? dateToDateOnly(row.effective_to) : null,
       lockVersion: row.lock_version,
       createdAt: row.created_at.toISOString(),
       createdBy: row.created_by,
