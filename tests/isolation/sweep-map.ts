@@ -94,6 +94,7 @@ export const LITERAL_PARAMS: Record<string, string> = {
   class: 'R-LOAN',
   scope: 'TENANT',
   category: 'CALL_OUTCOME',
+  dataset: 'industries',
   period: '2026-10',
   stepIndex: '0',
 };

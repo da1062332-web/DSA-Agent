@@ -27,6 +27,7 @@ export * from './products';
 export * from './lender-policy'; // P1-04 (Dipanshu)
 export * from './lender-pack'; // P2-04 (Dipanshu)
 export * from './bank-analysis'; // P4-15 (Vaibhav)
+export * from './masters'; // P4-06 (Vaibhav)
 export * from './commission';
 export * from './commission-split'; // P2-03 (Bhushan)
 export * from './payouts';

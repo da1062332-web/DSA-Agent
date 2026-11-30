@@ -145,6 +145,8 @@ export const ID_PREFIXES = [
   'acol',
   // P4-15 (migration 0106): bank-statement analysis.
   'bsa',
+  // P4-06 (migration 0108): a tenant's override of a master list value.
+  'tmo',
   // Automatic credit review runs (migration 0155).
   'arv',
   // P1-07 (migration 0140): a lender's saved MIS sheet mapping.
