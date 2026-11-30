@@ -1,7 +1,7 @@
 // OpenAPI paths for platform (Contracts §1), registered by src/openapi.ts. Request schemas are the ones the routes
 // validate with. Every /v1 operation here needs an isolation case naming its operationId (tests/isolation/cases).
 import type { OpenAPIRegistry } from '@dsa/contracts/openapi';
-import { UpdateTenantConfigRequest } from '@dsa/contracts';
+import { MasterOverridePutSchema, MasterSearchQuerySchema, UpdateTenantConfigRequest } from '@dsa/contracts';
 import { registerOperation } from '../../http/openapi-op';
 import { DeadLetterDiscard, DeadLetterQuery } from './dead-letters';
 import { OrgChartQuery } from './org-chart';
@@ -136,6 +136,39 @@ export function registerPaths(registry: OpenAPIRegistry): void {
     body: PicklistValueCreate,
     status: 201,
     idempotent: true,
+  });
+  // P4-06 business masters (Vaibhav, masters.ts)
+  registerOperation(registry, {
+    method: 'get',
+    path: '/v1/masters/:dataset',
+    operationId: 'API-MST-001',
+    summary:
+      'Search a master list by code or label prefix: platform values with the tenant overrides applied (any staff)',
+    tag: cfg,
+    query: MasterSearchQuerySchema,
+  });
+  registerOperation(registry, {
+    method: 'get',
+    path: '/v1/masters/:dataset/overrides',
+    operationId: 'API-MST-003',
+    summary: "The tenant's overrides of a master list (any staff)",
+    tag: cfg,
+  });
+  registerOperation(registry, {
+    method: 'get',
+    path: '/v1/masters/:dataset/:code',
+    operationId: 'API-MST-002',
+    summary: 'One master value, also when hidden or retired; for ifsc the bank and branch (any staff)',
+    tag: cfg,
+  });
+  registerOperation(registry, {
+    method: 'put',
+    path: '/v1/masters/:dataset/overrides/:code',
+    operationId: 'API-MST-004',
+    summary: 'Add, rename or hide a value of a master list for this tenant (config.manage)',
+    tag: cfg,
+    body: MasterOverridePutSchema,
+    ifMatch: true,
   });
   registerOperation(registry, {
     method: 'post',
