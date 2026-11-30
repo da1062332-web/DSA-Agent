@@ -25,6 +25,7 @@ import { ErrorAlert, Loading, formatDate } from '../admin/components';
 import type { Product, ProductVersion } from '../admin/ProductsPage';
 import type { Application } from './ApplicationsPage';
 import { OwnersCard } from './ApplicationFileCards';
+import { BankingCard } from './BankingCard';
 import { StatusLinkCard } from './StatusLinkCard';
 import { UserName } from '../../shell/display';
 import { AppButton } from '../../ui';
@@ -132,6 +133,10 @@ export function ApplicationDetailPage() {
           <StatusLinkCard applicationId={a.id} />
         </Box>
         <HoldCard app={a} canHoldNow={canUpdate && canHold(a.status)} />
+      </Box>
+      {/* P4-15: the bank-statement analysis of the file. */}
+      <Box sx={{ mt: 2.5 }}>
+        <BankingCard applicationId={a.id} />
       </Box>
       <Box sx={{ mt: 2.5 }}>
         <Section title="Status history" testId="application.activity-history">

@@ -45,6 +45,8 @@ import { ConnectorActivityTab } from './ConnectorActivityTab';
 import { ConnectorDashboard } from './ConnectorDashboard';
 import { ConnectorEarningsTab } from './ConnectorEarningsTab';
 import { ConnectorOverviewTab } from './ConnectorOverviewTab';
+import { ConnectorSplitFields } from './ConnectorSplitFields';
+import { splitFormErrors, splitPayload, type SplitFormValue } from './connector-split-model';
 import { ConnectorReferralsTab } from './ConnectorReferralsTab';
 import { ConnectorVerificationTab } from './ConnectorVerificationTab';
 import {
@@ -132,6 +134,7 @@ export function ConnectorPage() {
     setInviteAfterSave(false);
     setInitialInvite({ displayName: '', email: '', mobileE164: '' });
     setInitialInviteKey(newIdempotencyKey('cpu'));
+    setNewSplit({ parentConnectorId: null, shareText: '', overrideText: '' });
     setCreateModalOpen(true);
   };
   const [activateModalOpen, setActivateModalOpen] = useState(false);
@@ -155,6 +158,13 @@ export function ConnectorPage() {
     mobileE164: '',
     email: '',
     pan: '',
+  });
+
+  // P2-03: the optional parent and split of a new connector, typed as percentages.
+  const [newSplit, setNewSplit] = useState<SplitFormValue>({
+    parentConnectorId: null,
+    shareText: '',
+    overrideText: '',
   });
 
   const [activationVerificationId, setActivationVerificationId] = useState('');
@@ -660,6 +670,7 @@ export function ConnectorPage() {
                 canReadReferrals={canReadReferrals}
                 agreementCount={selectedAgreementsQuery.data?.length || 0}
                 bankAccountCount={canSeeBankAccounts ? selectedBankAccountsQuery.data?.length || 0 : null}
+                canManage={hasPermission(me.data, 'connector.manage')}
               />
             </CardContent>
           </Card>
@@ -1867,6 +1878,7 @@ export function ConnectorPage() {
               }
               label="Invite a portal user after saving"
             />
+            <ConnectorSplitFields value={newSplit} onChange={setNewSplit} excludeIds={[]} />
             {inviteAfterSave && (
               <>
                 <Typography variant="caption" color="text.secondary">
@@ -1911,12 +1923,14 @@ export function ConnectorPage() {
               !newConnector.pan ||
               !newConnector.email ||
               !newConnector.relationshipOwnerUserId ||
+              Object.keys(splitFormErrors(newSplit)).length > 0 ||
               (inviteAfterSave && Object.keys(invitationErrors(initialInvite)).length > 0)
             }
             onClick={() => {
               // The relationship manager is chosen, never defaulted to whoever opens the form: the server requires an active staff owner.
               createConnectorMutation.mutate({
                 ...newConnector,
+                ...splitPayload(newSplit),
                 primaryBranchId: newConnector.primaryBranchId || me.data?.primaryBranchId,
               } as CreateConnectorInput);
             }}

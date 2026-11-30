@@ -16,6 +16,7 @@ import { TwilioAdapter } from './providers/twilio-adapter';
 import { BureauAdapter } from './providers/bureau-adapter';
 import { KarzaAdapter } from './providers/karza-adapter';
 import { MockTestAdapter } from './providers/mock-adapter';
+import { MockBankingAdapter } from './providers/mock-banking-adapter';
 import type { IVaultPort } from './vault-port';
 import { DevelopmentVaultAdapter } from './vault-port';
 
@@ -38,6 +39,7 @@ export class IntegrationRegistry {
     this.registerAdapter(new KarzaAdapter());
     this.registerAdapter(new BureauAdapter());
     this.registerAdapter(new MockTestAdapter());
+    this.registerAdapter(new MockBankingAdapter(this.nodeEnv));
   }
 
   registerAdapter(adapter: BaseAdapter): void {

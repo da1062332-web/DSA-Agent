@@ -10,6 +10,7 @@ export type ConsentPurpose =
   | 'SHARE_WITH_LENDER'
   | 'VERIFICATION_CHECK'
   | 'MARKETING'
+  | 'BANK_STATEMENT_ANALYSIS' // P4-15, additive 2026-11-28 (migration 0106)
   | 'BUREAU_PULL';
 
 export interface ConsentPort {

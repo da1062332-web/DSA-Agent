@@ -46,6 +46,7 @@ export function createCommissionSubscriber(
     repository,
     audit: deps.audit,
     outbox: deps.outboxPort,
+    connectorHierarchy: deps.connectorHierarchyPort,
   });
 
   return async (ctx: RequestContext, event: DomainEventEnvelope): Promise<void> => {
@@ -94,9 +95,10 @@ export function createCommissionSubscriber(
         lenderCaseId: text(data.lenderCaseId),
         currency: text(data.currency) ?? 'INR',
         ...(verifiedAt ? { eventDate: verifiedAt.slice(0, 10) } : {}),
-        // No connectorId: the event does not say which partner sourced the case, so this creates the calculation but no
-        // payable. Partner attribution and the split are P2-03; until then a partner payout is raised from the manual
-        // route, which still accepts connectorId.
+        // P2-03: the event names the partner whose lead this is (null for an organic lead, which earns no partner payable).
+        // calculateCommission splits the commission up that partner's chain: the partner's share, each parent's override,
+        // and the DSA keeps the rest.
+        connectorId: text(data.connectorId),
       });
     });
   };

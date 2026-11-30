@@ -41,6 +41,8 @@ import {
   type Tx,
   type UpdateCommissionPlanInput,
   withLegacy,
+  computeCommissionSplit,
+  type ConnectorHierarchyPort,
 } from '@dsa/contracts';
 import { createHash } from 'crypto';
 import { ulid } from 'ulid';
@@ -65,7 +67,12 @@ export interface FinanceServiceDeps {
   audit?: AuditPort;
   outbox?: OutboxPort;
   storage?: FinancialStoragePort;
+  /** P2-03: the sub-agent chain above a lead's connector. Without it a calculation pays only the lead's own connector. */
+  connectorHierarchy?: ConnectorHierarchyPort;
 }
+
+/** The connector's share when neither the request nor the connector's own split names one (the rate before P2-03). */
+const DEFAULT_CONNECTOR_SHARE = 0.7;
 
 // Paise arithmetic lives in @dsa/contracts so the commission engine and the invoices module share one copy and
 // cannot drift apart; computeAmountWithRate stays here because only the manual correction route takes a float rate.
@@ -411,7 +418,11 @@ export class FinanceService {
     tx: Tx,
     ctx: RequestContext,
     input: CalculateCommissionInput,
-  ): Promise<{ calculation: CommissionCalculationResponse; payable: CommissionPayableResponse | null }> {
+  ): Promise<{
+    calculation: CommissionCalculationResponse;
+    payable: CommissionPayableResponse | null;
+    payables: CommissionPayableResponse[];
+  }> {
     // FIN-01: calculating creates calculations and payables, which feed payouts. A read permission (finance.view) no longer does it.
     this.assertPermission(ctx, 'commission.calculate');
 
@@ -480,38 +491,51 @@ export class FinanceService {
 
     await this.deps.repository.insertCommissionCalculation(tx, calcRow);
 
-    let payableRow: CommissionPayableRow | null = null;
+    // P2-03: one payable per level of the connector's chain. The lead's own connector takes its direct share, each parent takes
+    // its override, and the DSA keeps the rest (grossPaise minus the payables, after rounding every line down to the paise).
+    const payableRows: CommissionPayableRow[] = [];
     if (input.connectorId) {
-      const shareRate = input.connectorShareRate ?? 0.7;
-      const payablePaise = computeAmountWithRate(grossPaise, shareRate);
-      const payableAmountStr = formatPaiseToMoney(payablePaise);
-      const payableId = this.nextId('cpay');
-
-      const newPayableRow: CommissionPayableRow = {
-        id: payableId,
-        tenant_id: tenantId,
-        calculation_id: calcId,
-        connector_id: input.connectorId,
-        share_rate: shareRate.toFixed(6),
-        amount: payableAmountStr,
-        currency,
-        state: 'ELIGIBLE',
-        hold_reasons: null,
-        eligibility_decision_id: null,
-        lock_version: 0,
-        created_at: now,
-        created_by: ctx.principal.id,
-        updated_at: now,
-        updated_by: ctx.principal.id,
-      };
-
-      await this.deps.repository.insertCommissionPayable(tx, newPayableRow);
-      payableRow = newPayableRow;
+      const chain = this.deps.connectorHierarchy
+        ? await this.deps.connectorHierarchy.commissionChain(tx, ctx, input.connectorId)
+        : [];
+      const links =
+        chain.length > 0 ? chain : [{ connectorId: input.connectorId, shareRate: null, overrideRate: null }];
+      const split = computeCommissionSplit(grossPaise, links, {
+        directRate: input.connectorShareRate ?? null,
+        defaultShareRate: DEFAULT_CONNECTOR_SHARE,
+      });
+      for (const line of split.lines) {
+        const row: CommissionPayableRow = {
+          id: this.nextId('cpay'),
+          tenant_id: tenantId,
+          calculation_id: calcId,
+          connector_id: line.connectorId,
+          share_rate: line.rate.toFixed(6),
+          amount: formatPaiseToMoney(line.amountPaise),
+          currency,
+          state: 'ELIGIBLE',
+          hold_reasons: null,
+          eligibility_decision_id: null,
+          source_connector_id: line.sourceConnectorId,
+          split_level: line.level,
+          split_kind: line.kind,
+          lock_version: 0,
+          created_at: now,
+          created_by: ctx.principal.id,
+          updated_at: now,
+          updated_by: ctx.principal.id,
+        };
+        await this.deps.repository.insertCommissionPayable(tx, row);
+        payableRows.push(row);
+      }
     }
+    const payableRow = payableRows.find((r) => r.split_level === 0) ?? null;
 
     return {
       calculation: this.toCalculationResponse(calcRow),
+      // The lead's own connector's line, as before P2-03. `payables` holds every level, that line first.
       payable: payableRow ? this.toPayableResponse(payableRow) : null,
+      payables: payableRows.map((r) => this.toPayableResponse(r)),
     };
   }
 
@@ -1824,6 +1848,9 @@ export class FinanceService {
       currency: row.currency,
       state: row.state as any,
       holdReasons: row.hold_reasons,
+      sourceConnectorId: row.source_connector_id ?? row.connector_id,
+      splitLevel: row.split_level ?? 0,
+      splitKind: row.split_kind ?? 'DIRECT',
       lockVersion: row.lock_version,
       createdAt: row.created_at.toISOString(),
       updatedAt: row.updated_at.toISOString(),

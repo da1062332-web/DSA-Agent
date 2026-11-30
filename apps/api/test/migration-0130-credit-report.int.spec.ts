@@ -21,6 +21,8 @@ const EARLIER_PURPOSES = [
   'SHARE_WITH_LENDER',
   'VERIFICATION_CHECK',
   'MARKETING',
+  // Migration 0106 (P4-15, merged 2026-11-30) runs before 0130 and adds this purpose; 0130 keeps it.
+  'BANK_STATEMENT_ANALYSIS',
 ];
 
 type Row = { check: string; result: string; detail: string };
