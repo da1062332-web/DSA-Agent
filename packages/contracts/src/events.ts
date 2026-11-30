@@ -58,6 +58,11 @@ export const DOMAIN_EVENT_TYPES = [
   'bank_analysis.submitted',
   'bank_analysis.completed',
   'bank_analysis.failed',
+  // Added 2026-11-30 (P3-03, Prathamesh; Contracts §15): a provider receipt moved a message forward, a customer replied, and a customer
+  // opted out (STOP). IDs and the new status only: never a mobile number or any text of a reply.
+  'message.status_changed',
+  'message.reply_received',
+  'message.opted_out',
 ] as const;
 export type DomainEventType = (typeof DOMAIN_EVENT_TYPES)[number];
 

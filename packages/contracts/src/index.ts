@@ -62,6 +62,7 @@ export type * from './ports/connector-share-port'; // P2-03 (Bhushan)
 export type * from './ports/kyc-port';
 export type * from './ports/bank-analysis-port'; // P4-15 (Vaibhav)
 export type * from './ports/bureau-port';
+export type * from './ports/whatsapp-port'; // P3-03 (Prathamesh)
 export * from './s3-text';
 export * from './customer-profile';
 export * from './application-collateral'; // P1-03 (Bhushan)

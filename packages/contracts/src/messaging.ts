@@ -16,11 +16,29 @@ export const TEMPLATE_STATUSES = ['DRAFT', 'APPROVED', 'DEPRECATED', 'ARCHIVED']
 export type TemplateStatus = (typeof TEMPLATE_STATUSES)[number];
 export const TemplateStatusSchema = z.enum(TEMPLATE_STATUSES);
 
+/**
+ * Where a template stands with the provider (P3-03). TemplateStatus is the CRM's own review (DRAFT, then APPROVED by a second person);
+ * this is the provider's approval, which a WhatsApp business-initiated message needs as well. NOT_SUBMITTED is every template that has not
+ * been checked with the provider (and every email or SMS template).
+ */
+export const TEMPLATE_PROVIDER_STATUSES = ['NOT_SUBMITTED', 'PENDING', 'APPROVED', 'REJECTED'] as const;
+export type TemplateProviderStatus = (typeof TEMPLATE_PROVIDER_STATUSES)[number];
+export const TemplateProviderStatusSchema = z.enum(TEMPLATE_PROVIDER_STATUSES);
+
 export const MESSAGE_DIRECTIONS = ['OUTBOUND', 'INBOUND'] as const;
 export type MessageDirection = (typeof MESSAGE_DIRECTIONS)[number];
 export const MessageDirectionSchema = z.enum(MESSAGE_DIRECTIONS);
 
-export const MESSAGE_STATUSES = ['BLOCKED', 'QUEUED', 'SENT', 'DELIVERED', 'FAILED', 'UNDELIVERED'] as const;
+// READ (P3-03): the customer opened a WhatsApp message. It is the last step forward: DELIVERED never replaces it.
+export const MESSAGE_STATUSES = [
+  'BLOCKED',
+  'QUEUED',
+  'SENT',
+  'DELIVERED',
+  'FAILED',
+  'UNDELIVERED',
+  'READ',
+] as const;
 export type MessageStatus = (typeof MESSAGE_STATUSES)[number];
 export const MessageStatusSchema = z.enum(MESSAGE_STATUSES);
 
@@ -97,6 +115,10 @@ export const MessageTemplateSchema = z.object({
   providerTemplateId: z.string().nullable().optional(),
   version: z.number().int().positive(),
   status: TemplateStatusSchema,
+  // P3-03 (additive): the provider's approval. Optional so a template written before it existed still parses; the API always returns it.
+  providerStatus: TemplateProviderStatusSchema.optional(),
+  providerStatusReason: z.string().nullable().optional(),
+  providerStatusAt: z.string().nullable().optional(),
   lockVersion: z.number().int().nonnegative(),
   createdAt: z.string(),
   createdBy: z.string(),
@@ -104,6 +126,25 @@ export const MessageTemplateSchema = z.object({
   updatedBy: z.string(),
 });
 export type MessageTemplate = z.infer<typeof MessageTemplateSchema>;
+
+/**
+ * A mobile number as E.164 ("+919876543210"), or null when it cannot be one (P3-03). One definition, so what a message is sent to, what a
+ * reply is matched against and what an opt-out is stored under are always the same number. A number with "+" keeps its country code; a bare
+ * 10-digit number is an Indian mobile (+91); 91 followed by ten digits is an Indian mobile with its code; any other 11 to 15 digits is taken
+ * as a country code and number. Spaces, dashes, brackets and a leading 0 are ignored.
+ */
+export function toE164Mobile(raw: string): string | null {
+  const text = raw.trim();
+  const digits = text.replace(/\D/g, '');
+  if (text.startsWith('+')) {
+    return /^[1-9]\d{9,14}$/.test(digits) ? `+${digits}` : null;
+  }
+  const national = digits.replace(/^0+/, '');
+  if (/^[6-9]\d{9}$/.test(national)) return `+91${national}`;
+  if (/^91[6-9]\d{9}$/.test(national)) return `+${national}`;
+  if (/^[1-9]\d{10,14}$/.test(national)) return `+${national}`;
+  return null;
+}
 
 /**
  * Recipient schema with S2 validation (no PAN/Aadhaar/bank account)
@@ -155,7 +196,8 @@ export const MessageRecordSchema = z.object({
   channel: MessageChannelSchema,
   subjectType: z.string(),
   subjectId: z.string(),
-  templateVersionId: z.string(),
+  // P3-03: null for an INBOUND reply, which has no template. An OUTBOUND message always has one (database CHECK).
+  templateVersionId: z.string().nullable(),
   recipientHash: z.string(),
   recipientMasked: z.string(),
   variablesRedacted: z.record(z.unknown()),
@@ -164,6 +206,8 @@ export const MessageRecordSchema = z.object({
   status: MessageStatusSchema,
   statusHistory: z.array(MessageStatusHistoryEntrySchema),
   blockedReason: z.string().nullable().optional(),
+  // P3-03 (additive): the customer's reply with PAN, Aadhaar, account numbers and dates of birth masked, at most 1000 characters. INBOUND only.
+  bodyRedacted: z.string().nullable().optional(),
   lockVersion: z.number().int().nonnegative(),
   createdAt: z.string(),
   createdBy: z.string(),

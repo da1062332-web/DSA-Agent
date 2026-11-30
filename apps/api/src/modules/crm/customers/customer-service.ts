@@ -777,4 +777,69 @@ export class CustomerService implements PartyPort, ConsentPort {
 
     return null;
   }
+
+  /**
+   * ConsentPort.withdrawActive (P3-03, guest work for the messaging lane; Bhushan reviews). A customer replied STOP to a WhatsApp message:
+   * withdraw the ACTIVE consents of the given purposes held by the customer, by a lead that converted into the customer, or by the named
+   * lead. It is the system acting for the customer, so it checks no permission; it runs in the caller's transaction and, like
+   * withdrawConsent, writes the audit event and the consent.withdrawn outbox event for every consent it withdraws. The tenant is the
+   * caller's, never a parameter.
+   */
+  async withdrawActive(
+    tx: Tx,
+    ctx: RequestContext,
+    q: { customerId?: string; leadId?: string; purposes: readonly ConsentPurpose[]; reason: string },
+  ): Promise<{ consentIds: string[] }> {
+    const tenantId = ctx.principal.tenantId;
+    if (!tenantId || tenantId.trim() === '' || (!q.customerId && !q.leadId)) {
+      return { consentIds: [] };
+    }
+    const holders = {
+      ...(q.customerId ? { customerId: q.customerId } : {}),
+      ...(q.leadId ? { leadId: q.leadId } : {}),
+      purposes: q.purposes,
+    };
+    const active = await this.deps.repository.listActiveConsentsForHolders(tx, tenantId, holders);
+
+    const now = ctx.now;
+    const withdrawn: string[] = [];
+    for (const consent of active) {
+      const updated = await this.deps.repository.withdrawConsent(
+        tx,
+        tenantId,
+        consent.id,
+        now,
+        ctx.principal.id,
+        q.reason,
+      );
+      if (!updated) continue; // changed by someone else in the meantime: it is no longer ACTIVE, which is what was asked for
+      withdrawn.push(consent.id);
+
+      await this.deps.repository.insertOutboxEvent(tx, {
+        id: this.nextId('evt'),
+        tenant_id: tenantId,
+        event_type: 'consent.withdrawn',
+        event_version: 1,
+        subject_type: consent.subject_type,
+        subject_id: consent.subject_id,
+        payload: { consentId: consent.id, subjectId: consent.subject_id, reason: q.reason },
+        correlation_id: ctx.correlationId,
+        chain_depth: 0,
+        created_at: now,
+      });
+      await this.deps.repository.insertAuditEvent(tx, {
+        id: this.nextId('aud'),
+        tenant_id: tenantId,
+        actor_type: ctx.principal.kind,
+        actor_id: ctx.principal.id,
+        action: 'consent.withdrawn',
+        entity_type: 'consent_record',
+        entity_id: consent.id,
+        after: this.toConsentResource(updated) as unknown as Record<string, unknown>,
+        correlation_id: ctx.correlationId,
+        occurred_at: now,
+      });
+    }
+    return { consentIds: withdrawn };
+  }
 }

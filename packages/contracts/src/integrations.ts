@@ -76,6 +76,10 @@ export const IntegrationConnectionSchema = z.object({
   config: z.record(z.unknown()),
   status: IntegrationStatusSchema,
   health: HealthCheckResultSchema.nullable().optional(),
+  // P3-03 (additive): the path a provider calls back on for a WhatsApp connection, for example
+  // /public/v1/webhooks/messaging/twilio/wa_<random>. Null for every other connection. It is not a secret on its own (the callback is also
+  // signed) but it is only shown to people who can read integrations.
+  webhookPath: z.string().nullable().optional(),
   lockVersion: z.number().int().nonnegative(),
   createdAt: z.string().datetime(),
   createdBy: z.string(),
@@ -176,7 +180,7 @@ export const STANDARD_CAPABILITY_DESCRIPTORS: CapabilityDescriptor[] = [
     displayName: 'WhatsApp Business Messaging',
     category: 'MESSAGING',
     description: 'WhatsApp Business API interactive and template notifications',
-    requiredConfigFields: ['businessAccountId', 'phoneNumberId'],
+    requiredConfigFields: ['whatsappFrom', 'statusCallbackUrl'],
     dataClassification: 'S2',
     supportedProviders: ['TWILIO', 'MOCK'],
   },
