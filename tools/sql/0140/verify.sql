@@ -71,19 +71,29 @@ UNION ALL SELECT 'rls: tenant_isolation policy present on lender_mis_mapping',
          WHERE schemaname = 'app' AND tablename = 'lender_mis_mapping' AND policyname = 'tenant_isolation'
        ) THEN 'PASS' ELSE 'FAIL' END
 
+-- Grants are read from the catalogue ACL, not information_schema.role_table_grants: that view only shows grants
+-- where the querying role is the grantor, the grantee, or a member of it, so the same grant reports PASS under one
+-- role and FAIL under another. A read-only connection saw nothing and failed this check while the grant was in
+-- fact correct (hosted apply of 0141, 2026-11-30). pg_class.relacl is visible to everyone.
 UNION ALL SELECT 'grant: dsa_app may read and write lender_mis_mapping',
        CASE WHEN (
-         SELECT count(DISTINCT privilege_type) FROM information_schema.role_table_grants
-         WHERE table_schema = 'app' AND table_name = 'lender_mis_mapping' AND grantee = 'dsa_app'
-           AND privilege_type IN ('SELECT', 'INSERT', 'UPDATE')
+         SELECT count(DISTINCT a.privilege_type) FROM pg_class c
+         JOIN pg_namespace n ON n.oid = c.relnamespace
+         CROSS JOIN LATERAL aclexplode(c.relacl) a
+         JOIN pg_roles r ON r.oid = a.grantee
+         WHERE n.nspname = 'app' AND c.relname = 'lender_mis_mapping' AND r.rolname = 'dsa_app'
+           AND a.privilege_type IN ('SELECT', 'INSERT', 'UPDATE')
        ) = 3 THEN 'PASS' ELSE 'FAIL' END
 
 -- A mapping is replaced, never removed: a past batch's recorded version must still resolve.
 UNION ALL SELECT 'grant: dsa_app may NOT delete lender_mis_mapping rows',
        CASE WHEN NOT EXISTS (
-         SELECT 1 FROM information_schema.role_table_grants
-         WHERE table_schema = 'app' AND table_name = 'lender_mis_mapping' AND grantee = 'dsa_app'
-           AND privilege_type = 'DELETE'
+         SELECT 1 FROM pg_class c
+         JOIN pg_namespace n ON n.oid = c.relnamespace
+         CROSS JOIN LATERAL aclexplode(c.relacl) a
+         JOIN pg_roles r ON r.oid = a.grantee
+         WHERE n.nspname = 'app' AND c.relname = 'lender_mis_mapping' AND r.rolname = 'dsa_app'
+           AND a.privilege_type = 'DELETE'
        ) THEN 'PASS' ELSE 'FAIL' END
 
 UNION ALL SELECT 'trigger: lender_mis_mapping_touch maintains updated_at',
