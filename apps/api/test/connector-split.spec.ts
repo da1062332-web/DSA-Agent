@@ -1,8 +1,18 @@
 // apps/api/test/connector-split.spec.ts — owner: Bhushan — P2-03 sub-DSA chain with split commission, at the service level.
 // An in-memory repository and a fake hierarchy port stand in for the database; the database rules are in connector-split.int.spec.ts.
-import type { ConnectorChainLink, ConnectorHierarchyPort, RequestContext, Tx } from '@dsa/contracts';
+import type {
+  ConnectorChainLink,
+  ConnectorHierarchyPort,
+  DomainEventEnvelope,
+  RequestContext,
+  Tx,
+  TxRunner,
+} from '@dsa/contracts';
 import { describe, expect, it } from 'vitest';
+import { createCommissionSubscriber } from '../src/modules/finance/commission-subscriber';
 import { FinanceService } from '../src/modules/finance/finance-service';
+import { relayContext } from '../src/modules/platform/outbox-relay';
+import type { ApiDeps } from '../src/modules/types';
 import type { CommissionPlanRow } from '../src/modules/finance/repository';
 import { InMemoryFinanceRepository } from './finance-test-repo';
 import { testPrincipal } from './support/fake-auth';
@@ -142,5 +152,79 @@ describe('P2-03 sub-DSA chain with split commission', () => {
     );
     expect(res.payables).toHaveLength(1);
     expect(res.payables[0]).toMatchObject({ connectorId: 'con_mehta', amount: '7000.00', splitLevel: 0 });
+  });
+});
+
+describe('P2-03 automatic commission splits up the partner chain', () => {
+  const SLAB_PLAN = (): CommissionPlanRow => plan();
+  const event = (connectorId: string | null): DomainEventEnvelope =>
+    ({
+      id: 'evt_01J00000000000000000000001',
+      type: 'disbursement.verified',
+      version: 1,
+      tenantId: TENANT,
+      occurredAt: '2026-11-30T00:00:00.000Z',
+      correlationId: 'corr-auto',
+      causationId: null,
+      chainDepth: 0,
+      subject: { type: 'disbursement_tranche', id: 'trn_01J00000000000000000000009' },
+      data: {
+        trancheId: 'trn_01J00000000000000000000009',
+        basisAmount: '1000000.00',
+        currency: 'INR',
+        verifiedAt: '2026-11-30T09:00:00.000Z',
+        lenderId: LENDER,
+        applicationId: 'app_01J00000000000000000000001',
+        productCategory: 'PL',
+        connectorId,
+      },
+    }) as DomainEventEnvelope;
+
+  function auto() {
+    const repo = new InMemoryFinanceRepository();
+    repo.plans.push(SLAB_PLAN());
+    // 1,000,000.00 at 1.00% (a 100 bps slab) is the spec's commission of 10,000.00.
+    repo.slabs.push({
+      id: 'cslb_01J00000000000000000000001',
+      tenant_id: TENANT,
+      plan_id: 'cpl_01J00000000000000000000001',
+      product_category: 'PL',
+      volume_from: '0',
+      volume_to: null,
+      rate_bps: 100,
+      flat_amount: null,
+      effective_from: new Date('2026-01-01T00:00:00.000Z'),
+      effective_to: null,
+      lock_version: 0,
+      created_at: new Date('2026-10-01T00:00:00.000Z'),
+      created_by: 'usr_seed',
+      updated_at: new Date('2026-10-01T00:00:00.000Z'),
+      updated_by: 'usr_seed',
+    });
+    const txRunner: TxRunner = { withTenantTx: async (_ctx, fn) => fn({} as Tx) };
+    const deps = {
+      txRunner,
+      connectorHierarchyPort: hierarchy({ con_rao: [RAO, MEHTA] }),
+    } as unknown as ApiDeps;
+    return { repo, subscriber: createCommissionSubscriber(deps, repo) };
+  }
+  const relay = () => relayContext(TENANT, 'corr-auto', new Date('2026-11-30T09:00:00.000Z'));
+
+  it('TEST-P203-07 a verified tranche on Rao’s lead creates Rao 6,000.00 and Mehta 1,000.00 without anyone calling calculate', async () => {
+    const { repo, subscriber } = auto();
+    await subscriber(relay(), event('con_rao'));
+    expect(repo.calculations).toHaveLength(1);
+    expect(repo.payables.map((p) => [p.connector_id, p.amount, p.split_kind])).toEqual([
+      ['con_rao', '6000.00', 'DIRECT'],
+      ['con_mehta', '1000.00', 'OVERRIDE'],
+    ]);
+  });
+
+  it('TEST-P203-08 an organic lead (no connector) creates the calculation and no payable; a redelivery adds nothing', async () => {
+    const { repo, subscriber } = auto();
+    await subscriber(relay(), event(null));
+    await subscriber(relay(), event(null));
+    expect(repo.calculations).toHaveLength(1);
+    expect(repo.payables).toHaveLength(0);
   });
 });

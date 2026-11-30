@@ -180,7 +180,7 @@ describe('TEST-P203-INT sub-DSA chain: the tree', () => {
       await fail(`update app.connector set parent_connector_id = $2 where id = $1`, [OTHER, B_CON]),
     ).toMatch(/connector_parent_fk/);
     expect(await fail(`update app.connector set split_share_rate = 1.5 where id = $1`, [OTHER])).toMatch(
-      /connector_split_share_bounds/,
+      /connector_split_share_bounds|connector_share_plus_override_max/,
     );
     expect(
       await fail(
@@ -238,7 +238,7 @@ describe('TEST-P203-INT the split on a calculation', () => {
         source_connector_id: RAO,
         split_level: 0,
         split_kind: 'DIRECT',
-        rate: '0.600000',
+        rate: '0.60000000',
         amount: '6000.00',
       },
       {
@@ -246,7 +246,7 @@ describe('TEST-P203-INT the split on a calculation', () => {
         source_connector_id: RAO,
         split_level: 1,
         split_kind: 'OVERRIDE',
-        rate: '0.100000',
+        rate: '0.10000000',
         amount: '1000.00',
       },
     ]);
@@ -272,16 +272,14 @@ describe('TEST-P203-INT the split on a calculation', () => {
   });
 
   it('TEST-P203-INT-08 a second sub-agent’s commission writes its own pair of lines', async () => {
-    const res = await request(manager())
-      .post('/v1/commission/calculate')
-      .send({
-        lenderId: LENDER,
-        trancheId: 'trn_sp_2',
-        eventDate: '2026-11-30',
-        basisAmount: '500000.00',
-        customRate: 0.02,
-        connectorId: SITA,
-      });
+    const res = await request(manager()).post('/v1/commission/calculate').send({
+      lenderId: LENDER,
+      trancheId: 'trn_sp_2',
+      eventDate: '2026-11-30',
+      basisAmount: '500000.00',
+      customRate: 0.02,
+      connectorId: SITA,
+    });
     expect(res.status, JSON.stringify(res.body)).toBe(201);
     // 10,000.00 again: Sita 50% = 5,000.00 and Mehta 10% = 1,000.00.
     expect(res.body.payables.map((p: any) => [p.connectorId, p.amount])).toEqual([
@@ -340,5 +338,48 @@ describe('TEST-P203-INT the partner portal', () => {
         reason: 'Not mine to dispute',
       });
     expect(dispute.status).toBe(404);
+  });
+});
+
+describe('TEST-P203-INT the partner behind an application', () => {
+  it('TEST-P203-INT-13 the application summary names the connector of its lead, so a verified disbursement is split up that chain', async () => {
+    const a = env.A;
+    const u = a.userIds[0];
+    await q(
+      `insert into app.customer (id, tenant_id, party_type, full_name, home_branch_id, created_by, updated_by)
+       values ('cust_sp_1', $1, 'INDIVIDUAL', 'Synthetic Person', $2, $3, $3)`,
+      [a.tenantId, a.branchId, u],
+    );
+    await q(
+      `insert into app.lead (id, tenant_id, branch_id, full_name, mobile_e164, mobile_hash, product_category, source, owner_user_id,
+                             connector_id, created_by, updated_by)
+       values ('lead_sp_1', $1, $2, 'Synthetic Lead', '+919876500777', decode('000000000000000000000000000000cc', 'hex'), 'PL',
+               'REFERRAL', $3, $4, $3, $3)`,
+      [a.tenantId, a.branchId, u, RAO],
+    );
+    await q(
+      `insert into app.loan_application (id, tenant_id, branch_id, customer_id, lead_id, product_category, requested_amount, applicant_type,
+                                         sales_owner_id, created_by, updated_by)
+       values ('app_sp_1', $1, $2, 'cust_sp_1', 'lead_sp_1', 'PL', 300000, 'SALARIED', $3, $3, $3)`,
+      [a.tenantId, a.branchId, u],
+    );
+    await q(
+      `insert into app.loan_application (id, tenant_id, branch_id, customer_id, product_category, requested_amount, applicant_type,
+                                         sales_owner_id, created_by, updated_by)
+       values ('app_sp_2', $1, $2, 'cust_sp_1', 'PL', 100000, 'SALARIED', $3, $3, $3)`,
+      [a.tenantId, a.branchId, u],
+    );
+    const deps = createProductionDeps(createTxRunner(env.db));
+    const ctx = {
+      principal: testPrincipal({ id: u, tenantId: a.tenantId, primaryBranchId: a.branchId, grants: [] }),
+      correlationId: 'corr-sp-summary',
+      now: new Date('2026-11-30T10:00:00Z'),
+    };
+    const summary = (id: string) =>
+      createTxRunner(env.db).withTenantTx(ctx, (tx) =>
+        deps.applicationPort!.getApplicationSummary(tx, ctx, id),
+      );
+    expect((await summary('app_sp_1'))?.connectorId).toBe(RAO);
+    expect((await summary('app_sp_2'))?.connectorId).toBeNull();
   });
 });
