@@ -28,6 +28,7 @@ import {
 import { getCustomer, updateCustomer, ApiError } from './api';
 import { CustomerProfileTabs } from './CustomerProfileTabs';
 import { BureauCard } from '../verifications/bureau/BureauCard';
+import { WhatsAppThread } from '../messaging/WhatsAppThread';
 import { Can } from '../../shell/Can';
 import { BranchSelect } from '../../shell/selectors';
 import { BranchName, displayEmail, displayMobile } from '../../shell/display';
@@ -278,6 +279,13 @@ export function CustomerDetailPage() {
         <Grid item xs={12}>
           <BureauCard customerId={customer.id} customerName={customer.fullName} />
         </Grid>
+
+        {/* P3-03: WhatsApp thread (shown only with message.send; guest work of the messaging lane) */}
+        {hasPermission(me.data, 'message.send') && (
+          <Grid item xs={12}>
+            <WhatsAppThread subjectType="CUSTOMER" subjectId={customer.id} />
+          </Grid>
+        )}
 
         {/* DPDP Consents Lifecycle Card */}
         <Grid item xs={12} md={6}>

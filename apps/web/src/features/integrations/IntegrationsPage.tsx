@@ -46,6 +46,8 @@ import type {
 } from '@dsa/contracts';
 import { configureIntegration, fetchCapabilities, fetchIntegrations, pingIntegration } from './api';
 import { useMe } from '../../api/useMe';
+import { readConfig } from '../../config';
+import { callbackNotice, checkCallbackSetting, defaultConfigJson } from './whatsapp-setup';
 
 function RefreshIcon(props: React.ComponentProps<typeof SvgIcon>) {
   return (
@@ -79,10 +81,41 @@ function FlashIcon(props: React.ComponentProps<typeof SvgIcon>) {
   );
 }
 
+/** P3-03: for a WhatsApp connection, the URL the provider calls with receipts and replies, and whether the saved settings already name it. */
+function CallbackUrlNotice({ connection, apiBase }: { connection: IntegrationConnection; apiBase: string | undefined }) {
+  const { state, url } = checkCallbackSetting(connection, apiBase);
+  const notice = callbackNotice(state);
+  if (state === 'NOT_WHATSAPP' || notice === null) return null;
+  return (
+    <Box sx={{ mt: 0.75 }} data-testid={`int.callback.${connection.id}`}>
+      {url !== null && (
+        <Typography
+          variant="caption"
+          component="div"
+          sx={{ fontFamily: 'monospace', wordBreak: 'break-all' }}
+          data-testid="int.callback.url"
+        >
+          {url}
+        </Typography>
+      )}
+      <Typography
+        variant="caption"
+        color={state === 'MATCHES' ? 'text.secondary' : 'warning.main'}
+        component="div"
+        data-testid={`int.callback.notice.${state}`}
+      >
+        {notice}
+      </Typography>
+    </Box>
+  );
+}
+
 export function IntegrationsPage() {
   const queryClient = useQueryClient();
   // Credential references live under the caller's own tenant in the vault.
   const tenantRef = useMe().data?.tenantId ?? 'tenant';
+  const webConfig = readConfig();
+  const apiBase = webConfig.success ? webConfig.data.VITE_API_BASE_URL : undefined;
   const [envFilter, setEnvFilter] = useState<'ALL' | IntegrationEnvironment>('ALL');
   const [categoryFilter, setCategoryFilter] = useState<string>('ALL');
   const [configDialogOpen, setConfigDialogOpen] = useState(false);
@@ -93,7 +126,7 @@ export function IntegrationsPage() {
   const [formCapability, setFormCapability] = useState('MESSAGING.SMS');
   const [formEnv, setFormEnv] = useState<IntegrationEnvironment>('SANDBOX');
   const [formCredRef, setFormCredRef] = useState(`vault://tenants/${tenantRef}/sandbox/twilio/credentials`);
-  const [formConfigJson, setFormConfigJson] = useState('{\n  "senderId": "DSACRM",\n  "timeoutMs": 5000\n}');
+  const [formConfigJson, setFormConfigJson] = useState(defaultConfigJson('MESSAGING.SMS'));
   const [formStatus, setFormStatus] = useState<IntegrationStatus>('ACTIVE');
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -157,7 +190,7 @@ export function IntegrationsPage() {
     setFormCapability('MESSAGING.SMS');
     setFormEnv('SANDBOX');
     setFormCredRef(`vault://tenants/${tenantRef}/sandbox/twilio/credentials`);
-    setFormConfigJson('{\n  "senderId": "DSACRM",\n  "timeoutMs": 5000\n}');
+    setFormConfigJson(defaultConfigJson('MESSAGING.SMS'));
     setFormStatus('ACTIVE');
     setFormError(null);
     setConfigDialogOpen(true);
@@ -353,6 +386,7 @@ export function IntegrationsPage() {
                       <Typography variant="caption" color="text.secondary">
                         Version {conn.lockVersion}
                       </Typography>
+                      <CallbackUrlNotice connection={conn} apiBase={apiBase} />
                     </>
                   ),
                 },
@@ -557,7 +591,11 @@ export function IntegrationsPage() {
                   value={formCapability}
                   label="Standard Capability"
                   disabled={!!selectedConnection}
-                  onChange={(e) => setFormCapability(e.target.value)}
+                  onChange={(e) => {
+                    setFormCapability(e.target.value);
+                    // A new connection starts from the settings its capability needs (WhatsApp: the sender and the callback URL).
+                    if (!selectedConnection) setFormConfigJson(defaultConfigJson(e.target.value));
+                  }}
                 >
                   <MenuItem value="MESSAGING.SMS">MESSAGING.SMS</MenuItem>
                   <MenuItem value="MESSAGING.WHATSAPP">MESSAGING.WHATSAPP</MenuItem>
