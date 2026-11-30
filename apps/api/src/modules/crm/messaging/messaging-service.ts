@@ -3,6 +3,9 @@
 import crypto from 'crypto';
 import {
   AppError,
+  DEFAULT_EMAIL_SUBJECT,
+  interpolateTemplate,
+  type ChannelProviderPort,
   type ConsentPort,
   type CreateTemplateInput,
   type ListMessagesQuery,
@@ -23,6 +26,8 @@ import {
   type ChannelAdapter,
   ConfiguredTestAdapter,
   UnconfiguredAdapter,
+  EmailChannelAdapter,
+  SmsChannelAdapter,
   WhatsAppChannelAdapter,
 } from './channel-adapter';
 import { SendEligibilityGuard } from './send-guard';
@@ -47,6 +52,8 @@ export interface PublicEntryRecord {
 export interface MessagingServiceOptions {
   /** P3-03: sends WhatsApp templates and reads their approval. Without it WhatsApp is not configured (the send-guard blocks every send). */
   whatsappPort?: WhatsAppProviderPort;
+  /** P4-08: sends SMS and email. Without it those channels are not configured (the send-guard blocks every send). */
+  channelPort?: ChannelProviderPort;
   /** P3-03: lets a customer's STOP reply withdraw that customer's contact consents. Without it STOP still stops WhatsApp messages. */
   consentPort?: ConsentPort;
 }
@@ -86,8 +93,9 @@ export class MessagingService {
       this.adapters.set('WHATSAPP', new ConfiguredTestAdapter('WHATSAPP', 'DEV_SIMULATED_META', true));
     } else {
       // Default to unconfigured adapters (fails closed with PROVIDER_NOT_CONFIGURED, no fake success)
-      this.adapters.set('EMAIL', new UnconfiguredAdapter('EMAIL'));
-      this.adapters.set('SMS', new UnconfiguredAdapter('SMS'));
+      // The real SMS and email channels send through the tenant's provider connection; with no port they are simply not configured.
+      this.adapters.set('EMAIL', new EmailChannelAdapter(options.channelPort));
+      this.adapters.set('SMS', new SmsChannelAdapter(options.channelPort));
       // The real WhatsApp channel sends through the tenant's provider connection; with no port it is simply not configured.
       this.adapters.set('WHATSAPP', new WhatsAppChannelAdapter(options.whatsappPort));
     }
@@ -309,6 +317,9 @@ export class MessagingService {
         body: input.body,
         variables: input.variables ?? [],
         providerTemplateId: input.providerTemplateId ?? null,
+        dltEntityId: input.dltEntityId ?? null,
+        dltTemplateId: input.dltTemplateId ?? null,
+        subject: input.subject ?? null,
         version: nextVersion,
         // A new template is a DRAFT. It is approved by a different person (approveTemplate), never by its author.
         status: 'DRAFT',
@@ -323,12 +334,13 @@ export class MessagingService {
         await sql`
           INSERT INTO app.message_template (
             id, tenant_id, code, channel, language, category, body, variables,
-            provider_template_id, version, status, lock_version, created_at, created_by,
+            provider_template_id, dlt_entity_id, dlt_template_id, subject, version, status, lock_version, created_at, created_by,
             updated_at, updated_by
           ) VALUES (
             ${template.id}, ${template.tenantId}, ${template.code}, ${template.channel},
             ${template.language}, ${template.category}, ${template.body},
             ${JSON.stringify(template.variables)}::jsonb, ${template.providerTemplateId},
+            ${template.dltEntityId}, ${template.dltTemplateId}, ${template.subject},
             ${template.version}, ${template.status}, ${template.lockVersion},
             ${template.createdAt}, ${template.createdBy}, ${template.updatedAt}, ${template.updatedBy}
           )
@@ -543,6 +555,9 @@ export class MessagingService {
             provider_status: string | null;
             provider_status_reason: string | null;
             provider_status_at: Date | null;
+            dlt_entity_id: string | null;
+            dlt_template_id: string | null;
+            subject: string | null;
             lock_version: number;
             created_at: Date;
             created_by: string;
@@ -602,10 +617,7 @@ export class MessagingService {
    * Interpolates template body with variables: {{variableName}} -> value
    */
   static interpolate(body: string, variables: Record<string, unknown>): string {
-    return body.replace(/\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g, (_, key) => {
-      const val = variables[key];
-      return val !== undefined && val !== null ? String(val) : '';
-    });
+    return interpolateTemplate(body, variables);
   }
 
   /**
@@ -756,6 +768,9 @@ export class MessagingService {
         templateCode: template.code,
         correlationId: input.correlationId ?? ctx.correlationId,
         providerTemplateId: template.providerTemplateId ?? null,
+        dltTemplateId: template.dltTemplateId ?? null,
+        // An email's subject may use the same {{variables}}; a template without one is sent with the default subject.
+        subject: template.subject ? MessagingService.interpolate(template.subject, input.variables) : DEFAULT_EMAIL_SUBJECT,
         language: template.language,
         orderedVariables,
         ...(tx ? { tx } : {}),

@@ -24,6 +24,7 @@ import { MessagingService } from './messaging-service';
 function newMessagingService(deps: ApiDeps): MessagingService {
   return new MessagingService(deps.txRunner, undefined, {
     ...(deps.whatsappPort ? { whatsappPort: deps.whatsappPort } : {}),
+    ...(deps.channelPort ? { channelPort: deps.channelPort } : {}),
     ...(deps.consentPort ? { consentPort: deps.consentPort } : {}),
   });
 }

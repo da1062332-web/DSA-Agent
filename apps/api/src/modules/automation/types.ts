@@ -13,6 +13,7 @@ import type {
   StepDefinition,
   StepExecutionStatus,
   TaskPort,
+  TemplateMessagePort,
   TriggerType,
   Tx,
   TxRunner,
@@ -92,6 +93,8 @@ export interface StepHandlerDependencies {
   taskPort?: TaskPort;
   userDirectoryPort?: UserDirectoryPort;
   auditPort?: AuditPort;
+  /** SEND_TEMPLATE_MESSAGE sends through this port; without it the step fails closed (it never reports a send that did not happen). */
+  templateMessagePort?: TemplateMessagePort;
 }
 
 export interface AutomationEngineDependencies {
@@ -102,6 +105,7 @@ export interface AutomationEngineDependencies {
   decisionPort?: DecisionPort;
   taskPort?: TaskPort;
   userDirectoryPort?: UserDirectoryPort;
+  templateMessagePort?: TemplateMessagePort;
   workerConfig?: Partial<WorkerLeaseConfig>;
   retryConfig?: Partial<RetryPolicyConfig>;
   handlers?: Partial<Record<string, StepHandler>>;

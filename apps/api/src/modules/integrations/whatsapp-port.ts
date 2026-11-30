@@ -7,13 +7,11 @@ import {
   ERROR_HTTP_STATUS,
   type AdapterResult,
   type ErrorCode,
-  type IntegrationConnection,
-  type IntegrationEnvironment,
-  type WhatsAppNotSentReason,
   type WhatsAppProviderPort,
   type WhatsAppSendOutcome,
 } from '@dsa/contracts';
 import { sql } from 'kysely';
+import { findActiveConnection, notSentReason } from './connection-lookup';
 import type { IntegrationRegistry } from './integration-registry';
 import { toConnection } from './integration-service';
 import {
@@ -38,43 +36,26 @@ function adapterFailure(error: { code: string; message: string } | undefined): A
   return AppError.of(code, error?.message ?? 'The WhatsApp provider did not return a result.');
 }
 
-/**
- * The tenant's active WhatsApp connection for this runtime: a production runtime uses PRODUCTION connections only, every other runtime the
- * sandbox ones. The tenant is filtered here as well as by row-level security. When several are active, the most recently changed one is used.
- */
-async function findConnection(
-  registry: IntegrationRegistry,
-  tx: Parameters<WhatsAppProviderPort['isConfigured']>[0],
-  tenantId: string,
-): Promise<IntegrationConnection | null> {
-  const environment: IntegrationEnvironment = registry.isProductionRuntime() ? 'PRODUCTION' : 'SANDBOX';
-  const found = await sql<Record<string, unknown>>`
-    SELECT * FROM app.integration_connection
-     WHERE tenant_id = ${tenantId} AND capability = ${WHATSAPP_CAPABILITY}
-       AND environment = ${environment} AND status = 'ACTIVE'
-     ORDER BY updated_at DESC, id DESC
-     LIMIT 1`.execute(tx);
-  return found.rows[0] ? toConnection(found.rows[0]) : null;
-}
-
-/** Whether a failed send was surely not sent, and why. Anything this does not recognise is treated as unknown (the safe side). */
-function notSentReason(result: AdapterResult<WhatsAppFailureData>): WhatsAppNotSentReason | null {
-  const data = result.data;
-  if (!data || data.delivery !== 'NOT_SENT') return null;
-  if (data.called === false) return 'CONNECTION_UNUSABLE';
-  return result.error?.code === 'RATE_LIMITED' ? 'RATE_LIMITED' : 'PROVIDER_REFUSED';
-}
-
 export function createWhatsAppProviderPort(options: WhatsAppProviderPortOptions): WhatsAppProviderPort {
   const { registry } = options;
   return {
     async isConfigured(tx, ctx) {
-      const connection = await findConnection(registry, tx, ctx.principal.tenantId);
+      const connection = await findActiveConnection(
+        registry,
+        tx,
+        ctx.principal.tenantId,
+        WHATSAPP_CAPABILITY,
+      );
       return connection !== null && registry.unusableReason(connection) === null;
     },
 
     async sendTemplate(tx, ctx, request): Promise<WhatsAppSendOutcome> {
-      const connection = await findConnection(registry, tx, ctx.principal.tenantId);
+      const connection = await findActiveConnection(
+        registry,
+        tx,
+        ctx.principal.tenantId,
+        WHATSAPP_CAPABILITY,
+      );
       if (!connection) return { kind: 'NOT_SENT', provider: null, reason: 'NO_ACTIVE_CONNECTION' };
       const provider = connection.provider;
       if (registry.unusableReason(connection) !== null) {
@@ -153,7 +134,12 @@ export function createWhatsAppProviderPort(options: WhatsAppProviderPortOptions)
     },
 
     async templateStatus(tx, ctx, request) {
-      const connection = await findConnection(registry, tx, ctx.principal.tenantId);
+      const connection = await findActiveConnection(
+        registry,
+        tx,
+        ctx.principal.tenantId,
+        WHATSAPP_CAPABILITY,
+      );
       if (!connection) {
         throw AppError.of('VALIDATION_ERROR', 'No active WhatsApp provider is configured for this tenant.', [
           { field: 'connection', issue: 'NO_ACTIVE_CONNECTION' },

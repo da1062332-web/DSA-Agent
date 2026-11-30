@@ -5,9 +5,9 @@
 // resolved from the vault; every Twilio-specific format lives in twilio-whatsapp.ts. A send is attempted once and a failure is a result,
 // never a thrown error and never a made-up message id.
 //
-// MESSAGING.SMS is NOT real yet: it belongs to P4-08 (DLT templates and a real SMS provider). It keeps its old simulated answer so tests and
-// a local sandbox keep working, but it never reports success for a PRODUCTION connection or in a production runtime: there it answers that
-// the capability is not available yet. (The messaging module does not call this capability today.)
+// MESSAGING.SMS is real too (P4-08): a SEND_SMS request is one HTTPS call to Twilio (twilio-sms.ts), and in production it needs the DLT entity
+// id (connection) and the DLT template id (template). The old simulated answer ({ to, message } with no kind) survives only for tests and a
+// local sandbox: it never reports success for a PRODUCTION connection or in a production runtime.
 
 import type {
   AdapterExecutionMetadata,
@@ -17,6 +17,7 @@ import type {
 } from '@dsa/contracts';
 import type { AdapterCallContext, BaseAdapter } from '../adapter';
 import type { ResolvedCredentials } from '../vault-port';
+import { sendTwilioSms, validateSmsConfig, type SmsAdapterInput, type TwilioSmsConfig } from './twilio-sms';
 import {
   fetchTemplateApproval,
   sendWhatsAppTemplate,
@@ -30,8 +31,7 @@ import {
 } from './twilio-whatsapp';
 import { MAX_TIMEOUT_MS } from './vendor-http';
 
-export interface TwilioConfig extends TwilioWhatsAppConfig {
-  senderId?: string;
+export interface TwilioConfig extends TwilioWhatsAppConfig, TwilioSmsConfig {
   dltTemplateId?: string;
   businessAccountId?: string;
   phoneNumberId?: string;
@@ -75,9 +75,10 @@ export class TwilioAdapter implements BaseAdapter<TwilioConfig> {
     ) {
       errors.push(`timeoutMs must be a whole number of milliseconds between 100 and ${MAX_TIMEOUT_MS}`);
     }
-    errors.push(...validateWhatsAppConfig(c));
+    errors.push(...validateWhatsAppConfig(c), ...validateSmsConfig(c));
+    const unique = [...new Set(errors)];
 
-    return { valid: errors.length === 0, errors: errors.length > 0 ? errors : undefined };
+    return { valid: unique.length === 0, errors: unique.length > 0 ? unique : undefined };
   }
 
   /** Reports whether a credential was resolved from the vault. It does not call Twilio. */
@@ -130,13 +131,18 @@ export class TwilioAdapter implements BaseAdapter<TwilioConfig> {
       return this.executeWhatsApp<TOutput>(input, config, credentials, metadata);
     }
 
-    // MESSAGING.SMS: simulated, so never in production.
-    if (environment === 'PRODUCTION' || this.nodeEnv() === 'production') {
+    // MESSAGING.SMS. A SEND_SMS request is real; anything else is the old simulated shape, which is never answered in production.
+    const production = environment === 'PRODUCTION' || this.nodeEnv() === 'production';
+    if ((input as { kind?: unknown } | null)?.kind === 'SEND_SMS') {
+      return this.executeSms<TOutput>(input, config, credentials, metadata, production);
+    }
+    if (production) {
       return {
         success: false,
         error: {
           code: 'VALIDATION_ERROR',
-          message: 'SMS through Twilio is not available yet in production (planned in P4-08).',
+          message:
+            'An SMS must be sent as a SEND_SMS request in production; the simulated answer is not available there.',
           retryable: false,
         },
         metadata: metadata({ httpStatus: 422 }),
@@ -154,6 +160,71 @@ export class TwilioAdapter implements BaseAdapter<TwilioConfig> {
         channel: 'sms',
       } as TOutput,
       metadata: metadata({ httpStatus: 201, externalTransactionId: messageId }),
+    };
+  }
+
+  private async executeSms<TOutput>(
+    input: unknown,
+    config: TwilioConfig,
+    credentials: ResolvedCredentials,
+    metadata: (extra?: Partial<AdapterExecutionMetadata>) => AdapterExecutionMetadata,
+    production: boolean,
+  ): Promise<AdapterResult<TOutput>> {
+    const raw = (input !== null && typeof input === 'object' ? input : {}) as Record<string, unknown>;
+    if (typeof raw.mobile !== 'string' || typeof raw.body !== 'string') {
+      return {
+        success: false,
+        error: {
+          code: 'VALIDATION_ERROR',
+          message: 'The SMS request needs a mobile number and a text.',
+          retryable: false,
+        },
+        metadata: metadata({ httpStatus: 422 }),
+      };
+    }
+    const request: SmsAdapterInput = {
+      kind: 'SEND_SMS',
+      mobile: raw.mobile,
+      body: raw.body,
+      dltTemplateId: typeof raw.dltTemplateId === 'string' ? raw.dltTemplateId : null,
+      correlationId: typeof raw.correlationId === 'string' ? raw.correlationId : '',
+    };
+    const outcome = await sendTwilioSms(
+      {
+        fetchImpl: this.fetchImpl,
+        config,
+        credentials: { accountSid: credentials.accountSid, authToken: credentials.authToken },
+      },
+      request,
+      production,
+    );
+    if (outcome.ok) {
+      const output: WhatsAppSendOutput = outcome.value;
+      return {
+        success: true,
+        data: output as TOutput,
+        metadata: metadata({ httpStatus: 201, externalTransactionId: output.providerMessageId }),
+      };
+    }
+    const data: WhatsAppFailureData = {
+      delivery: outcome.delivery,
+      called: outcome.called,
+      ...(outcome.vendorErrorCode ? { vendorErrorCode: outcome.vendorErrorCode } : {}),
+    };
+    return {
+      success: false,
+      data: data as TOutput,
+      error: {
+        code: outcome.failure.code,
+        message: outcome.failure.message,
+        retryable: outcome.failure.retryable,
+        ...(outcome.vendorErrorCode
+          ? { details: [{ issue: 'VENDOR_ERROR', meta: { vendorErrorCode: outcome.vendorErrorCode } }] }
+          : {}),
+      },
+      metadata: metadata(
+        outcome.failure.httpStatus !== undefined ? { httpStatus: outcome.failure.httpStatus } : {},
+      ),
     };
   }
 

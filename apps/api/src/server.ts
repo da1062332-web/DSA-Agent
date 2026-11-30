@@ -37,6 +37,7 @@ import {
 import { createAutoReviewHandler } from './modules/origination/applications/auto-review';
 import { AUTO_REVIEW_JOB } from './modules/origination/applications/auto-review-rules';
 import { globalJobQueue } from './modules/platform/job-queue';
+import { STAGE_MESSAGE_JOB, createStageMessageJobHandler } from './modules/crm/messaging/stage-messages';
 
 // The HTTP API never holds the service-role key (ADR-SB-02, Architecture B): only the provisioning worker does. It is removed from this
 // process before anything else reads the environment.
@@ -125,6 +126,8 @@ globalJobQueue.registerHandler(WEBHOOK_DELIVERY_JOB, createWebhookDeliveryHandle
 globalJobQueue.registerHandler(BANK_ANALYSIS_POLL_JOB, createBankAnalysisPollHandler(deps)); // P4-15
 // Automatic credit review (migration 0155): checks a file at Credit review and marks it ready when every check passes.
 globalJobQueue.registerHandler(AUTO_REVIEW_JOB, createAutoReviewHandler(deps));
+// P4-08: one stage message (SMS, email or WhatsApp) for one event; the handler sends it through the guarded messaging service.
+globalJobQueue.registerHandler(STAGE_MESSAGE_JOB, createStageMessageJobHandler(deps));
 
 const app = createApp({
   deps,

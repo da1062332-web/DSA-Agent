@@ -21,6 +21,9 @@ import { createTaskPort } from './modules/crm/tasks/task-port';
 import { IntegrationRegistry } from './modules/integrations/integration-registry';
 import { createBureauPullPort } from './modules/integrations/bureau-port';
 import { createWhatsAppProviderPort } from './modules/integrations/whatsapp-port';
+import { createChannelProviderPort } from './modules/integrations/channel-port';
+import { createStageMessageSubscriber } from './modules/crm/messaging/stage-messages';
+import { createTemplateMessagePort } from './modules/crm/messaging/template-message-port';
 import { createKycCheckPort } from './modules/integrations/kyc-port';
 import { createBankAnalysisPort } from './modules/integrations/bank-analysis-port';
 import { createBankAnalysisWebhookSubscriber } from './modules/origination/applications/bank-analyses';
@@ -71,6 +74,8 @@ export function createProductionDeps(
   const enqueueJob: ApiDeps['enqueueJob'] = (tx, tenantId, jobType, payload, runAt) =>
     globalJobQueue.enqueue(tx, ids.next('job'), tenantId, jobType, payload, runAt);
   const consentPort = createConsentPort();
+  const whatsappPort = createWhatsAppProviderPort({ registry: new IntegrationRegistry() });
+  const channelPort = createChannelProviderPort({ registry: new IntegrationRegistry() });
   const taskPortForCases = taskPort;
 
   return {
@@ -127,7 +132,11 @@ export function createProductionDeps(
     // Credit-bureau pulls (POST /v1/customers/{id}/credit-reports) run through this port; without it they fail closed (503).
     bureauPort: createBureauPullPort({ registry: new IntegrationRegistry() }),
     // WhatsApp template sends and template approval lookups (P3-03) go through this port; without it WhatsApp is "not configured".
-    whatsappPort: createWhatsAppProviderPort({ registry: new IntegrationRegistry() }),
+    whatsappPort,
+    // SMS and email (P4-08) go through this port; without it those channels are "not configured".
+    channelPort,
+    // The automation step SEND_TEMPLATE_MESSAGE sends through this port; without it the step fails closed.
+    templateMessagePort: createTemplateMessagePort({ txRunner, whatsappPort, channelPort, consentPort }),
     dataSharingPort: new PostgresDataSharingPort(),
     documentLinkSecret: options.documentLinkSecret,
     // Document files: an S3-compatible bucket and clamd when configured (config.ts), else local disk and the signature check.
@@ -150,6 +159,7 @@ export function createOutboxSubscribers(deps: ApiDeps): OutboxSubscriber[] {
       decisionPort: deps.decisionPort,
       taskPort: deps.taskPort,
       userDirectoryPort: deps.userDirectory,
+      templateMessagePort: deps.templateMessagePort,
     }),
   });
   return [
@@ -162,5 +172,7 @@ export function createOutboxSubscribers(deps: ApiDeps): OutboxSubscriber[] {
     createCommissionSubscriber(deps),
     // P4-15: a verified bank-analysis provider webhook updates its analysis (fail closed on an unrecognised result).
     createBankAnalysisWebhookSubscriber(deps),
+    // P4-08: the customer is told at each stage (a STAGE_MESSAGE job per matching channel), only for a tenant that switched it on.
+    createStageMessageSubscriber(deps),
   ];
 }

@@ -13,6 +13,7 @@ import {
 } from '@dsa/contracts';
 import { sql } from 'kysely';
 import type { ChannelAdapter } from './channel-adapter';
+import { isQuietAt } from './quiet-hours';
 
 export interface EligibilityResult {
   eligible: boolean;
@@ -207,24 +208,8 @@ export class SendEligibilityGuard {
     if (this.options.bypassQuietHoursForTest) {
       return false;
     }
-
-    try {
-      const formatter = new Intl.DateTimeFormat('en-US', {
-        timeZone: timezone,
-        hour: 'numeric',
-        hourCycle: 'h23',
-      });
-      const hour = parseInt(formatter.format(now), 10);
-
-      // Overnight quiet period: e.g. 21 to 24 or 0 to 9
-      if (startHour > endHour) {
-        return hour >= startHour || hour < endHour;
-      }
-      return hour >= startHour && hour < endHour;
-    } catch {
-      // Fail closed if timezone resolution fails
-      return true;
-    }
+    // One definition (quiet-hours.ts), shared with the jobs that book a message for the next time it is allowed. It fails closed.
+    return isQuietAt(now, timezone, startHour, endHour);
   }
 
   /**
@@ -394,6 +379,9 @@ export class SendEligibilityGuard {
         provider_status: string | null;
         provider_status_reason: string | null;
         provider_status_at: Date | null;
+        dlt_entity_id: string | null;
+        dlt_template_id: string | null;
+        subject: string | null;
         lock_version: number;
         created_at: Date;
         created_by: string;
@@ -428,6 +416,9 @@ export class SendEligibilityGuard {
           providerStatus: (row.provider_status ?? 'NOT_SUBMITTED') as NonNullable<MessageTemplate['providerStatus']>,
           providerStatusReason: row.provider_status_reason,
           providerStatusAt: row.provider_status_at ? new Date(row.provider_status_at).toISOString() : null,
+          dltEntityId: row.dlt_entity_id,
+          dltTemplateId: row.dlt_template_id,
+          subject: row.subject,
           lockVersion: row.lock_version,
           createdAt: new Date(row.created_at).toISOString(),
           createdBy: row.created_by,
@@ -487,6 +478,20 @@ export class SendEligibilityGuard {
           evaluatedTime,
         };
       }
+    }
+
+    // P4-08: in production an SMS needs the template's DLT registration; nothing is sent without it.
+    if (adapter.requiresDltTemplate?.() && !template.dltTemplateId) {
+      return {
+        eligible: false,
+        blockedReason: 'TEMPLATE_NOT_APPROVED',
+        blockedMessage: `Template ${template.code} version ${template.version} has no DLT template id, which an SMS needs in production`,
+        template,
+        recipientHash,
+        recipientMasked,
+        redactedVariables,
+        evaluatedTime,
+      };
     }
 
     // Validate required template variables

@@ -26,6 +26,7 @@ import {
 import {
 } from './modules/origination/applications/documents';
 import { globalJobQueue } from './modules/platform/job-queue';
+import { STAGE_MESSAGE_JOB, createStageMessageJobHandler } from './modules/crm/messaging/stage-messages';
 import {
   LENDER_CASE_STALENESS_JOB,
   createStalenessJobHandler,
@@ -80,6 +81,8 @@ globalJobQueue.registerHandler(BANK_ANALYSIS_POLL_JOB, createBankAnalysisPollHan
 // registering it here is all the worker does; the first run is booked by the first lender status import that
 // commits for a tenant (ensureStalenessJobScheduled), which keeps the worker out of enumerating tenants.
 globalJobQueue.registerHandler(LENDER_CASE_STALENESS_JOB, createStalenessJobHandler(deps));
+// P4-08: one stage message (SMS, email or WhatsApp) for one event; the handler sends it through the guarded messaging service.
+globalJobQueue.registerHandler(STAGE_MESSAGE_JOB, createStageMessageJobHandler(deps));
 
 void checkDatabase(db, config.DATABASE_URL).then((status) => {
   if (!status.connected) {

@@ -1516,6 +1516,18 @@ components:
           type:
             - string
             - "null"
+        dltEntityId:
+          type:
+            - string
+            - "null"
+        dltTemplateId:
+          type:
+            - string
+            - "null"
+        subject:
+          type:
+            - string
+            - "null"
         version:
           type: integer
           exclusiveMinimum: 0
@@ -1614,6 +1626,23 @@ components:
             - string
             - "null"
           maxLength: 100
+        dltEntityId:
+          type:
+            - string
+            - "null"
+          pattern: ^[A-Za-z0-9]{8,40}$
+        dltTemplateId:
+          type:
+            - string
+            - "null"
+          pattern: ^[A-Za-z0-9]{8,40}$
+        subject:
+          type:
+            - string
+            - "null"
+          minLength: 1
+          maxLength: 200
+          pattern: ^[^\r\n]*$
         status:
           type: string
           enum: *a11
@@ -8700,6 +8729,23 @@ paths:
                     - string
                     - "null"
                   maxLength: 100
+                dltEntityId:
+                  type:
+                    - string
+                    - "null"
+                  pattern: ^[A-Za-z0-9]{8,40}$
+                dltTemplateId:
+                  type:
+                    - string
+                    - "null"
+                  pattern: ^[A-Za-z0-9]{8,40}$
+                subject:
+                  type:
+                    - string
+                    - "null"
+                  minLength: 1
+                  maxLength: 200
+                  pattern: ^[^\r\n]*$
                 status:
                   type: string
                   enum: *a11
@@ -8750,6 +8796,18 @@ paths:
                       required:
                         - name
                   providerTemplateId:
+                    type:
+                      - string
+                      - "null"
+                  dltEntityId:
+                    type:
+                      - string
+                      - "null"
+                  dltTemplateId:
+                    type:
+                      - string
+                      - "null"
+                  subject:
                     type:
                       - string
                       - "null"
@@ -8838,6 +8896,18 @@ paths:
                       required:
                         - name
                   providerTemplateId:
+                    type:
+                      - string
+                      - "null"
+                  dltEntityId:
+                    type:
+                      - string
+                      - "null"
+                  dltTemplateId:
+                    type:
+                      - string
+                      - "null"
+                  subject:
                     type:
                       - string
                       - "null"
@@ -9139,6 +9209,18 @@ paths:
                             required:
                               - name
                         providerTemplateId:
+                          type:
+                            - string
+                            - "null"
+                        dltEntityId:
+                          type:
+                            - string
+                            - "null"
+                        dltTemplateId:
+                          type:
+                            - string
+                            - "null"
+                        subject:
                           type:
                             - string
                             - "null"

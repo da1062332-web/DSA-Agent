@@ -18,6 +18,8 @@ import type {
   DecisionPort,
   IdGenerator,
   BureauPullPort,
+  ChannelProviderPort,
+  TemplateMessagePort,
   KycCheckPort,
   OutboxPort,
   PartyPort,
@@ -74,6 +76,10 @@ export interface ApiDeps {
   /** Sends WhatsApp templates and reads a template's approval (P3-03). Provided by integrations. Without it WhatsApp is not configured:
    *  the send-guard blocks every WhatsApp send with PROVIDER_NOT_CONFIGURED and the approval check is refused (503). */
   whatsappPort?: WhatsAppProviderPort;
+  /** Sends SMS and email (P4-08). Provided by integrations. Without it SMS and email are not configured: the send-guard blocks every send. */
+  channelPort?: ChannelProviderPort;
+  /** Sends one tenant template to one customer through the send-guard (P4-08). Used by the automation step SEND_TEMPLATE_MESSAGE, which fails closed without it. */
+  templateMessagePort?: TemplateMessagePort;
   taskPort?: TaskPort;
   userDirectoryPort?: UserDirectoryPort;
   userDirectory: UserDirectoryPort;

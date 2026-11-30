@@ -303,6 +303,9 @@ type TemplateRow = {
   provider_status: string | null;
   provider_status_reason: string | null;
   provider_status_at: Date | null;
+  dlt_entity_id: string | null;
+  dlt_template_id: string | null;
+  subject: string | null;
   lock_version: number;
   created_at: Date;
   created_by: string;
@@ -329,6 +332,9 @@ export function templateFromRow(r: TemplateRow): MessageTemplate {
     providerStatus: (r.provider_status ?? 'NOT_SUBMITTED') as NonNullable<MessageTemplate['providerStatus']>,
     providerStatusReason: r.provider_status_reason,
     providerStatusAt: r.provider_status_at ? new Date(r.provider_status_at).toISOString() : null,
+    dltEntityId: r.dlt_entity_id,
+    dltTemplateId: r.dlt_template_id,
+    subject: r.subject,
     lockVersion: r.lock_version,
     createdAt: new Date(r.created_at).toISOString(),
     createdBy: r.created_by,

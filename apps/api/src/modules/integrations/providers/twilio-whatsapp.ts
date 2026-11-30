@@ -134,7 +134,7 @@ export function validateWhatsAppConfig(c: Record<string, unknown>): string[] {
   return errors;
 }
 
-const clampTimeout = (config: TwilioWhatsAppConfig): number =>
+const clampTimeout = (config: { timeoutMs?: number }): number =>
   typeof config.timeoutMs === 'number' && config.timeoutMs >= 100 && config.timeoutMs <= MAX_TIMEOUT_MS
     ? config.timeoutMs
     : DEFAULT_TIMEOUT_MS;
@@ -170,9 +170,16 @@ const unrecognized = (what: string): Failure =>
 const isSurelyRefused = (status: number): boolean =>
   status === 429 || (status >= 400 && status < 500 && status !== 408);
 
-interface CallOptions {
+export interface CallOptions {
   fetchImpl: TwilioFetch;
   config: TwilioWhatsAppConfig;
+  credentials: TwilioCredentials;
+}
+
+/** What posting a message needs of a connection's settings, whichever channel it is (WhatsApp and SMS share the post). */
+export interface TwilioPostOptions {
+  fetchImpl: TwilioFetch;
+  config: { apiEndpoint?: string; timeoutMs?: number };
   credentials: TwilioCredentials;
 }
 
@@ -235,6 +242,22 @@ export async function sendWhatsAppTemplate(
   options: CallOptions,
   input: Extract<WhatsAppAdapterInput, { kind: 'SEND_TEMPLATE' }>,
 ): Promise<Outcome<WhatsAppSendOutput>> {
+  const problem = sendRequestProblem(input, options.config);
+  if (problem !== null) {
+    return { ok: false, failure: problem, delivery: 'NOT_SENT', called: false };
+  }
+  return postTwilioMessage(options, buildSendForm(input, options.config));
+}
+
+/**
+ * One POST of a message form to Twilio's Messages API and what its answer means (shared by WhatsApp and SMS). The caller has checked the
+ * request itself; this checks the credentials, makes the call ONCE and classifies the outcome: surely not sent (Twilio refused it, or the call
+ * was never made), may have been sent (a timeout, a dropped connection, a 5xx or an unreadable answer), or taken.
+ */
+export async function postTwilioMessage(
+  options: TwilioPostOptions,
+  formBody: string,
+): Promise<Outcome<WhatsAppSendOutput>> {
   // Twilio looked at the request and refused it (called), or the adapter refused before it asked Twilio anything (not called).
   const refused = (f: Failure, called: boolean, vendorErrorCode?: string): Outcome<WhatsAppSendOutput> => ({
     ok: false,
@@ -251,8 +274,6 @@ export async function sendWhatsAppTemplate(
     ...(vendorErrorCode ? { vendorErrorCode } : {}),
   });
   const { config, credentials } = options;
-  const problem = sendRequestProblem(input, config);
-  if (problem !== null) return refused(problem, false);
   const auth = basicAuth(credentials);
   if (auth === null || !ACCOUNT_SID_PATTERN.test(credentials.accountSid as string)) {
     return refused(
@@ -272,7 +293,7 @@ export async function sendWhatsAppTemplate(
         accept: 'application/json',
         authorization: auth,
       },
-      body: buildSendForm(input, config),
+      body: formBody,
       signal: AbortSignal.timeout(clampTimeout(config)),
       redirect: 'error',
     });
