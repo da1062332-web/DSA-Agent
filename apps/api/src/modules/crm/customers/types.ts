@@ -31,6 +31,8 @@ export const ConsentPurposeEnum = z.enum([
   'SHARE_WITH_LENDER',
   'VERIFICATION_CHECK',
   'MARKETING',
+  // P4-15 (guest edit, Vaibhav, 2026-11-28): staff record this consent on the customer before a bank-statement analysis.
+  'BANK_STATEMENT_ANALYSIS',
 ]);
 
 export const ConsentStatusEnum = z.enum(['ACTIVE', 'WITHDRAWN', 'EXPIRED']);

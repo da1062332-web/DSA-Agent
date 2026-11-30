@@ -21,6 +21,8 @@ export const CONSENT_PURPOSES = [
   'SHARE_WITH_LENDER',
   'VERIFICATION_CHECK',
   'MARKETING',
+  // P4-15 (additive, 2026-11-28; migration 0106 widens consent_record_purpose_check to match).
+  'BANK_STATEMENT_ANALYSIS',
 ] as const;
 export type ConsentPurposeCode = (typeof CONSENT_PURPOSES)[number];
 export const ConsentPurposeSchema = z.enum(CONSENT_PURPOSES);

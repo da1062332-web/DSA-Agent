@@ -1,4 +1,5 @@
 // Process entry point (owner: Dev 1). The dependencies come from wiring.ts, the same function the database test harnesses use.
+import { BANK_ANALYSIS_POLL_JOB, createBankAnalysisPollHandler } from './modules/origination/applications/bank-analyses';
 import dns from 'node:dns';
 
 // Ensure IPv4 is resolved first on dual-stack networks (prevents ENOTFOUND on Windows with pooler.supabase.com)
@@ -119,6 +120,7 @@ const deps = createProductionDeps(txRunner, {
 });
 globalJobQueue.registerHandler(USER_TRANSFER_JOB, createUserTransferHandler(deps));
 globalJobQueue.registerHandler(WEBHOOK_DELIVERY_JOB, createWebhookDeliveryHandler(deps));
+globalJobQueue.registerHandler(BANK_ANALYSIS_POLL_JOB, createBankAnalysisPollHandler(deps)); // P4-15
 
 const app = createApp({
   deps,

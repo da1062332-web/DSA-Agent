@@ -1,6 +1,7 @@
 import type {
   ApplicationPort,
   AuditPort,
+  BankAnalysisPort,
   CommissionPort,
   ComplaintSubjectPort,
   LenderPort,
@@ -53,6 +54,9 @@ export interface ApiDeps {
   customerUploadStore?: { get(tenantId: string, storagePath: string): Promise<Buffer | null> };
   /** Runs provider KYC checks (PAN, GST) for POST /v1/verifications/checks. Provided by integrations. Fails closed (503) without it. */
   kycPort?: KycCheckPort;
+  /** Bank-statement analysis provider calls (P4-15). Provided by integrations. POST /v1/applications/{id}/bank-analyses fails closed
+   *  (503) without it, and the webhook subscriber and poll job do nothing. */
+  bankAnalysisPort?: BankAnalysisPort;
   taskPort?: TaskPort;
   userDirectoryPort?: UserDirectoryPort;
   userDirectory: UserDirectoryPort;

@@ -1,4 +1,5 @@
 // Dedicated background worker process (owner: Dev 1). Runs outbox relay, platform jobs and storage cleanup.
+import { BANK_ANALYSIS_POLL_JOB, createBankAnalysisPollHandler } from './modules/origination/applications/bank-analyses';
 import dns from 'node:dns';
 
 try {
@@ -70,6 +71,7 @@ const deps = createProductionDeps(txRunner, {
 });
 globalJobQueue.registerHandler(USER_TRANSFER_JOB, createUserTransferHandler(deps));
 globalJobQueue.registerHandler(WEBHOOK_DELIVERY_JOB, createWebhookDeliveryHandler(deps));
+globalJobQueue.registerHandler(BANK_ANALYSIS_POLL_JOB, createBankAnalysisPollHandler(deps)); // P4-15
 
 void checkDatabase(db, config.DATABASE_URL).then((status) => {
   if (!status.connected) {

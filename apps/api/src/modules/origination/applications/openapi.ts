@@ -1,6 +1,8 @@
 // OpenAPI registration for origination/applications (owner: Dev 3). Swagger group: MOD-APP Loan Applications.
 import {
+  BankAnalysisSchema,
   Collateral,
+  CreateBankAnalysisRequestSchema,
   CollateralCreate,
   CollateralUpdate,
   PARTY_RELATIONSHIPS,
@@ -681,6 +683,40 @@ function registerPartyAndDocumentPaths(registry: OpenAPIRegistry, tag: string[])
     responses: {
       200: { description: 'The file', content: { 'application/octet-stream': { schema: z.string() } } },
       404: { description: 'NOT_FOUND (link unknown, expired or tampered)' },
+    },
+  });
+
+  // ---- P4-15 bank-statement analysis (bank-analyses.ts, migration 0106) ----
+  registry.registerPath({
+    method: 'post',
+    path: '/v1/applications/{id}/bank-analyses',
+    tags: tag,
+    operationId: 'API-APP-BANK-001',
+    summary:
+      'Send clean BANK_STATEMENT versions of the application to the bank-statement analysis provider (bank_analysis.run). Needs a live BANK_STATEMENT_ANALYSIS consent of the primary customer. Results arrive by webhook or poll',
+    parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }],
+    request: { body: { required: true, content: json(CreateBankAnalysisRequestSchema) } },
+    responses: {
+      201: { description: 'Submitted', content: json(BankAnalysisSchema) },
+      403: { description: 'FORBIDDEN' },
+      404: { description: 'NOT_FOUND (also another tenant or outside the caller scope)' },
+      422: { description: 'CONSENT_REQUIRED, or VALIDATION_ERROR (a version not on the application, not a bank statement, not scanned clean; no active provider)' },
+      429: { description: 'RATE_LIMITED (provider; nothing stored, the key can be retried)' },
+      503: { description: 'DEPENDENCY_UNAVAILABLE (provider; nothing stored, the key can be retried)' },
+    },
+  });
+
+  registry.registerPath({
+    method: 'get',
+    path: '/v1/applications/{id}/bank-analyses/latest',
+    tags: tag,
+    operationId: 'API-APP-BANK-002',
+    summary:
+      'The latest bank-statement analysis of the application (bank_analysis.read). Money as { amount, currency }; only the last four account digits',
+    responses: {
+      200: { description: 'The analysis', content: json(BankAnalysisSchema) },
+      403: { description: 'FORBIDDEN' },
+      404: { description: 'NOT_FOUND (no analysis, another tenant or outside the caller scope)' },
     },
   });
 

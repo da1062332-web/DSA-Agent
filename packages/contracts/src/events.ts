@@ -54,6 +54,10 @@ export const DOMAIN_EVENT_TYPES = [
   'application.collateral_added',
   'application.collateral_updated',
   'application.collateral_removed',
+  // Added 2026-11-28 (P4-15, Vaibhav; Contracts §15): a bank-statement analysis sent to the provider, and its result.
+  'bank_analysis.submitted',
+  'bank_analysis.completed',
+  'bank_analysis.failed',
 ] as const;
 export type DomainEventType = (typeof DOMAIN_EVENT_TYPES)[number];
 

@@ -4,7 +4,12 @@
 import type { RequestContext, Tx } from '../kernel';
 
 export type ConsentPurpose =
-  'CONTACT' | 'LOAN_PROCESSING' | 'SHARE_WITH_LENDER' | 'VERIFICATION_CHECK' | 'MARKETING';
+  | 'CONTACT'
+  | 'LOAN_PROCESSING'
+  | 'SHARE_WITH_LENDER'
+  | 'VERIFICATION_CHECK'
+  | 'MARKETING'
+  | 'BANK_STATEMENT_ANALYSIS'; // P4-15, additive 2026-11-28 (migration 0106)
 
 export interface ConsentPort {
   /** ACTIVE consent on the customer OR on any lead whose customer_id = customerId (consents captured pre-conversion stay valid). */

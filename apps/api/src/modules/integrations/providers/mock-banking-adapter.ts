@@ -238,7 +238,8 @@ export class MockBankingAdapter implements BaseAdapter<MockBankingConfig> {
       } else {
         outcome = toAnalysisOutcome(syntheticReport(parsed.data.vendorReference, config?.pollResult));
       }
-      if (!outcome) return fail('DEPENDENCY_UNAVAILABLE', 'The banking provider returned a response that was not recognised.', false, 502);
+      // INTERNAL_ERROR, not a retryable code: an answer this file cannot read is a permanent failure, never a summary.
+      if (!outcome) return fail('INTERNAL_ERROR', 'The banking provider returned a response that was not recognised.', false, 502);
       return { success: true, data: outcome as TOutput, metadata: meta(200, outcome.vendorReference) };
     } catch (err) {
       const n = normalizeExternalError(err);

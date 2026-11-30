@@ -141,6 +141,8 @@ export const ID_PREFIXES = [
   'invs',
   // P1-03 (migration 0111): application collateral.
   'acol',
+  // P4-15 (migration 0106): bank-statement analysis.
+  'bsa',
 ] as const;
 export type IdPrefix = (typeof ID_PREFIXES)[number];
 
