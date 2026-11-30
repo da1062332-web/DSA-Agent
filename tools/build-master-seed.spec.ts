@@ -27,6 +27,25 @@ describe('P4-06 build-master-seed', () => {
     });
   });
 
+  it('TEST-MST-T06 a pincode that spans two districts keeps both, names both, and gives no single district to fill', () => {
+    const csv = [
+      'officename,pincode,district,statename',
+      'Alpha B.O,400999,THANE,MAHARASHTRA',
+      'Beta B.O,400999,THANE,MAHARASHTRA',
+      'Gamma B.O,400999,PALGHAR,MAHARASHTRA',
+      'Delta B.O,400998,NA,MAHARASHTRA',
+    ].join(String.fromCharCode(10));
+    const tally: Tally = {};
+    const [noDistrict, two] = pincodeRows(parseCsv(csv), tally);
+    expect(two).toMatchObject({ code: '400999', label: 'Thane / Palghar, Maharashtra' });
+    expect(two!.metadata).toMatchObject({ districts: ['Thane', 'Palghar'], state: 'Maharashtra' });
+    expect(two!.metadata.district).toBeUndefined();
+    expect(noDistrict).toMatchObject({ code: '400998', label: 'Maharashtra' });
+    expect(noDistrict!.metadata.district).toBeUndefined();
+    expect(tally['note: pincode spans several districts (all kept)']).toBe(1);
+    expect(tally['note: post office without a district (left empty)']).toBe(1);
+  });
+
   it('TEST-MST-T02 reads bank and branch (a quoted comma is kept) and drops an invalid IFSC', () => {
     const tally: Tally = {};
     const rows = ifscRows(parseCsv(IFSC), tally).filter((r) => r.code === 'TEST0000454');

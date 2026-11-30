@@ -59,31 +59,49 @@ const title = (s: string) => s.toLowerCase().replace(/\b[a-z]/g, (c) => c.toUppe
 
 export type MasterRow = { dataset: string; code: string; label: string; metadata: Record<string, unknown> };
 
+/** Values by how many post offices name them, most first (ties by name), so the list order is stable. */
+const ranked = (m: Map<string, number>) =>
+  [...m.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([k]) => k);
+
+/**
+ * One value per pincode. Some pincodes span several districts or states in the official file; then every one is kept (districts,
+ * states), the label names them all, and district or state is set only when there is exactly one, so a form never fills a guessed
+ * place. A missing district (NA) is left empty, never filled in.
+ */
 export function pincodeRows(records: Rec[], tally?: Tally): MasterRow[] {
-  const by = new Map<string, { district: string; state: string; offices: Set<string> }>();
+  const by = new Map<
+    string,
+    { districts: Map<string, number>; states: Map<string, number>; offices: Set<string> }
+  >();
   for (const r of records) {
     const pin = pick(r, 'pincode');
     if (!/^[1-9][0-9]{5}$/.test(pin)) {
       count(tally, 'rejected: malformed pincode');
       continue;
     }
-    const e = by.get(pin) ?? {
-      district: title(pick(r, 'district', 'districtname')),
-      state: title(pick(r, 'statename', 'state')),
-      offices: new Set<string>(),
-    };
+    const e = by.get(pin) ?? { districts: new Map(), states: new Map(), offices: new Set<string>() };
+    const district = title(pick(r, 'district', 'districtname'));
+    const state = title(pick(r, 'statename', 'state'));
+    if (district) e.districts.set(district, (e.districts.get(district) ?? 0) + 1);
+    else count(tally, 'note: post office without a district (left empty)');
+    if (state) e.states.set(state, (e.states.get(state) ?? 0) + 1);
     const office = pick(r, 'officename').replace(/\s+(B\.?O|S\.?O|H\.?O|G\.?P\.?O)\.?$/i, '');
     if (office) e.offices.add(title(office));
     by.set(pin, e);
   }
   return [...by.entries()]
     .sort(([a], [b]) => a.localeCompare(b))
-    .map(([code, e]) => ({
-      dataset: 'pincodes',
-      code,
-      label: [e.district, e.state].filter(Boolean).join(', ') || code,
-      metadata: { district: e.district, state: e.state, offices: [...e.offices].sort() },
-    }));
+    .map(([code, e]) => {
+      const districts = ranked(e.districts);
+      const states = ranked(e.states);
+      if (districts.length > 1) count(tally, 'note: pincode spans several districts (all kept)');
+      if (states.length > 1) count(tally, 'note: pincode spans several states (all kept)');
+      const metadata: Record<string, unknown> = { districts, states, offices: [...e.offices].sort() };
+      if (districts.length === 1) metadata.district = districts[0];
+      if (states.length === 1) metadata.state = states[0];
+      const label = [districts.join(' / '), states.join(' / ')].filter(Boolean).join(', ') || code;
+      return { dataset: 'pincodes', code, label: label.slice(0, 160), metadata };
+    });
 }
 
 /** Why rows were left out, by reason; filled by pincodeRows and ifscRows when a tally is passed. */
