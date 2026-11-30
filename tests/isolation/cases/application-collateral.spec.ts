@@ -87,4 +87,18 @@ describe('TEST-SEC-001 application collateral: tenants never cross', () => {
     const b = env.appAs(env.B, [...ALL_ADMIN, ...APP_CODES]);
     expect((await request(b).get(`/v1/applications/${APP_A}/status-history`)).status).toBe(404);
   });
+
+  it('API-APP-ARV-001 API-APP-ARV-002: tenant B cannot read or start the automatic review of a tenant A file (404)', async () => {
+    const b = env.appAs(env.B, [...ALL_ADMIN, ...APP_CODES]);
+    expect((await request(b).get(`/v1/applications/${APP_A}/auto-review`)).status).toBe(404);
+    const start = await request(b)
+      .post(`/v1/applications/${APP_A}/auto-review`)
+      .set('Idempotency-Key', `iso-arv-${Math.random().toString(36).slice(2, 10)}`);
+    expect(start.status).toBe(404);
+    const runs = await env.admin.query(
+      `select count(*)::int as n from app.application_auto_review where application_id = $1`,
+      [APP_A],
+    );
+    expect(runs.rows[0].n).toBe(0);
+  });
 });

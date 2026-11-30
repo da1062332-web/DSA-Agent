@@ -4,6 +4,7 @@
 import { Router } from 'express';
 import type { ApiDeps } from '../../types';
 import { registerApplicationRoutes } from './applications';
+import { registerAutoReviewRoutes } from './auto-review';
 import { registerChecklistRoutes } from './checklist';
 import { registerCollateralRoutes } from './collateral';
 import { registerDocumentRoutes } from './documents';
@@ -20,6 +21,7 @@ export function createRouter(deps: ApiDeps): Router {
   registerPartyRoutes(router, deps);
   registerCollateralRoutes(router, deps);
   registerHistoryRoutes(router, deps);
+  registerAutoReviewRoutes(router, deps);
   registerApplicationRoutes(router, deps);
   registerTransitionRoutes(router, deps);
   registerEligibilityRoutes(router, deps);
