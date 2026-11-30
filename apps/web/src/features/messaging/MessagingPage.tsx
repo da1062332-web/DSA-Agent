@@ -5,6 +5,8 @@ import { ApiError, apiFetch, errorText } from '../../api/client';
 import { hasPermission, useMe } from '../../api/useMe';
 import { isSimulatedProvider } from './simulated';
 import { TemplateProviderCell } from './TemplateProviderCell';
+import { TemplateRegistrationCell } from './TemplateRegistrationCell';
+import { CampaignsTab } from './CampaignsTab';
 import { describeSyncError } from './whatsapp-template';
 import { TemplateEditor } from './TemplateEditor';
 import { MessageComposer } from './MessageComposer';
@@ -117,6 +119,11 @@ export function MessagingPage({ defaultTab = 0 }: MessagingPageProps) {
       id: 'provider',
       header: 'Provider approval',
       render: (t) => <TemplateProviderCell template={t} canManage={canApprove} onCheck={checkProvider} />,
+    },
+    {
+      id: 'registration',
+      header: 'Registration',
+      render: (t) => <TemplateRegistrationCell template={t} />,
     },
     {
       id: 'approve',
@@ -260,6 +267,7 @@ export function MessagingPage({ defaultTab = 0 }: MessagingPageProps) {
           <Tab label="Message Templates" />
           <Tab label="Dispatch & Send Guard" />
           <Tab label="Delivery History" />
+          <Tab label="Campaigns" data-testid="messaging.tab.campaigns" />
         </Tabs>
       </Box>
 
@@ -291,6 +299,9 @@ export function MessagingPage({ defaultTab = 0 }: MessagingPageProps) {
           />
         </DetailCard>
       )}
+
+      {/* Tab 3: Drip campaigns (P4-08) */}
+      {tabIndex === 3 && <CampaignsTab templates={templates} canManage={canApprove} />}
 
       <TemplateEditor
         open={editorOpen}
