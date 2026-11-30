@@ -1,6 +1,8 @@
 // OpenAPI registration for origination/applications (owner: Dev 3). Swagger group: MOD-APP Loan Applications.
 import {
+  BankAnalysisSchema,
   Collateral,
+  CreateBankAnalysisRequestSchema,
   CollateralCreate,
   CollateralUpdate,
   PARTY_RELATIONSHIPS,
@@ -384,6 +386,57 @@ function registerPartyAndDocumentPaths(registry: OpenAPIRegistry, tag: string[])
     },
   });
 
+  // ---- Automatic credit review (auto-review.ts, migration 0155) ----
+  const AutoReviewCheck = z.object({
+    code: z.string(),
+    label: z.string(),
+    result: z.enum(['PASS', 'FAIL']),
+    detail: z.string().nullable(),
+  });
+  const AutoReviewRun = z.object({
+    id: z.string(),
+    applicationId: z.string(),
+    status: z.enum(['QUEUED', 'RUNNING', 'APPROVED', 'HELD', 'FAILED']),
+    checks: z.array(AutoReviewCheck),
+    planned: z.array(z.object({ code: z.string(), label: z.string() })),
+    failureReason: z.string().nullable(),
+    requestedAt: z.string(),
+    startedAt: z.string().nullable(),
+    finishedAt: z.string().nullable(),
+  });
+  registry.registerPath({
+    method: 'get',
+    path: '/v1/applications/{id}/auto-review',
+    tags: tag,
+    operationId: 'API-APP-ARV-001',
+    summary:
+      'Whether automatic credit review is on for the tenant, and the latest run with its checks (application.read)',
+    responses: {
+      200: {
+        description: 'Setting and latest run',
+        content: json(z.object({ enabled: z.boolean(), latest: AutoReviewRun.nullable() })),
+      },
+      403: { description: 'FORBIDDEN' },
+      404: { description: 'NOT_FOUND (also another tenant or outside the caller scope)' },
+    },
+  });
+  registry.registerPath({
+    method: 'post',
+    path: '/v1/applications/{id}/auto-review',
+    tags: tag,
+    operationId: 'API-APP-ARV-002',
+    summary:
+      'Start an automatic credit review: a background job runs the checks and marks the file ready for submission (T-APP-04, as the system) only when every check passes; otherwise the file stays for a reviewer (application.update)',
+    parameters: idem,
+    responses: {
+      200: { description: 'A run is already in progress; it is returned', content: json(AutoReviewRun) },
+      202: { description: 'Queued', content: json(AutoReviewRun) },
+      403: { description: 'FORBIDDEN, or MODULE_NOT_ENABLED when the tenant has it off' },
+      404: { description: 'NOT_FOUND' },
+      409: { description: 'INVALID_STATE (the file is not at Credit review)' },
+    },
+  });
+
   // ---- P1-03 property collateral (collateral.ts, migration 0111) ----
   registry.registerPath({
     method: 'get',
@@ -681,6 +734,40 @@ function registerPartyAndDocumentPaths(registry: OpenAPIRegistry, tag: string[])
     responses: {
       200: { description: 'The file', content: { 'application/octet-stream': { schema: z.string() } } },
       404: { description: 'NOT_FOUND (link unknown, expired or tampered)' },
+    },
+  });
+
+  // ---- P4-15 bank-statement analysis (bank-analyses.ts, migration 0106) ----
+  registry.registerPath({
+    method: 'post',
+    path: '/v1/applications/{id}/bank-analyses',
+    tags: tag,
+    operationId: 'API-APP-BANK-001',
+    summary:
+      'Send clean BANK_STATEMENT versions of the application to the bank-statement analysis provider (bank_analysis.run). Needs a live BANK_STATEMENT_ANALYSIS consent of the primary customer. Results arrive by webhook or poll',
+    parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }],
+    request: { body: { required: true, content: json(CreateBankAnalysisRequestSchema) } },
+    responses: {
+      201: { description: 'Submitted', content: json(BankAnalysisSchema) },
+      403: { description: 'FORBIDDEN' },
+      404: { description: 'NOT_FOUND (also another tenant or outside the caller scope)' },
+      422: { description: 'CONSENT_REQUIRED, or VALIDATION_ERROR (a version not on the application, not a bank statement, not scanned clean; no active provider)' },
+      429: { description: 'RATE_LIMITED (provider; nothing stored, the key can be retried)' },
+      503: { description: 'DEPENDENCY_UNAVAILABLE (provider; nothing stored, the key can be retried)' },
+    },
+  });
+
+  registry.registerPath({
+    method: 'get',
+    path: '/v1/applications/{id}/bank-analyses/latest',
+    tags: tag,
+    operationId: 'API-APP-BANK-002',
+    summary:
+      'The latest bank-statement analysis of the application (bank_analysis.read). Money as { amount, currency }; only the last four account digits',
+    responses: {
+      200: { description: 'The analysis', content: json(BankAnalysisSchema) },
+      403: { description: 'FORBIDDEN' },
+      404: { description: 'NOT_FOUND (no analysis, another tenant or outside the caller scope)' },
     },
   });
 

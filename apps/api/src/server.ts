@@ -1,4 +1,5 @@
 // Process entry point (owner: Dev 1). The dependencies come from wiring.ts, the same function the database test harnesses use.
+import { BANK_ANALYSIS_POLL_JOB, createBankAnalysisPollHandler } from './modules/origination/applications/bank-analyses';
 import dns from 'node:dns';
 
 // Ensure IPv4 is resolved first on dual-stack networks (prevents ENOTFOUND on Windows with pooler.supabase.com)
@@ -33,6 +34,8 @@ import {
 } from './modules/origination/applications/document-backends';
 import {
 } from './modules/origination/applications/documents';
+import { createAutoReviewHandler } from './modules/origination/applications/auto-review';
+import { AUTO_REVIEW_JOB } from './modules/origination/applications/auto-review-rules';
 import { globalJobQueue } from './modules/platform/job-queue';
 
 // The HTTP API never holds the service-role key (ADR-SB-02, Architecture B): only the provisioning worker does. It is removed from this
@@ -119,6 +122,9 @@ const deps = createProductionDeps(txRunner, {
 });
 globalJobQueue.registerHandler(USER_TRANSFER_JOB, createUserTransferHandler(deps));
 globalJobQueue.registerHandler(WEBHOOK_DELIVERY_JOB, createWebhookDeliveryHandler(deps));
+globalJobQueue.registerHandler(BANK_ANALYSIS_POLL_JOB, createBankAnalysisPollHandler(deps)); // P4-15
+// Automatic credit review (migration 0155): checks a file at Credit review and marks it ready when every check passes.
+globalJobQueue.registerHandler(AUTO_REVIEW_JOB, createAutoReviewHandler(deps));
 
 const app = createApp({
   deps,

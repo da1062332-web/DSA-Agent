@@ -39,7 +39,17 @@ function Fact({ label, children, testId }: { label: string; children: ReactNode;
   );
 }
 
-export function LoanFileHeader({ app, journey }: { app: Application; journey: JourneyState }) {
+export function LoanFileHeader({
+  app,
+  journey,
+  selectedStage,
+  onSelectStage,
+}: {
+  app: Application;
+  journey: JourneyState;
+  selectedStage?: number;
+  onSelectStage?: (index: number) => void;
+}) {
   const me = useMe();
   const version = useResource<ProductVersion & { productName?: string }>(
     app.productVersionId ? `/v1/product-versions/${app.productVersionId}` : null,
@@ -175,10 +185,15 @@ export function LoanFileHeader({ app, journey }: { app: Application; journey: Jo
         </Fact>
         <Fact label="Category">{app.productCategory}</Fact>
       </Box>
-      <Divider />
-      <Box sx={{ px: { xs: 1, md: 3 }, py: 2 }}>
-        <JourneyStepper state={journey} />
-      </Box>
+      {/* The road is shown only when it drives the page (the steps); the overview says where the file stands in words. */}
+      {onSelectStage && (
+        <>
+          <Divider />
+          <Box sx={{ px: { xs: 1, md: 3 }, py: 2 }}>
+            <JourneyStepper state={journey} selected={selectedStage} onSelect={onSelectStage} />
+          </Box>
+        </>
+      )}
     </Box>
   );
 }

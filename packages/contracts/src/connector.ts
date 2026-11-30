@@ -77,6 +77,12 @@ export const CreateConnectorSchema = z.object({
     .nullable(),
   primaryBranchId: IdSchema('br'),
   relationshipOwnerUserId: IdSchema('usr'),
+  // P2-03 sub-DSA chain. A parent is another connector of the same organization. The rates are fractions of the lender's commission
+  // (0.6 = 60%): the connector's own direct share, and what its parent earns on its leads. The service refuses a cycle, a chain
+  // deeper than 5 levels and any chain whose shares add up to more than 100%.
+  parentConnectorId: z.string().min(3).max(64).optional().nullable(),
+  splitShareRate: z.number().min(0).max(1).optional().nullable(),
+  parentOverrideRate: z.number().min(0).max(1).optional().nullable(),
 });
 export type CreateConnectorInput = z.infer<typeof CreateConnectorSchema>;
 
@@ -120,6 +126,12 @@ export const UpdateConnectorSchema = z.object({
   relationshipOwnerUserId: IdSchema('usr').optional(),
   // Required when relationshipOwnerUserId changes (checked in the service). Recorded in the audit event.
   ownerChangeReason: z.string().trim().min(5).max(500).optional(),
+  // P2-03 sub-DSA chain. A parent is another connector of the same organization. The rates are fractions of the lender's commission
+  // (0.6 = 60%): the connector's own direct share, and what its parent earns on its leads. The service refuses a cycle, a chain
+  // deeper than 5 levels and any chain whose shares add up to more than 100%.
+  parentConnectorId: z.string().min(3).max(64).optional().nullable(),
+  splitShareRate: z.number().min(0).max(1).optional().nullable(),
+  parentOverrideRate: z.number().min(0).max(1).optional().nullable(),
 });
 export type UpdateConnectorInput = z.infer<typeof UpdateConnectorSchema>;
 
@@ -305,11 +317,26 @@ export interface ConnectorResource {
   primaryBranchId: string;
   relationshipOwnerUserId: string;
   status: ConnectorStatus;
+  /** P2-03: the connector this one reports to, and the split rates (fractions 0..1); null when none is set. */
+  parentConnectorId: string | null;
+  splitShareRate: number | null;
+  parentOverrideRate: number | null;
   lockVersion: number;
   createdAt: string;
   createdBy: string;
   updatedAt: string;
   updatedBy: string;
+}
+
+/** P2-03: one connector below another. level 1 is a direct sub-agent, 2 a sub-agent's sub-agent, and so on. */
+export interface ConnectorDownlineItem {
+  id: string;
+  legalName: string;
+  status: ConnectorStatus;
+  parentConnectorId: string;
+  level: number;
+  splitShareRate: number | null;
+  parentOverrideRate: number | null;
 }
 
 export interface ConnectorBankAccountResource {

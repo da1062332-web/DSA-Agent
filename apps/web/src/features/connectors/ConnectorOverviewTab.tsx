@@ -9,6 +9,7 @@ import { StatCard, StatCardGrid } from '../../ui';
 import { displayEmail, displayMobile } from '../../shell/display';
 import { connectorPortalUsersQuery } from './ConnectorPortalUsers';
 import { activityLabel } from './connector-workspace-model';
+import { ConnectorDownlineSection } from './ConnectorDownlineSection';
 
 const Field = ({ label, value }: { label: string; value: React.ReactNode }) => (
   <Box>
@@ -24,11 +25,13 @@ export function ConnectorOverviewTab({
   canReadReferrals,
   agreementCount,
   bankAccountCount,
+  canManage = false,
 }: {
   connector: ConnectorResource;
   canReadReferrals: boolean;
   agreementCount: number;
   bankAccountCount: number | null;
+  canManage?: boolean;
 }) {
   const referrals = useQuery<{ items: ConnectorReferralResource[] }>({
     queryKey: ['connector-referrals', connector.id],
@@ -101,6 +104,8 @@ export function ConnectorOverviewTab({
           subtext={bankAccountCount === null ? 'Needs bank or manage permission' : 'Accounts on file'}
         />
       </StatCardGrid>
+
+      <ConnectorDownlineSection connector={connector} canManage={canManage} />
 
       <Box>
         <Typography variant="subtitle2" fontWeight={700} gutterBottom>

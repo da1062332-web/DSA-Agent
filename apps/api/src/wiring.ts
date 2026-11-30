@@ -19,9 +19,13 @@ import { createBorrowerFinancialsPort } from './modules/crm/customers/borrower-f
 import { createCompositeComplaintSubjectPort } from './modules/crm/leads/subject-port';
 import { createTaskPort } from './modules/crm/tasks/task-port';
 import { IntegrationRegistry } from './modules/integrations/integration-registry';
+import { createBureauPullPort } from './modules/integrations/bureau-port';
 import { createKycCheckPort } from './modules/integrations/kyc-port';
+import { createBankAnalysisPort } from './modules/integrations/bank-analysis-port';
+import { createBankAnalysisWebhookSubscriber } from './modules/origination/applications/bank-analyses';
 import { createApplicationPort } from './modules/origination/applications/application-port';
 import { createCommissionPort } from './modules/finance/commission-port';
+import { createConnectorHierarchyPort } from './modules/origination/connectors/hierarchy';
 import { createApplicationSubjectPort } from './modules/origination/applications/subject-port';
 import { createLenderPort } from './modules/origination/catalogue/lender-port';
 import { createLenderPolicyPort } from './modules/origination/catalogue/lender-policy-port';
@@ -80,6 +84,8 @@ export function createProductionDeps(
     // Lead conversion creates applications through this port; lender cases read the document checklist through it.
     applicationPort,
     commissionPort: createCommissionPort(),
+    // P2-03: finance splits a commission up the sub-agent chain through this port, never by reading the connector table.
+    connectorHierarchyPort: createConnectorHierarchyPort(),
     // P1-07: a bank's status sheet moves cases and records tranches only through these two ports, inside the
     // batch's own transaction, so it takes the same path as a person's click: same rules, audit and outbox.
     // (Wording note: do not start a sentence in this file with the word that begins an ES module statement.
@@ -115,6 +121,10 @@ export function createProductionDeps(
     customerUploadStore: new LocalDocumentStorage(),
     // PAN and GST checks (POST /v1/verifications/checks) run through this port; without it they fail closed (503).
     kycPort: createKycCheckPort({ registry: new IntegrationRegistry() }),
+    // Bank-statement analysis (P4-15) reaches the provider through this port; without it the POST is refused (503).
+    bankAnalysisPort: createBankAnalysisPort({ registry: new IntegrationRegistry() }),
+    // Credit-bureau pulls (POST /v1/customers/{id}/credit-reports) run through this port; without it they fail closed (503).
+    bureauPort: createBureauPullPort({ registry: new IntegrationRegistry() }),
     dataSharingPort: new PostgresDataSharingPort(),
     documentLinkSecret: options.documentLinkSecret,
     // Document files: an S3-compatible bucket and clamd when configured (config.ts), else local disk and the signature check.
@@ -147,5 +157,7 @@ export function createOutboxSubscribers(deps: ApiDeps): OutboxSubscriber[] {
     createNotificationSubscriber(deps),
     // P2-01: a verified disbursement tranche is priced from the lender's payout grid without anyone pressing calculate.
     createCommissionSubscriber(deps),
+    // P4-15: a verified bank-analysis provider webhook updates its analysis (fail closed on an unrecognised result).
+    createBankAnalysisWebhookSubscriber(deps),
   ];
 }

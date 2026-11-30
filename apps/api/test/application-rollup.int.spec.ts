@@ -235,6 +235,7 @@ describe('TEST-APP-ROLLUP ApplicationPort roll-ups against the database', () => 
       status: 'SUBMITTED',
       subStatus: null,
       version: 0,
+      connectorId: null, // P2-03: the lead has no partner
     });
   });
 });

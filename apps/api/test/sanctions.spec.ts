@@ -94,6 +94,7 @@ describe('Module 19 — Sanction and Disbursement (MOD-SND)', () => {
       status: 'SUBMITTED',
       subStatus: null,
       version: 0,
+      connectorId: 'con_sanction_partner',
     });
   });
 
@@ -340,6 +341,9 @@ describe('Module 19 — Sanction and Disbursement (MOD-SND)', () => {
 
       // Verified event emitted (qualifying commission signal!)
       expect(repository.outboxEvents.some((e) => e.eventName === 'disbursement.verified')).toBe(true);
+      // P2-03: the event names the partner whose lead this is, so commission can be split up that partner's chain.
+      const verified = repository.outboxEvents.find((e) => e.eventName === 'disbursement.verified');
+      expect(verified?.payload.connectorId).toBe('con_sanction_partner');
     });
 
     it('rejects verification with 422 EVIDENCE_MISSING when neither evidence document nor exception exists', async () => {

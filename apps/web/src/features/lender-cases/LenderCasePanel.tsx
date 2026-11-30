@@ -35,6 +35,7 @@ import { Can } from '../../shell/Can';
 import { ApplicationSelect } from '../../shell/selectors';
 import { LenderName } from '../../shell/display';
 import {
+  ApiError,
   buildPackage,
   createLenderCase,
   fetchLenderCases,
@@ -51,6 +52,23 @@ import { oldestOpenLenderQuery } from './lender-query';
 import { packageErrorText } from './package-error';
 import { NotSet } from '../../ui/NotSet';
 import { RowAction } from '../../shell/RowAction';
+
+/**
+ * What the panel says when the lender attempts cannot be listed. A user without lender_case.read (for example a relationship
+ * manager) gets 403: that is a role boundary, not a failure, so it is said plainly and without the red error styling.
+ */
+export function lenderCasesLoadError(err: unknown): { severity: 'info' | 'error'; text: string } {
+  if (err instanceof ApiError && (err.httpStatus === 403 || err.code === 'FORBIDDEN')) {
+    return {
+      severity: 'info',
+      text: 'Your role cannot view lender attempts. Loan Operations sends this application to lenders and tracks the attempts here.',
+    };
+  }
+  return {
+    severity: 'error',
+    text: 'Lender attempts could not be loaded. Refresh the page to try again.',
+  };
+}
 
 interface LenderCasePanelProps {
   applicationId?: string;
@@ -336,7 +354,14 @@ export function LenderCasePanel({ applicationId: propAppId }: LenderCasePanelPro
             <CircularProgress />
           </Box>
         ) : error ? (
-          <Alert severity="error">Failed to load lender attempts.</Alert>
+          (() => {
+            const loadError = lenderCasesLoadError(error);
+            return (
+              <Alert severity={loadError.severity} data-testid="lender-case.list.loadError">
+                {loadError.text}
+              </Alert>
+            );
+          })()
         ) : cases.length === 0 ? (
           <Paper variant="outlined" sx={{ p: 4, textAlign: 'center', bgcolor: 'grey.50' }}>
             <Typography color="text.secondary">

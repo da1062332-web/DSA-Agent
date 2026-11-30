@@ -34,12 +34,14 @@ function stepName(e: StatusHistoryEntry): string {
   if (e.transitionCode === 'CREATE')
     return e.reason === 'CONVERSION' ? 'Converted from a lead' : 'Application opened';
   if (e.transitionCode.startsWith('ROLLUP')) return 'Updated from the lender';
+  if (e.transitionCode === 'T-APP-04' && e.reason === 'AUTO_REVIEW')
+    return 'Marked ready automatically (every check passed)';
   return STEP_NAMES[e.transitionCode] ?? e.transitionCode;
 }
 
 /** A code (CREATED_IN_ERROR) reads as words; a typed reason is shown as typed. Creation markers are not reasons. */
 function reasonText(e: StatusHistoryEntry): string | null {
-  if (!e.reason || e.transitionCode === 'CREATE') return null;
+  if (!e.reason || e.transitionCode === 'CREATE' || e.reason === 'AUTO_REVIEW') return null;
   return /^[A-Z_]+$/.test(e.reason) ? humanize(e.reason) : e.reason;
 }
 
@@ -76,7 +78,8 @@ export function StatusTimeline({ entries }: { entries: StatusHistoryEntry[] }) {
               </Typography>
               <Typography variant="caption" color="text.secondary" component="div">
                 {transitionLabel(e.fromStatus, e.toStatus, STATUS_LABELS as Record<string, string>)} ·{' '}
-                {fileDateTime(e.occurredAt)} · <UserName id={e.actorId} fallback="System" />
+                {fileDateTime(e.occurredAt)} ·{' '}
+                {e.actorId.startsWith('SYSTEM:') ? 'System' : <UserName id={e.actorId} fallback="System" />}
               </Typography>
               {reason && (
                 <Typography variant="caption" component="div" sx={{ mt: 0.25, color: 'text.primary' }}>
