@@ -19,8 +19,8 @@ import { sql } from 'kysely';
 import type { OutboxSubscriber } from '../../platform/outbox-relay';
 import { globalJobQueue, type JobHandler } from '../../platform/job-queue';
 import type { ApiDeps } from '../../types';
-import { AutomatedSender, MAX_RESCHEDULES, recordSkip, type SkipReason } from './automated-send';
-import { MessagingService } from './messaging-service';
+import { MAX_RESCHEDULES, recordSkip, type SkipReason } from './automated-send';
+import { createAutomatedSender } from './sender-factory';
 import { STAGE_CHANNELS, isSanctionStage, stagesFor } from './stage-catalogue';
 import type { StageSubjectType } from './subject-contact';
 
@@ -143,13 +143,7 @@ const isPayload = (p: Record<string, unknown>): p is StageJobPayload =>
 
 /** The job: sends one stage message, or books it again, or records why it was not sent. */
 export function createStageMessageJobHandler(deps: ApiDeps): JobHandler {
-  const sender = new AutomatedSender(
-    new MessagingService(deps.txRunner, undefined, {
-      ...(deps.whatsappPort ? { whatsappPort: deps.whatsappPort } : {}),
-      ...(deps.channelPort ? { channelPort: deps.channelPort } : {}),
-      ...(deps.consentPort ? { consentPort: deps.consentPort } : {}),
-    }),
-  );
+  const sender = createAutomatedSender(deps);
   return async (tx, tenantId, raw) => {
     if (!isPayload(raw)) return; // not a job this handler booked: nothing to do, nothing to retry
     const now = new Date();

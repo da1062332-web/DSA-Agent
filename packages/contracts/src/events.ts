@@ -63,6 +63,11 @@ export const DOMAIN_EVENT_TYPES = [
   'message.status_changed',
   'message.reply_received',
   'message.opted_out',
+  // Added 2026-11-30 (P4-08, Prathamesh; Contracts section 15): a drip campaign was created, changed, activated or paused. IDs and the status only.
+  'drip_campaign.created',
+  'drip_campaign.updated',
+  'drip_campaign.activated',
+  'drip_campaign.paused',
 ] as const;
 export type DomainEventType = (typeof DOMAIN_EVENT_TYPES)[number];
 

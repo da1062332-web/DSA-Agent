@@ -23,6 +23,7 @@ import { createBureauPullPort } from './modules/integrations/bureau-port';
 import { createWhatsAppProviderPort } from './modules/integrations/whatsapp-port';
 import { createChannelProviderPort } from './modules/integrations/channel-port';
 import { createStageMessageSubscriber } from './modules/crm/messaging/stage-messages';
+import { createDripSubscriber } from './modules/crm/messaging/drip-engine';
 import { createTemplateMessagePort } from './modules/crm/messaging/template-message-port';
 import { createKycCheckPort } from './modules/integrations/kyc-port';
 import { createBankAnalysisPort } from './modules/integrations/bank-analysis-port';
@@ -174,5 +175,7 @@ export function createOutboxSubscribers(deps: ApiDeps): OutboxSubscriber[] {
     createBankAnalysisWebhookSubscriber(deps),
     // P4-08: the customer is told at each stage (a STAGE_MESSAGE job per matching channel), only for a tenant that switched it on.
     createStageMessageSubscriber(deps),
+    // P4-08: a new lead is enrolled in the active drip campaigns, and a reply, an opt-out or a consent withdrawal stops a running enrolment at once.
+    createDripSubscriber(deps),
   ];
 }

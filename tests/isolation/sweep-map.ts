@@ -11,6 +11,7 @@ export const SEGMENT_TABLE: Record<string, string> = {
   agents: 'app_user',
   applications: 'loan_application',
   'message-templates': 'message_template',
+  'drip-campaigns': 'drip_campaign', // P4-08 (Prathamesh)
   messages: 'message',
   'attribution-change-requests': 'attribution_change_request',
   'attribution-disputes': 'attribution_dispute',

@@ -1,4 +1,4 @@
-# Stage messages, SMS and email: setup (P4-08)
+# Stage messages, SMS, email and drip campaigns: setup (P4-08)
 
 Owner: Prathamesh (integrations and messaging lane). Migration **0135 is not applied to hosted**. No Twilio SMS sender, DLT registration or email
 provider account exists for this project yet, so the SMS and email request and answer formats in
@@ -116,6 +116,46 @@ before the first real send.
 
 4. The email vendor is still an open decision in the plan. Resend was built first; the format is in `resend-email.ts`.
 
+## Drip campaigns
+
+A drip campaign is a short run of reminders for a **new lead**: 1 to 7 steps, each with a delay, a channel (SMS, email or WhatsApp) and the code of an
+approved template. All the steps must fall within 7 days of the lead being created. It starts only on `lead.created` today.
+
+**Screen:** Messaging, Campaigns tab. **API:** `POST/GET /v1/drip-campaigns`, `GET/PATCH /v1/drip-campaigns/{id}`,
+`POST /v1/drip-campaigns/{id}/activation` and `/pause`, `GET /v1/drip-campaigns/{id}/enrolments`. A person with `message_template.manage` creates,
+changes, activates and pauses; `message.send` may read.
+
+1. **Create** a draft. Every step must name a template that exists, in English, **approved**, on that step's channel (a step that does not is refused,
+   naming the step). Create and approve the templates first.
+2. **Change** it: the steps only while it is a draft; its name and its two stop switches while it is a draft or paused. An active campaign cannot be
+   changed; pause it first.
+3. **Activate** it. The templates are checked again. From then on every new lead is enrolled once, and the first step is booked after its delay.
+   A campaign is its own switch: it runs whether or not `messaging.stage_events` is on.
+4. **Pause** it. Every waiting run stops at once with the reason "campaign paused". Starting it again enrols only leads created from then on; the
+   stopped runs are not revived.
+
+Each step is sent through the **same guard as any message** (consent, opt-out, quiet hours, approved template, provider). A step due in the quiet hours
+(21:00 to 09:00 in the tenant's time zone) is moved to the first moment they are over. A step blocked by the quiet hours or the hourly cap is booked
+again, up to 3 times, then that one step is skipped and the run goes on with the next.
+
+**A run stops, with its reason, when:**
+
+| Reason shown      | What happened                                                                                                                   |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Replied           | The customer replied on WhatsApp (only if the campaign's "stop on reply" is on, which is the default).                          |
+| Opted out         | The customer sent STOP, or the number is on the opt-out list for that channel.                                                  |
+| Consent withdrawn | The customer's consent was withdrawn, or there is no live consent for the step.                                                 |
+| Stage changed     | The lead is no longer in the state it was in when it was enrolled (only if "stop on stage change" is on, which is the default). |
+| Campaign paused   | The campaign was paused.                                                                                                        |
+| No contact        | The lead has no usable number or address for the step's channel.                                                                |
+| Step unavailable  | The step cannot be sent: no approved template, a variable with no value, the provider not connected.                            |
+
+A reply, an opt-out and a consent withdrawal also stop a waiting run **immediately** (not only when the next step falls due). The other conditions are
+checked when a step falls due, before anything is sent. A message the provider refused, or whose outcome is unknown, counts as a finished step: it is
+never repeated, and the next step is still sent.
+
+An SMS or email step stops only by consent, an opt-out or a stage change: replies to SMS and email are not read (see below).
+
 ## What is not built
 
 - **Replies** to an SMS or an email are not read (only WhatsApp replies are, from P3-03). A customer who texts STOP to an SMS is not opted out by this
@@ -125,3 +165,4 @@ before the first real send.
 - **The `dueDate` variable** is never filled.
 - A stage message needs the stage events above; other changes of status say nothing.
 - No retry of a send whose outcome is unknown, on purpose.
+- **Drip campaigns** start only on a new lead, are English only, and are not shared between tenants. There is no archive, and a stopped run is never revived.

@@ -18,6 +18,7 @@ import {
   withLegacy,
 } from '@dsa/contracts';
 import type { ApiDeps } from '../../types';
+import { createDripRouter } from './drip-router';
 import { MessagingService } from './messaging-service';
 
 /** The service every router of this module builds: the real WhatsApp channel and the consent port come from the dependencies (P3-03). */
@@ -32,6 +33,9 @@ function newMessagingService(deps: ApiDeps): MessagingService {
 export function createRouter(deps: ApiDeps, serviceOverride?: MessagingService): Router {
   const router = Router();
   const messagingService = serviceOverride ?? newMessagingService(deps);
+
+  // P4-08: drip campaigns (/v1/drip-campaigns...).
+  router.use(createDripRouter(deps));
 
   /**
    * API-MSG-001: Create Message Template

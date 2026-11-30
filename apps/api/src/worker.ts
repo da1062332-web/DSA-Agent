@@ -27,6 +27,7 @@ import {
 } from './modules/origination/applications/documents';
 import { globalJobQueue } from './modules/platform/job-queue';
 import { STAGE_MESSAGE_JOB, createStageMessageJobHandler } from './modules/crm/messaging/stage-messages';
+import { DRIP_STEP_JOB, createDripStepJobHandler } from './modules/crm/messaging/drip-engine';
 import {
   LENDER_CASE_STALENESS_JOB,
   createStalenessJobHandler,
@@ -83,6 +84,8 @@ globalJobQueue.registerHandler(BANK_ANALYSIS_POLL_JOB, createBankAnalysisPollHan
 globalJobQueue.registerHandler(LENDER_CASE_STALENESS_JOB, createStalenessJobHandler(deps));
 // P4-08: one stage message (SMS, email or WhatsApp) for one event; the handler sends it through the guarded messaging service.
 globalJobQueue.registerHandler(STAGE_MESSAGE_JOB, createStageMessageJobHandler(deps));
+// P4-08: one step of one drip enrolment; it re-checks every stop condition before it sends.
+globalJobQueue.registerHandler(DRIP_STEP_JOB, createDripStepJobHandler(deps));
 
 void checkDatabase(db, config.DATABASE_URL).then((status) => {
   if (!status.connected) {

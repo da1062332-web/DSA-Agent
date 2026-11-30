@@ -38,6 +38,7 @@ import { createAutoReviewHandler } from './modules/origination/applications/auto
 import { AUTO_REVIEW_JOB } from './modules/origination/applications/auto-review-rules';
 import { globalJobQueue } from './modules/platform/job-queue';
 import { STAGE_MESSAGE_JOB, createStageMessageJobHandler } from './modules/crm/messaging/stage-messages';
+import { DRIP_STEP_JOB, createDripStepJobHandler } from './modules/crm/messaging/drip-engine';
 
 // The HTTP API never holds the service-role key (ADR-SB-02, Architecture B): only the provisioning worker does. It is removed from this
 // process before anything else reads the environment.
@@ -128,6 +129,8 @@ globalJobQueue.registerHandler(BANK_ANALYSIS_POLL_JOB, createBankAnalysisPollHan
 globalJobQueue.registerHandler(AUTO_REVIEW_JOB, createAutoReviewHandler(deps));
 // P4-08: one stage message (SMS, email or WhatsApp) for one event; the handler sends it through the guarded messaging service.
 globalJobQueue.registerHandler(STAGE_MESSAGE_JOB, createStageMessageJobHandler(deps));
+// P4-08: one step of one drip enrolment; it re-checks every stop condition before it sends.
+globalJobQueue.registerHandler(DRIP_STEP_JOB, createDripStepJobHandler(deps));
 
 const app = createApp({
   deps,
