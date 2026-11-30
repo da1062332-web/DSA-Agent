@@ -2,6 +2,8 @@
 import {
   AppError,
   computeAmountWithBps,
+  dateOnlyToDate,
+  dateToDateOnly,
   formatPaiseToMoney,
   parseMoneyToPaise,
   type AdjustmentResponse,
@@ -82,21 +84,8 @@ function computeAmountWithRate(amountPaise: bigint, rate: number): bigint {
 }
 
 /** The calendar month containing `date`, in UTC, as [start, endExclusive). event_date is a DATE column. */
-// A `date` column (effective_from, effective_to) is a calendar day, not an instant. The driver hands one back as a
-// Date at LOCAL midnight, so toISOString() moves it to the previous day in every zone ahead of UTC — in IST a slab
-// saved for the 30th reads back as the 29th. These two keep the day whole in both directions, and round-trip exactly:
-// read the parts in the same zone the driver wrote them in, and build the Date locally rather than from a string,
-// since new Date('2026-11-30') is UTC midnight and lands on the 29th for a server behind UTC.
-function dateOnlyToDate(value: string): Date {
-  const [year, month, day] = value.slice(0, 10).split('-').map(Number);
-  return new Date(year, month - 1, day);
-}
-
-function dateToDateOnly(value: Date): string {
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${value.getFullYear()}-${pad(value.getMonth() + 1)}-${pad(value.getDate())}`;
-}
-
+// effective_from and effective_to are calendar days: they go through dateOnlyToDate and dateToDateOnly from
+// @dsa/contracts, never toISOString().slice(0, 10), which reports the previous day east of UTC.
 function monthBoundsUtc(date: Date): { start: Date; endExclusive: Date } {
   const start = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1));
   const endExclusive = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 1));
