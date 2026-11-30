@@ -142,7 +142,7 @@ components:
       properties:
         status:
           type: string
-          enum: &a178
+          enum: &a180
             - ACTIVE
             - SUSPENDED
             - OFFBOARDING
@@ -334,7 +334,7 @@ components:
               attributes:
                 type: object
                 additionalProperties: {}
-                default: &a179 {}
+                default: &a181 {}
             required:
               - code
               - label
@@ -608,7 +608,7 @@ components:
       properties:
         decision:
           type: string
-          enum: &a181
+          enum: &a183
             - APPROVED
             - DENIED
         comments:
@@ -681,7 +681,7 @@ components:
       properties:
         status:
           type: string
-          enum: &a180
+          enum: &a182
             - CANDIDATE
             - STAGING
             - PUBLISHED
@@ -11829,7 +11829,7 @@ paths:
                     pattern: ^adj_[0-9A-HJKMNP-TV-Z]{26}$
                   adjustmentType:
                     type: string
-                    enum: &a185
+                    enum: &a187
                       - WRITE_OFF
                       - CLAWBACK
                       - CORRECTION
@@ -44414,458 +44414,10 @@ paths:
                       - retryable
                 required:
                   - error
-  /v1/compliance/data-sharing-records:
-    get:
-      operationId: PRV-GET-COMPLIANCE-DATA-SHARING-RECORDS
-      summary: GET /v1/compliance/data-sharing-records
-      tags:
-        - MOD-PRV Privacy and Compliance
-      responses:
-        "200":
-          description: Success
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: {}
-        "401":
-          description: Not authenticated
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  error:
-                    type: object
-                    properties:
-                      code:
-                        type: string
-                      message:
-                        type: string
-                      httpStatus:
-                        type: integer
-                      correlationId:
-                        type: string
-                      details:
-                        type: array
-                        items:
-                          type: object
-                          properties:
-                            field:
-                              type: string
-                            issue:
-                              type: string
-                            meta:
-                              type: object
-                              additionalProperties: {}
-                          required:
-                            - issue
-                      retryable:
-                        type: boolean
-                    required:
-                      - code
-                      - message
-                      - httpStatus
-                      - correlationId
-                      - retryable
-                required:
-                  - error
-        "403":
-          description: Missing permission
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  error:
-                    type: object
-                    properties:
-                      code:
-                        type: string
-                      message:
-                        type: string
-                      httpStatus:
-                        type: integer
-                      correlationId:
-                        type: string
-                      details:
-                        type: array
-                        items:
-                          type: object
-                          properties:
-                            field:
-                              type: string
-                            issue:
-                              type: string
-                            meta:
-                              type: object
-                              additionalProperties: {}
-                          required:
-                            - issue
-                      retryable:
-                        type: boolean
-                    required:
-                      - code
-                      - message
-                      - httpStatus
-                      - correlationId
-                      - retryable
-                required:
-                  - error
-        "404":
-          description: Not found, or outside the caller tenant or scope
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  error:
-                    type: object
-                    properties:
-                      code:
-                        type: string
-                      message:
-                        type: string
-                      httpStatus:
-                        type: integer
-                      correlationId:
-                        type: string
-                      details:
-                        type: array
-                        items:
-                          type: object
-                          properties:
-                            field:
-                              type: string
-                            issue:
-                              type: string
-                            meta:
-                              type: object
-                              additionalProperties: {}
-                          required:
-                            - issue
-                      retryable:
-                        type: boolean
-                    required:
-                      - code
-                      - message
-                      - httpStatus
-                      - correlationId
-                      - retryable
-                required:
-                  - error
-        "409":
-          description: Conflict (version, state or idempotency)
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  error:
-                    type: object
-                    properties:
-                      code:
-                        type: string
-                      message:
-                        type: string
-                      httpStatus:
-                        type: integer
-                      correlationId:
-                        type: string
-                      details:
-                        type: array
-                        items:
-                          type: object
-                          properties:
-                            field:
-                              type: string
-                            issue:
-                              type: string
-                            meta:
-                              type: object
-                              additionalProperties: {}
-                          required:
-                            - issue
-                      retryable:
-                        type: boolean
-                    required:
-                      - code
-                      - message
-                      - httpStatus
-                      - correlationId
-                      - retryable
-                required:
-                  - error
-        "422":
-          description: Validation failed
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  error:
-                    type: object
-                    properties:
-                      code:
-                        type: string
-                      message:
-                        type: string
-                      httpStatus:
-                        type: integer
-                      correlationId:
-                        type: string
-                      details:
-                        type: array
-                        items:
-                          type: object
-                          properties:
-                            field:
-                              type: string
-                            issue:
-                              type: string
-                            meta:
-                              type: object
-                              additionalProperties: {}
-                          required:
-                            - issue
-                      retryable:
-                        type: boolean
-                    required:
-                      - code
-                      - message
-                      - httpStatus
-                      - correlationId
-                      - retryable
-                required:
-                  - error
   /v1/privacy/data-sharing-records:
     get:
       operationId: PRV-GET-PRIVACY-DATA-SHARING-RECORDS
       summary: GET /v1/privacy/data-sharing-records
-      tags:
-        - MOD-PRV Privacy and Compliance
-      responses:
-        "200":
-          description: Success
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: {}
-        "401":
-          description: Not authenticated
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  error:
-                    type: object
-                    properties:
-                      code:
-                        type: string
-                      message:
-                        type: string
-                      httpStatus:
-                        type: integer
-                      correlationId:
-                        type: string
-                      details:
-                        type: array
-                        items:
-                          type: object
-                          properties:
-                            field:
-                              type: string
-                            issue:
-                              type: string
-                            meta:
-                              type: object
-                              additionalProperties: {}
-                          required:
-                            - issue
-                      retryable:
-                        type: boolean
-                    required:
-                      - code
-                      - message
-                      - httpStatus
-                      - correlationId
-                      - retryable
-                required:
-                  - error
-        "403":
-          description: Missing permission
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  error:
-                    type: object
-                    properties:
-                      code:
-                        type: string
-                      message:
-                        type: string
-                      httpStatus:
-                        type: integer
-                      correlationId:
-                        type: string
-                      details:
-                        type: array
-                        items:
-                          type: object
-                          properties:
-                            field:
-                              type: string
-                            issue:
-                              type: string
-                            meta:
-                              type: object
-                              additionalProperties: {}
-                          required:
-                            - issue
-                      retryable:
-                        type: boolean
-                    required:
-                      - code
-                      - message
-                      - httpStatus
-                      - correlationId
-                      - retryable
-                required:
-                  - error
-        "404":
-          description: Not found, or outside the caller tenant or scope
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  error:
-                    type: object
-                    properties:
-                      code:
-                        type: string
-                      message:
-                        type: string
-                      httpStatus:
-                        type: integer
-                      correlationId:
-                        type: string
-                      details:
-                        type: array
-                        items:
-                          type: object
-                          properties:
-                            field:
-                              type: string
-                            issue:
-                              type: string
-                            meta:
-                              type: object
-                              additionalProperties: {}
-                          required:
-                            - issue
-                      retryable:
-                        type: boolean
-                    required:
-                      - code
-                      - message
-                      - httpStatus
-                      - correlationId
-                      - retryable
-                required:
-                  - error
-        "409":
-          description: Conflict (version, state or idempotency)
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  error:
-                    type: object
-                    properties:
-                      code:
-                        type: string
-                      message:
-                        type: string
-                      httpStatus:
-                        type: integer
-                      correlationId:
-                        type: string
-                      details:
-                        type: array
-                        items:
-                          type: object
-                          properties:
-                            field:
-                              type: string
-                            issue:
-                              type: string
-                            meta:
-                              type: object
-                              additionalProperties: {}
-                          required:
-                            - issue
-                      retryable:
-                        type: boolean
-                    required:
-                      - code
-                      - message
-                      - httpStatus
-                      - correlationId
-                      - retryable
-                required:
-                  - error
-        "422":
-          description: Validation failed
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  error:
-                    type: object
-                    properties:
-                      code:
-                        type: string
-                      message:
-                        type: string
-                      httpStatus:
-                        type: integer
-                      correlationId:
-                        type: string
-                      details:
-                        type: array
-                        items:
-                          type: object
-                          properties:
-                            field:
-                              type: string
-                            issue:
-                              type: string
-                            meta:
-                              type: object
-                              additionalProperties: {}
-                          required:
-                            - issue
-                      retryable:
-                        type: boolean
-                    required:
-                      - code
-                      - message
-                      - httpStatus
-                      - correlationId
-                      - retryable
-                required:
-                  - error
-  /v1/compliance/stats:
-    get:
-      operationId: PRV-GET-COMPLIANCE-STATS
-      summary: GET /v1/compliance/stats
       tags:
         - MOD-PRV Privacy and Compliance
       responses:
@@ -45092,248 +44644,6 @@ paths:
       summary: GET /v1/privacy/stats
       tags:
         - MOD-PRV Privacy and Compliance
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                customerId:
-                  type: string
-                leadId:
-                  type: string
-                purpose:
-                  type: string
-                  enum: *a161
-                purposeTarget:
-                  type: string
-              required:
-                - purpose
-      responses:
-        "200":
-          description: Success
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: {}
-        "401":
-          description: Not authenticated
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  error:
-                    type: object
-                    properties:
-                      code:
-                        type: string
-                      message:
-                        type: string
-                      httpStatus:
-                        type: integer
-                      correlationId:
-                        type: string
-                      details:
-                        type: array
-                        items:
-                          type: object
-                          properties:
-                            field:
-                              type: string
-                            issue:
-                              type: string
-                            meta:
-                              type: object
-                              additionalProperties: {}
-                          required:
-                            - issue
-                      retryable:
-                        type: boolean
-                    required:
-                      - code
-                      - message
-                      - httpStatus
-                      - correlationId
-                      - retryable
-                required:
-                  - error
-        "403":
-          description: Missing permission
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  error:
-                    type: object
-                    properties:
-                      code:
-                        type: string
-                      message:
-                        type: string
-                      httpStatus:
-                        type: integer
-                      correlationId:
-                        type: string
-                      details:
-                        type: array
-                        items:
-                          type: object
-                          properties:
-                            field:
-                              type: string
-                            issue:
-                              type: string
-                            meta:
-                              type: object
-                              additionalProperties: {}
-                          required:
-                            - issue
-                      retryable:
-                        type: boolean
-                    required:
-                      - code
-                      - message
-                      - httpStatus
-                      - correlationId
-                      - retryable
-                required:
-                  - error
-        "404":
-          description: Not found, or outside the caller tenant or scope
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  error:
-                    type: object
-                    properties:
-                      code:
-                        type: string
-                      message:
-                        type: string
-                      httpStatus:
-                        type: integer
-                      correlationId:
-                        type: string
-                      details:
-                        type: array
-                        items:
-                          type: object
-                          properties:
-                            field:
-                              type: string
-                            issue:
-                              type: string
-                            meta:
-                              type: object
-                              additionalProperties: {}
-                          required:
-                            - issue
-                      retryable:
-                        type: boolean
-                    required:
-                      - code
-                      - message
-                      - httpStatus
-                      - correlationId
-                      - retryable
-                required:
-                  - error
-        "409":
-          description: Conflict (version, state or idempotency)
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  error:
-                    type: object
-                    properties:
-                      code:
-                        type: string
-                      message:
-                        type: string
-                      httpStatus:
-                        type: integer
-                      correlationId:
-                        type: string
-                      details:
-                        type: array
-                        items:
-                          type: object
-                          properties:
-                            field:
-                              type: string
-                            issue:
-                              type: string
-                            meta:
-                              type: object
-                              additionalProperties: {}
-                          required:
-                            - issue
-                      retryable:
-                        type: boolean
-                    required:
-                      - code
-                      - message
-                      - httpStatus
-                      - correlationId
-                      - retryable
-                required:
-                  - error
-        "422":
-          description: Validation failed
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  error:
-                    type: object
-                    properties:
-                      code:
-                        type: string
-                      message:
-                        type: string
-                      httpStatus:
-                        type: integer
-                      correlationId:
-                        type: string
-                      details:
-                        type: array
-                        items:
-                          type: object
-                          properties:
-                            field:
-                              type: string
-                            issue:
-                              type: string
-                            meta:
-                              type: object
-                              additionalProperties: {}
-                          required:
-                            - issue
-                      retryable:
-                        type: boolean
-                    required:
-                      - code
-                      - message
-                      - httpStatus
-                      - correlationId
-                      - retryable
-                required:
-                  - error
-  /v1/compliance/consent-check:
-    post:
-      operationId: PRV-POST-COMPLIANCE-CONSENT-CHECK
-      summary: POST /v1/compliance/consent-check
-      tags:
-        - MOD-PRV Privacy and Compliance
       responses:
         "200":
           description: Success
@@ -45558,6 +44868,24 @@ paths:
       summary: POST /v1/privacy/consent-check
       tags:
         - MOD-PRV Privacy and Compliance
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                customerId:
+                  type: string
+                leadId:
+                  type: string
+                purpose:
+                  type: string
+                  enum: *a161
+                purposeTarget:
+                  type: string
+              required:
+                - purpose
       responses:
         "200":
           description: Success
@@ -72955,7 +72283,7 @@ paths:
               properties:
                 bureau:
                   type: string
-                  enum: &a173
+                  enum: &a175
                     - CIBIL
                     - CRIF
                     - EXPERIAN
@@ -72994,12 +72322,12 @@ paths:
                     pattern: ^cnst_[0-9A-HJKMNP-TV-Z]{26}$
                   bureau:
                     type: string
-                    enum: *a173
+                    enum: *a175
                   provider:
                     type: string
                   outcome:
                     type: string
-                    enum: &a174
+                    enum: &a176
                       - SCORED
                       - NO_HISTORY
                   reportDate:
@@ -73325,7 +72653,7 @@ paths:
           in: query
         - schema:
             type: string
-            enum: *a173
+            enum: *a175
           required: false
           name: bureau
           in: query
@@ -73354,12 +72682,12 @@ paths:
                           pattern: ^cnst_[0-9A-HJKMNP-TV-Z]{26}$
                         bureau:
                           type: string
-                          enum: *a173
+                          enum: *a175
                         provider:
                           type: string
                         outcome:
                           type: string
-                          enum: *a174
+                          enum: *a176
                         reportDate:
                           type: string
                         score:
@@ -73686,7 +73014,7 @@ paths:
           in: path
         - schema:
             type: string
-            enum: *a173
+            enum: *a175
           required: false
           name: bureau
           in: query
@@ -73710,12 +73038,12 @@ paths:
                     pattern: ^cnst_[0-9A-HJKMNP-TV-Z]{26}$
                   bureau:
                     type: string
-                    enum: *a173
+                    enum: *a175
                   provider:
                     type: string
                   outcome:
                     type: string
-                    enum: *a174
+                    enum: *a176
                   reportDate:
                     type: string
                   score:
@@ -76706,7 +76034,7 @@ paths:
                 weeklyHours:
                   type: object
                   properties:
-                    MON: &a175
+                    MON: &a177
                       type: array
                       items:
                         type: object
@@ -76722,19 +76050,19 @@ paths:
                           - end
                         additionalProperties: false
                       maxItems: 4
-                    TUE: *a175
-                    WED: *a175
-                    THU: *a175
-                    FRI: *a175
-                    SAT: *a175
-                    SUN: *a175
+                    TUE: *a177
+                    WED: *a177
+                    THU: *a177
+                    FRI: *a177
+                    SAT: *a177
+                    SUN: *a177
                 holidays:
                   type: array
                   items:
                     type: string
                     pattern: ^\d{4}-\d{2}-\d{2}$
                   maxItems: 100
-                  default: &a177 []
+                  default: &a179 []
                 quietHours:
                   type:
                     - object
@@ -77793,7 +77121,7 @@ paths:
                       weeklyHours:
                         type: object
                         properties:
-                          MON: &a176
+                          MON: &a178
                             type: array
                             items:
                               type: object
@@ -77809,19 +77137,19 @@ paths:
                                 - end
                               additionalProperties: false
                             maxItems: 4
-                          TUE: *a176
-                          WED: *a176
-                          THU: *a176
-                          FRI: *a176
-                          SAT: *a176
-                          SUN: *a176
+                          TUE: *a178
+                          WED: *a178
+                          THU: *a178
+                          FRI: *a178
+                          SAT: *a178
+                          SUN: *a178
                       holidays:
                         type: array
                         items:
                           type: string
                           pattern: ^\d{4}-\d{2}-\d{2}$
                         maxItems: 100
-                        default: *a177
+                        default: *a179
                       quietHours:
                         type:
                           - object
@@ -78100,7 +77428,7 @@ paths:
       parameters:
         - schema:
             type: string
-            enum: *a178
+            enum: *a180
           required: false
           name: status
           in: query
@@ -80053,7 +79381,7 @@ paths:
                       attributes:
                         type: object
                         additionalProperties: {}
-                        default: *a179
+                        default: *a181
                     required:
                       - code
                       - label
@@ -82400,7 +81728,7 @@ paths:
               properties:
                 status:
                   type: string
-                  enum: *a180
+                  enum: *a182
                 gitTag:
                   type:
                     - string
@@ -82884,7 +82212,7 @@ paths:
               properties:
                 decision:
                   type: string
-                  enum: *a181
+                  enum: *a183
                 comments:
                   type: string
               required:
@@ -84124,20 +83452,20 @@ paths:
                 modules:
                   type: object
                   properties:
-                    MOD-WFA: &a182
+                    MOD-WFA: &a184
                       type: boolean
-                    MOD-COM: *a182
-                    MOD-PAY: *a182
-                    MOD-REC: *a182
-                    MOD-INV: *a182
-                    MOD-RPT: *a182
-                    MOD-IMP: *a182
-                    MOD-CON: *a182
-                    MOD-CPT: *a182
-                    MOD-PERF: *a182
-                    MOD-VER: *a182
-                    MOD-DSH: *a182
-                    MOD-API: *a182
+                    MOD-COM: *a184
+                    MOD-PAY: *a184
+                    MOD-REC: *a184
+                    MOD-INV: *a184
+                    MOD-RPT: *a184
+                    MOD-IMP: *a184
+                    MOD-CON: *a184
+                    MOD-CPT: *a184
+                    MOD-PERF: *a184
+                    MOD-VER: *a184
+                    MOD-DSH: *a184
+                    MOD-API: *a184
               required:
                 - modules
               additionalProperties: false
@@ -87064,7 +86392,7 @@ paths:
                   pattern: ^\d{4}-(0[1-9]|1[0-2])$
                 format:
                   type: string
-                  enum: &a183
+                  enum: &a185
                     - MT940
                     - CSV
                   default: MT940
@@ -87317,7 +86645,7 @@ paths:
                   pattern: ^\d{4}-(0[1-9]|1[0-2])$
                 format:
                   type: string
-                  enum: *a183
+                  enum: *a185
                   default: MT940
                 rawFeedContent:
                   type: string
@@ -88039,7 +87367,7 @@ paths:
           in: query
         - schema:
             type: string
-            enum: &a184
+            enum: &a186
               - SHORT_REMITTANCE
               - OVER_REMITTANCE
               - MISSING_REMITTANCE
@@ -88294,7 +87622,7 @@ paths:
                     - INVESTIGATING
                 classification:
                   type: string
-                  enum: *a184
+                  enum: *a186
                 resolutionNote:
                   type: string
                   minLength: 5
@@ -88536,7 +87864,7 @@ paths:
               properties:
                 type:
                   type: string
-                  enum: *a185
+                  enum: *a187
                 amount:
                   type: number
                   exclusiveMinimum: 0

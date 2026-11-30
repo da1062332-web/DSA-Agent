@@ -1,5 +1,5 @@
 // apps/web/src/features/privacy/api.ts
-// Module 29: Privacy and Consent (MOD-PRV) Client API
+// Module 29: Privacy and Consent (MOD-PRV) Client API. P0-05: the calls go to /v1/privacy/*, the one copy of each route.
 import type {
   ListDataSharingRecordsQuery,
   ListDataSharingRecordsResponse,
@@ -10,7 +10,7 @@ import type {
 import { apiFetch } from '../../api/client';
 
 export async function fetchPrivacyStats(): Promise<PrivacyStats> {
-  return apiFetch<PrivacyStats>('/v1/compliance/stats');
+  return apiFetch<PrivacyStats>('/v1/privacy/stats');
 }
 
 export async function fetchDataSharingRecords(
@@ -23,13 +23,13 @@ export async function fetchDataSharingRecords(
     recipientType: query.recipientType,
     purpose: query.purpose,
   };
-  return apiFetch<ListDataSharingRecordsResponse>('/v1/compliance/data-sharing-records', {
+  return apiFetch<ListDataSharingRecordsResponse>('/v1/privacy/data-sharing-records', {
     query: queryParams,
   });
 }
 
 export async function checkConsent(input: VerifyConsentInput): Promise<VerifyConsentResult> {
-  return apiFetch<VerifyConsentResult>('/v1/compliance/consent-check', {
+  return apiFetch<VerifyConsentResult>('/v1/privacy/consent-check', {
     method: 'POST',
     body: input,
   });
