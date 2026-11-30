@@ -129,7 +129,7 @@ export const UpdateConnectorSchema = z.object({
   // P2-03 sub-DSA chain. A parent is another connector of the same organization. The rates are fractions of the lender's commission
   // (0.6 = 60%): the connector's own direct share, and what its parent earns on its leads. The service refuses a cycle, a chain
   // deeper than 5 levels and any chain whose shares add up to more than 100%.
-  parentConnectorId: IdSchema('con').optional().nullable(),
+  parentConnectorId: z.string().min(3).max(64).optional().nullable(),
   splitShareRate: z.number().min(0).max(1).optional().nullable(),
   parentOverrideRate: z.number().min(0).max(1).optional().nullable(),
 });

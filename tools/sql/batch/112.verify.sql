@@ -43,5 +43,5 @@ UNION ALL SELECT 'dsa_app holds SELECT, INSERT, UPDATE on connector and commissi
              AND NOT has_table_privilege('dsa_app', 'app.connector', 'DELETE')
              AND NOT has_table_privilege('dsa_app', 'app.commission_payable', 'DELETE') THEN 'PASS' ELSE 'FAIL' END, ''
 UNION ALL SELECT 'no connector has a parent that is itself (holds before and after)',
-       CASE WHEN NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'app' AND table_name = 'connector' AND column_name = 'parent_connector_id')
-              OR (SELECT count(*) FROM app.connector WHERE parent_connector_id = id) = 0 THEN 'PASS' ELSE 'FAIL' END, '';
+       -- to_jsonb(c) so the script parses before the column exists.
+       CASE WHEN (SELECT count(*) FROM app.connector c WHERE to_jsonb(c) ->> 'parent_connector_id' = c.id) = 0 THEN 'PASS' ELSE 'FAIL' END, '';
