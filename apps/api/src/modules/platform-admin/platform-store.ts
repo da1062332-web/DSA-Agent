@@ -1,13 +1,13 @@
 // Persistence for the cross-tenant and tenant-governed parts of platform administration (owner: Dev 1; DSA Notion MODULE 1
 // and MODULE 40). Tenant metadata and support-access requests live in the database; feature
-// flags (app.feature_flag), master data (app.master_data_item) and the release register (app.platform_release) too. Queues and dead letters are
-// still sample data in the service: they belong to Release 2 (SUB-ADM.04) and need a design decision, see docs/COMPLETION_TRACKER.md.
+// flags (app.feature_flag), master data (app.master_data_item) and the release register (app.platform_release) too. The background queues and
+// dead letters (SUB-ADM.04) are real too: queueOps (queue-ops.ts, M-069) reads the outbox relay and the job queue. Nothing here is sample data.
 // PgPlatformStore runs everything through withTenantTx, so the policies in migration 0050 decide what a session sees:
 //   - tenant metadata and active-user counts are readable in the platform realm only;
 //   - a platform session can file and read support-access requests, but cannot approve, deny or revoke them;
 //   - the target tenant's own session approves, denies or revokes;
 // Every call records an audit event in the same transaction as the change. InMemoryPlatformStore backs unit tests only.
-import { PgQueueOps, type QueueOps } from './queue-ops';
+import { InMemoryQueueOps, PgQueueOps, type QueueOps } from './queue-ops';
 import {
   AppError,
   PLATFORM_TENANT_ID,
@@ -29,8 +29,8 @@ import { sql } from 'kysely';
 import type { ApiDeps } from '../types';
 
 export interface PlatformStore {
-  /** SUB-ADM.04 background queues. A store without them (the in-memory test store) shows sample data instead. */
-  readonly queueOps?: QueueOps;
+  /** SUB-ADM.04 background queues: the real ones in the database (PgQueueOps), or the unit-test double (InMemoryQueueOps). */
+  readonly queueOps: QueueOps;
   /** Customer tenants only, as metadata. Requires a platform session. */
   listTenants(ctx: RequestContext): Promise<PlatformTenantSummary[]>;
   /** One customer tenant's metadata, or null (an unknown id and the platform tenant itself look the same). */
@@ -878,6 +878,7 @@ const DEFAULT_MASTER_DATA: Array<[string, string, string, Record<string, unknown
 
 /** Unit-test double with the same rules as the database policies. Not used by the running API. */
 export class InMemoryPlatformStore implements PlatformStore {
+  readonly queueOps: QueueOps = new InMemoryQueueOps();
   readonly tenants: PlatformTenantSummary[] = [];
   /** Every audit action the store would have written, in order. */
   readonly audit: string[] = [];

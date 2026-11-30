@@ -132,10 +132,8 @@ export async function importMasterData(req: MasterDataImportRequest): Promise<{
   });
 }
 
+/** GET /platform/v1/jobs: the real queues and the items parked after their last attempt. There is no sample data (P0-05). */
 export interface JobsAndQueues {
-  /** True while the figures are sample data, not read from a real queue. */
-  sampleData?: boolean;
-  notice?: string;
   queues: JobQueueInfo[];
   deadLetters: DeadLetterItem[];
 }
