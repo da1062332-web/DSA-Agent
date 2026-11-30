@@ -171,9 +171,19 @@ export const STANDARD_CAPABILITY_DESCRIPTORS: CapabilityDescriptor[] = [
     displayName: 'Transactional SMS Dispatch',
     category: 'MESSAGING',
     description: 'Outbound SMS messaging with DLT template compliance and delivery tracking',
+    // P4-08: in production a connection also needs dltEntityId (the DLT principal entity); each template carries its own DLT template id.
     requiredConfigFields: ['senderId'],
     dataClassification: 'S2',
     supportedProviders: ['TWILIO', 'MOCK'],
+  },
+  {
+    capability: 'MESSAGING.EMAIL',
+    displayName: 'Transactional Email Dispatch',
+    category: 'MESSAGING',
+    description: 'Outbound plain-text email from a domain-authenticated sender, one message per event',
+    requiredConfigFields: ['fromAddress'],
+    dataClassification: 'S2',
+    supportedProviders: ['RESEND', 'MOCK'],
   },
   {
     capability: 'MESSAGING.WHATSAPP',

@@ -82,6 +82,24 @@ export const CreateTemplateSchema = z
     body: z.string().min(1).max(5000),
     variables: z.array(TemplateVariableDeclarationSchema).default([]),
     providerTemplateId: z.string().max(100).nullable().optional(),
+    // P4-08 (additive): the DLT registration of an SMS template (India), and an email's subject line (may use {{variables}}).
+    dltEntityId: z
+      .string()
+      .regex(/^[A-Za-z0-9]{8,40}$/, 'DLT entity id must be 8 to 40 letters or digits')
+      .nullable()
+      .optional(),
+    dltTemplateId: z
+      .string()
+      .regex(/^[A-Za-z0-9]{8,40}$/, 'DLT template id must be 8 to 40 letters or digits')
+      .nullable()
+      .optional(),
+    subject: z
+      .string()
+      .min(1)
+      .max(200)
+      .regex(/^[^\r\n]*$/, 'subject must be one line')
+      .nullable()
+      .optional(),
     status: TemplateStatusSchema.default('APPROVED'),
   })
   .superRefine((data, ctx) => {
@@ -113,6 +131,10 @@ export const MessageTemplateSchema = z.object({
   body: z.string(),
   variables: z.array(TemplateVariableDeclarationSchema),
   providerTemplateId: z.string().nullable().optional(),
+  // P4-08 (additive, optional): see CreateTemplateSchema.
+  dltEntityId: z.string().nullable().optional(),
+  dltTemplateId: z.string().nullable().optional(),
+  subject: z.string().nullable().optional(),
   version: z.number().int().positive(),
   status: TemplateStatusSchema,
   // P3-03 (additive): the provider's approval. Optional so a template written before it existed still parses; the API always returns it.
@@ -240,3 +262,49 @@ export const ListTemplatesQuerySchema = z.object({
   cursor: z.string().optional(),
 });
 export type ListTemplatesQuery = z.infer<typeof ListTemplatesQuerySchema>;
+
+/**
+ * Fills a template's {{variable}} placeholders (P4-08). One definition, so what the server sends, what the preview in the template editor
+ * shows and what a test expects are the same text. A variable that is missing or null becomes an empty string; the value is never trimmed or
+ * escaped (email and SMS bodies are plain text).
+ */
+export function interpolateTemplate(body: string, variables: Record<string, unknown>): string {
+  return body.replace(/\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g, (_, key: string) => {
+    const value = variables[key];
+    return value !== undefined && value !== null ? String(value) : '';
+  });
+}
+
+/**
+ * The stage messages a tenant can have sent automatically (P4-08). Each code names the template a tenant writes (and has approved) for the
+ * channels it wants; nothing is sent for a stage and channel without one. The meaning of each stage is fixed in the API:
+ *   stage.lead-created        a lead was captured
+ *   stage.application-login   the application went to a lender (status SUBMITTED)
+ *   stage.query-raised        a lender raised a query on the case
+ *   stage.sanctioned          the application is sanctioned
+ *   stage.rejected            the application is rejected
+ *   stage.disbursed           the loan is fully disbursed
+ */
+export const STAGE_TEMPLATE_CODES = [
+  'stage.lead-created',
+  'stage.application-login',
+  'stage.query-raised',
+  'stage.sanctioned',
+  'stage.rejected',
+  'stage.disbursed',
+] as const;
+export type StageTemplateCode = (typeof STAGE_TEMPLATE_CODES)[number];
+
+/** The only variables a stage message can fill (P4-08). A template that needs another one is skipped, never sent half empty. */
+export const STAGE_VARIABLES = [
+  'customerName',
+  'companyName',
+  'applicationId',
+  'lenderName',
+  'loanAmount',
+  'dueDate',
+] as const;
+export type StageVariable = (typeof STAGE_VARIABLES)[number];
+
+/** What an email is sent with when its template has no subject. */
+export const DEFAULT_EMAIL_SUBJECT = 'An update about your loan enquiry';

@@ -14,6 +14,7 @@ export * from './users';
 export * from './config';
 export * from './activity';
 export * from './messaging';
+export * from './drip'; // P4-08 (Prathamesh)
 export * from './notification';
 export * from './document-sharing';
 export * from './verification';
@@ -63,6 +64,7 @@ export type * from './ports/kyc-port';
 export type * from './ports/bank-analysis-port'; // P4-15 (Vaibhav)
 export type * from './ports/bureau-port';
 export type * from './ports/whatsapp-port'; // P3-03 (Prathamesh)
+export type * from './ports/channel-provider-port'; // P4-08 (Prathamesh)
 export * from './s3-text';
 export * from './customer-profile';
 export * from './application-collateral'; // P1-03 (Bhushan)
