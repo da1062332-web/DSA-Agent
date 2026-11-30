@@ -26,6 +26,7 @@ import type {
   Tx,
   TxRunner,
   UserDirectoryPort,
+  WhatsAppProviderPort,
 } from '@dsa/contracts';
 import type { Router } from 'express';
 
@@ -70,6 +71,9 @@ export interface ApiDeps {
   bankAnalysisPort?: BankAnalysisPort;
   /** Pulls credit-bureau summaries for POST /v1/customers/{id}/credit-reports. Provided by integrations. Fails closed (503) without it. */
   bureauPort?: BureauPullPort;
+  /** Sends WhatsApp templates and reads a template's approval (P3-03). Provided by integrations. Without it WhatsApp is not configured:
+   *  the send-guard blocks every WhatsApp send with PROVIDER_NOT_CONFIGURED and the approval check is refused (503). */
+  whatsappPort?: WhatsAppProviderPort;
   taskPort?: TaskPort;
   userDirectoryPort?: UserDirectoryPort;
   userDirectory: UserDirectoryPort;

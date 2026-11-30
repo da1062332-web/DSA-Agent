@@ -1,24 +1,50 @@
 // apps/api/src/modules/crm/messaging/channel-adapter.ts — owner: Dev 1 / Dev 5
 // CMP-MSG.02.2: Channel Adapters (Email, SMS, WhatsApp)
-import type { MessageChannel, MessageRecipient } from '@dsa/contracts';
+import type {
+  MessageChannel,
+  MessageRecipient,
+  RequestContext,
+  Tx,
+  WhatsAppProviderPort,
+} from '@dsa/contracts';
 
 export interface SendResult {
-  providerMessageId: string;
+  /** The provider's id for the message; null when it never took it (a failed send). */
+  providerMessageId: string | null;
   status: 'SENT' | 'QUEUED' | 'FAILED';
   sentAt: string;
+  /** The provider that handled it, when the adapter does not know it in advance (a channel served by whichever connection the tenant has). */
+  provider?: string;
   metadata?: Record<string, unknown>;
+}
+
+export interface SendParams {
+  recipient: MessageRecipient;
+  body: string;
+  templateCode: string;
+  correlationId: string;
+  /** P3-03: what a provider-template channel (WhatsApp) sends instead of the rendered body. */
+  providerTemplateId?: string | null;
+  language?: string;
+  /** The variable values in the template's declared order (position 1 first). */
+  orderedVariables?: string[];
+  /** The caller's transaction and context, for an adapter that has to find the tenant's provider connection. */
+  tx?: Tx;
+  ctx?: RequestContext;
 }
 
 export interface ChannelAdapter {
   readonly channel: MessageChannel;
   readonly providerName: string;
   isConfigured(): boolean;
-  send(params: {
-    recipient: MessageRecipient;
-    body: string;
-    templateCode: string;
-    correlationId: string;
-  }): Promise<SendResult>;
+  /**
+   * P3-03: for a channel whose provider is configured per tenant. When present, the send-guard asks this instead of isConfigured(), with the
+   * caller's transaction and context. Nothing is sent and no provider is called.
+   */
+  isConfiguredFor?(tx: Tx | undefined, ctx: RequestContext): Promise<boolean>;
+  /** True for an adapter that sends provider-approved templates: the guard then also needs the provider's own approval of the template. */
+  readonly requiresProviderApproval?: boolean;
+  send(params: SendParams): Promise<SendResult>;
 }
 
 /**
@@ -95,8 +121,12 @@ export class ConfiguredTestAdapter implements ChannelAdapter {
         metadata: { reason: 'SIMULATED_PROVIDER_FAILURE' },
       };
     }
+    // Only what a test inspects is kept: never the caller's transaction or context.
     this.sentMessages.push({
-      ...params,
+      recipient: params.recipient,
+      body: params.body,
+      templateCode: params.templateCode,
+      correlationId: params.correlationId,
       providerMessageId,
     });
 
@@ -113,5 +143,64 @@ export class ConfiguredTestAdapter implements ChannelAdapter {
 
   clear() {
     this.sentMessages = [];
+  }
+}
+
+/**
+ * The real WhatsApp channel (P3-03). It sends a provider-approved template through the integrations module's WhatsAppProviderPort, to the
+ * provider the tenant has configured. It never invents a result: a message the provider took is SENT or QUEUED, a message that surely was
+ * not sent is FAILED with the reason, and a send whose outcome is unknown (a timeout) is FAILED with reason OUTCOME_UNKNOWN. A send is
+ * attempted once and never repeated automatically.
+ */
+export class WhatsAppChannelAdapter implements ChannelAdapter {
+  readonly channel = 'WHATSAPP' as const;
+  readonly providerName = 'WHATSAPP';
+  readonly requiresProviderApproval = true;
+
+  constructor(private readonly port: WhatsAppProviderPort | undefined) {}
+
+  /** Without a port WhatsApp is not configured at all. Whether THIS tenant has a provider is isConfiguredFor. */
+  isConfigured(): boolean {
+    return this.port !== undefined;
+  }
+
+  async isConfiguredFor(tx: Tx | undefined, ctx: RequestContext): Promise<boolean> {
+    if (!this.port || !tx) return false;
+    return this.port.isConfigured(tx, ctx);
+  }
+
+  async send(params: SendParams): Promise<SendResult> {
+    const sentAt = (params.ctx?.now ?? new Date()).toISOString();
+    const failed = (reason: string, provider?: string): SendResult => ({
+      providerMessageId: null,
+      status: 'FAILED',
+      sentAt,
+      ...(provider ? { provider } : {}),
+      metadata: { reason },
+    });
+    const { tx, ctx, recipient, providerTemplateId } = params;
+    if (!this.port || !tx || !ctx || !recipient.mobile || !providerTemplateId)
+      return failed('CONNECTION_UNUSABLE');
+
+    const outcome = await this.port.sendTemplate(tx, ctx, {
+      mobile: recipient.mobile,
+      providerTemplateId,
+      language: params.language ?? 'en',
+      variables: params.orderedVariables ?? [],
+      correlationId: params.correlationId,
+    });
+    switch (outcome.kind) {
+      case 'ACCEPTED':
+        return {
+          providerMessageId: outcome.providerMessageId,
+          status: outcome.status,
+          sentAt,
+          provider: outcome.provider,
+        };
+      case 'NOT_SENT':
+        return failed(outcome.reason, outcome.provider ?? undefined);
+      case 'UNKNOWN':
+        return failed('OUTCOME_UNKNOWN', outcome.provider);
+    }
   }
 }

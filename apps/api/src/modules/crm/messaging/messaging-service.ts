@@ -3,6 +3,7 @@
 import crypto from 'crypto';
 import {
   AppError,
+  type ConsentPort,
   type CreateTemplateInput,
   type ListMessagesQuery,
   type ListTemplatesQuery,
@@ -13,12 +14,24 @@ import {
   type SendMessageInput,
   type Tx,
   type TxRunner,
+  type WhatsAppProviderPort,
   withLegacy,
 } from '@dsa/contracts';
 import { sql } from 'kysely';
 import { monotonicFactory } from 'ulid';
-import { type ChannelAdapter, ConfiguredTestAdapter, UnconfiguredAdapter } from './channel-adapter';
+import {
+  type ChannelAdapter,
+  ConfiguredTestAdapter,
+  UnconfiguredAdapter,
+  WhatsAppChannelAdapter,
+} from './channel-adapter';
 import { SendEligibilityGuard } from './send-guard';
+import {
+  processWhatsAppCallback,
+  syncTemplateProvider,
+  templateFromRow,
+  type CallbackResult,
+} from './whatsapp-flows';
 
 const nextUlid = monotonicFactory();
 
@@ -29,6 +42,13 @@ export interface PublicEntryRecord {
   connectionId: string;
   signingSecret?: string;
   status: 'ACTIVE' | 'INACTIVE';
+}
+
+export interface MessagingServiceOptions {
+  /** P3-03: sends WhatsApp templates and reads their approval. Without it WhatsApp is not configured (the send-guard blocks every send). */
+  whatsappPort?: WhatsAppProviderPort;
+  /** P3-03: lets a customer's STOP reply withdraw that customer's contact consents. Without it STOP still stops WhatsApp messages. */
+  consentPort?: ConsentPort;
 }
 
 export class MessagingService {
@@ -55,6 +75,7 @@ export class MessagingService {
   constructor(
     private readonly txRunner?: TxRunner,
     sendGuard?: SendEligibilityGuard,
+    private readonly options: MessagingServiceOptions = {},
   ) {
     this.sendGuard = sendGuard ?? new SendEligibilityGuard();
     const useMock = process.env.ENABLE_MOCK_PROVIDERS === 'true';
@@ -67,7 +88,8 @@ export class MessagingService {
       // Default to unconfigured adapters (fails closed with PROVIDER_NOT_CONFIGURED, no fake success)
       this.adapters.set('EMAIL', new UnconfiguredAdapter('EMAIL'));
       this.adapters.set('SMS', new UnconfiguredAdapter('SMS'));
-      this.adapters.set('WHATSAPP', new UnconfiguredAdapter('WHATSAPP'));
+      // The real WhatsApp channel sends through the tenant's provider connection; with no port it is simply not configured.
+      this.adapters.set('WHATSAPP', new WhatsAppChannelAdapter(options.whatsappPort));
     }
   }
 
@@ -518,6 +540,9 @@ export class MessagingService {
             provider_template_id: string | null;
             version: number;
             status: string;
+            provider_status: string | null;
+            provider_status_reason: string | null;
+            provider_status_at: Date | null;
             lock_version: number;
             created_at: Date;
             created_by: string;
@@ -541,27 +566,7 @@ export class MessagingService {
           const lastRow = resultRows[resultRows.length - 1];
           const nextCursor = hasMore && lastRow ? lastRow.id : null;
 
-          const data: MessageTemplate[] = resultRows.map((r) => ({
-            id: r.id as MessageTemplate['id'],
-            tenantId: r.tenant_id,
-            code: r.code,
-            channel: r.channel as MessageTemplate['channel'],
-            language: r.language,
-            category: r.category as MessageTemplate['category'],
-            body: r.body,
-            variables:
-              typeof r.variables === 'string'
-                ? JSON.parse(r.variables)
-                : (r.variables as MessageTemplate['variables']),
-            providerTemplateId: r.provider_template_id,
-            version: r.version,
-            status: r.status as MessageTemplate['status'],
-            lockVersion: r.lock_version,
-            createdAt: new Date(r.created_at).toISOString(),
-            createdBy: r.created_by,
-            updatedAt: new Date(r.updated_at).toISOString(),
-            updatedBy: r.updated_by,
-          }));
+          const data: MessageTemplate[] = resultRows.map(templateFromRow);
 
           return { data, meta: { nextCursor, limit } };
         });
@@ -740,12 +745,26 @@ export class MessagingService {
       const template = guardResult.template!;
       const renderedBody = MessagingService.interpolate(template.body, input.variables);
 
+      // A provider-template channel (WhatsApp) needs the values in the order the template declares them.
+      const orderedVariables = (Array.isArray(template.variables) ? template.variables : []).map((v) => {
+        const value = input.variables[v.name];
+        return value === undefined || value === null ? '' : String(value);
+      });
       const sendResult = await adapter.send({
         recipient: input.recipient,
         body: renderedBody,
         templateCode: template.code,
         correlationId: input.correlationId ?? ctx.correlationId,
+        providerTemplateId: template.providerTemplateId ?? null,
+        language: template.language,
+        orderedVariables,
+        ...(tx ? { tx } : {}),
+        ctx,
       });
+      const failureReason =
+        sendResult.status === 'FAILED' && typeof sendResult.metadata?.reason === 'string'
+          ? sendResult.metadata.reason
+          : undefined;
 
       const messageId = `msg_${nextUlid()}`;
       const nowIso = ctx.now.toISOString();
@@ -761,13 +780,14 @@ export class MessagingService {
         recipientHash: guardResult.recipientHash,
         recipientMasked: guardResult.recipientMasked,
         variablesRedacted: guardResult.redactedVariables,
-        provider: adapter.providerName,
+        provider: sendResult.provider ?? adapter.providerName,
         providerMessageId: sendResult.providerMessageId,
         status: sendResult.status,
         statusHistory: [
           {
             status: sendResult.status,
             timestamp: sendResult.sentAt,
+            ...(failureReason ? { reason: failureReason } : {}),
           },
         ],
         blockedReason: null,
@@ -801,7 +821,8 @@ export class MessagingService {
           INSERT INTO app.audit_event (
             id, tenant_id, actor_type, actor_id, action, entity_type, entity_id, correlation_id, occurred_at
           ) VALUES (
-            ${`aud_${nextUlid()}`}, ${tenantId}, ${ctx.principal.kind ?? 'USER'}, ${ctx.principal.id}, 'message.sent',
+            ${`aud_${nextUlid()}`}, ${tenantId}, ${ctx.principal.kind ?? 'USER'}, ${ctx.principal.id},
+            ${messageRecord.status === 'FAILED' ? 'message.send_failed' : 'message.sent'},
             'message', ${messageRecord.id}, ${ctx.correlationId}, now()
           )
         `.execute(tx);
@@ -869,7 +890,7 @@ export class MessagingService {
             channel: string;
             subject_type: string;
             subject_id: string;
-            template_version_id: string;
+            template_version_id: string | null;
             recipient_hash: string;
             recipient_masked: string;
             variables_redacted: string;
@@ -878,6 +899,7 @@ export class MessagingService {
             status: string;
             status_history: string;
             blocked_reason: string | null;
+            body_redacted: string | null;
             lock_version: number;
             created_at: Date;
             created_by: string;
@@ -924,6 +946,7 @@ export class MessagingService {
                 ? JSON.parse(r.status_history)
                 : (r.status_history as MessageRecord['statusHistory']),
             blockedReason: r.blocked_reason,
+            bodyRedacted: r.body_redacted,
             lockVersion: r.lock_version,
             createdAt: new Date(r.created_at).toISOString(),
             createdBy: r.created_by,
@@ -1078,6 +1101,41 @@ export class MessagingService {
   }
 
   /**
+   * P3-03: a WhatsApp provider's receipt or reply (POST /public/v1/webhooks/messaging/twilio/:connectionPathId). The tenant is the one the
+   * callback path resolves to; the signature is checked by the provider port against the connection's own credential. Any failure to
+   * resolve or verify answers the same 401, so a caller learns nothing about which part was wrong.
+   */
+  async handleWhatsAppCallback(
+    provider: string,
+    connectionPathId: string,
+    params: Record<string, string>,
+    signature: string | undefined,
+  ): Promise<CallbackResult> {
+    const port = this.options.whatsappPort;
+    if (!port || !this.txRunner) throw AppError.of('UNAUTHENTICATED', 'The webhook could not be verified.');
+    const entry = await this.resolvePublicEntry(connectionPathId, provider);
+    if (!entry || entry.status !== 'ACTIVE') throw AppError.of('UNAUTHENTICATED', 'The webhook could not be verified.');
+    return processWhatsAppCallback(
+      { txRunner: this.txRunner, whatsappPort: port, ...(this.options.consentPort ? { consentPort: this.options.consentPort } : {}) },
+      { tenantId: entry.tenantId, provider: entry.provider, connectionId: entry.connectionId },
+      params,
+      signature,
+    );
+  }
+
+  /** P3-03: POST /v1/message-templates/:id/provider-sync. Asks the provider whether it has approved the template and records the answer. */
+  async syncTemplateProvider(ctx: RequestContext, templateId: string): Promise<MessageTemplate> {
+    if (!ctx.principal.grants.some((g) => withLegacy('message_template.manage').includes(g.code))) {
+      throw AppError.of('FORBIDDEN', 'Principal requires message_template.manage permission to check a template with the provider');
+    }
+    const port = this.options.whatsappPort;
+    if (!port || !this.txRunner) {
+      throw AppError.of('DEPENDENCY_UNAVAILABLE', 'WhatsApp is not configured on this server.');
+    }
+    return syncTemplateProvider({ txRunner: this.txRunner, whatsappPort: port }, ctx, templateId);
+  }
+
+  /**
    * API-MSG-005: Canonical Public Webhook Callback (POST /public/v1/webhooks/messaging/:provider/:connectionPathId)
    */
   async handlePublicWebhook(
@@ -1090,14 +1148,24 @@ export class MessagingService {
       timestamp?: string;
     },
     signature?: string,
+    rawBody?: Buffer,
   ): Promise<{ received: boolean; processed: boolean; deduplicated: boolean }> {
     const entry = await this.resolvePublicEntry(connectionPathId, provider);
     if (!entry || entry.status !== 'ACTIVE') {
       throw AppError.of('NOT_FOUND', 'Unknown or inactive public webhook connection path');
     }
 
-    if (entry.signingSecret && !signature) {
-      throw AppError.of('FORBIDDEN', 'Missing required webhook signature');
+    // P3-03: the signature is CHECKED, not only required. It is the hex HMAC-SHA256 of the exact bytes received, keyed with the connection's
+    // signing secret (an optional "sha256=" prefix is accepted), compared in constant time.
+    if (entry.signingSecret) {
+      if (!signature) throw AppError.of('FORBIDDEN', 'Missing required webhook signature');
+      const expected = Buffer.from(
+        crypto.createHmac('sha256', entry.signingSecret).update(rawBody ?? Buffer.from(JSON.stringify(payload))).digest('hex'),
+      );
+      const given = Buffer.from(signature.replace(/^sha256=/i, '').toLowerCase());
+      if (given.length !== expected.length || !crypto.timingSafeEqual(given, expected)) {
+        throw AppError.of('FORBIDDEN', 'The webhook signature is wrong');
+      }
     }
 
     const { eventId, providerMessageId, status, timestamp } = payload;

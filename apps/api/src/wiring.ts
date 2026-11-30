@@ -20,6 +20,7 @@ import { createCompositeComplaintSubjectPort } from './modules/crm/leads/subject
 import { createTaskPort } from './modules/crm/tasks/task-port';
 import { IntegrationRegistry } from './modules/integrations/integration-registry';
 import { createBureauPullPort } from './modules/integrations/bureau-port';
+import { createWhatsAppProviderPort } from './modules/integrations/whatsapp-port';
 import { createKycCheckPort } from './modules/integrations/kyc-port';
 import { createBankAnalysisPort } from './modules/integrations/bank-analysis-port';
 import { createBankAnalysisWebhookSubscriber } from './modules/origination/applications/bank-analyses';
@@ -125,6 +126,8 @@ export function createProductionDeps(
     bankAnalysisPort: createBankAnalysisPort({ registry: new IntegrationRegistry() }),
     // Credit-bureau pulls (POST /v1/customers/{id}/credit-reports) run through this port; without it they fail closed (503).
     bureauPort: createBureauPullPort({ registry: new IntegrationRegistry() }),
+    // WhatsApp template sends and template approval lookups (P3-03) go through this port; without it WhatsApp is "not configured".
+    whatsappPort: createWhatsAppProviderPort({ registry: new IntegrationRegistry() }),
     dataSharingPort: new PostgresDataSharingPort(),
     documentLinkSecret: options.documentLinkSecret,
     // Document files: an S3-compatible bucket and clamd when configured (config.ts), else local disk and the signature check.

@@ -153,24 +153,50 @@ describe('P1-06 production guard: the registry refuses mocks and placeholder cre
   });
 
   it("P1-06 reports the connection's environment in the result, whatever the adapter says", async () => {
-    // The Twilio adapter always reports SANDBOX; the registry sets the real environment.
-    const { registry } = registryFor('test', realVault);
+    // P3-03: this used to run an SMS through the simulated Twilio adapter. SMS is no longer fake in production (see the Twilio spec), so the
+    // call is a WhatsApp template send answered by a fake Twilio. The adapter is told "test"; the registry sets the real environment.
+    const twilioVault: IVaultPort = {
+      resolveSecret: async () => ({
+        accountSid: 'AC00000000000000000000000000000001',
+        authToken: 'twilio-token-0001',
+      }),
+    };
+    const registry = new IntegrationRegistry(twilioVault, { nodeEnv: () => 'test' });
+    registry.registerAdapter(
+      new TwilioAdapter({
+        nodeEnv: () => 'test',
+        fetchImpl: async () => ({
+          status: 201,
+          text: async () => JSON.stringify({ sid: 'SM00000000000000000000000000000001', status: 'queued' }),
+        }),
+      }),
+    );
     const conn = connection({
       provider: 'TWILIO',
-      capability: 'MESSAGING.SMS',
+      capability: 'MESSAGING.WHATSAPP',
       environment: 'PRODUCTION',
       credentialRef: 'vault://tenants/ten_demo_01/production/twilio/credentials',
-      config: { senderId: 'DSACRM' },
+      config: {
+        whatsappFrom: '+14155238886',
+        statusCallbackUrl: 'https://api.example.test/public/v1/webhooks/messaging/twilio/wa_guard',
+      },
     });
 
     const res = await registry.executeOperation(
       conn,
-      'MESSAGING.SMS',
-      { to: '+919876543210', message: 'hello' },
+      'MESSAGING.WHATSAPP',
+      {
+        kind: 'SEND_TEMPLATE',
+        mobile: '+919876543210',
+        providerTemplateId: 'HX00000000000000000000000000000001',
+        language: 'en',
+        variables: ['Asha'],
+        correlationId: 'guard-corr-0001',
+      },
       corr,
     );
 
-    expect(res.success).toBe(true);
+    expect(res.success, JSON.stringify(res.error)).toBe(true);
     expect(res.metadata.environment).toBe('PRODUCTION');
   });
 

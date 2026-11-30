@@ -6,7 +6,7 @@
 //   API-MSG-003: POST /v1/messages
 //   API-MSG-004: GET /v1/messages?subjectType=&subjectId=
 //   API-MSG-005: POST /public/v1/webhooks/messaging/:provider/:connectionPathId
-import { Router, type Request, type Response, type NextFunction } from 'express';
+import express, { Router, type Request, type Response, type NextFunction } from 'express';
 import { z } from 'zod';
 import {
   AppError,
@@ -20,9 +20,17 @@ import {
 import type { ApiDeps } from '../../types';
 import { MessagingService } from './messaging-service';
 
+/** The service every router of this module builds: the real WhatsApp channel and the consent port come from the dependencies (P3-03). */
+function newMessagingService(deps: ApiDeps): MessagingService {
+  return new MessagingService(deps.txRunner, undefined, {
+    ...(deps.whatsappPort ? { whatsappPort: deps.whatsappPort } : {}),
+    ...(deps.consentPort ? { consentPort: deps.consentPort } : {}),
+  });
+}
+
 export function createRouter(deps: ApiDeps, serviceOverride?: MessagingService): Router {
   const router = Router();
-  const messagingService = serviceOverride ?? new MessagingService(deps.txRunner);
+  const messagingService = serviceOverride ?? newMessagingService(deps);
 
   /**
    * API-MSG-001: Create Message Template
@@ -83,6 +91,24 @@ export function createRouter(deps: ApiDeps, serviceOverride?: MessagingService):
         throw AppError.of('UNAUTHENTICATED', 'Authentication required');
       }
       const template = await messagingService.approveTemplate(ctx, String(req.params.id));
+      res.setHeader('ETag', `"${template.lockVersion}"`);
+      res.status(200).json(template);
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  /**
+   * P3-03: asks the WhatsApp provider whether it has approved this template, and records the answer on the template.
+   * POST /v1/message-templates/:id/provider-sync
+   */
+  router.post('/message-templates/:id/provider-sync', async (req, res, next) => {
+    try {
+      const ctx = req.ctx as RequestContext | undefined;
+      if (!ctx || !ctx.principal) {
+        throw AppError.of('UNAUTHENTICATED', 'Authentication required');
+      }
+      const template = await messagingService.syncTemplateProvider(ctx, String(req.params.id));
       res.setHeader('ETag', `"${template.lockVersion}"`);
       res.status(200).json(template);
     } catch (err) {
@@ -199,19 +225,43 @@ export function createRouter(deps: ApiDeps, serviceOverride?: MessagingService):
  */
 export function createPublicMessagingRouter(deps: ApiDeps, serviceOverride?: MessagingService): Router {
   const router = Router();
-  const messagingService = serviceOverride ?? new MessagingService(deps.txRunner);
+  const messagingService = serviceOverride ?? newMessagingService(deps);
 
-  router.post('/webhooks/messaging/:provider/:connectionPathId', async (req, res, next) => {
+  // Twilio posts application/x-www-form-urlencoded, which the public router does not parse (it is JSON-only, and app.ts is the platform
+  // lane's). The form is read here, on this route only, with a small limit.
+  const formBody = express.urlencoded({ extended: false, limit: '100kb' });
+
+  router.post('/webhooks/messaging/:provider/:connectionPathId', formBody, async (req, res, next) => {
     try {
       const provider = String(req.params.provider ?? '');
       const connectionPathId = String(req.params.connectionPathId ?? '');
+
+      // P3-03: a WhatsApp provider's receipts and replies. Verified against the connection's own credential; any failure is the same 401.
+      if (provider.toLowerCase() === 'twilio') {
+        const params: Record<string, string> = {};
+        for (const [key, value] of Object.entries((req.body ?? {}) as Record<string, unknown>)) {
+          if (typeof value === 'string') params[key] = value;
+          else if (Array.isArray(value)) params[key] = value.filter((v) => typeof v === 'string').join(',');
+        }
+        const result = await messagingService.handleWhatsAppCallback(
+          provider,
+          connectionPathId,
+          params,
+          req.get('x-twilio-signature'),
+        );
+        res.status(200).json(result);
+        return;
+      }
+
       const signature = req.get('x-provider-signature');
+      const rawBody = (req as unknown as { rawBody?: Buffer }).rawBody;
 
       const result = await messagingService.handlePublicWebhook(
         provider,
         connectionPathId,
         req.body ?? {},
         signature,
+        rawBody,
       );
 
       res.status(200).json(result);

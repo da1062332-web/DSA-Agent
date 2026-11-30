@@ -142,7 +142,7 @@ components:
       properties:
         status:
           type: string
-          enum: &a181
+          enum: &a182
             - ACTIVE
             - SUSPENDED
             - OFFBOARDING
@@ -334,7 +334,7 @@ components:
               attributes:
                 type: object
                 additionalProperties: {}
-                default: &a182 {}
+                default: &a183 {}
             required:
               - code
               - label
@@ -608,7 +608,7 @@ components:
       properties:
         decision:
           type: string
-          enum: &a184
+          enum: &a185
             - APPROVED
             - DENIED
         comments:
@@ -681,7 +681,7 @@ components:
       properties:
         status:
           type: string
-          enum: &a183
+          enum: &a184
             - CANDIDATE
             - STAGING
             - PUBLISHED
@@ -829,6 +829,10 @@ components:
             - healthy
             - latencyMs
             - checkedAt
+        webhookPath:
+          type:
+            - string
+            - "null"
         lockVersion:
           type: integer
           minimum: 0
@@ -1522,6 +1526,21 @@ components:
             - APPROVED
             - DEPRECATED
             - ARCHIVED
+        providerStatus:
+          type: string
+          enum: &a48
+            - NOT_SUBMITTED
+            - PENDING
+            - APPROVED
+            - REJECTED
+        providerStatusReason:
+          type:
+            - string
+            - "null"
+        providerStatusAt:
+          type:
+            - string
+            - "null"
         lockVersion:
           type: integer
           minimum: 0
@@ -1613,7 +1632,7 @@ components:
           type: string
         direction:
           type: string
-          enum: &a50
+          enum: &a51
             - OUTBOUND
             - INBOUND
         channel:
@@ -1624,7 +1643,9 @@ components:
         subjectId:
           type: string
         templateVersionId:
-          type: string
+          type:
+            - string
+            - "null"
         recipientHash:
           type: string
         recipientMasked:
@@ -1647,6 +1668,7 @@ components:
             - DELIVERED
             - FAILED
             - UNDELIVERED
+            - READ
         statusHistory:
           type: array
           items:
@@ -1665,6 +1687,10 @@ components:
               - status
               - timestamp
         blockedReason:
+          type:
+            - string
+            - "null"
+        bodyRedacted:
           type:
             - string
             - "null"
@@ -1703,7 +1729,7 @@ components:
       properties:
         subjectType:
           type: string
-          enum: &a48
+          enum: &a49
             - LEAD
             - CUSTOMER
             - LOAN_APPLICATION
@@ -1738,7 +1764,7 @@ components:
               - type: string
               - type: number
               - type: boolean
-          default: &a49 {}
+          default: &a50 {}
         correlationId:
           type: string
       required:
@@ -2203,7 +2229,7 @@ components:
           type: string
         purpose:
           type: string
-          enum: &a162
+          enum: &a163
             - CONTACT
             - LOAN_PROCESSING
             - SHARE_WITH_LENDER
@@ -2336,7 +2362,7 @@ components:
             - "null"
         taxTreatment:
           type: string
-          enum: &a51
+          enum: &a52
             - FORWARD_CHARGE
             - RCM_RECIPIENT_PAYS
         gstRateBps:
@@ -2468,12 +2494,12 @@ components:
           type: string
         calcKind:
           type: string
-          enum: &a52
+          enum: &a53
             - PROJECTED
             - EARNED
         status:
           type: string
-          enum: &a53
+          enum: &a54
             - PROJECTED
             - EARNED
             - ACCRUED
@@ -2568,7 +2594,7 @@ components:
         preview:
           type: object
           additionalProperties: {}
-          default: &a54 {}
+          default: &a55 {}
       required:
         - reason
         - affectedCalculationIds
@@ -2589,7 +2615,7 @@ components:
           additionalProperties: {}
         status:
           type: string
-          enum: &a55
+          enum: &a56
             - PENDING
             - APPROVED
             - REJECTED
@@ -2789,7 +2815,7 @@ components:
           enum: *a24
         status:
           type: string
-          enum: &a56
+          enum: &a57
             - DRAFT
             - SUBMITTED
             - APPROVED
@@ -2903,7 +2929,7 @@ components:
             - "null"
         status:
           type: string
-          enum: &a57
+          enum: &a58
             - GENERATED
             - DOWNLOADED
             - PROCESSED
@@ -8733,6 +8759,17 @@ paths:
                   status:
                     type: string
                     enum: *a11
+                  providerStatus:
+                    type: string
+                    enum: *a48
+                  providerStatusReason:
+                    type:
+                      - string
+                      - "null"
+                  providerStatusAt:
+                    type:
+                      - string
+                      - "null"
                   lockVersion:
                     type: integer
                     minimum: 0
@@ -8810,6 +8847,17 @@ paths:
                   status:
                     type: string
                     enum: *a11
+                  providerStatus:
+                    type: string
+                    enum: *a48
+                  providerStatusReason:
+                    type:
+                      - string
+                      - "null"
+                  providerStatusAt:
+                    type:
+                      - string
+                      - "null"
                   lockVersion:
                     type: integer
                     minimum: 0
@@ -9100,6 +9148,17 @@ paths:
                         status:
                           type: string
                           enum: *a11
+                        providerStatus:
+                          type: string
+                          enum: *a48
+                        providerStatusReason:
+                          type:
+                            - string
+                            - "null"
+                        providerStatusAt:
+                          type:
+                            - string
+                            - "null"
                         lockVersion:
                           type: integer
                           minimum: 0
@@ -9506,7 +9565,7 @@ paths:
               properties:
                 subjectType:
                   type: string
-                  enum: *a48
+                  enum: *a49
                 subjectId:
                   type: string
                   minLength: 1
@@ -9538,7 +9597,7 @@ paths:
                       - type: string
                       - type: number
                       - type: boolean
-                  default: *a49
+                  default: *a50
                 correlationId:
                   type: string
               required:
@@ -9562,7 +9621,7 @@ paths:
                     type: string
                   direction:
                     type: string
-                    enum: *a50
+                    enum: *a51
                   channel:
                     type: string
                     enum: *a9
@@ -9571,7 +9630,9 @@ paths:
                   subjectId:
                     type: string
                   templateVersionId:
-                    type: string
+                    type:
+                      - string
+                      - "null"
                   recipientHash:
                     type: string
                   recipientMasked:
@@ -9606,6 +9667,10 @@ paths:
                         - status
                         - timestamp
                   blockedReason:
+                    type:
+                      - string
+                      - "null"
+                  bodyRedacted:
                     type:
                       - string
                       - "null"
@@ -9653,7 +9718,7 @@ paths:
                     type: string
                   direction:
                     type: string
-                    enum: *a50
+                    enum: *a51
                   channel:
                     type: string
                     enum: *a9
@@ -9662,7 +9727,9 @@ paths:
                   subjectId:
                     type: string
                   templateVersionId:
-                    type: string
+                    type:
+                      - string
+                      - "null"
                   recipientHash:
                     type: string
                   recipientMasked:
@@ -9697,6 +9764,10 @@ paths:
                         - status
                         - timestamp
                   blockedReason:
+                    type:
+                      - string
+                      - "null"
+                  bodyRedacted:
                     type:
                       - string
                       - "null"
@@ -9924,7 +9995,7 @@ paths:
                           type: string
                         direction:
                           type: string
-                          enum: *a50
+                          enum: *a51
                         channel:
                           type: string
                           enum: *a9
@@ -9933,7 +10004,9 @@ paths:
                         subjectId:
                           type: string
                         templateVersionId:
-                          type: string
+                          type:
+                            - string
+                            - "null"
                         recipientHash:
                           type: string
                         recipientMasked:
@@ -9968,6 +10041,10 @@ paths:
                               - status
                               - timestamp
                         blockedReason:
+                          type:
+                            - string
+                            - "null"
+                        bodyRedacted:
                           type:
                             - string
                             - "null"
@@ -10555,7 +10632,7 @@ paths:
                       - "null"
                   taxTreatment:
                     type: string
-                    enum: *a51
+                    enum: *a52
                   gstRateBps:
                     type: integer
                   tdsRateBps:
@@ -10881,7 +10958,7 @@ paths:
                       - "null"
                   taxTreatment:
                     type: string
-                    enum: *a51
+                    enum: *a52
                   gstRateBps:
                     type: integer
                   tdsRateBps:
@@ -11575,7 +11652,7 @@ paths:
                       - "null"
                   taxTreatment:
                     type: string
-                    enum: *a51
+                    enum: *a52
                   gstRateBps:
                     type: integer
                   tdsRateBps:
@@ -11670,7 +11747,7 @@ paths:
                       - "null"
                   taxTreatment:
                     type: string
-                    enum: *a51
+                    enum: *a52
                   gstRateBps:
                     type: integer
                   tdsRateBps:
@@ -11759,10 +11836,10 @@ paths:
                     type: string
                   calcKind:
                     type: string
-                    enum: *a52
+                    enum: *a53
                   status:
                     type: string
-                    enum: *a53
+                    enum: *a54
                   lockVersion:
                     type: integer
                   createdAt:
@@ -11832,7 +11909,7 @@ paths:
                     pattern: ^adj_[0-9A-HJKMNP-TV-Z]{26}$
                   adjustmentType:
                     type: string
-                    enum: &a188
+                    enum: &a189
                       - WRITE_OFF
                       - CLAWBACK
                       - CORRECTION
@@ -11961,7 +12038,7 @@ paths:
                 preview:
                   type: object
                   additionalProperties: {}
-                  default: *a54
+                  default: *a55
               required:
                 - reason
                 - affectedCalculationIds
@@ -11987,7 +12064,7 @@ paths:
                     additionalProperties: {}
                   status:
                     type: string
-                    enum: *a55
+                    enum: *a56
                   approvedBy:
                     type:
                       - string
@@ -12326,7 +12403,7 @@ paths:
                     enum: *a24
                   status:
                     type: string
-                    enum: *a56
+                    enum: *a57
                   total:
                     type: string
                   currency:
@@ -12729,7 +12806,7 @@ paths:
                       - "null"
                   status:
                     type: string
-                    enum: *a56
+                    enum: *a57
                   total:
                     type: string
                   lineCount:
@@ -12792,7 +12869,7 @@ paths:
                     enum: *a24
                   status:
                     type: string
-                    enum: *a56
+                    enum: *a57
                   total:
                     type: string
                   currency:
@@ -12921,7 +12998,7 @@ paths:
                     enum: *a24
                   status:
                     type: string
-                    enum: *a56
+                    enum: *a57
                   total:
                     type: string
                   currency:
@@ -13053,7 +13130,7 @@ paths:
                       - "null"
                   status:
                     type: string
-                    enum: *a57
+                    enum: *a58
                   generatedBy:
                     type: string
                   generatedAt:
@@ -13088,7 +13165,7 @@ paths:
               properties:
                 type:
                   type: string
-                  enum: &a60
+                  enum: &a61
                     - FOLLOW_UP
                     - CALL
                     - MEETING
@@ -13108,7 +13185,7 @@ paths:
                   minLength: 1
                 linkedType:
                   type: string
-                  enum: &a59
+                  enum: &a60
                     - LEAD
                     - LOAN_APPLICATION
                     - LENDER_CASE
@@ -13120,7 +13197,7 @@ paths:
                   minLength: 1
                 priority:
                   type: string
-                  enum: &a58
+                  enum: &a59
                     - HIGH
                     - MEDIUM
                     - LOW
@@ -13283,13 +13360,13 @@ paths:
           in: query
         - schema:
             type: string
-            enum: *a58
+            enum: *a59
           required: false
           name: priority
           in: query
         - schema:
             type: string
-            enum: *a59
+            enum: *a60
           required: false
           name: linkedType
           in: query
@@ -13594,7 +13671,7 @@ paths:
                   minLength: 1
                 priority:
                   type: string
-                  enum: *a58
+                  enum: *a59
                 dueAt:
                   type: string
                   format: date-time
@@ -13756,7 +13833,7 @@ paths:
                       type: boolean
                     followUpType:
                       type: string
-                      enum: *a60
+                      enum: *a61
                       default: FOLLOW_UP
                     followUpDueAt:
                       type: string
@@ -13981,7 +14058,7 @@ paths:
                   - followUpTask
   /v1/complaints:
     post:
-      tags: &a64
+      tags: &a65
         - MOD-GRV Grievances
       operationId: API-GRV-001
       summary: Record a complaint against a lead or application and issue an acknowledgement reference (complaint.create)
@@ -13996,7 +14073,7 @@ paths:
               properties:
                 complainantType:
                   type: string
-                  enum: &a61
+                  enum: &a62
                     - LEAD
                     - APPLICATION
                 complainantId:
@@ -14005,7 +14082,7 @@ paths:
                   maxLength: 64
                 channel:
                   type: string
-                  enum: &a62
+                  enum: &a63
                     - PHONE
                     - EMAIL
                     - BRANCH
@@ -14014,7 +14091,7 @@ paths:
                     - OTHER
                 category:
                   type: string
-                  enum: &a63
+                  enum: &a64
                     - SERVICE
                     - PROCESS
                     - CHARGES
@@ -14049,20 +14126,20 @@ paths:
                     type: string
                   complainantType:
                     type: string
-                    enum: *a61
+                    enum: *a62
                   complainantId:
                     type: string
                   channel:
                     type: string
-                    enum: *a62
+                    enum: *a63
                   category:
                     type: string
-                    enum: *a63
+                    enum: *a64
                   description:
                     type: string
                   status:
                     type: string
-                    enum: &a65
+                    enum: &a66
                       - OPEN
                       - IN_PROGRESS
                       - RESOLVED
@@ -14119,7 +14196,7 @@ paths:
         "422":
           description: VALIDATION_ERROR (for example, SUBJECT_UNSUPPORTED for a lead complaint)
     get:
-      tags: *a64
+      tags: *a65
       operationId: API-GRV-002
       summary: Complaint queue, filtered by status, category or owner (complaint.manage)
       parameters:
@@ -14138,13 +14215,13 @@ paths:
           in: query
         - schema:
             type: string
-            enum: *a65
+            enum: *a66
           required: false
           name: status
           in: query
         - schema:
             type: string
-            enum: *a63
+            enum: *a64
           required: false
           name: category
           in: query
@@ -14170,20 +14247,20 @@ paths:
                           type: string
                         complainantType:
                           type: string
-                          enum: *a61
+                          enum: *a62
                         complainantId:
                           type: string
                         channel:
                           type: string
-                          enum: *a62
+                          enum: *a63
                         category:
                           type: string
-                          enum: *a63
+                          enum: *a64
                         description:
                           type: string
                         status:
                           type: string
-                          enum: *a65
+                          enum: *a66
                         ownerUserId:
                           type:
                             - string
@@ -14247,7 +14324,7 @@ paths:
           description: FORBIDDEN
   /v1/complaints/{id}:
     get:
-      tags: *a64
+      tags: *a65
       operationId: API-GRV-002-GET
       summary: One complaint (complaint.manage)
       responses:
@@ -14262,20 +14339,20 @@ paths:
                     type: string
                   complainantType:
                     type: string
-                    enum: *a61
+                    enum: *a62
                   complainantId:
                     type: string
                   channel:
                     type: string
-                    enum: *a62
+                    enum: *a63
                   category:
                     type: string
-                    enum: *a63
+                    enum: *a64
                   description:
                     type: string
                   status:
                     type: string
-                    enum: *a65
+                    enum: *a66
                   ownerUserId:
                     type:
                       - string
@@ -14325,7 +14402,7 @@ paths:
         "404":
           description: NOT_FOUND
     patch:
-      tags: *a64
+      tags: *a65
       operationId: API-GRV-003
       summary: Assign an owner, change category or due date, refer to a lender, or start work (complaint.manage)
       parameters:
@@ -14345,7 +14422,7 @@ paths:
                   maxLength: 64
                 category:
                   type: string
-                  enum: *a63
+                  enum: *a64
                 dueAt:
                   type:
                     - string
@@ -14385,20 +14462,20 @@ paths:
                     type: string
                   complainantType:
                     type: string
-                    enum: *a61
+                    enum: *a62
                   complainantId:
                     type: string
                   channel:
                     type: string
-                    enum: *a62
+                    enum: *a63
                   category:
                     type: string
-                    enum: *a63
+                    enum: *a64
                   description:
                     type: string
                   status:
                     type: string
-                    enum: *a65
+                    enum: *a66
                   ownerUserId:
                     type:
                       - string
@@ -14453,7 +14530,7 @@ paths:
           description: VALIDATION_ERROR
   /v1/complaints/{id}/resolution:
     post:
-      tags: *a64
+      tags: *a65
       operationId: API-GRV-004
       summary: Resolve a complaint with a written resolution, or reopen a resolved one (complaint.manage)
       parameters:
@@ -14505,20 +14582,20 @@ paths:
                     type: string
                   complainantType:
                     type: string
-                    enum: *a61
+                    enum: *a62
                   complainantId:
                     type: string
                   channel:
                     type: string
-                    enum: *a62
+                    enum: *a63
                   category:
                     type: string
-                    enum: *a63
+                    enum: *a64
                   description:
                     type: string
                   status:
                     type: string
-                    enum: *a65
+                    enum: *a66
                   ownerUserId:
                     type:
                       - string
@@ -14598,7 +14675,7 @@ paths:
                   pattern: ^(\d{4}-(?:0[1-9]|1[0-2])|\d{4}-Q[1-4])$
                 dimensionType:
                   type: string
-                  enum: &a66
+                  enum: &a67
                     - BRANCH
                     - USER
                     - PRODUCT
@@ -14608,7 +14685,7 @@ paths:
                   maxLength: 64
                 metricCode:
                   type: string
-                  enum: &a67
+                  enum: &a68
                     - DISBURSEMENT_AMOUNT
                     - LEAD_COUNT
                     - SANCTION_COUNT
@@ -14617,7 +14694,7 @@ paths:
                   minimum: 0
                 unit:
                   type: string
-                  enum: &a68
+                  enum: &a69
                     - INR
                     - COUNT
               required:
@@ -14643,22 +14720,22 @@ paths:
                     type: string
                   dimensionType:
                     type: string
-                    enum: *a66
+                    enum: *a67
                   dimensionId:
                     type: string
                   metricCode:
                     type: string
-                    enum: *a67
+                    enum: *a68
                   targetValue:
                     type: number
                   unit:
                     type: string
-                    enum: *a68
+                    enum: *a69
                   version:
                     type: number
                   status:
                     type: string
-                    enum: &a69
+                    enum: &a70
                       - PENDING_APPROVAL
                       - APPROVED
                       - SUPERSEDED
@@ -14729,7 +14806,7 @@ paths:
           in: query
         - schema:
             type: string
-            enum: *a66
+            enum: *a67
           required: false
           name: dimensionType
           in: query
@@ -14740,13 +14817,13 @@ paths:
           in: query
         - schema:
             type: string
-            enum: *a67
+            enum: *a68
           required: false
           name: metricCode
           in: query
         - schema:
             type: string
-            enum: *a69
+            enum: *a70
           required: false
           name: status
           in: query
@@ -14784,22 +14861,22 @@ paths:
                           type: string
                         dimensionType:
                           type: string
-                          enum: *a66
+                          enum: *a67
                         dimensionId:
                           type: string
                         metricCode:
                           type: string
-                          enum: *a67
+                          enum: *a68
                         targetValue:
                           type: number
                         unit:
                           type: string
-                          enum: *a68
+                          enum: *a69
                         version:
                           type: number
                         status:
                           type: string
-                          enum: *a69
+                          enum: *a70
                         createdBy:
                           type: string
                         createdAt:
@@ -14912,22 +14989,22 @@ paths:
                     type: string
                   dimensionType:
                     type: string
-                    enum: *a66
+                    enum: *a67
                   dimensionId:
                     type: string
                   metricCode:
                     type: string
-                    enum: *a67
+                    enum: *a68
                   targetValue:
                     type: number
                   unit:
                     type: string
-                    enum: *a68
+                    enum: *a69
                   version:
                     type: number
                   status:
                     type: string
-                    enum: *a69
+                    enum: *a70
                   createdBy:
                     type: string
                   createdAt:
@@ -15009,22 +15086,22 @@ paths:
                     type: string
                   dimensionType:
                     type: string
-                    enum: *a66
+                    enum: *a67
                   dimensionId:
                     type: string
                   metricCode:
                     type: string
-                    enum: *a67
+                    enum: *a68
                   targetValue:
                     type: number
                   unit:
                     type: string
-                    enum: *a68
+                    enum: *a69
                   version:
                     type: number
                   status:
                     type: string
-                    enum: *a69
+                    enum: *a70
                   createdBy:
                     type: string
                   createdAt:
@@ -15111,22 +15188,22 @@ paths:
                           type: string
                         dimensionType:
                           type: string
-                          enum: *a66
+                          enum: *a67
                         dimensionId:
                           type: string
                         metricCode:
                           type: string
-                          enum: *a67
+                          enum: *a68
                         targetValue:
                           type: number
                         unit:
                           type: string
-                          enum: *a68
+                          enum: *a69
                         version:
                           type: number
                         status:
                           type: string
-                          enum: *a69
+                          enum: *a70
                         createdBy:
                           type: string
                         createdAt:
@@ -15206,7 +15283,7 @@ paths:
           in: query
         - schema:
             type: string
-            enum: *a66
+            enum: *a67
           required: false
           name: dimensionType
           in: query
@@ -15249,7 +15326,7 @@ paths:
                       properties:
                         metricCode:
                           type: string
-                          enum: &a70
+                          enum: &a71
                             - DISBURSEMENT_AMOUNT
                             - LEAD_COUNT
                             - SANCTION_COUNT
@@ -15263,13 +15340,13 @@ paths:
                           type: string
                         category:
                           type: string
-                          enum: &a71
+                          enum: &a72
                             - ACTIVITY
                             - OUTCOME
                             - EFFICIENCY
                         unit:
                           type: string
-                          enum: &a72
+                          enum: &a73
                             - COUNT
                             - INR
                             - PERCENTAGE
@@ -15277,7 +15354,7 @@ paths:
                           type: string
                         dimensionType:
                           type: string
-                          enum: *a66
+                          enum: *a67
                         dimensionId:
                           type: string
                         actualValue:
@@ -15347,7 +15424,7 @@ paths:
                       properties:
                         code:
                           type: string
-                          enum: *a70
+                          enum: *a71
                         name:
                           type: string
                           minLength: 1
@@ -15358,10 +15435,10 @@ paths:
                           maxLength: 500
                         category:
                           type: string
-                          enum: *a71
+                          enum: *a72
                         unit:
                           type: string
-                          enum: *a72
+                          enum: *a73
                         aggregationType:
                           type: string
                           enum:
@@ -15574,7 +15651,7 @@ paths:
                           properties:
                             dimensionType:
                               type: string
-                              enum: *a66
+                              enum: *a67
                             dimensionId:
                               type: string
                             dimensionName:
@@ -15643,7 +15720,7 @@ paths:
                               type: string
                             dimensionType:
                               type: string
-                              enum: *a66
+                              enum: *a67
                             branchName:
                               type: string
                             volume:
@@ -16259,7 +16336,7 @@ paths:
                     type: string
                   status:
                     type: string
-                    enum: &a73
+                    enum: &a74
                       - PENDING
                       - RUNNING
                       - COMPLETED
@@ -16335,7 +16412,7 @@ paths:
                     type: string
                   status:
                     type: string
-                    enum: *a73
+                    enum: *a74
                   parameters:
                     type: object
                     additionalProperties: {}
@@ -16397,7 +16474,7 @@ paths:
                   maxLength: 50
                 fileFormat:
                   type: string
-                  enum: &a74
+                  enum: &a75
                     - CSV
                     - XLSX
                     - JSON
@@ -16433,7 +16510,7 @@ paths:
                     type: string
                   scopeType:
                     type: string
-                    enum: &a75
+                    enum: &a76
                       - TENANT
                       - BRANCH
                       - USER
@@ -16445,7 +16522,7 @@ paths:
                     type: string
                   fileFormat:
                     type: string
-                    enum: *a74
+                    enum: *a75
                   filters:
                     type: object
                     additionalProperties: {}
@@ -16457,7 +16534,7 @@ paths:
                       - "null"
                   status:
                     type: string
-                    enum: &a76
+                    enum: &a77
                       - PENDING
                       - PROCESSING
                       - COMPLETED
@@ -16748,7 +16825,7 @@ paths:
                     type: string
                   scopeType:
                     type: string
-                    enum: *a75
+                    enum: *a76
                   scopeId:
                     type:
                       - string
@@ -16757,7 +16834,7 @@ paths:
                     type: string
                   fileFormat:
                     type: string
-                    enum: *a74
+                    enum: *a75
                   filters:
                     type: object
                     additionalProperties: {}
@@ -16769,7 +16846,7 @@ paths:
                       - "null"
                   status:
                     type: string
-                    enum: *a76
+                    enum: *a77
                   downloadUrl:
                     type:
                       - string
@@ -16825,7 +16902,7 @@ paths:
                   maxLength: 50
                 frequency:
                   type: string
-                  enum: &a77
+                  enum: &a78
                     - DAILY
                     - WEEKLY
                     - MONTHLY
@@ -16865,7 +16942,7 @@ paths:
                     type: string
                   frequency:
                     type: string
-                    enum: *a77
+                    enum: *a78
                   filters:
                     type: object
                     additionalProperties: {}
@@ -17158,7 +17235,7 @@ paths:
                           type: string
                         tier:
                           type: string
-                          enum: &a78
+                          enum: &a79
                             - T1
                             - T2
                             - T3
@@ -17172,7 +17249,7 @@ paths:
                           type: array
                           items:
                             type: string
-                            enum: &a79
+                            enum: &a80
                               - UNIQUE
                               - FIRST
                               - PRIORITY
@@ -17180,13 +17257,13 @@ paths:
                               - RULE_ORDER
                         bindingMode:
                           type: string
-                          enum: &a80
+                          enum: &a81
                             - EVAL
                             - EVENT
                             - PIN
                         fallbackPolicy:
                           type: string
-                          enum: &a81
+                          enum: &a82
                             - DEFAULT_OUTPUT
                             - FAIL_CLOSED
                             - MANUAL_REVIEW
@@ -17197,12 +17274,12 @@ paths:
                           additionalProperties: {}
                         unknownPolicy:
                           type: string
-                          enum: &a82
+                          enum: &a83
                             - IGNORE
                             - UNDETERMINED
                         recordingLevel:
                           type: string
-                          enum: &a83
+                          enum: &a84
                             - ALWAYS
                             - SAMPLED
                         scopeChain:
@@ -17217,7 +17294,7 @@ paths:
                           type: array
                           items:
                             type: string
-                          default: &a84 []
+                          default: &a85 []
                       required:
                         - key
                         - registryVersion
@@ -17267,7 +17344,7 @@ paths:
                     type: string
                   tier:
                     type: string
-                    enum: *a78
+                    enum: *a79
                   inputSchema:
                     type: object
                     additionalProperties: {}
@@ -17278,13 +17355,13 @@ paths:
                     type: array
                     items:
                       type: string
-                      enum: *a79
+                      enum: *a80
                   bindingMode:
                     type: string
-                    enum: *a80
+                    enum: *a81
                   fallbackPolicy:
                     type: string
-                    enum: *a81
+                    enum: *a82
                   fallbackOutput:
                     type:
                       - object
@@ -17292,10 +17369,10 @@ paths:
                     additionalProperties: {}
                   unknownPolicy:
                     type: string
-                    enum: *a82
+                    enum: *a83
                   recordingLevel:
                     type: string
-                    enum: *a83
+                    enum: *a84
                   scopeChain:
                     type: array
                     items:
@@ -17308,7 +17385,7 @@ paths:
                     type: array
                     items:
                       type: string
-                    default: *a84
+                    default: *a85
                 required:
                   - key
                   - registryVersion
@@ -17354,7 +17431,7 @@ paths:
                     - DK-application.eligibility
                 scopeType:
                   type: string
-                  enum: &a85
+                  enum: &a86
                     - TENANT_DEFAULT
                     - BRANCH
                     - LENDER
@@ -17391,7 +17468,7 @@ paths:
                     type: string
                   scopeType:
                     type: string
-                    enum: *a85
+                    enum: *a86
                   scopeRef:
                     type:
                       - string
@@ -17404,12 +17481,12 @@ paths:
                       - "null"
                   origin:
                     type: string
-                    enum: &a86
+                    enum: &a87
                       - PLATFORM_SEED
                       - TENANT
                   status:
                     type: string
-                    enum: &a87
+                    enum: &a88
                       - ACTIVE
                       - ARCHIVED
                   activeVersionId:
@@ -17518,7 +17595,7 @@ paths:
                           type: string
                         scopeType:
                           type: string
-                          enum: *a85
+                          enum: *a86
                         scopeRef:
                           type:
                             - string
@@ -17531,10 +17608,10 @@ paths:
                             - "null"
                         origin:
                           type: string
-                          enum: *a86
+                          enum: *a87
                         status:
                           type: string
-                          enum: *a87
+                          enum: *a88
                         activeVersionId:
                           type:
                             - string
@@ -17622,7 +17699,7 @@ paths:
                     type: string
                   scopeType:
                     type: string
-                    enum: *a85
+                    enum: *a86
                   scopeRef:
                     type:
                       - string
@@ -17635,10 +17712,10 @@ paths:
                       - "null"
                   origin:
                     type: string
-                    enum: *a86
+                    enum: *a87
                   status:
                     type: string
-                    enum: *a87
+                    enum: *a88
                   activeVersionId:
                     type:
                       - string
@@ -17717,7 +17794,7 @@ paths:
                           type: integer
                         status:
                           type: string
-                          enum: &a89
+                          enum: &a90
                             - DRAFT
                             - IN_REVIEW
                             - APPROVED
@@ -17730,19 +17807,19 @@ paths:
                             - ABANDONED
                         hitPolicy:
                           type: string
-                          enum: *a79
+                          enum: *a80
                         aggregator:
                           type:
                             - string
                             - "null"
-                          enum: &a88
+                          enum: &a89
                             - SUM
                             - MIN
                             - MAX
                             - COUNT
                         authoringForm:
                           type: string
-                          enum: &a90
+                          enum: &a91
                             - RULES
                             - DECISION_TABLE
                           default: RULES
@@ -17755,10 +17832,10 @@ paths:
                                 - 1
                             hitPolicy:
                               type: string
-                              enum: *a79
+                              enum: *a80
                             aggregator:
                               type: string
-                              enum: *a88
+                              enum: *a89
                             defaultOutput:
                               type:
                                 - object
@@ -17796,7 +17873,7 @@ paths:
                                           minLength: 1
                                         operator:
                                           type: string
-                                          enum: &a91
+                                          enum: &a92
                                             - ==
                                             - "!="
                                             - ">"
@@ -17938,11 +18015,11 @@ paths:
                   maxLength: 500
                 hitPolicy:
                   type: string
-                  enum: *a79
+                  enum: *a80
                   default: FIRST
                 aggregator:
                   type: string
-                  enum: *a88
+                  enum: *a89
       responses:
         "201":
           description: Draft version created
@@ -17962,18 +18039,18 @@ paths:
                     type: integer
                   status:
                     type: string
-                    enum: *a89
+                    enum: *a90
                   hitPolicy:
                     type: string
-                    enum: *a79
+                    enum: *a80
                   aggregator:
                     type:
                       - string
                       - "null"
-                    enum: *a88
+                    enum: *a89
                   authoringForm:
                     type: string
-                    enum: *a90
+                    enum: *a91
                     default: RULES
                   definition:
                     type: object
@@ -17984,10 +18061,10 @@ paths:
                           - 1
                       hitPolicy:
                         type: string
-                        enum: *a79
+                        enum: *a80
                       aggregator:
                         type: string
-                        enum: *a88
+                        enum: *a89
                       defaultOutput:
                         type:
                           - object
@@ -18025,7 +18102,7 @@ paths:
                                     minLength: 1
                                   operator:
                                     type: string
-                                    enum: *a91
+                                    enum: *a92
                                   value: {}
                                 required:
                                   - field
@@ -18162,18 +18239,18 @@ paths:
                     type: integer
                   status:
                     type: string
-                    enum: *a89
+                    enum: *a90
                   hitPolicy:
                     type: string
-                    enum: *a79
+                    enum: *a80
                   aggregator:
                     type:
                       - string
                       - "null"
-                    enum: *a88
+                    enum: *a89
                   authoringForm:
                     type: string
-                    enum: *a90
+                    enum: *a91
                     default: RULES
                   definition:
                     type: object
@@ -18184,10 +18261,10 @@ paths:
                           - 1
                       hitPolicy:
                         type: string
-                        enum: *a79
+                        enum: *a80
                       aggregator:
                         type: string
-                        enum: *a88
+                        enum: *a89
                       defaultOutput:
                         type:
                           - object
@@ -18225,7 +18302,7 @@ paths:
                                     minLength: 1
                                   operator:
                                     type: string
-                                    enum: *a91
+                                    enum: *a92
                                   value: {}
                                 required:
                                   - field
@@ -18360,10 +18437,10 @@ paths:
                         - 1
                     hitPolicy:
                       type: string
-                      enum: *a79
+                      enum: *a80
                     aggregator:
                       type: string
-                      enum: *a88
+                      enum: *a89
                     defaultOutput:
                       type:
                         - object
@@ -18401,7 +18478,7 @@ paths:
                                   minLength: 1
                                 operator:
                                   type: string
-                                  enum: *a91
+                                  enum: *a92
                                 value: {}
                               required:
                                 - field
@@ -18423,10 +18500,10 @@ paths:
                     - rules
                 hitPolicy:
                   type: string
-                  enum: *a79
+                  enum: *a80
                 aggregator:
                   type: string
-                  enum: *a88
+                  enum: *a89
                 defaultOutput:
                   type:
                     - object
@@ -18456,18 +18533,18 @@ paths:
                     type: integer
                   status:
                     type: string
-                    enum: *a89
+                    enum: *a90
                   hitPolicy:
                     type: string
-                    enum: *a79
+                    enum: *a80
                   aggregator:
                     type:
                       - string
                       - "null"
-                    enum: *a88
+                    enum: *a89
                   authoringForm:
                     type: string
-                    enum: *a90
+                    enum: *a91
                     default: RULES
                   definition:
                     type: object
@@ -18478,10 +18555,10 @@ paths:
                           - 1
                       hitPolicy:
                         type: string
-                        enum: *a79
+                        enum: *a80
                       aggregator:
                         type: string
-                        enum: *a88
+                        enum: *a89
                       defaultOutput:
                         type:
                           - object
@@ -18519,7 +18596,7 @@ paths:
                                     minLength: 1
                                   operator:
                                     type: string
-                                    enum: *a91
+                                    enum: *a92
                                   value: {}
                                 required:
                                   - field
@@ -18771,14 +18848,14 @@ paths:
                     type: string
                   kind:
                     type: string
-                    enum: &a92
+                    enum: &a93
                       - MANUAL
                       - TEST_SUITE
                   contentHash:
                     type: string
                   status:
                     type: string
-                    enum: &a93
+                    enum: &a94
                       - COMPLETED
                       - FAILED
                   summary:
@@ -18786,7 +18863,7 @@ paths:
                     properties:
                       status:
                         type: string
-                        enum: &a94
+                        enum: &a95
                           - OK
                           - NO_MATCH
                           - UNKNOWN
@@ -18807,7 +18884,7 @@ paths:
                         type:
                           - string
                           - "null"
-                        enum: *a81
+                        enum: *a82
                       errorCode:
                         type:
                           - string
@@ -18872,18 +18949,18 @@ paths:
                     type: string
                   kind:
                     type: string
-                    enum: *a92
+                    enum: *a93
                   contentHash:
                     type: string
                   status:
                     type: string
-                    enum: *a93
+                    enum: *a94
                   summary:
                     type: object
                     properties:
                       status:
                         type: string
-                        enum: *a94
+                        enum: *a95
                       outputs:
                         type:
                           - object
@@ -18899,7 +18976,7 @@ paths:
                         type:
                           - string
                           - "null"
-                        enum: *a81
+                        enum: *a82
                       errorCode:
                         type:
                           - string
@@ -19142,7 +19219,7 @@ paths:
                           additionalProperties: {}
                         expectedStatus:
                           type: string
-                          enum: &a95
+                          enum: &a96
                             - OK
                             - NO_MATCH
                             - UNKNOWN
@@ -19258,7 +19335,7 @@ paths:
                     additionalProperties: {}
                   expectedStatus:
                     type: string
-                    enum: *a95
+                    enum: *a96
                   expectedOutput:
                     type: object
                     additionalProperties: {}
@@ -19364,7 +19441,7 @@ paths:
                     additionalProperties: {}
                   expectedStatus:
                     type: string
-                    enum: *a95
+                    enum: *a96
                   expectedOutput:
                     type: object
                     additionalProperties: {}
@@ -19445,18 +19522,18 @@ paths:
                     type: integer
                   status:
                     type: string
-                    enum: *a89
+                    enum: *a90
                   hitPolicy:
                     type: string
-                    enum: *a79
+                    enum: *a80
                   aggregator:
                     type:
                       - string
                       - "null"
-                    enum: *a88
+                    enum: *a89
                   authoringForm:
                     type: string
-                    enum: *a90
+                    enum: *a91
                     default: RULES
                   definition:
                     type: object
@@ -19467,10 +19544,10 @@ paths:
                           - 1
                       hitPolicy:
                         type: string
-                        enum: *a79
+                        enum: *a80
                       aggregator:
                         type: string
-                        enum: *a88
+                        enum: *a89
                       defaultOutput:
                         type:
                           - object
@@ -19508,7 +19585,7 @@ paths:
                                     minLength: 1
                                   operator:
                                     type: string
-                                    enum: *a91
+                                    enum: *a92
                                   value: {}
                                 required:
                                   - field
@@ -19676,18 +19753,18 @@ paths:
                     type: integer
                   status:
                     type: string
-                    enum: *a89
+                    enum: *a90
                   hitPolicy:
                     type: string
-                    enum: *a79
+                    enum: *a80
                   aggregator:
                     type:
                       - string
                       - "null"
-                    enum: *a88
+                    enum: *a89
                   authoringForm:
                     type: string
-                    enum: *a90
+                    enum: *a91
                     default: RULES
                   definition:
                     type: object
@@ -19698,10 +19775,10 @@ paths:
                           - 1
                       hitPolicy:
                         type: string
-                        enum: *a79
+                        enum: *a80
                       aggregator:
                         type: string
-                        enum: *a88
+                        enum: *a89
                       defaultOutput:
                         type:
                           - object
@@ -19739,7 +19816,7 @@ paths:
                                     minLength: 1
                                   operator:
                                     type: string
-                                    enum: *a91
+                                    enum: *a92
                                   value: {}
                                 required:
                                   - field
@@ -19894,18 +19971,18 @@ paths:
                     type: integer
                   status:
                     type: string
-                    enum: *a89
+                    enum: *a90
                   hitPolicy:
                     type: string
-                    enum: *a79
+                    enum: *a80
                   aggregator:
                     type:
                       - string
                       - "null"
-                    enum: *a88
+                    enum: *a89
                   authoringForm:
                     type: string
-                    enum: *a90
+                    enum: *a91
                     default: RULES
                   definition:
                     type: object
@@ -19916,10 +19993,10 @@ paths:
                           - 1
                       hitPolicy:
                         type: string
-                        enum: *a79
+                        enum: *a80
                       aggregator:
                         type: string
-                        enum: *a88
+                        enum: *a89
                       defaultOutput:
                         type:
                           - object
@@ -19957,7 +20034,7 @@ paths:
                                     minLength: 1
                                   operator:
                                     type: string
-                                    enum: *a91
+                                    enum: *a92
                                   value: {}
                                 required:
                                   - field
@@ -20104,18 +20181,18 @@ paths:
                     type: integer
                   status:
                     type: string
-                    enum: *a89
+                    enum: *a90
                   hitPolicy:
                     type: string
-                    enum: *a79
+                    enum: *a80
                   aggregator:
                     type:
                       - string
                       - "null"
-                    enum: *a88
+                    enum: *a89
                   authoringForm:
                     type: string
-                    enum: *a90
+                    enum: *a91
                     default: RULES
                   definition:
                     type: object
@@ -20126,10 +20203,10 @@ paths:
                           - 1
                       hitPolicy:
                         type: string
-                        enum: *a79
+                        enum: *a80
                       aggregator:
                         type: string
-                        enum: *a88
+                        enum: *a89
                       defaultOutput:
                         type:
                           - object
@@ -20167,7 +20244,7 @@ paths:
                                     minLength: 1
                                   operator:
                                     type: string
-                                    enum: *a91
+                                    enum: *a92
                                   value: {}
                                 required:
                                   - field
@@ -20314,18 +20391,18 @@ paths:
                     type: integer
                   status:
                     type: string
-                    enum: *a89
+                    enum: *a90
                   hitPolicy:
                     type: string
-                    enum: *a79
+                    enum: *a80
                   aggregator:
                     type:
                       - string
                       - "null"
-                    enum: *a88
+                    enum: *a89
                   authoringForm:
                     type: string
-                    enum: *a90
+                    enum: *a91
                     default: RULES
                   definition:
                     type: object
@@ -20336,10 +20413,10 @@ paths:
                           - 1
                       hitPolicy:
                         type: string
-                        enum: *a79
+                        enum: *a80
                       aggregator:
                         type: string
-                        enum: *a88
+                        enum: *a89
                       defaultOutput:
                         type:
                           - object
@@ -20377,7 +20454,7 @@ paths:
                                     minLength: 1
                                   operator:
                                     type: string
-                                    enum: *a91
+                                    enum: *a92
                                   value: {}
                                 required:
                                   - field
@@ -20526,18 +20603,18 @@ paths:
                     type: integer
                   status:
                     type: string
-                    enum: *a89
+                    enum: *a90
                   hitPolicy:
                     type: string
-                    enum: *a79
+                    enum: *a80
                   aggregator:
                     type:
                       - string
                       - "null"
-                    enum: *a88
+                    enum: *a89
                   authoringForm:
                     type: string
-                    enum: *a90
+                    enum: *a91
                     default: RULES
                   definition:
                     type: object
@@ -20548,10 +20625,10 @@ paths:
                           - 1
                       hitPolicy:
                         type: string
-                        enum: *a79
+                        enum: *a80
                       aggregator:
                         type: string
-                        enum: *a88
+                        enum: *a89
                       defaultOutput:
                         type:
                           - object
@@ -20589,7 +20666,7 @@ paths:
                                     minLength: 1
                                   operator:
                                     type: string
-                                    enum: *a91
+                                    enum: *a92
                                   value: {}
                                 required:
                                   - field
@@ -20740,18 +20817,18 @@ paths:
                     type: integer
                   status:
                     type: string
-                    enum: *a89
+                    enum: *a90
                   hitPolicy:
                     type: string
-                    enum: *a79
+                    enum: *a80
                   aggregator:
                     type:
                       - string
                       - "null"
-                    enum: *a88
+                    enum: *a89
                   authoringForm:
                     type: string
-                    enum: *a90
+                    enum: *a91
                     default: RULES
                   definition:
                     type: object
@@ -20762,10 +20839,10 @@ paths:
                           - 1
                       hitPolicy:
                         type: string
-                        enum: *a79
+                        enum: *a80
                       aggregator:
                         type: string
-                        enum: *a88
+                        enum: *a89
                       defaultOutput:
                         type:
                           - object
@@ -20803,7 +20880,7 @@ paths:
                                     minLength: 1
                                   operator:
                                     type: string
-                                    enum: *a91
+                                    enum: *a92
                                   value: {}
                                 required:
                                   - field
@@ -21006,7 +21083,7 @@ paths:
                     type:
                       - string
                       - "null"
-                    enum: *a81
+                    enum: *a82
                   errorCode:
                     type:
                       - string
@@ -21136,7 +21213,7 @@ paths:
                             type: string
                         status:
                           type: string
-                          enum: &a96
+                          enum: &a97
                             - OK
                             - NO_MATCH
                             - UNKNOWN
@@ -21149,7 +21226,7 @@ paths:
                           type:
                             - string
                             - "null"
-                          enum: *a81
+                          enum: *a82
                         errorCode:
                           type:
                             - string
@@ -21260,14 +21337,14 @@ paths:
                       type: string
                   status:
                     type: string
-                    enum: *a96
+                    enum: *a97
                   fallbackApplied:
                     type: boolean
                   fallbackPolicy:
                     type:
                       - string
                       - "null"
-                    enum: *a81
+                    enum: *a82
                   errorCode:
                     type:
                       - string
@@ -21790,7 +21867,7 @@ paths:
                   - error
   /v1/lenders:
     post:
-      tags: &a98
+      tags: &a99
         - MOD-LND Lenders
       operationId: API-LND-001
       summary: Create a lender (config.manage)
@@ -21809,7 +21886,7 @@ paths:
                   maxLength: 120
                 lenderType:
                   type: string
-                  enum: &a97
+                  enum: &a98
                     - BANK
                     - NBFC
                     - HFC
@@ -21846,7 +21923,7 @@ paths:
                     type: string
                   lenderType:
                     type: string
-                    enum: *a97
+                    enum: *a98
                   regulatorRef:
                     type:
                       - string
@@ -21857,7 +21934,7 @@ paths:
                       - "null"
                   status:
                     type: string
-                    enum: &a99
+                    enum: &a100
                       - ACTIVE
                       - PAUSED
                       - TERMINATED
@@ -21889,7 +21966,7 @@ paths:
         "422":
           description: VALIDATION_ERROR
     get:
-      tags: *a98
+      tags: *a99
       operationId: API-LND-002
       summary: List lenders (any signed-in staff)
       parameters:
@@ -21908,13 +21985,13 @@ paths:
           in: query
         - schema:
             type: string
-            enum: *a99
+            enum: *a100
           required: false
           name: status
           in: query
         - schema:
             type: string
-            enum: *a97
+            enum: *a98
           required: false
           name: type
           in: query
@@ -21944,7 +22021,7 @@ paths:
                           type: string
                         lenderType:
                           type: string
-                          enum: *a97
+                          enum: *a98
                         regulatorRef:
                           type:
                             - string
@@ -21955,7 +22032,7 @@ paths:
                             - "null"
                         status:
                           type: string
-                          enum: *a99
+                          enum: *a100
                         statusReason:
                           type:
                             - string
@@ -21996,7 +22073,7 @@ paths:
           description: UNAUTHENTICATED
   /v1/lenders/{id}:
     get:
-      tags: *a98
+      tags: *a99
       operationId: API-LND-002-GET
       summary: One lender (any signed-in staff)
       responses:
@@ -22014,7 +22091,7 @@ paths:
                     type: string
                   lenderType:
                     type: string
-                    enum: *a97
+                    enum: *a98
                   regulatorRef:
                     type:
                       - string
@@ -22025,7 +22102,7 @@ paths:
                       - "null"
                   status:
                     type: string
-                    enum: *a99
+                    enum: *a100
                   statusReason:
                     type:
                       - string
@@ -22050,7 +22127,7 @@ paths:
         "404":
           description: NOT_FOUND
     patch:
-      tags: *a98
+      tags: *a99
       operationId: API-LND-003
       summary: Update a lender, including PAUSED or TERMINATED status with a reason (config.manage)
       parameters:
@@ -22068,7 +22145,7 @@ paths:
                   maxLength: 120
                 lenderType:
                   type: string
-                  enum: *a97
+                  enum: *a98
                 regulatorRef:
                   type:
                     - string
@@ -22083,7 +22160,7 @@ paths:
                   maxLength: 60
                 status:
                   type: string
-                  enum: *a99
+                  enum: *a100
                 statusReason:
                   type:
                     - string
@@ -22106,7 +22183,7 @@ paths:
                     type: string
                   lenderType:
                     type: string
-                    enum: *a97
+                    enum: *a98
                   regulatorRef:
                     type:
                       - string
@@ -22117,7 +22194,7 @@ paths:
                       - "null"
                   status:
                     type: string
-                    enum: *a99
+                    enum: *a100
                   statusReason:
                     type:
                       - string
@@ -22147,7 +22224,7 @@ paths:
           description: VALIDATION_ERROR
   /v1/lenders/{id}/empanelments:
     post:
-      tags: *a98
+      tags: *a99
       operationId: API-LND-004
       summary: Add an empanelment (DSA code, validity, permitted product categories) (config.manage)
       parameters:
@@ -22174,7 +22251,7 @@ paths:
                   type: array
                   items:
                     type: string
-                    enum: &a100
+                    enum: &a101
                       - PL
                       - BL
                       - MSME
@@ -22229,7 +22306,7 @@ paths:
                     type: array
                     items:
                       type: string
-                      enum: *a100
+                      enum: *a101
                   permittedGeos:
                     type: array
                     items:
@@ -22240,7 +22317,7 @@ paths:
                       - "null"
                   status:
                     type: string
-                    enum: &a101
+                    enum: &a102
                       - ACTIVE
                       - SUSPENDED
                       - EXPIRED
@@ -22270,7 +22347,7 @@ paths:
         "422":
           description: VALIDATION_ERROR
     get:
-      tags: *a98
+      tags: *a99
       operationId: API-LND-004-LIST
       summary: Empanelments of a lender (any signed-in staff). Read-only; for the lender screen.
       responses:
@@ -22303,7 +22380,7 @@ paths:
                           type: array
                           items:
                             type: string
-                            enum: *a100
+                            enum: *a101
                         permittedGeos:
                           type: array
                           items:
@@ -22314,7 +22391,7 @@ paths:
                             - "null"
                         status:
                           type: string
-                          enum: *a101
+                          enum: *a102
                         version:
                           type: integer
                         createdAt:
@@ -22353,7 +22430,7 @@ paths:
           description: NOT_FOUND
   /v1/empanelments/{id}:
     patch:
-      tags: *a98
+      tags: *a99
       operationId: API-LND-005
       summary: "Update an empanelment: end date, categories, status (config.manage)"
       parameters:
@@ -22374,7 +22451,7 @@ paths:
                   type: array
                   items:
                     type: string
-                    enum: *a100
+                    enum: *a101
                   minItems: 1
                   maxItems: 9
                 permittedGeos:
@@ -22392,7 +22469,7 @@ paths:
                   maxLength: 64
                 status:
                   type: string
-                  enum: *a101
+                  enum: *a102
                 reason:
                   type:
                     - string
@@ -22425,7 +22502,7 @@ paths:
                     type: array
                     items:
                       type: string
-                      enum: *a100
+                      enum: *a101
                   permittedGeos:
                     type: array
                     items:
@@ -22436,7 +22513,7 @@ paths:
                       - "null"
                   status:
                     type: string
-                    enum: *a101
+                    enum: *a102
                   version:
                     type: integer
                   createdAt:
@@ -22464,7 +22541,7 @@ paths:
           description: VALIDATION_ERROR
   /v1/lenders/{id}/contacts:
     get:
-      tags: *a98
+      tags: *a99
       operationId: API-LND-006-GET
       summary: Current contacts of a lender (any signed-in staff)
       responses:
@@ -22535,7 +22612,7 @@ paths:
         "404":
           description: NOT_FOUND
     put:
-      tags: *a98
+      tags: *a99
       operationId: API-LND-006
       summary: Replace the contact list; previous contacts are kept as history (config.manage)
       parameters:
@@ -22664,7 +22741,7 @@ paths:
           description: VALIDATION_ERROR
   /v1/lenders/{id}/contacts/{contactId}:
     delete:
-      tags: *a98
+      tags: *a99
       operationId: API-LND-006-DEL
       summary: Remove one contact; the row is kept as history (config.manage; If-Match on the lender version)
       parameters:
@@ -22692,7 +22769,7 @@ paths:
           description: VERSION_CONFLICT
   /v1/products:
     post:
-      tags: &a103
+      tags: &a104
         - MOD-PRD Products
       operationId: API-PRD-001
       summary: Create a product under an existing lender (config.manage)
@@ -22714,12 +22791,12 @@ paths:
                   maxLength: 120
                 category:
                   type: string
-                  enum: *a100
+                  enum: *a101
                 applicantTypes:
                   type: array
                   items:
                     type: string
-                    enum: &a102
+                    enum: &a103
                       - INDIVIDUAL
                       - SALARIED
                       - SELF_EMPLOYED
@@ -22764,12 +22841,12 @@ paths:
                     type: string
                   category:
                     type: string
-                    enum: *a100
+                    enum: *a101
                   applicantTypes:
                     type: array
                     items:
                       type: string
-                      enum: *a102
+                      enum: *a103
                   secured:
                     type: boolean
                   ownerUserId:
@@ -22782,7 +22859,7 @@ paths:
                       - "null"
                   status:
                     type: string
-                    enum: &a104
+                    enum: &a105
                       - ACTIVE
                       - INACTIVE
                   version:
@@ -22815,7 +22892,7 @@ paths:
         "422":
           description: VALIDATION_ERROR
     get:
-      tags: *a103
+      tags: *a104
       operationId: API-PRD-002
       summary: List products (any signed-in staff)
       parameters:
@@ -22839,13 +22916,13 @@ paths:
           in: query
         - schema:
             type: string
-            enum: *a104
+            enum: *a105
           required: false
           name: status
           in: query
         - schema:
             type: string
-            enum: *a100
+            enum: *a101
           required: false
           name: category
           in: query
@@ -22877,12 +22954,12 @@ paths:
                           type: string
                         category:
                           type: string
-                          enum: *a100
+                          enum: *a101
                         applicantTypes:
                           type: array
                           items:
                             type: string
-                            enum: *a102
+                            enum: *a103
                         secured:
                           type: boolean
                         ownerUserId:
@@ -22895,7 +22972,7 @@ paths:
                             - "null"
                         status:
                           type: string
-                          enum: *a104
+                          enum: *a105
                         version:
                           type: integer
                         createdAt:
@@ -22934,7 +23011,7 @@ paths:
           description: UNAUTHENTICATED
   /v1/products/{id}:
     get:
-      tags: *a103
+      tags: *a104
       operationId: API-PRD-002-GET
       summary: One product (any signed-in staff)
       responses:
@@ -22954,12 +23031,12 @@ paths:
                     type: string
                   category:
                     type: string
-                    enum: *a100
+                    enum: *a101
                   applicantTypes:
                     type: array
                     items:
                       type: string
-                      enum: *a102
+                      enum: *a103
                   secured:
                     type: boolean
                   ownerUserId:
@@ -22972,7 +23049,7 @@ paths:
                       - "null"
                   status:
                     type: string
-                    enum: *a104
+                    enum: *a105
                   version:
                     type: integer
                   createdAt:
@@ -22995,7 +23072,7 @@ paths:
         "404":
           description: NOT_FOUND
     patch:
-      tags: *a103
+      tags: *a104
       operationId: API-PRD-006
       summary: "Edit basic product details: name, category, applicant types, secured, owner, next review (config.manage). Versions are not changed."
       parameters:
@@ -23013,12 +23090,12 @@ paths:
                   maxLength: 120
                 category:
                   type: string
-                  enum: *a100
+                  enum: *a101
                 applicantTypes:
                   type: array
                   items:
                     type: string
-                    enum: *a102
+                    enum: *a103
                   minItems: 1
                   maxItems: 7
                 secured:
@@ -23050,12 +23127,12 @@ paths:
                     type: string
                   category:
                     type: string
-                    enum: *a100
+                    enum: *a101
                   applicantTypes:
                     type: array
                     items:
                       type: string
-                      enum: *a102
+                      enum: *a103
                   secured:
                     type: boolean
                   ownerUserId:
@@ -23068,7 +23145,7 @@ paths:
                       - "null"
                   status:
                     type: string
-                    enum: *a104
+                    enum: *a105
                   version:
                     type: integer
                   createdAt:
@@ -23098,7 +23175,7 @@ paths:
           description: VALIDATION_ERROR
   /v1/products/{id}/status:
     post:
-      tags: *a103
+      tags: *a104
       operationId: API-PRD-005
       summary: Activate or deactivate a product; deactivation needs a reason (config.manage)
       parameters:
@@ -23112,7 +23189,7 @@ paths:
               properties:
                 status:
                   type: string
-                  enum: *a104
+                  enum: *a105
                 reason:
                   type:
                     - string
@@ -23139,12 +23216,12 @@ paths:
                     type: string
                   category:
                     type: string
-                    enum: *a100
+                    enum: *a101
                   applicantTypes:
                     type: array
                     items:
                       type: string
-                      enum: *a102
+                      enum: *a103
                   secured:
                     type: boolean
                   ownerUserId:
@@ -23157,7 +23234,7 @@ paths:
                       - "null"
                   status:
                     type: string
-                    enum: *a104
+                    enum: *a105
                   version:
                     type: integer
                   createdAt:
@@ -23187,7 +23264,7 @@ paths:
           description: VALIDATION_ERROR
   /v1/products/{id}/versions:
     post:
-      tags: *a103
+      tags: *a104
       operationId: API-PRD-003
       summary: Add a new terms version; earlier versions it replaces are retired (config.manage)
       parameters:
@@ -23328,7 +23405,7 @@ paths:
                     additionalProperties: {}
                   status:
                     type: string
-                    enum: &a105
+                    enum: &a106
                       - ACTIVE
                       - RETIRED
                   isCurrent:
@@ -23363,7 +23440,7 @@ paths:
         "422":
           description: VALIDATION_ERROR (for example, effective date not after the latest version)
     get:
-      tags: *a103
+      tags: *a104
       operationId: API-PRD-003-LIST
       summary: All versions of a product, newest first (any signed-in staff)
       responses:
@@ -23433,7 +23510,7 @@ paths:
                           additionalProperties: {}
                         status:
                           type: string
-                          enum: *a105
+                          enum: *a106
                         isCurrent:
                           type: boolean
                         createdAt:
@@ -23476,7 +23553,7 @@ paths:
           description: NOT_FOUND
   /v1/product-versions/{id}:
     get:
-      tags: *a103
+      tags: *a104
       operationId: API-PRD-004
       summary: One version, with isCurrent (any signed-in staff)
       responses:
@@ -23541,7 +23618,7 @@ paths:
                     additionalProperties: {}
                   status:
                     type: string
-                    enum: *a105
+                    enum: *a106
                   isCurrent:
                     type: boolean
                   createdAt:
@@ -24099,7 +24176,7 @@ paths:
           in: query
         - schema:
             type: string
-            enum: &a106
+            enum: &a107
               - DRAFT
               - ACTIVE
               - RETIRED
@@ -24130,7 +24207,7 @@ paths:
                           pattern: ^prv_[0-9A-HJKMNP-TV-Z]{26}$
                         status:
                           type: string
-                          enum: *a106
+                          enum: *a107
                         versionNo:
                           type: integer
                           minimum: 1
@@ -24208,7 +24285,7 @@ paths:
                           type: array
                           items:
                             type: string
-                            enum: &a107
+                            enum: &a108
                               - SALARIED
                               - SELF_EMPLOYED_PROFESSIONAL
                               - SELF_EMPLOYED_BUSINESS
@@ -24624,7 +24701,7 @@ paths:
                   type: array
                   items:
                     type: string
-                    enum: *a107
+                    enum: *a108
                   maxItems: 4
                   default: []
                 minVintageMonths:
@@ -24676,7 +24753,7 @@ paths:
                     pattern: ^prv_[0-9A-HJKMNP-TV-Z]{26}$
                   status:
                     type: string
-                    enum: *a106
+                    enum: *a107
                   versionNo:
                     type: integer
                     minimum: 1
@@ -24754,7 +24831,7 @@ paths:
                     type: array
                     items:
                       type: string
-                      enum: *a107
+                      enum: *a108
                     maxItems: 4
                   minVintageMonths:
                     type:
@@ -25074,7 +25151,7 @@ paths:
                     pattern: ^prv_[0-9A-HJKMNP-TV-Z]{26}$
                   status:
                     type: string
-                    enum: *a106
+                    enum: *a107
                   versionNo:
                     type: integer
                     minimum: 1
@@ -25152,7 +25229,7 @@ paths:
                     type: array
                     items:
                       type: string
-                      enum: *a107
+                      enum: *a108
                     maxItems: 4
                   minVintageMonths:
                     type:
@@ -25538,7 +25615,7 @@ paths:
                   type: array
                   items:
                     type: string
-                    enum: *a107
+                    enum: *a108
                   maxItems: 4
                 minVintageMonths:
                   type:
@@ -25580,7 +25657,7 @@ paths:
                     pattern: ^prv_[0-9A-HJKMNP-TV-Z]{26}$
                   status:
                     type: string
-                    enum: *a106
+                    enum: *a107
                   versionNo:
                     type: integer
                     minimum: 1
@@ -25658,7 +25735,7 @@ paths:
                     type: array
                     items:
                       type: string
-                      enum: *a107
+                      enum: *a108
                     maxItems: 4
                   minVintageMonths:
                     type:
@@ -25998,7 +26075,7 @@ paths:
                     pattern: ^prv_[0-9A-HJKMNP-TV-Z]{26}$
                   status:
                     type: string
-                    enum: *a106
+                    enum: *a107
                   versionNo:
                     type: integer
                     minimum: 1
@@ -26076,7 +26153,7 @@ paths:
                     type: array
                     items:
                       type: string
-                      enum: *a107
+                      enum: *a108
                     maxItems: 4
                   minVintageMonths:
                     type:
@@ -26474,7 +26551,7 @@ paths:
                         type:
                           - string
                           - "null"
-                        enum: *a107
+                        enum: *a108
                       constitution:
                         type:
                           - string
@@ -26501,7 +26578,7 @@ paths:
                   sources:
                     type: object
                     properties:
-                      requestedAmount: &a108
+                      requestedAmount: &a109
                         type:
                           - string
                           - "null"
@@ -26512,16 +26589,16 @@ paths:
                           - CUSTOMER_PROFILE
                           - CO_APPLICANTS
                           - COLLATERAL
-                      tenureMonths: *a108
-                      monthlyIncome: *a108
-                      monthlyObligations: *a108
-                      ageYears: *a108
-                      pincode: *a108
-                      bureauScore: *a108
-                      collateralValue: *a108
-                      employmentType: *a108
-                      constitution: *a108
-                      vintageMonths: *a108
+                      tenureMonths: *a109
+                      monthlyIncome: *a109
+                      monthlyObligations: *a109
+                      ageYears: *a109
+                      pincode: *a109
+                      bureauScore: *a109
+                      collateralValue: *a109
+                      employmentType: *a109
+                      constitution: *a109
+                      vintageMonths: *a109
                   borrowers:
                     type: array
                     items:
@@ -26909,7 +26986,7 @@ paths:
                   type:
                     - string
                     - "null"
-                  enum: *a107
+                  enum: *a108
                 constitution:
                   type:
                     - string
@@ -27024,7 +27101,7 @@ paths:
                         type:
                           - string
                           - "null"
-                        enum: *a107
+                        enum: *a108
                       constitution:
                         type:
                           - string
@@ -27080,7 +27157,7 @@ paths:
                           type: string
                         outcome:
                           type: string
-                          enum: &a109
+                          enum: &a110
                             - ELIGIBLE
                             - NOT_ELIGIBLE
                             - NEEDS_DATA
@@ -27088,7 +27165,7 @@ paths:
                           type: array
                           items:
                             type: string
-                            enum: &a110
+                            enum: &a111
                               - POLICY_NOT_EFFECTIVE
                               - BUREAU_SCORE_BELOW_MIN
                               - AGE_BELOW_MIN
@@ -27106,7 +27183,7 @@ paths:
                           type: array
                           items:
                             type: string
-                            enum: &a111
+                            enum: &a112
                               - requestedAmount
                               - tenureMonths
                               - monthlyIncome
@@ -27136,7 +27213,7 @@ paths:
                           type:
                             - string
                             - "null"
-                          enum: &a112
+                          enum: &a113
                             - REQUESTED
                             - PRODUCT_MAX
                             - FOIR
@@ -27545,7 +27622,7 @@ paths:
                         type:
                           - string
                           - "null"
-                        enum: *a107
+                        enum: *a108
                       constitution:
                         type:
                           - string
@@ -27601,17 +27678,17 @@ paths:
                           type: string
                         outcome:
                           type: string
-                          enum: *a109
+                          enum: *a110
                         reasons:
                           type: array
                           items:
                             type: string
-                            enum: *a110
+                            enum: *a111
                         missingFields:
                           type: array
                           items:
                             type: string
-                            enum: *a111
+                            enum: *a112
                         eligibleAmount:
                           type:
                             - object
@@ -27630,7 +27707,7 @@ paths:
                           type:
                             - string
                             - "null"
-                          enum: *a112
+                          enum: *a113
                         emiMin:
                           type:
                             - object
@@ -28948,7 +29025,7 @@ paths:
                   - error
   /v1/applications:
     get:
-      tags: &a114
+      tags: &a115
         - MOD-APP Loan Applications
       operationId: API-APP-002
       summary: List applications in the caller scope (application.read)
@@ -28968,7 +29045,7 @@ paths:
           in: query
         - schema:
             type: string
-            enum: &a113
+            enum: &a114
               - DRAFT
               - DOCUMENTS_PENDING
               - UNDER_REVIEW
@@ -29034,7 +29111,7 @@ paths:
                           type:
                             - string
                             - "null"
-                          enum: &a115
+                          enum: &a116
                             - PERSONAL_NEEDS
                             - MEDICAL
                             - EDUCATION
@@ -29047,14 +29124,14 @@ paths:
                             - OTHER
                         applicantType:
                           type: string
-                          enum: &a116
+                          enum: &a117
                             - SALARIED
                             - SELF_EMPLOYED_PROFESSIONAL
                             - SELF_EMPLOYED_BUSINESS
                             - NON_INDIVIDUAL
                         status:
                           type: string
-                          enum: *a113
+                          enum: *a114
                         onHold:
                           type: boolean
                         holdReason:
@@ -29128,11 +29205,11 @@ paths:
         "403":
           description: FORBIDDEN
     post:
-      tags: *a114
+      tags: *a115
       operationId: API-APP-001
       summary: Create a DRAFT application for an existing customer, in a branch the caller may create in (application.create)
-      parameters: &a122
-        - &a118
+      parameters: &a123
+        - &a119
           $ref: "#/components/parameters/IdempotencyKey"
       requestBody:
         required: true
@@ -29180,10 +29257,10 @@ paths:
                   maximum: 480
                 purposeCode:
                   type: string
-                  enum: *a115
+                  enum: *a116
                 applicantType:
                   type: string
-                  enum: *a116
+                  enum: *a117
                 salesOwnerUserId:
                   type: string
                   minLength: 3
@@ -29232,13 +29309,13 @@ paths:
                     type:
                       - string
                       - "null"
-                    enum: *a115
+                    enum: *a116
                   applicantType:
                     type: string
-                    enum: *a116
+                    enum: *a117
                   status:
                     type: string
-                    enum: *a113
+                    enum: *a114
                   onHold:
                     type: boolean
                   holdReason:
@@ -29300,7 +29377,7 @@ paths:
           description: VALIDATION_ERROR (applicant type does not match the customer; owner not active in the branch)
   /v1/applications/{id}:
     get:
-      tags: *a114
+      tags: *a115
       operationId: API-APP-003
       summary: One application in the caller scope (application.read)
       responses:
@@ -29340,13 +29417,13 @@ paths:
                     type:
                       - string
                       - "null"
-                    enum: *a115
+                    enum: *a116
                   applicantType:
                     type: string
-                    enum: *a116
+                    enum: *a117
                   status:
                     type: string
-                    enum: *a113
+                    enum: *a114
                   onHold:
                     type: boolean
                   holdReason:
@@ -29405,10 +29482,10 @@ paths:
         "404":
           description: NOT_FOUND (also when outside the caller scope)
     patch:
-      tags: *a114
+      tags: *a115
       operationId: API-APP-004
       summary: Edit the applicant request while the application is DRAFT or DOCUMENTS_PENDING (application.update)
-      parameters: &a117
+      parameters: &a118
         - $ref: "#/components/parameters/IfMatch"
       requestBody:
         required: true
@@ -29428,10 +29505,10 @@ paths:
                   type:
                     - string
                     - "null"
-                  enum: *a115
+                  enum: *a116
                 applicantType:
                   type: string
-                  enum: *a116
+                  enum: *a117
               additionalProperties: false
       responses:
         "200":
@@ -29470,13 +29547,13 @@ paths:
                     type:
                       - string
                       - "null"
-                    enum: *a115
+                    enum: *a116
                   applicantType:
                     type: string
-                    enum: *a116
+                    enum: *a117
                   status:
                     type: string
-                    enum: *a113
+                    enum: *a114
                   onHold:
                     type: boolean
                   holdReason:
@@ -29540,10 +29617,10 @@ paths:
           description: VALIDATION_ERROR
   /v1/applications/{id}/hold:
     put:
-      tags: *a114
+      tags: *a115
       operationId: API-APP-010
       summary: Put an application on hold with a reason, or clear the hold (application.update)
-      parameters: *a117
+      parameters: *a118
       requestBody:
         required: true
         content:
@@ -29602,13 +29679,13 @@ paths:
                     type:
                       - string
                       - "null"
-                    enum: *a115
+                    enum: *a116
                   applicantType:
                     type: string
-                    enum: *a116
+                    enum: *a117
                   status:
                     type: string
-                    enum: *a113
+                    enum: *a114
                   onHold:
                     type: boolean
                   holdReason:
@@ -29672,7 +29749,7 @@ paths:
           description: VALIDATION_ERROR (a reason is required to hold)
   /v1/applications/{id}/transitions:
     post:
-      tags: *a114
+      tags: *a115
       operationId: API-APP-005
       summary: "Move an application: T-APP-01 select product and start documents, T-APP-02 send to review, T-APP-04 ready for submission (checklist complete), T-APP-08 withdraw, T-APP-09 reopen, T-APP-10 cancel"
       parameters:
@@ -29839,13 +29916,13 @@ paths:
                     type:
                       - string
                       - "null"
-                    enum: *a115
+                    enum: *a116
                   applicantType:
                     type: string
-                    enum: *a116
+                    enum: *a117
                   status:
                     type: string
-                    enum: *a113
+                    enum: *a114
                   onHold:
                     type: boolean
                   holdReason:
@@ -29909,7 +29986,7 @@ paths:
           description: VALIDATION_ERROR (unknown product version, wrong category, missing reason) or COMPLETENESS_FAILED (T-APP-04)
   /v1/applications/{id}/parties:
     get:
-      tags: *a114
+      tags: *a115
       operationId: API-APP-006-LIST
       summary: Parties of the application, removed ones included (application.read). ETag is the application version
       responses:
@@ -29931,20 +30008,20 @@ paths:
                           type: string
                         role:
                           type: string
-                          enum: &a120
+                          enum: &a121
                             - PRIMARY
                             - CO_APPLICANT
                             - GUARANTOR
                         partyType:
                           type: string
-                          enum: &a121
+                          enum: &a122
                             - INDIVIDUAL
                             - ENTITY
                         relationshipToPrimary:
                           type:
                             - string
                             - "null"
-                          enum: &a119
+                          enum: &a120
                             - SPOUSE
                             - PARENT
                             - CHILD
@@ -29986,11 +30063,11 @@ paths:
         "404":
           description: NOT_FOUND (also when outside the caller scope)
     post:
-      tags: *a114
+      tags: *a115
       operationId: API-APP-006
       summary: Add a co-applicant or guarantor, or remove one (recorded, never deleted; its open checklist items become NOT_APPLICABLE) (application.update)
-      parameters: &a129
-        - *a118
+      parameters: &a130
+        - *a119
         - $ref: "#/components/parameters/IfMatch"
       requestBody:
         required: true
@@ -30015,7 +30092,7 @@ paths:
                         - GUARANTOR
                     relationshipToPrimary:
                       type: string
-                      enum: *a119
+                      enum: *a120
                   required:
                     - action
                     - customerId
@@ -30056,15 +30133,15 @@ paths:
                           type: string
                         role:
                           type: string
-                          enum: *a120
+                          enum: *a121
                         partyType:
                           type: string
-                          enum: *a121
+                          enum: *a122
                         relationshipToPrimary:
                           type:
                             - string
                             - "null"
-                          enum: *a119
+                          enum: *a120
                         removedAt:
                           type:
                             - string
@@ -30095,7 +30172,7 @@ paths:
           description: VALIDATION_ERROR (customer already a party; party not on the application; relationshipToPrimary REQUIRED for a co-applicant, FAMILY_NEEDS_INDIVIDUALS, DIRECTOR_NEEDS_ENTITY, or a second SPOUSE)
   /v1/applications/{id}/status-history:
     get:
-      tags: *a114
+      tags: *a115
       operationId: API-APP-HIST-001
       summary: "The status journey of the application, oldest first: every transition and roll-up with who, when and the recorded reason (application.read)"
       responses:
@@ -30173,7 +30250,7 @@ paths:
           description: NOT_FOUND (also another tenant or outside the caller scope)
   /v1/applications/{id}/auto-review:
     get:
-      tags: *a114
+      tags: *a115
       operationId: API-APP-ARV-001
       summary: Whether automatic credit review is on for the tenant, and the latest run with its checks (application.read)
       responses:
@@ -30197,7 +30274,7 @@ paths:
                         type: string
                       status:
                         type: string
-                        enum: &a123
+                        enum: &a124
                           - QUEUED
                           - RUNNING
                           - APPROVED
@@ -30214,7 +30291,7 @@ paths:
                               type: string
                             result:
                               type: string
-                              enum: &a124
+                              enum: &a125
                                 - PASS
                                 - FAIL
                             detail:
@@ -30270,10 +30347,10 @@ paths:
         "404":
           description: NOT_FOUND (also another tenant or outside the caller scope)
     post:
-      tags: *a114
+      tags: *a115
       operationId: API-APP-ARV-002
       summary: "Start an automatic credit review: a background job runs the checks and marks the file ready for submission (T-APP-04, as the system) only when every check passes; otherwise the file stays for a reviewer (application.update)"
-      parameters: *a122
+      parameters: *a123
       responses:
         "200":
           description: A run is already in progress; it is returned
@@ -30288,7 +30365,7 @@ paths:
                     type: string
                   status:
                     type: string
-                    enum: *a123
+                    enum: *a124
                   checks:
                     type: array
                     items:
@@ -30300,7 +30377,7 @@ paths:
                           type: string
                         result:
                           type: string
-                          enum: *a124
+                          enum: *a125
                         detail:
                           type:
                             - string
@@ -30359,7 +30436,7 @@ paths:
                     type: string
                   status:
                     type: string
-                    enum: *a123
+                    enum: *a124
                   checks:
                     type: array
                     items:
@@ -30371,7 +30448,7 @@ paths:
                           type: string
                         result:
                           type: string
-                          enum: *a124
+                          enum: *a125
                         detail:
                           type:
                             - string
@@ -30425,7 +30502,7 @@ paths:
           description: INVALID_STATE (the file is not at Credit review)
   /v1/applications/{id}/collateral:
     get:
-      tags: *a114
+      tags: *a115
       operationId: API-APP-COL-001
       summary: Live property collateral on the application (application.read). The value is served as { amount, currency }
       responses:
@@ -30447,7 +30524,7 @@ paths:
                           type: string
                         propertyType:
                           type: string
-                          enum: &a125
+                          enum: &a126
                             - RESIDENTIAL_FLAT
                             - RESIDENTIAL_PLOT
                             - COMMERCIAL
@@ -30474,14 +30551,14 @@ paths:
                             - currency
                         ownershipType:
                           type: string
-                          enum: &a126
+                          enum: &a127
                             - FREEHOLD
                             - LEASEHOLD
                         occupancyType:
                           type:
                             - string
                             - "null"
-                          enum: &a127
+                          enum: &a128
                             - SELF_OCCUPIED
                             - TENANTED
                             - VACANT
@@ -30530,10 +30607,10 @@ paths:
         "404":
           description: NOT_FOUND (also another tenant or outside the caller scope)
     post:
-      tags: *a114
+      tags: *a115
       operationId: API-APP-COL-002
       summary: Add a pledged property while the file is Draft, Documents pending or Under review (application.update). ETag is the item version
-      parameters: *a122
+      parameters: *a123
       requestBody:
         required: true
         content:
@@ -30543,7 +30620,7 @@ paths:
               properties:
                 propertyType:
                   type: string
-                  enum: *a125
+                  enum: *a126
                 addressLine1:
                   type: string
                   minLength: 3
@@ -30574,12 +30651,12 @@ paths:
                     - currency
                 ownershipType:
                   type: string
-                  enum: *a126
+                  enum: *a127
                 occupancyType:
                   type:
                     - string
                     - "null"
-                  enum: *a127
+                  enum: *a128
                 appraisalDate:
                   type:
                     - string
@@ -30608,7 +30685,7 @@ paths:
                     type: string
                   propertyType:
                     type: string
-                    enum: *a125
+                    enum: *a126
                   addressLine1:
                     type: string
                   city:
@@ -30631,12 +30708,12 @@ paths:
                       - currency
                   ownershipType:
                     type: string
-                    enum: *a126
+                    enum: *a127
                   occupancyType:
                     type:
                       - string
                       - "null"
-                    enum: *a127
+                    enum: *a128
                   appraisalDate:
                     type:
                       - string
@@ -30672,10 +30749,10 @@ paths:
           description: VALIDATION_ERROR (value not INR or not above zero, pincode, identity or account numbers in the address, appraisal date in the future, more than 20 items)
   /v1/applications/{id}/collateral/{collateralId}:
     patch:
-      tags: *a114
+      tags: *a115
       operationId: API-APP-COL-003
       summary: Edit a collateral item (application.update; If-Match is the item version)
-      parameters: &a128
+      parameters: &a129
         - $ref: "#/components/parameters/IfMatch"
       requestBody:
         required: true
@@ -30686,7 +30763,7 @@ paths:
               properties:
                 propertyType:
                   type: string
-                  enum: *a125
+                  enum: *a126
                 addressLine1:
                   type: string
                   minLength: 3
@@ -30717,12 +30794,12 @@ paths:
                     - currency
                 ownershipType:
                   type: string
-                  enum: *a126
+                  enum: *a127
                 occupancyType:
                   type:
                     - string
                     - "null"
-                  enum: *a127
+                  enum: *a128
                 appraisalDate:
                   type:
                     - string
@@ -30743,7 +30820,7 @@ paths:
                     type: string
                   propertyType:
                     type: string
-                    enum: *a125
+                    enum: *a126
                   addressLine1:
                     type: string
                   city:
@@ -30766,12 +30843,12 @@ paths:
                       - currency
                   ownershipType:
                     type: string
-                    enum: *a126
+                    enum: *a127
                   occupancyType:
                     type:
                       - string
                       - "null"
-                    enum: *a127
+                    enum: *a128
                   appraisalDate:
                     type:
                       - string
@@ -30806,10 +30883,10 @@ paths:
         "422":
           description: VALIDATION_ERROR
     delete:
-      tags: *a114
+      tags: *a115
       operationId: API-APP-COL-004
       summary: Remove a collateral item (soft delete, kept for audit) (application.update; If-Match is the item version)
-      parameters: *a128
+      parameters: *a129
       responses:
         "204":
           description: Removed
@@ -30821,10 +30898,10 @@ paths:
           description: VERSION_CONFLICT or INVALID_STATE
   /v1/applications/{id}/assignments:
     post:
-      tags: *a114
+      tags: *a115
       operationId: API-APP-011
       summary: Change the sales owner, ops owner or ops queue, with a reason (application.assign)
-      parameters: *a129
+      parameters: *a130
       requestBody:
         required: true
         content:
@@ -30892,13 +30969,13 @@ paths:
                     type:
                       - string
                       - "null"
-                    enum: *a115
+                    enum: *a116
                   applicantType:
                     type: string
-                    enum: *a116
+                    enum: *a117
                   status:
                     type: string
-                    enum: *a113
+                    enum: *a114
                   onHold:
                     type: boolean
                   holdReason:
@@ -30962,7 +31039,7 @@ paths:
           description: VALIDATION_ERROR (user not active in the branch, queue inactive or of another branch)
   /v1/applications/{id}/completeness-checks:
     post:
-      tags: *a114
+      tags: *a115
       operationId: API-APP-008
       summary: Evaluate completeness of the checklist and record the result on the application (application.read)
       responses:
@@ -31001,10 +31078,10 @@ paths:
           description: NOT_FOUND
   /v1/applications/{id}/waivers:
     post:
-      tags: *a114
+      tags: *a115
       operationId: API-APP-009
       summary: Waive a checklist item, or mark it not applicable, with a reason (document.waive)
-      parameters: *a122
+      parameters: *a123
       requestBody:
         required: true
         content:
@@ -31056,7 +31133,7 @@ paths:
           description: VALIDATION_ERROR
   /v1/document-types:
     get:
-      tags: &a130
+      tags: &a131
         - MOD-DOC Documents
       operationId: API-DOC-007
       summary: Document type catalogue (any staff)
@@ -31080,7 +31157,7 @@ paths:
                           type: string
                         category:
                           type: string
-                          enum: &a131
+                          enum: &a132
                             - IDENTITY
                             - ADDRESS
                             - INCOME
@@ -31100,7 +31177,7 @@ paths:
                             - "null"
                         sensitivity:
                           type: string
-                          enum: &a132
+                          enum: &a133
                             - S1
                             - S2
                             - S3
@@ -31149,10 +31226,10 @@ paths:
                   - data
                   - meta
     post:
-      tags: *a130
+      tags: *a131
       operationId: API-DOC-008
       summary: Create or update a tenant document type (config.manage)
-      parameters: *a122
+      parameters: *a123
       requestBody:
         required: true
         content:
@@ -31169,12 +31246,12 @@ paths:
                   maxLength: 120
                 category:
                   type: string
-                  enum: *a131
+                  enum: *a132
                 allowedMime:
                   type: array
                   items:
                     type: string
-                    enum: &a133
+                    enum: &a134
                       - application/pdf
                       - image/jpeg
                       - image/png
@@ -31232,7 +31309,7 @@ paths:
                     type: string
                   category:
                     type: string
-                    enum: *a131
+                    enum: *a132
                   allowedMime:
                     type: array
                     items:
@@ -31245,7 +31322,7 @@ paths:
                       - "null"
                   sensitivity:
                     type: string
-                    enum: *a132
+                    enum: *a133
                   retentionClass:
                     type: string
                   instructions:
@@ -31289,7 +31366,7 @@ paths:
                     type: string
                   category:
                     type: string
-                    enum: *a131
+                    enum: *a132
                   allowedMime:
                     type: array
                     items:
@@ -31302,7 +31379,7 @@ paths:
                       - "null"
                   sensitivity:
                     type: string
-                    enum: *a132
+                    enum: *a133
                   retentionClass:
                     type: string
                   instructions:
@@ -31338,10 +31415,10 @@ paths:
           description: VALIDATION_ERROR
   /v1/documents/upload-intents:
     post:
-      tags: *a130
+      tags: *a131
       operationId: API-DOC-001
       summary: Ask for a one-time signed upload link for a checklist item (document.upload)
-      parameters: *a122
+      parameters: *a123
       requestBody:
         required: true
         content:
@@ -31361,7 +31438,7 @@ paths:
                   exclusiveMinimum: 0
                 mimeType:
                   type: string
-                  enum: *a133
+                  enum: *a134
                 sha256:
                   type: string
                   pattern: ^[0-9a-f]{64}$
@@ -31407,7 +31484,7 @@ paths:
           description: VALIDATION_ERROR (type, size or mime not allowed)
   /v1/upload-intents/{id}/completion:
     post:
-      tags: *a130
+      tags: *a131
       operationId: API-DOC-002
       summary: Register the uploaded file as a new immutable document version (document.upload)
       responses:
@@ -31705,7 +31782,7 @@ paths:
                   exclusiveMinimum: 0
                 mimeType:
                   type: string
-                  enum: *a133
+                  enum: *a134
                 sha256:
                   type: string
                   pattern: ^[0-9a-f]{64}$
@@ -32165,7 +32242,7 @@ paths:
                   - error
   /v1/documents/{id}:
     get:
-      tags: *a130
+      tags: *a131
       operationId: API-DOC-003
       summary: Document and its version metadata (document.view)
       responses:
@@ -32180,7 +32257,7 @@ paths:
                     type: string
                   ownerType:
                     type: string
-                    enum: &a134
+                    enum: &a135
                       - APPLICATION
                       - PARTY
                       - CONNECTOR
@@ -32199,7 +32276,7 @@ paths:
                     type: string
                   status:
                     type: string
-                    enum: &a135
+                    enum: &a136
                       - ACTIVE
                       - EXPIRED
                       - PURGED
@@ -32226,13 +32303,13 @@ paths:
                           type: string
                         scanStatus:
                           type: string
-                          enum: &a136
+                          enum: &a137
                             - PENDING
                             - CLEAN
                             - QUARANTINED
                         reviewStatus:
                           type: string
-                          enum: &a137
+                          enum: &a138
                             - PENDING
                             - ACCEPTED
                             - REJECTED
@@ -32286,10 +32363,10 @@ paths:
           description: NOT_FOUND (also when outside the caller scope)
   /v1/document-versions/{id}/reviews:
     post:
-      tags: *a130
+      tags: *a131
       operationId: API-DOC-006
       summary: Accept or reject a version; the checklist item follows (document.review)
-      parameters: *a122
+      parameters: *a123
       requestBody:
         required: true
         content:
@@ -32331,7 +32408,7 @@ paths:
                     type: string
                   ownerType:
                     type: string
-                    enum: *a134
+                    enum: *a135
                   ownerId:
                     type: string
                   applicationId:
@@ -32346,7 +32423,7 @@ paths:
                     type: string
                   status:
                     type: string
-                    enum: *a135
+                    enum: *a136
                   currentVersionId:
                     type:
                       - string
@@ -32370,10 +32447,10 @@ paths:
                           type: string
                         scanStatus:
                           type: string
-                          enum: *a136
+                          enum: *a137
                         reviewStatus:
                           type: string
-                          enum: *a137
+                          enum: *a138
                         validUntil:
                           type:
                             - string
@@ -32424,7 +32501,7 @@ paths:
           description: INVALID_STATE (already reviewed) or DOCUMENT_QUARANTINED
   /v1/document-versions/{id}/view-url:
     post:
-      tags: *a130
+      tags: *a131
       operationId: API-DOC-004
       summary: Short-lived signed view link; the access is logged (document.view)
       requestBody:
@@ -32460,7 +32537,7 @@ paths:
           description: DOCUMENT_QUARANTINED
   /v1/document-versions/{id}/download-url:
     post:
-      tags: *a130
+      tags: *a131
       operationId: API-DOC-005
       summary: Short-lived signed download link; the access is logged (document.download)
       requestBody:
@@ -32496,7 +32573,7 @@ paths:
           description: DOCUMENT_QUARANTINED
   /public/v1/document-uploads/{token}:
     put:
-      tags: *a130
+      tags: *a131
       operationId: API-DOC-001-PUT
       summary: Upload the file bytes to a signed one-time link (no bearer token; the link is the credential)
       security: []
@@ -32517,7 +32594,7 @@ paths:
           description: VALIDATION_ERROR (bytes do not match the declared size or sha256)
   /public/v1/document-files/{token}:
     get:
-      tags: *a130
+      tags: *a131
       operationId: API-DOC-004-GET
       summary: Serve a file from a signed, short-lived view or download link (no bearer token)
       security: []
@@ -32532,7 +32609,7 @@ paths:
           description: NOT_FOUND (link unknown, expired or tampered)
   /v1/applications/{id}/bank-analyses:
     post:
-      tags: *a114
+      tags: *a115
       operationId: API-APP-BANK-001
       summary: Send clean BANK_STATEMENT versions of the application to the bank-statement analysis provider (bank_analysis.run). Needs a live BANK_STATEMENT_ANALYSIS consent of the primary customer. Results arrive by webhook or poll
       parameters:
@@ -32568,7 +32645,7 @@ paths:
                     type: string
                   status:
                     type: string
-                    enum: &a138
+                    enum: &a139
                       - REQUESTED
                       - SUBMITTED
                       - COMPLETED
@@ -32688,7 +32765,7 @@ paths:
           description: DEPENDENCY_UNAVAILABLE (provider; nothing stored, the key can be retried)
   /v1/applications/{id}/bank-analyses/latest:
     get:
-      tags: *a114
+      tags: *a115
       operationId: API-APP-BANK-002
       summary: The latest bank-statement analysis of the application (bank_analysis.read). Money as { amount, currency }; only the last four account digits
       responses:
@@ -32705,7 +32782,7 @@ paths:
                     type: string
                   status:
                     type: string
-                    enum: *a138
+                    enum: *a139
                   vendor:
                     type: string
                   documentVersionIds:
@@ -32815,7 +32892,7 @@ paths:
           description: NOT_FOUND (no analysis, another tenant or outside the caller scope)
   /v1/applications/{id}/status-link:
     post:
-      tags: *a114
+      tags: *a115
       operationId: API-APP-STATUS-LINK
       summary: Create a signed status link for the customer (application.read). The url opens /status/{token} and expires after seven days
       responses:
@@ -32842,7 +32919,7 @@ paths:
           description: NOT_FOUND (also another tenant or outside the caller scope)
   /public/v1/status/{token}:
     get:
-      tags: *a114
+      tags: *a115
       operationId: API-APP-STATUS-VIEW
       summary: "The customer view of a status link: stage, documents still pending and the last update date. No sign-in; rate-limited per address"
       security: []
@@ -32922,7 +32999,7 @@ paths:
           description: RATE_LIMITED
   /v1/applications/{id}/eligibility-assessments:
     post:
-      tags: &a140
+      tags: &a141
         - MOD-ELG Eligibility
       operationId: API-ELG-001
       summary: Run an eligibility assessment against the approved rule set (application.update)
@@ -32954,7 +33031,7 @@ paths:
                           type: string
                         result:
                           type: string
-                          enum: &a139
+                          enum: &a140
                             - PASS
                             - FAIL
                             - UNKNOWN
@@ -32962,7 +33039,7 @@ paths:
                           type:
                             - string
                             - "null"
-                          enum: &a141
+                          enum: &a142
                             - ELIGIBLE
                             - INELIGIBLE
                             - REFER
@@ -32975,7 +33052,7 @@ paths:
                                 type: string
                               result:
                                 type: string
-                                enum: *a139
+                                enum: *a140
                               reason:
                                 type: string
                             required:
@@ -33082,7 +33159,7 @@ paths:
         "409":
           description: INVALID_STATE (no product chosen, or the application is closed, withdrawn, rejected or cancelled); CONTENT_HASH_MISMATCH (the rule set failed its integrity check, nothing was recorded)
     get:
-      tags: *a140
+      tags: *a141
       operationId: API-ELG-002
       summary: Assessment history for the application, oldest first (application.read)
       parameters:
@@ -33130,12 +33207,12 @@ paths:
                                 type: string
                               result:
                                 type: string
-                                enum: *a139
+                                enum: *a140
                               decisionResult:
                                 type:
                                   - string
                                   - "null"
-                                enum: *a141
+                                enum: *a142
                               criteria:
                                 type: array
                                 items:
@@ -33145,7 +33222,7 @@ paths:
                                       type: string
                                     result:
                                       type: string
-                                      enum: *a139
+                                      enum: *a140
                                     reason:
                                       type: string
                                   required:
@@ -33266,7 +33343,7 @@ paths:
           description: NOT_FOUND (also when outside the caller scope)
   /v1/eligibility-assessments/{id}/overrides:
     post:
-      tags: *a140
+      tags: *a141
       operationId: API-ELG-003
       summary: Override a failed result with a reason (eligibility.override)
       parameters:
@@ -33316,12 +33393,12 @@ paths:
                           type: string
                         result:
                           type: string
-                          enum: *a139
+                          enum: *a140
                         decisionResult:
                           type:
                             - string
                             - "null"
-                          enum: *a141
+                          enum: *a142
                         criteria:
                           type: array
                           items:
@@ -33331,7 +33408,7 @@ paths:
                                 type: string
                               result:
                                 type: string
-                                enum: *a139
+                                enum: *a140
                               reason:
                                 type: string
                             required:
@@ -33441,7 +33518,7 @@ paths:
           description: VALIDATION_ERROR (unknown product version, or reason too short)
   /v1/applications/{id}/eligibility-assessments/latest:
     get:
-      tags: *a140
+      tags: *a141
       operationId: API-ELG-004
       summary: The newest eligibility assessment of the application (application.read)
       responses:
@@ -33470,12 +33547,12 @@ paths:
                           type: string
                         result:
                           type: string
-                          enum: *a139
+                          enum: *a140
                         decisionResult:
                           type:
                             - string
                             - "null"
-                          enum: *a141
+                          enum: *a142
                         criteria:
                           type: array
                           items:
@@ -33485,7 +33562,7 @@ paths:
                                 type: string
                               result:
                                 type: string
-                                enum: *a139
+                                enum: *a140
                               reason:
                                 type: string
                             required:
@@ -33591,7 +33668,7 @@ paths:
           description: NOT_FOUND (no assessment has been run yet, or outside the caller scope)
   /v1/applications/{id}/eligibility-inputs:
     get:
-      tags: *a140
+      tags: *a141
       operationId: API-ELG-005
       summary: Declared and verified income and the credit score of the application (application.update)
       responses:
@@ -33624,7 +33701,7 @@ paths:
                     type:
                       - string
                       - "null"
-                    enum: &a142
+                    enum: &a143
                       - APPLICANT_STATED
                       - SALES_ESTIMATE
                   declaredAt:
@@ -33703,7 +33780,7 @@ paths:
         "404":
           description: NOT_FOUND (also when outside the caller scope)
     put:
-      tags: *a140
+      tags: *a141
       operationId: API-ELG-006
       summary: Record or clear declared income, verified income and manual credit data (application.update, If-Match)
       parameters:
@@ -33735,7 +33812,7 @@ paths:
                   type:
                     - string
                     - "null"
-                  enum: *a142
+                  enum: *a143
                 verifiedMonthlyIncome:
                   type:
                     - object
@@ -33809,7 +33886,7 @@ paths:
                     type:
                       - string
                       - "null"
-                    enum: *a142
+                    enum: *a143
                   declaredAt:
                     type:
                       - string
@@ -33893,7 +33970,7 @@ paths:
           description: VALIDATION_ERROR (a credit date in the future, or income evidence that is not an accepted income document)
   /v1/applications/{id}/checklist:
     get:
-      tags: *a114
+      tags: *a115
       operationId: API-APP-007
       summary: Document checklist of the application with a completeness summary (application.read)
       responses:
@@ -33929,7 +34006,7 @@ paths:
                             - "null"
                         status:
                           type: string
-                          enum: &a143
+                          enum: &a144
                             - PENDING
                             - SUBMITTED
                             - ACCEPTED
@@ -34015,7 +34092,7 @@ paths:
           description: NOT_FOUND (also when outside the caller scope)
   /v1/applications/{id}/checklist/generate:
     post:
-      tags: *a114
+      tags: *a115
       operationId: API-APP-007-GENERATE
       summary: Build the document checklist from the rule engine if it is missing, then return it with a completeness summary (application.read)
       responses:
@@ -34051,7 +34128,7 @@ paths:
                             - "null"
                         status:
                           type: string
-                          enum: *a143
+                          enum: *a144
                         rejectReason:
                           type:
                             - string
@@ -34196,7 +34273,7 @@ paths:
                     minimum: 1
                   status:
                     type: string
-                    enum: &a144
+                    enum: &a145
                       - DRAFT
                       - PACKAGE_READY
                       - SUBMITTED
@@ -34219,7 +34296,7 @@ paths:
                     type:
                       - string
                       - "null"
-                    enum: &a145
+                    enum: &a146
                       - PORTAL
                       - EMAIL
                       - API
@@ -34236,7 +34313,7 @@ paths:
                     type:
                       - string
                       - "null"
-                    enum: &a146
+                    enum: &a147
                       - MANUAL
                       - LENDER_API
                       - LENDER_FILE
@@ -34250,7 +34327,7 @@ paths:
                     type:
                       - string
                       - "null"
-                    enum: &a147
+                    enum: &a148
                       - POLICY
                       - INCOME
                       - CREDIT_HISTORY
@@ -34333,7 +34410,7 @@ paths:
                           minimum: 1
                         status:
                           type: string
-                          enum: *a144
+                          enum: *a145
                         lenderReference:
                           type:
                             - string
@@ -34342,7 +34419,7 @@ paths:
                           type:
                             - string
                             - "null"
-                          enum: *a145
+                          enum: *a146
                         submittedAt:
                           type:
                             - string
@@ -34355,7 +34432,7 @@ paths:
                           type:
                             - string
                             - "null"
-                          enum: *a146
+                          enum: *a147
                         lastStatusAt:
                           type:
                             - string
@@ -34364,7 +34441,7 @@ paths:
                           type:
                             - string
                             - "null"
-                          enum: *a147
+                          enum: *a148
                         stalenessFlag:
                           type: boolean
                         tags:
@@ -34438,7 +34515,7 @@ paths:
                     minimum: 1
                   status:
                     type: string
-                    enum: *a144
+                    enum: *a145
                   lenderReference:
                     type:
                       - string
@@ -34447,7 +34524,7 @@ paths:
                     type:
                       - string
                       - "null"
-                    enum: *a145
+                    enum: *a146
                   submittedAt:
                     type:
                       - string
@@ -34460,7 +34537,7 @@ paths:
                     type:
                       - string
                       - "null"
-                    enum: *a146
+                    enum: *a147
                   lastStatusAt:
                     type:
                       - string
@@ -34469,7 +34546,7 @@ paths:
                     type:
                       - string
                       - "null"
-                    enum: *a147
+                    enum: *a148
                   stalenessFlag:
                     type: boolean
                   tags:
@@ -34529,7 +34606,7 @@ paths:
               properties:
                 kind:
                   type: string
-                  enum: &a148
+                  enum: &a149
                     - SUBMISSION
                     - QUERY_RESPONSE
                   default: SUBMISSION
@@ -34560,7 +34637,7 @@ paths:
                         type: string
                       kind:
                         type: string
-                        enum: *a148
+                        enum: *a149
                       manifest:
                         type: object
                         additionalProperties: {}
@@ -34611,7 +34688,7 @@ paths:
                         minimum: 1
                       status:
                         type: string
-                        enum: *a144
+                        enum: *a145
                       lenderReference:
                         type:
                           - string
@@ -34620,7 +34697,7 @@ paths:
                         type:
                           - string
                           - "null"
-                        enum: *a145
+                        enum: *a146
                       submittedAt:
                         type:
                           - string
@@ -34633,7 +34710,7 @@ paths:
                         type:
                           - string
                           - "null"
-                        enum: *a146
+                        enum: *a147
                       lastStatusAt:
                         type:
                           - string
@@ -34642,7 +34719,7 @@ paths:
                         type:
                           - string
                           - "null"
-                        enum: *a147
+                        enum: *a148
                       stalenessFlag:
                         type: boolean
                       tags:
@@ -34707,7 +34784,7 @@ paths:
                     type: string
                   kind:
                     type: string
-                    enum: *a148
+                    enum: *a149
                   manifest:
                     type: object
                     additionalProperties: {}
@@ -34770,7 +34847,7 @@ paths:
               properties:
                 channel:
                   type: string
-                  enum: *a145
+                  enum: *a146
                 lenderReference:
                   type: string
                   maxLength: 100
@@ -34836,14 +34913,14 @@ paths:
               properties:
                 toStatus:
                   type: string
-                  enum: *a144
+                  enum: *a145
                 statusSource:
                   type: string
-                  enum: *a146
+                  enum: *a147
                   default: MANUAL
                 declineReasonCode:
                   type: string
-                  enum: *a147
+                  enum: *a148
                 reasonText:
                   type: string
                   maxLength: 1000
@@ -34877,7 +34954,7 @@ paths:
                     minimum: 1
                   status:
                     type: string
-                    enum: *a144
+                    enum: *a145
                   lenderReference:
                     type:
                       - string
@@ -34886,7 +34963,7 @@ paths:
                     type:
                       - string
                       - "null"
-                    enum: *a145
+                    enum: *a146
                   submittedAt:
                     type:
                       - string
@@ -34899,7 +34976,7 @@ paths:
                     type:
                       - string
                       - "null"
-                    enum: *a146
+                    enum: *a147
                   lastStatusAt:
                     type:
                       - string
@@ -34908,7 +34985,7 @@ paths:
                     type:
                       - string
                       - "null"
-                    enum: *a147
+                    enum: *a148
                   stalenessFlag:
                     type: boolean
                   tags:
@@ -35046,7 +35123,7 @@ paths:
                         minimum: 1
                       status:
                         type: string
-                        enum: *a144
+                        enum: *a145
                       lenderReference:
                         type:
                           - string
@@ -35055,7 +35132,7 @@ paths:
                         type:
                           - string
                           - "null"
-                        enum: *a145
+                        enum: *a146
                       submittedAt:
                         type:
                           - string
@@ -35068,7 +35145,7 @@ paths:
                         type:
                           - string
                           - "null"
-                        enum: *a146
+                        enum: *a147
                       lastStatusAt:
                         type:
                           - string
@@ -35077,7 +35154,7 @@ paths:
                         type:
                           - string
                           - "null"
-                        enum: *a147
+                        enum: *a148
                       stalenessFlag:
                         type: boolean
                       tags:
@@ -35293,7 +35370,7 @@ paths:
                         minimum: 1
                       status:
                         type: string
-                        enum: *a144
+                        enum: *a145
                       lenderReference:
                         type:
                           - string
@@ -35302,7 +35379,7 @@ paths:
                         type:
                           - string
                           - "null"
-                        enum: *a145
+                        enum: *a146
                       submittedAt:
                         type:
                           - string
@@ -35315,7 +35392,7 @@ paths:
                         type:
                           - string
                           - "null"
-                        enum: *a146
+                        enum: *a147
                       lastStatusAt:
                         type:
                           - string
@@ -35324,7 +35401,7 @@ paths:
                         type:
                           - string
                           - "null"
-                        enum: *a147
+                        enum: *a148
                       stalenessFlag:
                         type: boolean
                       tags:
@@ -35397,13 +35474,13 @@ paths:
                           type:
                             - string
                             - "null"
-                          enum: *a144
+                          enum: *a145
                         toStatus:
                           type: string
-                          enum: *a144
+                          enum: *a145
                         statusSource:
                           type: string
-                          enum: *a146
+                          enum: *a147
                         reasonText:
                           type:
                             - string
@@ -36359,7 +36436,7 @@ paths:
                             - "null"
                         verificationType:
                           type: string
-                          enum: &a150
+                          enum: &a151
                             - DOCUMENT_REVIEW
                             - IDENTITY_KYC
                             - RESIDENCE_FI
@@ -36368,7 +36445,7 @@ paths:
                             - BANK_STATEMENT
                         status:
                           type: string
-                          enum: &a151
+                          enum: &a152
                             - INITIATED
                             - ASSIGNED
                             - IN_PROGRESS
@@ -36380,7 +36457,7 @@ paths:
                           type:
                             - string
                             - "null"
-                          enum: &a152
+                          enum: &a153
                             - POSITIVE
                             - NEGATIVE
                             - REFER_TO_CREDIT
@@ -36397,7 +36474,7 @@ paths:
                           type: string
                         priority:
                           type: string
-                          enum: &a149
+                          enum: &a150
                             - HIGH
                             - MEDIUM
                             - LOW
@@ -36421,7 +36498,7 @@ paths:
                           type:
                             - string
                             - "null"
-                          enum: &a153
+                          enum: &a154
                             - ADDRESS_NOT_FOUND
                             - APPLICANT_UNKNOWN
                             - DOCUMENT_FORGED
@@ -36521,7 +36598,7 @@ paths:
                   minLength: 1
                 priority:
                   type: string
-                  enum: *a149
+                  enum: *a150
                   default: MEDIUM
                 scheduledAt:
                   type:
@@ -36565,15 +36642,15 @@ paths:
                       - "null"
                   verificationType:
                     type: string
-                    enum: *a150
+                    enum: *a151
                   status:
                     type: string
-                    enum: *a151
+                    enum: *a152
                   outcome:
                     type:
                       - string
                       - "null"
-                    enum: *a152
+                    enum: *a153
                   assignedToUserId:
                     type:
                       - string
@@ -36586,7 +36663,7 @@ paths:
                     type: string
                   priority:
                     type: string
-                    enum: *a149
+                    enum: *a150
                   scheduledAt:
                     type:
                       - string
@@ -36607,7 +36684,7 @@ paths:
                     type:
                       - string
                       - "null"
-                    enum: *a153
+                    enum: *a154
                   checklistItmIds:
                     type: array
                     items:
@@ -36681,15 +36758,15 @@ paths:
                       - "null"
                   verificationType:
                     type: string
-                    enum: *a150
+                    enum: *a151
                   status:
                     type: string
-                    enum: *a151
+                    enum: *a152
                   outcome:
                     type:
                       - string
                       - "null"
-                    enum: *a152
+                    enum: *a153
                   assignedToUserId:
                     type:
                       - string
@@ -36702,7 +36779,7 @@ paths:
                     type: string
                   priority:
                     type: string
-                    enum: *a149
+                    enum: *a150
                   scheduledAt:
                     type:
                       - string
@@ -36723,7 +36800,7 @@ paths:
                     type:
                       - string
                       - "null"
-                    enum: *a153
+                    enum: *a154
                   checklistItmIds:
                     type: array
                     items:
@@ -36784,10 +36861,10 @@ paths:
               properties:
                 status:
                   type: string
-                  enum: *a151
+                  enum: *a152
                 priority:
                   type: string
-                  enum: *a149
+                  enum: *a150
                 assignedToUserId:
                   type:
                     - string
@@ -36833,15 +36910,15 @@ paths:
                       - "null"
                   verificationType:
                     type: string
-                    enum: *a150
+                    enum: *a151
                   status:
                     type: string
-                    enum: *a151
+                    enum: *a152
                   outcome:
                     type:
                       - string
                       - "null"
-                    enum: *a152
+                    enum: *a153
                   assignedToUserId:
                     type:
                       - string
@@ -36854,7 +36931,7 @@ paths:
                     type: string
                   priority:
                     type: string
-                    enum: *a149
+                    enum: *a150
                   scheduledAt:
                     type:
                       - string
@@ -36875,7 +36952,7 @@ paths:
                     type:
                       - string
                       - "null"
-                    enum: *a153
+                    enum: *a154
                   checklistItmIds:
                     type: array
                     items:
@@ -36936,14 +37013,14 @@ paths:
               properties:
                 outcome:
                   type: string
-                  enum: *a152
+                  enum: *a153
                 findingsSummary:
                   type: string
                   minLength: 5
                   maxLength: 2000
                 rejectionReason:
                   type: string
-                  enum: *a153
+                  enum: *a154
                 markStatus:
                   type: string
                   enum:
@@ -36979,15 +37056,15 @@ paths:
                       - "null"
                   verificationType:
                     type: string
-                    enum: *a150
+                    enum: *a151
                   status:
                     type: string
-                    enum: *a151
+                    enum: *a152
                   outcome:
                     type:
                       - string
                       - "null"
-                    enum: *a152
+                    enum: *a153
                   assignedToUserId:
                     type:
                       - string
@@ -37000,7 +37077,7 @@ paths:
                     type: string
                   priority:
                     type: string
-                    enum: *a149
+                    enum: *a150
                   scheduledAt:
                     type:
                       - string
@@ -37021,7 +37098,7 @@ paths:
                     type:
                       - string
                       - "null"
-                    enum: *a153
+                    enum: *a154
                   checklistItmIds:
                     type: array
                     items:
@@ -37387,7 +37464,7 @@ paths:
                     pattern: ^ten_[0-9A-HJKMNP-TV-Z]{26}$
                   status:
                     type: string
-                    enum: &a154
+                    enum: &a155
                       - RECEIVED
                       - DUPLICATE_SUSPECTED
                       - QUALIFIED
@@ -37460,7 +37537,7 @@ paths:
                     pattern: ^ten_[0-9A-HJKMNP-TV-Z]{26}$
                   status:
                     type: string
-                    enum: *a154
+                    enum: *a155
                   requestedAmount:
                     type: object
                     properties:
@@ -37516,7 +37593,7 @@ paths:
       parameters:
         - schema:
             type: string
-            enum: *a154
+            enum: *a155
           required: false
           name: status
           in: query
@@ -37561,7 +37638,7 @@ paths:
                           pattern: ^ten_[0-9A-HJKMNP-TV-Z]{26}$
                         status:
                           type: string
-                          enum: *a154
+                          enum: *a155
                         requestedAmount:
                           type: object
                           properties:
@@ -37654,7 +37731,7 @@ paths:
                     pattern: ^ten_[0-9A-HJKMNP-TV-Z]{26}$
                   status:
                     type: string
-                    enum: *a154
+                    enum: *a155
                   requestedAmount:
                     type: object
                     properties:
@@ -37763,7 +37840,7 @@ paths:
                     pattern: ^ten_[0-9A-HJKMNP-TV-Z]{26}$
                   status:
                     type: string
-                    enum: &a155
+                    enum: &a156
                       - DRAFT
                       - SUBMITTED
                       - UNDERWRITING
@@ -37836,7 +37913,7 @@ paths:
                     pattern: ^ten_[0-9A-HJKMNP-TV-Z]{26}$
                   status:
                     type: string
-                    enum: *a155
+                    enum: *a156
                   appliedAmount:
                     type: object
                     properties:
@@ -38047,7 +38124,7 @@ paths:
                   type: array
                   items:
                     type: string
-                    enum: &a157
+                    enum: &a158
                       - lead.created
                       - lead.duplicate_flagged
                       - lead.qualified
@@ -38095,7 +38172,7 @@ paths:
                       type: string
                   status:
                     type: string
-                    enum: &a156
+                    enum: &a157
                       - ACTIVE
                       - PAUSED
                       - REVOKED
@@ -38157,7 +38234,7 @@ paths:
                             type: string
                         status:
                           type: string
-                          enum: *a156
+                          enum: *a157
                         failureCount:
                           type: integer
                         lockVersion:
@@ -38266,7 +38343,7 @@ paths:
                   pattern: ^whs_[0-9A-HJKMNP-TV-Z]{26}$
                 eventType:
                   type: string
-                  enum: *a157
+                  enum: *a158
                 customData:
                   type: object
                   additionalProperties: {}
@@ -38340,7 +38417,7 @@ paths:
                   type: array
                   items:
                     type: string
-                    enum: *a157
+                    enum: *a158
                   minItems: 1
                 secret:
                   type: string
@@ -38423,7 +38500,7 @@ paths:
           in: query
         - schema:
             type: string
-            enum: &a158
+            enum: &a159
               - USER
               - SERVICE
           required: false
@@ -38508,7 +38585,7 @@ paths:
                           format: date-time
                         actorType:
                           type: string
-                          enum: *a158
+                          enum: *a159
                         actorId:
                           type: string
                         action:
@@ -38820,7 +38897,7 @@ paths:
                     type: string
                   status:
                     type: string
-                    enum: &a159
+                    enum: &a160
                       - PENDING
                       - PROCESSING
                       - COMPLETED
@@ -38900,7 +38977,7 @@ paths:
                           type: string
                         status:
                           type: string
-                          enum: *a159
+                          enum: *a160
                         filters:
                           type: object
                           additionalProperties: {}
@@ -38993,7 +39070,7 @@ paths:
                     type: string
                   status:
                     type: string
-                    enum: *a159
+                    enum: *a160
                   filters:
                     type: object
                     additionalProperties: {}
@@ -39330,7 +39407,7 @@ paths:
                     - MANUAL
                 entityType:
                   type: string
-                  enum: &a160
+                  enum: &a161
                     - LEAD
                     - CUSTOMER
                     - LOAN_APPLICATION
@@ -42396,6 +42473,9 @@ paths:
                         - bank_analysis.submitted
                         - bank_analysis.completed
                         - bank_analysis.failed
+                        - message.status_changed
+                        - message.reply_received
+                        - message.opted_out
                     cronExpression:
                       type: string
                       pattern: ^(\*|([0-9]|1[0-9]|2[0-9]|3[0-9]|4[0-9]|5[0-9])|\*\/([0-9]|1[0-9]|2[0-9]|3[0-9]|4[0-9]|5[0-9])) (\*|([0-9]|1[0-9]|2[0-3])|\*\/([0-9]|1[0-9]|2[0-3])) (\*|([1-9]|1[0-9]|2[0-9]|3[0-1])|\*\/([1-9]|1[0-9]|2[0-9]|3[0-1])) (\*|([1-9]|1[0-2])|\*\/([1-9]|1[0-2])) (\*|([0-6])|\*\/([0-6]))$
@@ -42968,7 +43048,7 @@ paths:
               properties:
                 action:
                   type: string
-                  enum: &a161
+                  enum: &a162
                     - APPROVE
                     - REJECT
                 reason:
@@ -43221,7 +43301,7 @@ paths:
               properties:
                 subjectType:
                   type: string
-                  enum: *a160
+                  enum: *a161
                 subjectId:
                   type: string
                   minLength: 1
@@ -43727,7 +43807,7 @@ paths:
               properties:
                 action:
                   type: string
-                  enum: *a161
+                  enum: *a162
                 reason:
                   type: string
                   maxLength: 500
@@ -45173,7 +45253,7 @@ paths:
                   type: string
                 purpose:
                   type: string
-                  enum: *a162
+                  enum: *a163
                 purposeTarget:
                   type: string
               required:
@@ -47183,7 +47263,7 @@ paths:
               properties:
                 field:
                   type: string
-                  enum: &a163
+                  enum: &a164
                     - PAN
                     - DATE_OF_BIRTH
                 reason:
@@ -47206,7 +47286,7 @@ paths:
                     type: string
                   field:
                     type: string
-                    enum: *a163
+                    enum: *a164
                   value:
                     type: string
                   revealedAt:
@@ -47452,7 +47532,7 @@ paths:
                     type:
                       - string
                       - "null"
-                    enum: &a164
+                    enum: &a165
                       - INDIVIDUAL
                       - PROPRIETORSHIP
                       - PARTNERSHIP
@@ -47465,7 +47545,7 @@ paths:
                     type:
                       - string
                       - "null"
-                    enum: &a165
+                    enum: &a166
                       - SALARIED
                       - SELF_EMPLOYED_PROFESSIONAL
                       - SELF_EMPLOYED_BUSINESS
@@ -47777,12 +47857,12 @@ paths:
                   type:
                     - string
                     - "null"
-                  enum: *a164
+                  enum: *a165
                 employmentType:
                   type:
                     - string
                     - "null"
-                  enum: *a165
+                  enum: *a166
                 employerName:
                   type:
                     - string
@@ -47854,12 +47934,12 @@ paths:
                     type:
                       - string
                       - "null"
-                    enum: *a164
+                    enum: *a165
                   employmentType:
                     type:
                       - string
                       - "null"
-                    enum: *a165
+                    enum: *a166
                   employerName:
                     type:
                       - string
@@ -48930,7 +49010,7 @@ paths:
               properties:
                 addressType:
                   type: string
-                  enum: &a166
+                  enum: &a167
                     - CURRENT
                     - PERMANENT
                     - OFFICE
@@ -48965,7 +49045,7 @@ paths:
                   type:
                     - string
                     - "null"
-                  enum: &a167
+                  enum: &a168
                     - OWNED
                     - RENTED
                     - FAMILY_OWNED
@@ -48998,7 +49078,7 @@ paths:
                     type: string
                   addressType:
                     type: string
-                    enum: *a166
+                    enum: *a167
                   line1:
                     type: string
                   line2:
@@ -49019,7 +49099,7 @@ paths:
                     type:
                       - string
                       - "null"
-                    enum: *a167
+                    enum: *a168
                   yearsAtAddress:
                     type:
                       - integer
@@ -49315,7 +49395,7 @@ paths:
                   type:
                     - string
                     - "null"
-                  enum: *a167
+                  enum: *a168
                 yearsAtAddress:
                   type:
                     - integer
@@ -49337,7 +49417,7 @@ paths:
                     type: string
                   addressType:
                     type: string
-                    enum: *a166
+                    enum: *a167
                   line1:
                     type: string
                   line2:
@@ -49358,7 +49438,7 @@ paths:
                     type:
                       - string
                       - "null"
-                    enum: *a167
+                    enum: *a168
                   yearsAtAddress:
                     type:
                       - integer
@@ -50844,7 +50924,7 @@ paths:
                   maxLength: 64
                 productCategory:
                   type: string
-                  enum: &a168
+                  enum: &a169
                     - PL
                     - BL
                     - MSME
@@ -51127,7 +51207,7 @@ paths:
                   pattern: ^[1-9][0-9]{5}$
                 productCategory:
                   type: string
-                  enum: *a168
+                  enum: *a169
                 indicativeAmount:
                   type: object
                   properties:
@@ -52349,6 +52429,236 @@ paths:
               required:
                 - reason
               additionalProperties: false
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "403":
+          description: Missing permission
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "404":
+          description: Not found, or outside the caller tenant or scope
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "409":
+          description: Conflict (version, state or idempotency)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "422":
+          description: Validation failed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+  /v1/message-templates/{id}/provider-sync:
+    post:
+      operationId: MSG-POST-MESSAGE-TEMPLATES-PROVIDER-SYNC
+      summary: Ask the WhatsApp provider whether it has approved a template and record the answer (message_template.manage)
+      tags:
+        - MOD-MSG Messaging
+      parameters:
+        - schema:
+            type: string
+          required: true
+          name: id
+          in: path
       responses:
         "200":
           description: Success
@@ -59989,7 +60299,7 @@ paths:
               properties:
                 direction:
                   type: string
-                  enum: &a169
+                  enum: &a170
                     - TO_LENDER
                     - FROM_CONNECTOR
                 number:
@@ -60290,7 +60600,7 @@ paths:
       parameters:
         - schema:
             type: string
-            enum: *a169
+            enum: *a170
           required: false
           name: direction
           in: query
@@ -62021,7 +62331,7 @@ paths:
               properties:
                 connectorType:
                   type: string
-                  enum: &a170
+                  enum: &a171
                     - INDIVIDUAL
                     - PROPRIETORSHIP
                     - PARTNERSHIP
@@ -62326,7 +62636,7 @@ paths:
           in: query
         - schema:
             type: string
-            enum: *a170
+            enum: *a171
           required: false
           name: connectorType
           in: query
@@ -70192,7 +70502,7 @@ paths:
                           minimum: 1
                         status:
                           type: string
-                          enum: *a144
+                          enum: *a145
                         lenderReference:
                           type:
                             - string
@@ -70201,7 +70511,7 @@ paths:
                           type:
                             - string
                             - "null"
-                          enum: *a145
+                          enum: *a146
                         submittedAt:
                           type:
                             - string
@@ -70214,7 +70524,7 @@ paths:
                           type:
                             - string
                             - "null"
-                          enum: *a146
+                          enum: *a147
                         lastStatusAt:
                           type:
                             - string
@@ -70223,7 +70533,7 @@ paths:
                           type:
                             - string
                             - "null"
-                          enum: *a147
+                          enum: *a148
                         stalenessFlag:
                           type: boolean
                         tags:
@@ -71411,7 +71721,7 @@ paths:
               properties:
                 subjectType:
                   type: string
-                  enum: &a171
+                  enum: &a172
                     - CUSTOMER
                     - LOAN_APPLICATION
                     - LEAD
@@ -71421,7 +71731,7 @@ paths:
                   maxLength: 64
                 checkType:
                   type: string
-                  enum: &a172
+                  enum: &a173
                     - PAN
                     - GST
                     - CIN
@@ -71434,12 +71744,12 @@ paths:
                     - BANK_ACCOUNT
                 method:
                   type: string
-                  enum: &a174
+                  enum: &a175
                     - MANUAL
                     - PROVIDER_AUTOMATED
                 purpose:
                   type: string
-                  enum: &a175
+                  enum: &a176
                     - KYC
                     - FINANCIAL_UNDERWRITING
                     - EMPLOYMENT_CHECK
@@ -71450,7 +71760,7 @@ paths:
                   pattern: ^cnst_[0-9A-HJKMNP-TV-Z]{26}$
                 result:
                   type: string
-                  enum: &a173
+                  enum: &a174
                     - VERIFIED
                     - REJECTED
                     - FLAGGED
@@ -71744,7 +72054,7 @@ paths:
           in: query
         - schema:
             type: string
-            enum: *a171
+            enum: *a172
           required: false
           name: subjectType
           in: query
@@ -71755,19 +72065,19 @@ paths:
           in: query
         - schema:
             type: string
-            enum: *a172
+            enum: *a173
           required: false
           name: checkType
           in: query
         - schema:
             type: string
-            enum: *a173
+            enum: *a174
           required: false
           name: result
           in: query
         - schema:
             type: string
-            enum: *a174
+            enum: *a175
           required: false
           name: method
           in: query
@@ -72012,7 +72322,7 @@ paths:
                   properties:
                     subjectType:
                       type: string
-                      enum: *a171
+                      enum: *a172
                     subjectId:
                       type: string
                       minLength: 5
@@ -72026,7 +72336,7 @@ paths:
                       maxLength: 120
                     purpose:
                       type: string
-                      enum: *a175
+                      enum: *a176
                       default: KYC
                     check:
                       type: string
@@ -72045,7 +72355,7 @@ paths:
                   properties:
                     subjectType:
                       type: string
-                      enum: *a171
+                      enum: *a172
                     subjectId:
                       type: string
                       minLength: 5
@@ -72059,7 +72369,7 @@ paths:
                       maxLength: 120
                     purpose:
                       type: string
-                      enum: *a175
+                      enum: *a176
                       default: KYC
                     check:
                       type: string
@@ -72078,7 +72388,7 @@ paths:
                   properties:
                     subjectType:
                       type: string
-                      enum: *a171
+                      enum: *a172
                     subjectId:
                       type: string
                       minLength: 5
@@ -72092,7 +72402,7 @@ paths:
                       maxLength: 120
                     purpose:
                       type: string
-                      enum: *a175
+                      enum: *a176
                       default: KYC
                     check:
                       type: string
@@ -72586,7 +72896,7 @@ paths:
               properties:
                 bureau:
                   type: string
-                  enum: &a176
+                  enum: &a177
                     - CIBIL
                     - CRIF
                     - EXPERIAN
@@ -72625,12 +72935,12 @@ paths:
                     pattern: ^cnst_[0-9A-HJKMNP-TV-Z]{26}$
                   bureau:
                     type: string
-                    enum: *a176
+                    enum: *a177
                   provider:
                     type: string
                   outcome:
                     type: string
-                    enum: &a177
+                    enum: &a178
                       - SCORED
                       - NO_HISTORY
                   reportDate:
@@ -72956,7 +73266,7 @@ paths:
           in: query
         - schema:
             type: string
-            enum: *a176
+            enum: *a177
           required: false
           name: bureau
           in: query
@@ -72985,12 +73295,12 @@ paths:
                           pattern: ^cnst_[0-9A-HJKMNP-TV-Z]{26}$
                         bureau:
                           type: string
-                          enum: *a176
+                          enum: *a177
                         provider:
                           type: string
                         outcome:
                           type: string
-                          enum: *a177
+                          enum: *a178
                         reportDate:
                           type: string
                         score:
@@ -73317,7 +73627,7 @@ paths:
           in: path
         - schema:
             type: string
-            enum: *a176
+            enum: *a177
           required: false
           name: bureau
           in: query
@@ -73341,12 +73651,12 @@ paths:
                     pattern: ^cnst_[0-9A-HJKMNP-TV-Z]{26}$
                   bureau:
                     type: string
-                    enum: *a176
+                    enum: *a177
                   provider:
                     type: string
                   outcome:
                     type: string
-                    enum: *a177
+                    enum: *a178
                   reportDate:
                     type: string
                   score:
@@ -76337,7 +76647,7 @@ paths:
                 weeklyHours:
                   type: object
                   properties:
-                    MON: &a178
+                    MON: &a179
                       type: array
                       items:
                         type: object
@@ -76353,19 +76663,19 @@ paths:
                           - end
                         additionalProperties: false
                       maxItems: 4
-                    TUE: *a178
-                    WED: *a178
-                    THU: *a178
-                    FRI: *a178
-                    SAT: *a178
-                    SUN: *a178
+                    TUE: *a179
+                    WED: *a179
+                    THU: *a179
+                    FRI: *a179
+                    SAT: *a179
+                    SUN: *a179
                 holidays:
                   type: array
                   items:
                     type: string
                     pattern: ^\d{4}-\d{2}-\d{2}$
                   maxItems: 100
-                  default: &a180 []
+                  default: &a181 []
                 quietHours:
                   type:
                     - object
@@ -77424,7 +77734,7 @@ paths:
                       weeklyHours:
                         type: object
                         properties:
-                          MON: &a179
+                          MON: &a180
                             type: array
                             items:
                               type: object
@@ -77440,19 +77750,19 @@ paths:
                                 - end
                               additionalProperties: false
                             maxItems: 4
-                          TUE: *a179
-                          WED: *a179
-                          THU: *a179
-                          FRI: *a179
-                          SAT: *a179
-                          SUN: *a179
+                          TUE: *a180
+                          WED: *a180
+                          THU: *a180
+                          FRI: *a180
+                          SAT: *a180
+                          SUN: *a180
                       holidays:
                         type: array
                         items:
                           type: string
                           pattern: ^\d{4}-\d{2}-\d{2}$
                         maxItems: 100
-                        default: *a180
+                        default: *a181
                       quietHours:
                         type:
                           - object
@@ -77731,7 +78041,7 @@ paths:
       parameters:
         - schema:
             type: string
-            enum: *a181
+            enum: *a182
           required: false
           name: status
           in: query
@@ -79684,7 +79994,7 @@ paths:
                       attributes:
                         type: object
                         additionalProperties: {}
-                        default: *a182
+                        default: *a183
                     required:
                       - code
                       - label
@@ -82031,7 +82341,7 @@ paths:
               properties:
                 status:
                   type: string
-                  enum: *a183
+                  enum: *a184
                 gitTag:
                   type:
                     - string
@@ -82515,7 +82825,7 @@ paths:
               properties:
                 decision:
                   type: string
-                  enum: *a184
+                  enum: *a185
                 comments:
                   type: string
               required:
@@ -83755,20 +84065,20 @@ paths:
                 modules:
                   type: object
                   properties:
-                    MOD-WFA: &a185
+                    MOD-WFA: &a186
                       type: boolean
-                    MOD-COM: *a185
-                    MOD-PAY: *a185
-                    MOD-REC: *a185
-                    MOD-INV: *a185
-                    MOD-RPT: *a185
-                    MOD-IMP: *a185
-                    MOD-CON: *a185
-                    MOD-CPT: *a185
-                    MOD-PERF: *a185
-                    MOD-VER: *a185
-                    MOD-DSH: *a185
-                    MOD-API: *a185
+                    MOD-COM: *a186
+                    MOD-PAY: *a186
+                    MOD-REC: *a186
+                    MOD-INV: *a186
+                    MOD-RPT: *a186
+                    MOD-IMP: *a186
+                    MOD-CON: *a186
+                    MOD-CPT: *a186
+                    MOD-PERF: *a186
+                    MOD-VER: *a186
+                    MOD-DSH: *a186
+                    MOD-API: *a186
               required:
                 - modules
               additionalProperties: false
@@ -85927,7 +86237,7 @@ paths:
                   type: object
                   additionalProperties:
                     type: string
-                    enum: *a144
+                    enum: *a145
                 dateFormat:
                   type: string
                   enum:
@@ -86695,7 +87005,7 @@ paths:
                   pattern: ^\d{4}-(0[1-9]|1[0-2])$
                 format:
                   type: string
-                  enum: &a186
+                  enum: &a187
                     - MT940
                     - CSV
                   default: MT940
@@ -86948,7 +87258,7 @@ paths:
                   pattern: ^\d{4}-(0[1-9]|1[0-2])$
                 format:
                   type: string
-                  enum: *a186
+                  enum: *a187
                   default: MT940
                 rawFeedContent:
                   type: string
@@ -87670,7 +87980,7 @@ paths:
           in: query
         - schema:
             type: string
-            enum: &a187
+            enum: &a188
               - SHORT_REMITTANCE
               - OVER_REMITTANCE
               - MISSING_REMITTANCE
@@ -87925,7 +88235,7 @@ paths:
                     - INVESTIGATING
                 classification:
                   type: string
-                  enum: *a187
+                  enum: *a188
                 resolutionNote:
                   type: string
                   minLength: 5
@@ -88167,7 +88477,7 @@ paths:
               properties:
                 type:
                   type: string
-                  enum: *a188
+                  enum: *a189
                 amount:
                   type: number
                   exclusiveMinimum: 0
