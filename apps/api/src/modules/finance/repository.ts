@@ -86,10 +86,6 @@ export interface CommissionPayableRow {
   state: string;
   hold_reasons: any;
   eligibility_decision_id: string | null;
-  /** P2-03: the connector whose lead earned the commission. null on rows made before the split, which read as the row's own connector. */
-  source_connector_id?: string | null;
-  split_level?: number;
-  split_kind?: 'DIRECT' | 'OVERRIDE';
   lock_version: number;
   created_at: Date;
   created_by: string;
@@ -504,11 +500,7 @@ export class SqlFinanceRepository implements FinanceRepository {
     return res.rows[0] ?? null;
   }
 
-  async listCommissionPlanSlabs(
-    tx: Tx,
-    tenantId: string,
-    planId: string,
-  ): Promise<CommissionPlanSlabRow[]> {
+  async listCommissionPlanSlabs(tx: Tx, tenantId: string, planId: string): Promise<CommissionPlanSlabRow[]> {
     const res = await sql<CommissionPlanSlabRow>`
       SELECT * FROM commission_plan_slab
       WHERE tenant_id = ${tenantId} AND plan_id = ${planId}
@@ -672,14 +664,13 @@ export class SqlFinanceRepository implements FinanceRepository {
       INSERT INTO commission_payable (
         id, tenant_id, calculation_id, connector_id, share_rate, amount,
         currency, state, hold_reasons, eligibility_decision_id,
-        source_connector_id, split_level, split_kind, lock_version,
+        lock_version,
         created_at, created_by, updated_at, updated_by
       ) VALUES (
         ${row.id}, ${row.tenant_id}, ${row.calculation_id}, ${row.connector_id},
         ${row.share_rate}, ${row.amount}, ${row.currency}, ${row.state},
         ${row.hold_reasons ? JSON.stringify(row.hold_reasons) : null}::jsonb,
         ${row.eligibility_decision_id},
-        ${row.source_connector_id ?? row.connector_id}, ${row.split_level ?? 0}, ${row.split_kind ?? 'DIRECT'},
         ${row.lock_version},
         ${row.created_at}, ${row.created_by}, ${row.updated_at}, ${row.updated_by}
       )

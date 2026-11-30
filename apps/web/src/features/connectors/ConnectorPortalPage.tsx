@@ -32,7 +32,6 @@ import {
   disputeReasonError,
   payableLines,
   referralStatusLabel,
-  statementKindLabel,
   sumMoney,
   type PortalDispute,
   type PortalReferral,
@@ -309,11 +308,6 @@ export function ConnectorPortalPage() {
       header: 'Payable Amount',
       align: 'right',
       render: (s) => <strong>{money(Number(s.amount.amount))}</strong>,
-    },
-    {
-      id: 'kind',
-      header: 'Type',
-      render: (s) => <span data-testid={`cpt.statement-kind.${s.id}`}>{statementKindLabel(s.kind)}</span>,
     },
     {
       id: 'state',
