@@ -19,6 +19,7 @@ import {
   type ConnectorPortalAccessInput,
   type ConnectorPortalRevocationInput,
   type ConnectorPortalUser,
+  type ConnectorDownlineItem,
   type ConnectorResource,
   type CreateAttributionChangeRequestInput,
   type CreateConnectorAgreementInput,
@@ -37,6 +38,7 @@ import { withIdempotency } from '@dsa/kernel';
 import { sql, type RawBuilder } from 'kysely';
 import { monotonicFactory } from 'ulid';
 import type { ApiDeps } from '../../types';
+import { listDownline, validateConnectorTree } from './hierarchy';
 import { invitationExpiry, invitationState, resendRefusal, unboundSubject } from '../../platform/invitations';
 import { assertMayBecomeActive } from '../../platform/user-lifecycle';
 import { requireAnyPermission } from '../../../http/permissions';
@@ -338,12 +340,26 @@ export class ConnectorService {
           const connectorId = `con_${nextUlid()}`;
           const now = new Date();
 
+          // P2-03: a parent and the split rates are checked as the tree would be after this connector joins it.
+          const parentId = input.parentConnectorId ?? null;
+          const shareRate = input.splitShareRate ?? null;
+          const overrideRate = input.parentOverrideRate ?? null;
+          if (parentId || shareRate !== null || overrideRate !== null) {
+            await validateConnectorTree(
+              tx,
+              ctx,
+              { id: connectorId, parentId, shareRate, overrideRate },
+              false,
+            );
+          }
+
           await sql`
             INSERT INTO app.connector (
               id, tenant_id, connector_type, legal_name, contact_person,
               mobile_e164, mobile_hash, email, email_hash,
               encrypted_pan, pan_hash, pan_masked, gstin,
               primary_branch_id, relationship_owner_user_id, status,
+              parent_connector_id, split_share_rate, parent_override_rate,
               lock_version, created_at, created_by, updated_at, updated_by
             ) VALUES (
               ${connectorId}, ${ctx.principal.tenantId}, ${input.connectorType},
@@ -351,6 +367,7 @@ export class ConnectorService {
               ${cleanMobile}, ${mobileHash}, ${cleanEmail}, ${emailHash},
               ${encryptedPan}, ${panHash}, ${panMasked}, ${input.gstin ?? null},
               ${input.primaryBranchId}, ${input.relationshipOwnerUserId}, 'DRAFT',
+              ${parentId}, ${shareRate}, ${overrideRate},
               0, ${now}, ${ctx.principal.id}, ${now}, ${ctx.principal.id}
             )
           `.execute(tx);
@@ -364,6 +381,9 @@ export class ConnectorService {
               legalName: input.legalName,
               primaryBranchId: input.primaryBranchId,
               panMasked,
+              parentConnectorId: parentId,
+              splitShareRate: shareRate,
+              parentOverrideRate: overrideRate,
             },
           });
 
@@ -380,6 +400,9 @@ export class ConnectorService {
             primaryBranchId: input.primaryBranchId,
             relationshipOwnerUserId: input.relationshipOwnerUserId,
             status: 'DRAFT',
+            parentConnectorId: parentId,
+            splitShareRate: shareRate,
+            parentOverrideRate: overrideRate,
             lockVersion: 0,
             createdAt: now.toISOString(),
             createdBy: ctx.principal.id,
@@ -421,6 +444,9 @@ export class ConnectorService {
         primary_branch_id: string;
         relationship_owner_user_id: string;
         status: string;
+        parent_connector_id: string | null;
+        split_share_rate: string | null;
+        parent_override_rate: string | null;
         lock_version: number;
         created_at: Date;
         created_by: string;
@@ -431,6 +457,7 @@ export class ConnectorService {
           id, tenant_id, connector_type, legal_name, contact_person,
           mobile_e164, email, pan_masked, gstin,
           primary_branch_id, relationship_owner_user_id, status,
+          parent_connector_id, split_share_rate, parent_override_rate,
           lock_version, created_at, created_by, updated_at, updated_by
         FROM app.connector
         WHERE tenant_id = ${ctx.principal.tenantId}
@@ -488,6 +515,9 @@ export class ConnectorService {
         primaryBranchId: r.primary_branch_id,
         relationshipOwnerUserId: r.relationship_owner_user_id,
         status: r.status as any,
+        parentConnectorId: r.parent_connector_id,
+        splitShareRate: r.split_share_rate === null ? null : Number(r.split_share_rate),
+        parentOverrideRate: r.parent_override_rate === null ? null : Number(r.parent_override_rate),
         lockVersion: r.lock_version,
         createdAt: r.created_at.toISOString(),
         createdBy: r.created_by,
@@ -496,6 +526,19 @@ export class ConnectorService {
       }));
 
       return { items, nextCursor };
+    });
+  }
+
+  /**
+   * GET /v1/connectors/{id}/downline (P2-03): the sub-agents below one connector, at every level. The connector itself must be
+   * visible to the caller, and so must each row listed; a sub-agent outside the caller's scope is left out.
+   */
+  async listDownline(ctx: RequestContext, id: string): Promise<{ data: ConnectorDownlineItem[] }> {
+    this.deps.authz.requirePermission(ctx, 'connector.read');
+    return this.deps.txRunner.withTenantTx(ctx, async (tx) => {
+      await assertVisible(tx, ctx, id);
+      const items = await listDownline(tx, ctx, id, visibility(ctx));
+      return { data: items as ConnectorDownlineItem[] };
     });
   }
 
@@ -562,6 +605,9 @@ export class ConnectorService {
       primary_branch_id: string;
       relationship_owner_user_id: string;
       status: string;
+      parent_connector_id: string | null;
+      split_share_rate: string | null;
+      parent_override_rate: string | null;
       lock_version: number;
       created_at: Date;
       created_by: string;
@@ -572,6 +618,7 @@ export class ConnectorService {
           id, tenant_id, connector_type, legal_name, contact_person,
           mobile_e164, email, pan_masked, gstin,
           primary_branch_id, relationship_owner_user_id, status,
+          parent_connector_id, split_share_rate, parent_override_rate,
           lock_version, created_at, created_by, updated_at, updated_by
         FROM app.connector
         WHERE tenant_id = ${ctx.principal.tenantId} AND id = ${id}
@@ -597,6 +644,9 @@ export class ConnectorService {
       primaryBranchId: r.primary_branch_id,
       relationshipOwnerUserId: r.relationship_owner_user_id,
       status: r.status as any,
+      parentConnectorId: r.parent_connector_id,
+      splitShareRate: r.split_share_rate === null ? null : Number(r.split_share_rate),
+      parentOverrideRate: r.parent_override_rate === null ? null : Number(r.parent_override_rate),
       lockVersion: r.lock_version,
       createdAt: r.created_at.toISOString(),
       createdBy: r.created_by,
@@ -645,10 +695,37 @@ export class ConnectorService {
         assertInternalRelationshipOwner(ownerRes.rows[0]);
       }
 
+      // P2-03: the parent and the split rates. A field left out is unchanged; null clears it. Clearing the parent clears the override
+      // with it, since an override needs a parent. The tree is checked as it would be after the change.
+      const nextParent =
+        input.parentConnectorId !== undefined ? (input.parentConnectorId ?? null) : current.parentConnectorId;
+      const nextShare =
+        input.splitShareRate !== undefined ? (input.splitShareRate ?? null) : current.splitShareRate;
+      const nextOverride = !nextParent
+        ? null
+        : input.parentOverrideRate !== undefined
+          ? (input.parentOverrideRate ?? null)
+          : current.parentOverrideRate;
+      const treeChanged =
+        nextParent !== current.parentConnectorId ||
+        nextShare !== current.splitShareRate ||
+        nextOverride !== current.parentOverrideRate;
+      if (treeChanged) {
+        await validateConnectorTree(
+          tx,
+          ctx,
+          { id, parentId: nextParent, shareRate: nextShare, overrideRate: nextOverride },
+          true,
+        );
+      }
+
       const now = new Date();
       const written = await sql`
         UPDATE app.connector
         SET
+          parent_connector_id = ${nextParent},
+          split_share_rate = ${nextShare},
+          parent_override_rate = ${nextOverride},
           legal_name = COALESCE(${input.legalName ?? null}, legal_name),
           contact_person = COALESCE(${input.contactPerson ?? null}, contact_person),
           mobile_e164 = COALESCE(${input.mobileE164 ?? null}, mobile_e164),
@@ -669,6 +746,23 @@ export class ConnectorService {
         entityId: id,
         after: input,
       });
+      if (treeChanged) {
+        await this.deps.audit.record(tx, ctx, {
+          action: 'connector.split_changed',
+          entityType: 'connector',
+          entityId: id,
+          before: {
+            parentConnectorId: current.parentConnectorId,
+            splitShareRate: current.splitShareRate,
+            parentOverrideRate: current.parentOverrideRate,
+          },
+          after: {
+            parentConnectorId: nextParent,
+            splitShareRate: nextShare,
+            parentOverrideRate: nextOverride,
+          },
+        });
+      }
       if (ownerChanged) {
         await this.deps.audit.record(tx, ctx, {
           action: 'connector.owner_changed',

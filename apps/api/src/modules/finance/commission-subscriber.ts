@@ -46,6 +46,7 @@ export function createCommissionSubscriber(
     repository,
     audit: deps.audit,
     outbox: deps.outboxPort,
+    connectorHierarchy: deps.connectorHierarchyPort,
   });
 
   return async (ctx: RequestContext, event: DomainEventEnvelope): Promise<void> => {

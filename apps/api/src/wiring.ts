@@ -22,6 +22,7 @@ import { IntegrationRegistry } from './modules/integrations/integration-registry
 import { createKycCheckPort } from './modules/integrations/kyc-port';
 import { createApplicationPort } from './modules/origination/applications/application-port';
 import { createCommissionPort } from './modules/finance/commission-port';
+import { createConnectorHierarchyPort } from './modules/origination/connectors/hierarchy';
 import { createApplicationSubjectPort } from './modules/origination/applications/subject-port';
 import { createLenderPort } from './modules/origination/catalogue/lender-port';
 import { createLenderPolicyPort } from './modules/origination/catalogue/lender-policy-port';
@@ -80,6 +81,8 @@ export function createProductionDeps(
     // Lead conversion creates applications through this port; lender cases read the document checklist through it.
     applicationPort,
     commissionPort: createCommissionPort(),
+    // P2-03: finance splits a commission up the sub-agent chain through this port, never by reading the connector table.
+    connectorHierarchyPort: createConnectorHierarchyPort(),
     // P1-07: a bank's status sheet moves cases and records tranches only through these two ports, inside the
     // batch's own transaction, so it takes the same path as a person's click: same rules, audit and outbox.
     // (Wording note: do not start a sentence in this file with the word that begins an ES module statement.

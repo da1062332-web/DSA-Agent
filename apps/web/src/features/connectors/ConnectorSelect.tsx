@@ -34,6 +34,8 @@ export interface ConnectorSelectProps {
   status?: string;
   testId?: string;
   allowFreeText?: boolean;
+  /** Connector ids the list must not offer (for example a connector itself and its downline when choosing its parent). */
+  excludeIds?: readonly string[];
 }
 
 export function ConnectorSelect({
@@ -50,6 +52,7 @@ export function ConnectorSelect({
   status = 'ACTIVE',
   testId = 'lead-form.connector',
   allowFreeText = true,
+  excludeIds,
 }: ConnectorSelectProps) {
   const me = useMe();
   // With connectors switched off for the tenant (MOD-CON) the picker is not offered: the API would refuse the lookup.
@@ -71,7 +74,7 @@ export function ConnectorSelect({
     staleTime: 60_000,
   });
 
-  const connectors = query.data ?? [];
+  const connectors = (query.data ?? []).filter((c) => !excludeIds?.includes(c.id));
   const selectedConnector = connectors.find((c) => c.id === value) ?? null;
 
   if (!connectorsOn) return null;

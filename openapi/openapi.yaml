@@ -2407,7 +2407,6 @@ components:
           type: number
           minimum: 0
           maximum: 1
-          default: 0.7
         productCategory:
           type: string
           enum: &a23
@@ -2532,6 +2531,15 @@ components:
             - PAID
             - REVERSED
         holdReasons: {}
+        sourceConnectorId:
+          type: string
+        splitLevel:
+          type: integer
+        splitKind:
+          type: string
+          enum:
+            - DIRECT
+            - OVERRIDE
         lockVersion:
           type: integer
         createdAt:
@@ -2546,6 +2554,9 @@ components:
         - amount
         - currency
         - state
+        - sourceConnectorId
+        - splitLevel
+        - splitKind
         - lockVersion
         - createdAt
         - updatedAt
@@ -54493,7 +54504,6 @@ paths:
                   type: number
                   minimum: 0
                   maximum: 1
-                  default: 0.7
                 productCategory:
                   type: string
                   enum: *a23
@@ -62433,6 +62443,24 @@ paths:
                 relationshipOwnerUserId:
                   type: string
                   pattern: ^usr_[0-9A-HJKMNP-TV-Z]{26}$
+                parentConnectorId:
+                  type:
+                    - string
+                    - "null"
+                  minLength: 3
+                  maxLength: 64
+                splitShareRate:
+                  type:
+                    - number
+                    - "null"
+                  minimum: 0
+                  maximum: 1
+                parentOverrideRate:
+                  type:
+                    - number
+                    - "null"
+                  minimum: 0
+                  maximum: 1
               required:
                 - connectorType
                 - legalName
@@ -63206,6 +63234,23 @@ paths:
                   type: string
                   minLength: 5
                   maxLength: 500
+                parentConnectorId:
+                  type:
+                    - string
+                    - "null"
+                  pattern: ^con_[0-9A-HJKMNP-TV-Z]{26}$
+                splitShareRate:
+                  type:
+                    - number
+                    - "null"
+                  minimum: 0
+                  maximum: 1
+                parentOverrideRate:
+                  type:
+                    - number
+                    - "null"
+                  minimum: 0
+                  maximum: 1
       responses:
         "200":
           description: Success
@@ -66125,6 +66170,236 @@ paths:
     get:
       operationId: CON-GET-CONNECTORS-BY-ID-REFERRALS
       summary: GET /v1/connectors/:id/referrals (lead.read; the mobile number is not returned)
+      tags:
+        - MOD-CON Connectors
+      parameters:
+        - schema:
+            type: string
+          required: true
+          name: id
+          in: path
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "403":
+          description: Missing permission
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "404":
+          description: Not found, or outside the caller tenant or scope
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "409":
+          description: Conflict (version, state or idempotency)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "422":
+          description: Validation failed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+  /v1/connectors/{id}/downline:
+    get:
+      operationId: CON-GET-CONNECTORS-BY-ID-DOWNLINE
+      summary: "GET /v1/connectors/:id/downline (P2-03: the sub-agents below a connector, with level and split rates)"
       tags:
         - MOD-CON Connectors
       parameters:
