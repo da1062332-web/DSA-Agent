@@ -1,4 +1,5 @@
 // apps/web/src/features/verification/VerificationCreateDialog.tsx — owner: Developer 2
+import type { CreatableVerificationType } from '@dsa/contracts';
 import {
   Alert,
   Box,
@@ -19,7 +20,8 @@ import { useMe } from '../../api/useMe';
 import { BranchSelect } from '../admin/components';
 import { ApplicationSelect } from '../applications/ApplicationSelect';
 import { createVerification } from './api';
-import type { CreateVerificationInput, VerificationPriority, VerificationType } from './types';
+import type { CreateVerificationInput, VerificationPriority } from './types';
+import { CREATE_TYPE_OPTIONS } from './verification-types';
 
 interface Props {
   open: boolean;
@@ -29,7 +31,7 @@ interface Props {
 
 export function VerificationCreateDialog({ open, onClose, onSuccess }: Props) {
   const [applicationId, setApplicationId] = useState('');
-  const [verificationType, setVerificationType] = useState<VerificationType>('DOCUMENT_REVIEW');
+  const [verificationType, setVerificationType] = useState<CreatableVerificationType>('DOCUMENT_REVIEW');
   const me = useMe();
   const [branchId, setBranchId] = useState(me.data?.primaryBranchId ?? '');
   const [priority, setPriority] = useState<VerificationPriority>('MEDIUM');
@@ -92,15 +94,14 @@ export function VerificationCreateDialog({ open, onClose, onSuccess }: Props) {
                 labelId="verification-type-label"
                 value={verificationType}
                 label="Verification Type"
-                onChange={(e) => setVerificationType(e.target.value as VerificationType)}
+                onChange={(e) => setVerificationType(e.target.value as CreatableVerificationType)}
                 data-testid="verification.create.type"
               >
-                <MenuItem value="DOCUMENT_REVIEW">Document Review</MenuItem>
-                <MenuItem value="IDENTITY_KYC">Identity & KYC Verification</MenuItem>
-                <MenuItem value="RESIDENCE_FI">Residence Field Investigation</MenuItem>
-                <MenuItem value="OFFICE_FI">Office Field Investigation</MenuItem>
-                <MenuItem value="EMPLOYMENT">Employment Verification</MenuItem>
-                <MenuItem value="BANK_STATEMENT">Bank Statement Analysis</MenuItem>
+                {CREATE_TYPE_OPTIONS.map((option) => (
+                  <MenuItem key={option.value} value={option.value}>
+                    {option.label}
+                  </MenuItem>
+                ))}
               </Select>
             </FormControl>
 
