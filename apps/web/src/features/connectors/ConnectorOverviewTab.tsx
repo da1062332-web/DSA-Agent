@@ -9,7 +9,7 @@ import { StatCard, StatCardGrid } from '../../ui';
 import { displayEmail, displayMobile } from '../../shell/display';
 import { connectorPortalUsersQuery } from './ConnectorPortalUsers';
 import { activityLabel } from './connector-workspace-model';
-import { ConnectorDownlineSection } from './ConnectorDownlineSection';
+import { ConnectorShareSection } from './ConnectorShareSection';
 
 const Field = ({ label, value }: { label: string; value: React.ReactNode }) => (
   <Box>
@@ -33,7 +33,7 @@ export function ConnectorOverviewTab({
   agreementCount: number;
   bankAccountCount: number | null;
   canManage?: boolean;
-  /** The connector after a change made on this tab (the parent and split), so the page keeps its lock version current. */
+  /** The connector after a change made on this tab (the commission share), so the page keeps its lock version current. */
   onConnectorChanged?: (updated: ConnectorResource) => void;
 }) {
   const referrals = useQuery<{ items: ConnectorReferralResource[] }>({
@@ -108,7 +108,7 @@ export function ConnectorOverviewTab({
         />
       </StatCardGrid>
 
-      <ConnectorDownlineSection connector={connector} canManage={canManage} onSaved={onConnectorChanged} />
+      <ConnectorShareSection connector={connector} canManage={canManage} onSaved={onConnectorChanged} />
 
       <Box>
         <Typography variant="subtitle2" fontWeight={700} gutterBottom>

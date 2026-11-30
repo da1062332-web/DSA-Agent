@@ -41,8 +41,7 @@ import {
   type Tx,
   type UpdateCommissionPlanInput,
   withLegacy,
-  computeCommissionSplit,
-  type ConnectorHierarchyPort,
+  type ConnectorSharePort,
 } from '@dsa/contracts';
 import { createHash } from 'crypto';
 import { ulid } from 'ulid';
@@ -67,11 +66,11 @@ export interface FinanceServiceDeps {
   audit?: AuditPort;
   outbox?: OutboxPort;
   storage?: FinancialStoragePort;
-  /** P2-03: the sub-agent chain above a lead's connector. Without it a calculation pays only the lead's own connector. */
-  connectorHierarchy?: ConnectorHierarchyPort;
+  /** P2-03: a connector's own configured share. Without it the standard share applies. */
+  connectorShare?: ConnectorSharePort;
 }
 
-/** The connector's share when neither the request nor the connector's own split names one (the rate before P2-03). */
+/** The connector's share when neither the request nor the connector itself names one. The DSA keeps the rest. */
 const DEFAULT_CONNECTOR_SHARE = 0.7;
 
 // Paise arithmetic lives in @dsa/contracts so the commission engine and the invoices module share one copy and
@@ -83,6 +82,21 @@ function computeAmountWithRate(amountPaise: bigint, rate: number): bigint {
 }
 
 /** The calendar month containing `date`, in UTC, as [start, endExclusive). event_date is a DATE column. */
+// A `date` column (effective_from, effective_to) is a calendar day, not an instant. The driver hands one back as a
+// Date at LOCAL midnight, so toISOString() moves it to the previous day in every zone ahead of UTC — in IST a slab
+// saved for the 30th reads back as the 29th. These two keep the day whole in both directions, and round-trip exactly:
+// read the parts in the same zone the driver wrote them in, and build the Date locally rather than from a string,
+// since new Date('2026-11-30') is UTC midnight and lands on the 29th for a server behind UTC.
+function dateOnlyToDate(value: string): Date {
+  const [year, month, day] = value.slice(0, 10).split('-').map(Number);
+  return new Date(year, month - 1, day);
+}
+
+function dateToDateOnly(value: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${value.getFullYear()}-${pad(value.getMonth() + 1)}-${pad(value.getDate())}`;
+}
+
 function monthBoundsUtc(date: Date): { start: Date; endExclusive: Date } {
   const start = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1));
   const endExclusive = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 1));
@@ -418,11 +432,7 @@ export class FinanceService {
     tx: Tx,
     ctx: RequestContext,
     input: CalculateCommissionInput,
-  ): Promise<{
-    calculation: CommissionCalculationResponse;
-    payable: CommissionPayableResponse | null;
-    payables: CommissionPayableResponse[];
-  }> {
+  ): Promise<{ calculation: CommissionCalculationResponse; payable: CommissionPayableResponse | null }> {
     // FIN-01: calculating creates calculations and payables, which feed payouts. A read permission (finance.view) no longer does it.
     this.assertPermission(ctx, 'commission.calculate');
 
@@ -491,51 +501,39 @@ export class FinanceService {
 
     await this.deps.repository.insertCommissionCalculation(tx, calcRow);
 
-    // P2-03: one payable per level of the connector's chain. The lead's own connector takes its direct share, each parent takes
-    // its override, and the DSA keeps the rest (grossPaise minus the payables, after rounding every line down to the paise).
-    const payableRows: CommissionPayableRow[] = [];
+    // P2-03: the connector is paid its own share of the lender's commission and the DSA keeps the rest. The share is the request's
+    // (a manual correction), else the connector's configured one, else 70%. Rounded half-up to the paise.
+    let payableRow: CommissionPayableRow | null = null;
     if (input.connectorId) {
-      const chain = this.deps.connectorHierarchy
-        ? await this.deps.connectorHierarchy.commissionChain(tx, ctx, input.connectorId)
-        : [];
-      const links =
-        chain.length > 0 ? chain : [{ connectorId: input.connectorId, shareRate: null, overrideRate: null }];
-      const split = computeCommissionSplit(grossPaise, links, {
-        directRate: input.connectorShareRate ?? null,
-        defaultShareRate: DEFAULT_CONNECTOR_SHARE,
-      });
-      for (const line of split.lines) {
-        const row: CommissionPayableRow = {
-          id: this.nextId('cpay'),
-          tenant_id: tenantId,
-          calculation_id: calcId,
-          connector_id: line.connectorId,
-          share_rate: line.rate.toFixed(6),
-          amount: formatPaiseToMoney(line.amountPaise),
-          currency,
-          state: 'ELIGIBLE',
-          hold_reasons: null,
-          eligibility_decision_id: null,
-          source_connector_id: line.sourceConnectorId,
-          split_level: line.level,
-          split_kind: line.kind,
-          lock_version: 0,
-          created_at: now,
-          created_by: ctx.principal.id,
-          updated_at: now,
-          updated_by: ctx.principal.id,
-        };
-        await this.deps.repository.insertCommissionPayable(tx, row);
-        payableRows.push(row);
-      }
+      const configured = this.deps.connectorShare
+        ? await this.deps.connectorShare.getShareRate(tx, ctx, input.connectorId)
+        : null;
+      const shareRate = input.connectorShareRate ?? configured ?? DEFAULT_CONNECTOR_SHARE;
+      const payablePaise = computeAmountWithRate(grossPaise, shareRate);
+      const newPayableRow: CommissionPayableRow = {
+        id: this.nextId('cpay'),
+        tenant_id: tenantId,
+        calculation_id: calcId,
+        connector_id: input.connectorId,
+        share_rate: shareRate.toFixed(6),
+        amount: formatPaiseToMoney(payablePaise),
+        currency,
+        state: 'ELIGIBLE',
+        hold_reasons: null,
+        eligibility_decision_id: null,
+        lock_version: 0,
+        created_at: now,
+        created_by: ctx.principal.id,
+        updated_at: now,
+        updated_by: ctx.principal.id,
+      };
+      await this.deps.repository.insertCommissionPayable(tx, newPayableRow);
+      payableRow = newPayableRow;
     }
-    const payableRow = payableRows.find((r) => r.split_level === 0) ?? null;
 
     return {
       calculation: this.toCalculationResponse(calcRow),
-      // The lead's own connector's line, as before P2-03. `payables` holds every level, that line first.
       payable: payableRow ? this.toPayableResponse(payableRow) : null,
-      payables: payableRows.map((r) => this.toPayableResponse(r)),
     };
   }
 
@@ -1596,8 +1594,8 @@ export class FinanceService {
       volume_to: parsed.volumeTo ?? null,
       rate_bps: parsed.rateBps ?? null,
       flat_amount: parsed.flatAmount ?? null,
-      effective_from: new Date(parsed.effectiveFrom),
-      effective_to: parsed.effectiveTo ? new Date(parsed.effectiveTo) : null,
+      effective_from: dateOnlyToDate(parsed.effectiveFrom),
+      effective_to: parsed.effectiveTo ? dateOnlyToDate(parsed.effectiveTo) : null,
       lock_version: 0,
       created_at: now,
       created_by: ctx.principal.id,
@@ -1662,12 +1660,12 @@ export class FinanceService {
       volume_to: input.volumeTo === undefined ? current.volume_to : input.volumeTo,
       rate_bps: input.rateBps === undefined ? current.rate_bps : input.rateBps,
       flat_amount: input.flatAmount === undefined ? current.flat_amount : input.flatAmount,
-      effective_from: input.effectiveFrom ? new Date(input.effectiveFrom) : current.effective_from,
+      effective_from: input.effectiveFrom ? dateOnlyToDate(input.effectiveFrom) : current.effective_from,
       effective_to:
         input.effectiveTo === undefined
           ? current.effective_to
           : input.effectiveTo
-            ? new Date(input.effectiveTo)
+            ? dateOnlyToDate(input.effectiveTo)
             : null,
     };
     if ((merged.rate_bps === null) === (merged.flat_amount === null)) {
@@ -1675,15 +1673,21 @@ export class FinanceService {
     }
     await this.assertNoOverlap(tx, tenantId, planId, merged, slabId);
 
-    const updated = await this.deps.repository.updateCommissionPlanSlab(tx, tenantId, slabId, ifMatchVersion, {
-      volume_from: merged.volume_from,
-      volume_to: merged.volume_to,
-      rate_bps: merged.rate_bps,
-      flat_amount: merged.flat_amount,
-      effective_from: merged.effective_from,
-      effective_to: merged.effective_to,
-      updated_by: ctx.principal.id,
-    });
+    const updated = await this.deps.repository.updateCommissionPlanSlab(
+      tx,
+      tenantId,
+      slabId,
+      ifMatchVersion,
+      {
+        volume_from: merged.volume_from,
+        volume_to: merged.volume_to,
+        rate_bps: merged.rate_bps,
+        flat_amount: merged.flat_amount,
+        effective_from: merged.effective_from,
+        effective_to: merged.effective_to,
+        updated_by: ctx.principal.id,
+      },
+    );
     if (!updated) throw AppError.of('VERSION_CONFLICT', `Slab version conflict for ${slabId}.`);
 
     if (this.deps.audit) {
@@ -1691,7 +1695,12 @@ export class FinanceService {
         action: 'commission_plan_slab.updated',
         entityType: 'commission_plan_slab',
         entityId: slabId,
-        after: { planId, volumeFrom: updated.volume_from, volumeTo: updated.volume_to, rateBps: updated.rate_bps },
+        after: {
+          planId,
+          volumeFrom: updated.volume_from,
+          volumeTo: updated.volume_to,
+          rateBps: updated.rate_bps,
+        },
       });
     }
     return this.toSlabResponse(updated);
@@ -1714,7 +1723,13 @@ export class FinanceService {
     if (!plan) throw AppError.of('NOT_FOUND', `Commission plan ${planId} not found.`);
 
     const onDate = input.asOf ? new Date(input.asOf) : new Date(ctx.now);
-    const slabs = await this.deps.repository.findSlabsForLookup(tx, tenantId, planId, input.productCategory, onDate);
+    const slabs = await this.deps.repository.findSlabsForLookup(
+      tx,
+      tenantId,
+      planId,
+      input.productCategory,
+      onDate,
+    );
     const volumePaise = parseMoneyToPaise(input.monthlyVolume);
     const slab = slabs.find((candidate) => {
       const from = parseMoneyToPaise(candidate.volume_from);
@@ -1723,7 +1738,14 @@ export class FinanceService {
     });
 
     if (!slab) {
-      return { slabId: null, rateBps: null, flatAmount: null, grossAmount: null, currency: 'INR', matched: false };
+      return {
+        slabId: null,
+        rateBps: null,
+        flatAmount: null,
+        grossAmount: null,
+        currency: 'INR',
+        matched: false,
+      };
     }
     const basisPaise = parseMoneyToPaise(input.basisAmount);
     const grossPaise =
@@ -1787,8 +1809,8 @@ export class FinanceService {
       volumeTo: row.volume_to === null ? null : String(row.volume_to),
       rateBps: row.rate_bps,
       flatAmount: row.flat_amount === null ? null : String(row.flat_amount),
-      effectiveFrom: row.effective_from.toISOString().slice(0, 10),
-      effectiveTo: row.effective_to ? row.effective_to.toISOString().slice(0, 10) : null,
+      effectiveFrom: dateToDateOnly(row.effective_from),
+      effectiveTo: row.effective_to ? dateToDateOnly(row.effective_to) : null,
       lockVersion: row.lock_version,
       createdAt: row.created_at.toISOString(),
       createdBy: row.created_by,
@@ -1848,9 +1870,6 @@ export class FinanceService {
       currency: row.currency,
       state: row.state as any,
       holdReasons: row.hold_reasons,
-      sourceConnectorId: row.source_connector_id ?? row.connector_id,
-      splitLevel: row.split_level ?? 0,
-      splitKind: row.split_kind ?? 'DIRECT',
       lockVersion: row.lock_version,
       createdAt: row.created_at.toISOString(),
       updatedAt: row.updated_at.toISOString(),

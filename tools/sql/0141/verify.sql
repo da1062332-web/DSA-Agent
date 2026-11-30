@@ -62,30 +62,42 @@ UNION ALL SELECT 'index: slab lookup index present',
        ) THEN 'PASS' ELSE 'FAIL' END
 
 -- RLS is the backstop behind withTenantTx, so it must be on and forced on both new tables.
+-- to_regclass, never 'app.x'::regclass: the cast RAISES 42P01 when the relation is absent, which is exactly
+-- the state this script has to report on when it runs BEFORE the migration. to_regclass returns NULL instead.
 UNION ALL SELECT 'RLS: enabled and forced on commission_plan_slab',
        CASE WHEN EXISTS (
-         SELECT 1 FROM pg_class WHERE oid = 'app.commission_plan_slab'::regclass
+         SELECT 1 FROM pg_class WHERE oid = to_regclass('app.commission_plan_slab')
            AND relrowsecurity AND relforcerowsecurity
        ) THEN 'PASS' ELSE 'FAIL' END
 
 UNION ALL SELECT 'RLS: enabled and forced on invoice_number_series',
        CASE WHEN EXISTS (
-         SELECT 1 FROM pg_class WHERE oid = 'app.invoice_number_series'::regclass
+         SELECT 1 FROM pg_class WHERE oid = to_regclass('app.invoice_number_series')
            AND relrowsecurity AND relforcerowsecurity
        ) THEN 'PASS' ELSE 'FAIL' END
 
 -- dsa_app may read and write but never DELETE: removals are soft everywhere in this schema.
+-- Grants are read from the catalogue ACL, not information_schema.role_table_grants: that view only shows grants
+-- where the querying role is the grantor, the grantee, or a member of it, so the same grant reports PASS under one
+-- role and FAIL under another. A read-only connection saw nothing and failed this check while the grant was in
+-- fact correct (hosted apply of 0141, 2026-11-30). pg_class.relacl is visible to everyone.
 UNION ALL SELECT 'grants: dsa_app has SELECT, INSERT, UPDATE and no DELETE on the new tables',
        CASE WHEN (
-         SELECT count(*) FROM information_schema.role_table_grants
-         WHERE grantee = 'dsa_app' AND table_schema = 'app'
-           AND table_name IN ('commission_plan_slab','invoice_number_series')
-           AND privilege_type IN ('SELECT','INSERT','UPDATE')
+         SELECT count(*) FROM pg_class c
+         JOIN pg_namespace n ON n.oid = c.relnamespace
+         CROSS JOIN LATERAL aclexplode(c.relacl) a
+         JOIN pg_roles r ON r.oid = a.grantee
+         WHERE n.nspname = 'app' AND r.rolname = 'dsa_app'
+           AND c.relname IN ('commission_plan_slab','invoice_number_series')
+           AND a.privilege_type IN ('SELECT','INSERT','UPDATE')
        ) = 6 AND NOT EXISTS (
-         SELECT 1 FROM information_schema.role_table_grants
-         WHERE grantee = 'dsa_app' AND table_schema = 'app'
-           AND table_name IN ('commission_plan_slab','invoice_number_series')
-           AND privilege_type = 'DELETE'
+         SELECT 1 FROM pg_class c
+         JOIN pg_namespace n ON n.oid = c.relnamespace
+         CROSS JOIN LATERAL aclexplode(c.relacl) a
+         JOIN pg_roles r ON r.oid = a.grantee
+         WHERE n.nspname = 'app' AND r.rolname = 'dsa_app'
+           AND c.relname IN ('commission_plan_slab','invoice_number_series')
+           AND a.privilege_type = 'DELETE'
        ) THEN 'PASS' ELSE 'FAIL' END
 
 UNION ALL SELECT 'grant: every tenant with ROLE-FINANCE-EXEC holds commission.calculate',
@@ -109,8 +121,12 @@ UNION ALL SELECT 'SOD: ROLE-FINANCE-EXEC holds no approval code',
        ) THEN 'PASS' ELSE 'FAIL' END
 
 -- The calculation already on hosted predates slabs and must be left exactly as it was.
+-- The column is read through to_jsonb rather than by name: Postgres parses the whole statement before running it,
+-- so a static reference to a column this migration has not created yet fails with 42703 and takes the entire
+-- verify script down. to_jsonb(c) ->> 'slab_id' is simply NULL while the column is absent, which is also the
+-- right answer — no pre-existing row has a slab, before or after.
 UNION ALL SELECT 'data: no existing commission_calculation row was given a slab_id',
        CASE WHEN NOT EXISTS (
-         SELECT 1 FROM app.commission_calculation
-         WHERE slab_id IS NOT NULL AND created_at < '2026-11-27'::date
+         SELECT 1 FROM app.commission_calculation c
+         WHERE to_jsonb(c) ->> 'slab_id' IS NOT NULL AND c.created_at < '2026-11-27'::date
        ) THEN 'PASS' ELSE 'FAIL' END;

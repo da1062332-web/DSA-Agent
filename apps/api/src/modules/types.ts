@@ -3,7 +3,7 @@ import type {
   AuditPort,
   BankAnalysisPort,
   CommissionPort,
-  ConnectorHierarchyPort,
+  ConnectorSharePort,
   LenderCaseStatusPort,
   SanctionTranchePort,
   ComplaintSubjectPort,
@@ -43,8 +43,8 @@ export interface ApiDeps {
   applicationPort?: ApplicationPort;
   /** P2-01: lets invoices and reconciliation read earned commission without entering the finance module. */
   commissionPort?: CommissionPort;
-  /** P2-03: the sub-agent chain above a connector, for the commission split. Provided by origination/connectors. */
-  connectorHierarchyPort?: ConnectorHierarchyPort;
+  /** P2-03: a connector's own share of a lender commission, for finance. Provided by origination/connectors. */
+  connectorSharePort?: ConnectorSharePort;
   /** P1-07: the MIS import moves lender cases and records tranches only through these. */
   lenderCaseStatusPort?: LenderCaseStatusPort;
   sanctionTranchePort?: SanctionTranchePort;

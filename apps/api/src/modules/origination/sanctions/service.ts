@@ -653,10 +653,13 @@ export class SanctionService {
 
       let replacementDto: DisbursementTrancheDto | undefined;
 
-      // If replacement requested, record replacement first
+      // If replacement requested, record replacement first. In the caller's transaction, not a new one:
+      // recordTranche would take a second pooled connection while this transaction already holds the row locks it
+      // needs, so the replacement could commit while the void below fails, leaving a replacement whose original is
+      // still RECORDED and whose replaced_by_tranche_id was never set.
       if (req.createReplacement && req.replacement) {
         // Voiding this tranche frees up its amount from active calculation
-        const result = await this.recordTranche(ctx, tranche.sanction_id, req.replacement);
+        const result = await this.recordTrancheInTx(tx, ctx, tranche.sanction_id, req.replacement);
         replacementDto = result.tranche;
       }
 

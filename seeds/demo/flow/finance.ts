@@ -251,7 +251,7 @@ export function buildFinance(
       updated_by: staff.owner,
     });
     const connector = ix(connectors, i % CONNECTORS);
-    const share = 60;
+    const share = 0.6; // a fraction, not a percent: share_rate is numeric(12,8) and migration 0112 checks 0 <= share_rate <= 1
     const payableId = idOf(t, 'cpy', i + 1);
     out.add('commission_payable', {
       id: payableId,
@@ -259,7 +259,7 @@ export function buildFinance(
       calculation_id: calcId,
       connector_id: connector,
       share_rate: share,
-      amount: Math.round(gross * share) / 100,
+      amount: Math.round(gross * share * 100) / 100,
       currency: 'INR',
       state: ix(payableState, i),
       hold_reasons: ix(payableState, i) === 'ON_HOLD' ? ['OPEN_DISPUTE'] : [],

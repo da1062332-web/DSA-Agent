@@ -114,18 +114,6 @@ export function createRouter(deps: ApiDeps, serviceOverride?: ConnectorService):
   });
 
   // ==========================================
-  // GET /v1/connectors/:id/downline (P2-03): the sub-agents below a connector, with their level and split rates
-  // ==========================================
-  router.get('/connectors/:id/downline', async (req: Request, res: Response, next) => {
-    try {
-      const ctx = requireContext(req);
-      res.status(200).json(await service.listDownline(ctx, String(req.params.id)));
-    } catch (err) {
-      next(err);
-    }
-  });
-
-  // ==========================================
   // GET /v1/connectors/:id/referrals: the referrals attributed to one connector (lead.read, and the connector must be visible)
   // ==========================================
   router.get('/connectors/:id/referrals', async (req: Request, res: Response, next) => {

@@ -29,7 +29,6 @@ export * from './lender-pack'; // P2-04 (Dipanshu)
 export * from './bank-analysis'; // P4-15 (Vaibhav)
 export * from './masters'; // P4-06 (Vaibhav)
 export * from './commission';
-export * from './commission-split'; // P2-03 (Bhushan)
 export * from './payouts';
 export * from './reconciliation';
 export * from './rules';
@@ -60,7 +59,7 @@ export type * from './ports/lender-port';
 export type * from './ports/lender-policy-port'; // P1-04 (Dipanshu)
 export type * from './ports/lender-case-package-port'; // P2-04 (Dipanshu)
 export type * from './ports/commission-port';
-export type * from './ports/connector-hierarchy-port'; // P2-03 (Bhushan)
+export type * from './ports/connector-share-port'; // P2-03 (Bhushan)
 export type * from './ports/kyc-port';
 export type * from './ports/bank-analysis-port'; // P4-15 (Vaibhav)
 export type * from './ports/bureau-port';

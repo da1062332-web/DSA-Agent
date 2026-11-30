@@ -126,8 +126,8 @@ export const CalculateCommissionInputSchema = z.object({
   basisAmount: z.string().regex(/^\d+(\.\d{1,2})?$/),
   currency: z.string().length(3).default('INR'),
   customRate: z.number().min(0).max(1).optional(),
-  // No schema default (P2-03): a connector with a configured split must not be overridden by a default. The service uses the
-  // connector's own share when this is omitted, else 70%.
+  // No schema default (P2-03): a connector with a configured share must not be overridden by a default. The service uses the
+  // connector's own share when this is omitted, else 70%. The DSA keeps the rest.
   connectorShareRate: z.number().min(0).max(1).optional(),
   // P2-01. Both optional: the manual correction route may omit them, and customRate still overrides the slab.
   productCategory: z.enum(LOAN_CATEGORIES).optional(),
@@ -166,10 +166,6 @@ export const CommissionPayableResponseSchema = z.object({
   currency: z.string(),
   state: z.enum(PAYABLE_STATES),
   holdReasons: z.unknown().nullable(),
-  /** P2-03: whose lead earned this line, which level of the chain it is (0 = the lead's own connector) and whether it is a direct share or an override. */
-  sourceConnectorId: z.string(),
-  splitLevel: z.number().int(),
-  splitKind: z.enum(['DIRECT', 'OVERRIDE']),
   lockVersion: z.number().int(),
   createdAt: z.string(),
   updatedAt: z.string(),
@@ -256,10 +252,15 @@ export const CreateCommissionPlanSlabInputSchema = z
     effectiveFrom: z.string(),
     effectiveTo: z.string().nullable().optional(),
   })
-  .refine((v) => (v.rateBps === null || v.rateBps === undefined) !== (v.flatAmount === null || v.flatAmount === undefined), {
-    message: 'Give exactly one of rateBps or flatAmount.',
-    path: ['rateBps'],
-  })
+  .refine(
+    (v) =>
+      (v.rateBps === null || v.rateBps === undefined) !==
+      (v.flatAmount === null || v.flatAmount === undefined),
+    {
+      message: 'Give exactly one of rateBps or flatAmount.',
+      path: ['rateBps'],
+    },
+  )
   .refine((v) => v.volumeTo == null || Number(v.volumeTo) > Number(v.volumeFrom ?? '0'), {
     message: 'volumeTo must be greater than volumeFrom.',
     path: ['volumeTo'],
