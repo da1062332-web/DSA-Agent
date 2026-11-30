@@ -20,7 +20,7 @@ export interface ConsentResource {
   subjectType: 'CUSTOMER' | 'LEAD';
   subjectId: string;
   purpose:
-    'CONTACT' | 'LOAN_PROCESSING' | 'SHARE_WITH_LENDER' | 'VERIFICATION_CHECK' | 'MARKETING' | 'BUREAU_PULL';
+    'CONTACT' | 'LOAN_PROCESSING' | 'SHARE_WITH_LENDER' | 'VERIFICATION_CHECK' | 'MARKETING' | 'BUREAU_PULL' | 'BANK_STATEMENT_ANALYSIS';
   purposeTarget: string | null;
   noticeVersion: string;
   channel: 'IN_PERSON' | 'PHONE' | 'WEB_FORM' | 'EMAIL' | 'OTP' | 'DOCUMENT';
@@ -37,7 +37,7 @@ export interface ConsentResource {
 
 export interface RecordConsentPayload {
   purpose:
-    'CONTACT' | 'LOAN_PROCESSING' | 'SHARE_WITH_LENDER' | 'VERIFICATION_CHECK' | 'MARKETING' | 'BUREAU_PULL';
+    'CONTACT' | 'LOAN_PROCESSING' | 'SHARE_WITH_LENDER' | 'VERIFICATION_CHECK' | 'MARKETING' | 'BUREAU_PULL' | 'BANK_STATEMENT_ANALYSIS';
   /** SHARE_WITH_LENDER: a lender. VERIFICATION_CHECK: an agency. BUREAU_PULL: one of CIBIL, CRIF, EXPERIAN, EQUIFAX (required). */
   purposeTarget?: string;
   noticeVersion: string;

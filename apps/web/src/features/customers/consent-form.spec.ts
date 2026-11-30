@@ -31,7 +31,11 @@ const form = (over: Partial<ConsentFormValues> = {}): ConsentFormValues => ({
 });
 
 describe('P1-05 consent form: the Purpose select', () => {
-  it('P1-05 offers BUREAU_PULL after the five purposes it always had, each once', () => {
+  it('TEST-CUST-BSA-001 a bank-statement analysis consent has no target and builds a valid payload', () => {
+    expect(targetKind('BANK_STATEMENT_ANALYSIS')).toBe('NONE');
+    expect(targetAfterPurposeChange('SHARE_WITH_LENDER', 'BANK_STATEMENT_ANALYSIS', 'LENDER_X')).toBe('');
+  });
+  it('P1-05 P4-15 offers BUREAU_PULL and BANK_STATEMENT_ANALYSIS after the five purposes it always had, each once', () => {
     expect(CONSENT_PURPOSE_OPTIONS).toEqual([
       'CONTACT',
       'LOAN_PROCESSING',
@@ -39,6 +43,7 @@ describe('P1-05 consent form: the Purpose select', () => {
       'VERIFICATION_CHECK',
       'MARKETING',
       'BUREAU_PULL',
+      'BANK_STATEMENT_ANALYSIS',
     ]);
     expect(new Set(CONSENT_PURPOSE_OPTIONS).size).toBe(CONSENT_PURPOSE_OPTIONS.length);
   });
