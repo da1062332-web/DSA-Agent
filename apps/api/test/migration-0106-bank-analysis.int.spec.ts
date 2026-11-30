@@ -58,9 +58,10 @@ const analysis = (t: string, id: string, extra: Record<string, string> = {}) => 
 };
 
 beforeAll(async () => {
-  // Every migration except 0106: the hosted history, where 0107 onwards are already applied.
+  // Every migration except 0106 and 0133: the hosted history when 0106 was applied (0107 onwards there; 0133 was written later and
+  // repairs 0106, so it is rehearsed by its own spec).
   tmp = mkdtempSync(path.join(os.tmpdir(), 'dsa-no0106-'));
-  for (const f of readdirSync(MIGRATIONS).filter((x) => x.endsWith('.sql') && x !== M106)) {
+  for (const f of readdirSync(MIGRATIONS).filter((x) => x.endsWith('.sql') && x !== M106 && !x.startsWith('20261001000133_'))) {
     copyFileSync(path.join(MIGRATIONS, f), path.join(tmp, f));
   }
   process.env.DSA_MIGRATIONS_DIR = tmp;

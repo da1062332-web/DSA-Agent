@@ -15,9 +15,15 @@ export interface BankAnalysisSummaryData {
   accountLast4: string;
 }
 
+/** The provider's PDF report, when it sends one (P4-15 7.6.1). Already checked to be a PDF by the adapter; still scanned before it is kept. */
+export interface BankAnalysisReportFile {
+  fileName: string;
+  contentBase64: string;
+}
+
 export type BankAnalysisProviderOutcome =
   | { status: 'SUBMITTED'; vendorReference: string }
-  | { status: 'COMPLETED'; vendorReference: string; summary: BankAnalysisSummaryData }
+  | { status: 'COMPLETED'; vendorReference: string; summary: BankAnalysisSummaryData; report?: BankAnalysisReportFile }
   | { status: 'FAILED'; vendorReference: string; failureCode: string };
 
 export interface BankAnalysisPort {

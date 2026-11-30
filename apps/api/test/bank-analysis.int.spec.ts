@@ -373,6 +373,51 @@ describe('P4-15 TEST-BANK-INT bank-statement analysis API', () => {
     });
   });
 
+  it('TEST-BANK-INT-18 7.6.1 with a ready scanner that calls it clean, the provider PDF is kept as a PROVIDER document and linked', async () => {
+    const saved = env.deps.documentScanner;
+    env.deps.documentScanner = { scan: async () => ({ clean: true }), ready: async () => true };
+    try {
+      const id = (await post(env.appAs(env.A, RUN), APP_A, ['dvr_bsaok2'])).body.id as string;
+      await runPoll(id);
+      const r = await row(id);
+      expect(r.status).toBe('COMPLETED');
+      expect(r.report_document_id).toMatch(/^doc_/);
+      const doc = await q(
+        `select d.document_type_code, d.application_id, v.uploaded_via, v.scan_status, v.detected_mime
+           from app.document d join app.document_version v on v.id = d.current_version_id where d.id = $1`,
+        [r.report_document_id],
+      );
+      expect(doc.rows[0]).toEqual({ document_type_code: 'BANK_ANALYSIS_REPORT', application_id: APP_A, uploaded_via: 'PROVIDER',
+        scan_status: 'CLEAN', detected_mime: 'application/pdf' });
+      const latest = await request(env.appAs(env.A, READ)).get(`/v1/applications/${APP_A}/bank-analyses/latest`);
+      expect(latest.body).toMatchObject({ id, reportDocumentId: r.report_document_id });
+    } finally {
+      env.deps.documentScanner = saved;
+    }
+  });
+
+  it('TEST-BANK-INT-19 7.6.1 without a ready scanner, or when the scanner flags it, no report is kept; the analysis still completes', async () => {
+    const saved = env.deps.documentScanner;
+    try {
+      for (const [scanner, reason] of [
+        [{ scan: async () => ({ clean: true }), ready: async () => false }, 'SCANNER_UNAVAILABLE'],
+        [{ scan: async () => ({ clean: false }), ready: async () => true }, 'NOT_CLEAN'],
+      ] as const) {
+        env.deps.documentScanner = scanner;
+        const id = (await post(env.appAs(env.A, RUN), APP_A, ['dvr_bsaok1'])).body.id as string;
+        await runPoll(id);
+        expect(await row(id)).toMatchObject({ status: 'COMPLETED', report_document_id: null });
+        const audit = await q(
+          `select after->>'reason' as reason from app.audit_event where action = 'bank_analysis.report_not_stored' and after->>'bankAnalysisId' = $1`,
+          [id],
+        );
+        expect(audit.rows).toEqual([{ reason }]);
+      }
+    } finally {
+      env.deps.documentScanner = saved;
+    }
+  });
+
   it('TEST-BANK-INT-17 row-level security: tenant B sees no analysis of tenant A through the API role', async () => {
     expect((await request(env.appAs(env.B, READ)).get(`/v1/applications/${APP_B}/bank-analyses/latest`)).status).toBe(404);
     const ids = await env.deps.txRunner.withTenantTx(serviceCtx(B), async (tx) => {

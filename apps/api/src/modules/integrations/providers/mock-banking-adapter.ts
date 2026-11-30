@@ -51,7 +51,7 @@ export interface BankAnalysisSummary {
 
 export type BankAnalysisOutcome =
   | { status: 'SUBMITTED'; vendorReference: string }
-  | { status: 'COMPLETED'; vendorReference: string; summary: BankAnalysisSummary }
+  | { status: 'COMPLETED'; vendorReference: string; summary: BankAnalysisSummary; report?: { fileName: string; contentBase64: string } }
   | { status: 'FAILED'; vendorReference: string; failureCode: BankAnalysisFailureCode };
 
 export interface MockBankingConfig {
@@ -66,6 +66,8 @@ const VendorReport = z.object({
   reference: z.string().min(1),
   state: z.enum(['PROCESSING', 'DONE', 'ERROR']),
   errorCode: z.string().optional(),
+  /** The vendor's PDF report, base64. At most about 7.5 MB of file. */
+  reportPdf: z.string().max(10_000_000).optional(),
   report: z
     .object({
       accountNumber: z.string().regex(/^\d{9,18}$/),
@@ -108,7 +110,14 @@ export function toAnalysisOutcome(raw: unknown): BankAnalysisOutcome | null {
   }
   if (!v.report || v.report.from > v.report.to) return null;
   const r = v.report;
+  // A report that is not a PDF is dropped, never the summary: the analysis still completes without a stored report.
+  const pdf = v.reportPdf ? Buffer.from(v.reportPdf, 'base64') : null;
+  const report =
+    pdf && pdf.length > 0 && pdf.subarray(0, 5).toString('latin1') === '%PDF-'
+      ? { report: { fileName: `bank-analysis-${v.reference}.pdf`, contentBase64: pdf.toString('base64') } }
+      : {};
   return {
+    ...report,
     status: 'COMPLETED',
     vendorReference: v.reference,
     summary: {
@@ -124,6 +133,12 @@ export function toAnalysisOutcome(raw: unknown): BankAnalysisOutcome | null {
   };
 }
 
+/** A minimal synthetic PDF (no personal data) that stands in for the vendor's report. */
+const SYNTHETIC_PDF = Buffer.from(
+  '%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[]/Count 0>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n',
+  'latin1',
+).toString('base64');
+
 /** A deterministic synthetic report for a reference (the full account number is synthetic and is dropped by toAnalysisOutcome). */
 function syntheticReport(reference: string, result: MockBankingConfig['pollResult']): unknown {
   if (result === 'GARBLED') return { reference, state: 'DONE' };
@@ -132,6 +147,7 @@ function syntheticReport(reference: string, result: MockBankingConfig['pollResul
   return {
     reference,
     state: 'DONE',
+    reportPdf: SYNTHETIC_PDF,
     report: {
       accountNumber: '000011114567',
       from: '2026-05-01',

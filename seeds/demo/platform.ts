@@ -240,6 +240,13 @@ export const ROLE_GRANTS_M106: Record<string, string[]> = {
   'ROLE-RM': ['bank_analysis.read'],
 };
 
+// What migration M-133 (P4-15, owner Vaibhav) adds: whoever can start a bank-statement analysis can read its result (owner decision
+// 2026-11-30). Additive; a test compares this list with the migration's rows and with tools/sql/batch/133.verify.sql.
+export const ROLE_GRANTS_M133: Record<string, string[]> = {
+  'ROLE-LOAN-OPS': ['bank_analysis.read'],
+  'ROLE-ORG-OWNER': ['bank_analysis.read'],
+};
+
 // What migration M-130 (P1-05 credit-bureau soft pull, owner Prathamesh) grants. Additive; a test compares this list with the migration's
 // rows and with tools/sql/batch/130.verify.sql. Pulling a report needs credit_report.pull; reading the stored summaries needs credit_report.read.
 export const ROLE_GRANTS_M130: Record<string, string[]> = {
@@ -330,6 +337,7 @@ export const ROLES: RoleSeed[] = BASE_ROLES.map((r) => ({
       ...(ROLE_GRANT_FIXES[r.code] ?? []),
       ...(ROLE_GRANTS_M120[r.code] ?? []),
       ...(ROLE_GRANTS_M106[r.code] ?? []),
+      ...(ROLE_GRANTS_M133[r.code] ?? []),
       ...(ROLE_GRANTS_M130[r.code] ?? []),
     ]),
   ].filter((p) => !(ROLE_GRANT_TRIMS[r.code] ?? []).includes(p)),

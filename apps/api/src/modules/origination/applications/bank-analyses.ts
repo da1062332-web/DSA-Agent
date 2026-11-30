@@ -28,12 +28,14 @@ import {
   type Tx,
 } from '@dsa/contracts';
 import { withIdempotency } from '@dsa/kernel';
+import crypto from 'node:crypto';
 import type { Router } from 'express';
 import { sql } from 'kysely';
 import { idempotencyKey, requireCtx } from '../../../http/request';
 import type { ApiDeps } from '../../types';
 import { applicationScope, loadScopedForUpdate } from './applications';
 import { iso, type Row } from './db';
+import { documentDeps, malwareScannerReady } from './documents';
 
 export const BANK_ANALYSIS_POLL_JOB = 'BANK_ANALYSIS_POLL';
 /** First poll a minute after submission, then every five minutes, for at most this many rounds (about two and a half hours). */
@@ -231,6 +233,14 @@ export async function applyBankAnalysisOutcome(
          where id = ${String(cur.id)}
         returning *`.execute(tx)
     ).rows[0]!;
+    if (outcome.report) {
+      const docId = await storeProviderReport(deps, tx, ctx, r, outcome.report);
+      if (docId) {
+        r = (
+          await sql<Row>`update bank_statement_analysis set report_document_id = ${docId} where id = ${String(r.id)} returning *`.execute(tx)
+        ).rows[0]!;
+      }
+    }
   } else {
     r = (
       await sql<Row>`
@@ -249,6 +259,55 @@ export async function applyBankAnalysisOutcome(
     after: { bankAnalysisId: r.id, status: r.status, source, ...(outcome.status === 'FAILED' ? { failureCode: outcome.failureCode } : {}) },
   });
   return 'APPLIED';
+}
+
+/** At most 10 MB of report. */
+const MAX_REPORT_BYTES = 10 * 1024 * 1024;
+
+/**
+ * Keeps the provider's PDF report as a document on the application (checklist 7.6.1), so the lender pack (P2-04) can include it by
+ * the BANK_ANALYSIS_REPORT type. The file is untrusted: it is kept only when the malware scanner is ready and calls it clean, exactly as a
+ * staff upload. Otherwise the analysis still completes and the reason is audited; no report is linked. Recorded as uploaded_via PROVIDER
+ * (migration 0133). Returns the document id, or null when nothing was kept.
+ */
+async function storeProviderReport(
+  deps: ApiDeps,
+  tx: Tx,
+  ctx: RequestContext,
+  analysis: Row,
+  report: { fileName: string; contentBase64: string },
+): Promise<string | null> {
+  const skipped = async (reason: string) => {
+    await deps.audit.record(tx, ctx, {
+      action: 'bank_analysis.report_not_stored',
+      entityType: 'LOAN_APPLICATION',
+      entityId: String(analysis.application_id),
+      after: { bankAnalysisId: analysis.id, reason },
+    });
+    return null;
+  };
+  const bytes = Buffer.from(report.contentBase64, 'base64');
+  if (bytes.length === 0 || bytes.length > MAX_REPORT_BYTES) return skipped('SIZE');
+  if (!(await malwareScannerReady(deps))) return skipped('SCANNER_UNAVAILABLE');
+  const docs = documentDeps(deps);
+  const scan = await docs.scanner.scan(bytes, report.fileName, 'application/pdf');
+  if (!scan.clean) return skipped('NOT_CLEAN');
+
+  const sha256 = crypto.createHash('sha256').update(bytes).digest('hex');
+  const objectKey = await docs.store.put(ctx.principal.tenantId, `${String(analysis.id)}-${sha256}`, bytes);
+  const docId = deps.ids.next('doc');
+  const versionId = deps.ids.next('dvr');
+  await sql`
+    insert into document (id, tenant_id, owner_type, owner_id, application_id, document_type_code, created_by, updated_by)
+    values (${docId}, ${ctx.principal.tenantId}, 'APPLICATION', ${String(analysis.application_id)}, ${String(analysis.application_id)},
+            'BANK_ANALYSIS_REPORT', ${ctx.principal.id}, ${ctx.principal.id})`.execute(tx);
+  await sql`
+    insert into document_version (id, tenant_id, document_id, version_no, object_key, file_name, sha256, size_bytes, detected_mime,
+                                  scan_status, uploaded_by, uploaded_via)
+    values (${versionId}, ${ctx.principal.tenantId}, ${docId}, 1, ${objectKey}, ${report.fileName}, ${sha256}, ${bytes.length},
+            'application/pdf', 'CLEAN', ${ctx.principal.id}, 'PROVIDER')`.execute(tx);
+  await sql`update document set current_version_id = ${versionId}, updated_by = ${ctx.principal.id} where id = ${docId}`.execute(tx);
+  return docId;
 }
 
 const serviceCtx = (tenantId: string, correlationId: string, id: string): RequestContext => ({

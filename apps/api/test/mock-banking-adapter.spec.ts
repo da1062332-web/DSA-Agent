@@ -51,7 +51,12 @@ describe('P4-15 mock banking adapter (BANKING.ANALYSE)', () => {
   it('TEST-BANK-ADP-02 poll returns a COMPLETED summary in paise with only the last four account digits', async () => {
     const r = await run({ action: 'POLL', vendorReference: 'mbk_x' });
     expect(r.success).toBe(true);
-    expect(r.data).toEqual({
+    // 7.6.1: the completed result carries the vendor's PDF report.
+    expect(r.data!.status === 'COMPLETED' && r.data!.report).toMatchObject({ fileName: 'bank-analysis-mbk_x.pdf' });
+    if (r.data!.status === 'COMPLETED' && r.data!.report) {
+      expect(Buffer.from(r.data!.report.contentBase64, 'base64').subarray(0, 5).toString('latin1')).toBe('%PDF-');
+    }
+    expect(r.data).toMatchObject({
       status: 'COMPLETED',
       vendorReference: 'mbk_x',
       summary: {
@@ -154,6 +159,16 @@ describe('P4-15 mock banking adapter (BANKING.ANALYSE)', () => {
     const outcome = toAnalysisOutcome(JSON.parse(hook.raw));
     expect(outcome).toMatchObject({ status: 'COMPLETED', summary: { avgBalancePaise: '4230050', avgSalaryPaise: null, accountLast4: '9012' } });
     expect(JSON.stringify(outcome)).not.toContain('123456789012');
+  });
+
+  it('TEST-BANK-ADP-11 a report that is not a PDF is dropped and the summary is still returned', () => {
+    const base = { reference: 'r', state: 'DONE', report: { accountNumber: '123456789012', from: '2026-01-01', to: '2026-06-30',
+      averageBalance: '1.00', averageSalary: null, emiDebits: '0', bounces: 0, cashDepositPercent: 0 } };
+    const notPdf = toAnalysisOutcome({ ...base, reportPdf: Buffer.from('<html>not a pdf</html>').toString('base64') });
+    expect(notPdf).toMatchObject({ status: 'COMPLETED' });
+    expect(notPdf).not.toHaveProperty('report');
+    const pdf = toAnalysisOutcome({ ...base, reportPdf: Buffer.from('%PDF-1.4 x').toString('base64') });
+    expect(pdf).toMatchObject({ status: 'COMPLETED', report: { fileName: 'bank-analysis-r.pdf' } });
   });
 
   it('TEST-BANK-ADP-09 toAnalysisOutcome refuses unrecognised reports and maps unknown vendor errors to UNRECOGNIZED_RESPONSE', () => {
