@@ -20,17 +20,9 @@ export interface PortalStatementLine {
   id: string;
   amount: PortalMoney;
   state: string;
-  /** P2-03: a direct share on the partner's own referral, or an override on a sub-agent's. Absent on an older API. */
-  kind?: 'DIRECT' | 'OVERRIDE';
-  /** The share of the lender commission this line is, a fraction with six decimals ("0.600000"). */
-  shareRate?: string;
   disputed: boolean;
   createdAt: string;
 }
-
-/** The label a partner sees for a statement line's kind. */
-export const statementKindLabel = (kind: PortalStatementLine['kind']): string =>
-  kind === 'OVERRIDE' ? 'Override on sub-agents' : 'Direct share';
 
 export interface PortalStatements {
   totals: {
