@@ -21,6 +21,8 @@ export const CONSENT_PURPOSES = [
   'SHARE_WITH_LENDER',
   'VERIFICATION_CHECK',
   'MARKETING',
+  // P4-15 (additive, 2026-11-28; migration 0106 widens consent_record_purpose_check to match).
+  'BANK_STATEMENT_ANALYSIS',
   // Added 2026-11-28 (additive, P1-05, migration 0130): consent to pull a credit-bureau report. Its purpose_target is the bureau.
   'BUREAU_PULL',
 ] as const;

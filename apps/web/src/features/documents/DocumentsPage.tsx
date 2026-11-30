@@ -20,7 +20,6 @@ import {
 } from '../../ui';
 import type { ColumnDef } from '../../ui';
 import { ChecklistCard } from './ChecklistCard';
-import { SupabaseStorageCard } from './SupabaseStorageCard';
 import { NotSet } from '../../ui/NotSet';
 
 interface ApplicationRow {

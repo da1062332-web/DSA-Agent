@@ -21,6 +21,8 @@ import { createTaskPort } from './modules/crm/tasks/task-port';
 import { IntegrationRegistry } from './modules/integrations/integration-registry';
 import { createBureauPullPort } from './modules/integrations/bureau-port';
 import { createKycCheckPort } from './modules/integrations/kyc-port';
+import { createBankAnalysisPort } from './modules/integrations/bank-analysis-port';
+import { createBankAnalysisWebhookSubscriber } from './modules/origination/applications/bank-analyses';
 import { createApplicationPort } from './modules/origination/applications/application-port';
 import { createCommissionPort } from './modules/finance/commission-port';
 import { createConnectorHierarchyPort } from './modules/origination/connectors/hierarchy';
@@ -119,6 +121,8 @@ export function createProductionDeps(
     customerUploadStore: new LocalDocumentStorage(),
     // PAN and GST checks (POST /v1/verifications/checks) run through this port; without it they fail closed (503).
     kycPort: createKycCheckPort({ registry: new IntegrationRegistry() }),
+    // Bank-statement analysis (P4-15) reaches the provider through this port; without it the POST is refused (503).
+    bankAnalysisPort: createBankAnalysisPort({ registry: new IntegrationRegistry() }),
     // Credit-bureau pulls (POST /v1/customers/{id}/credit-reports) run through this port; without it they fail closed (503).
     bureauPort: createBureauPullPort({ registry: new IntegrationRegistry() }),
     dataSharingPort: new PostgresDataSharingPort(),
@@ -153,5 +157,7 @@ export function createOutboxSubscribers(deps: ApiDeps): OutboxSubscriber[] {
     createNotificationSubscriber(deps),
     // P2-01: a verified disbursement tranche is priced from the lender's payout grid without anyone pressing calculate.
     createCommissionSubscriber(deps),
+    // P4-15: a verified bank-analysis provider webhook updates its analysis (fail closed on an unrecognised result).
+    createBankAnalysisWebhookSubscriber(deps),
   ];
 }

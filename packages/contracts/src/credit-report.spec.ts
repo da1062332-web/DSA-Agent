@@ -148,6 +148,7 @@ describe('P1-05 consent purpose, id prefix, and the fake port', () => {
       'SHARE_WITH_LENDER',
       'VERIFICATION_CHECK',
       'MARKETING',
+      'BANK_STATEMENT_ANALYSIS', // P4-15 (migration 0106), merged 2026-11-30
       'BUREAU_PULL',
     ]);
     expect(ID_PREFIXES).toContain('crp');

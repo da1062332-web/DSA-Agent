@@ -143,6 +143,8 @@ export const ID_PREFIXES = [
   'crp',
   // P1-03 (migration 0111): application collateral.
   'acol',
+  // P4-15 (migration 0106): bank-statement analysis.
+  'bsa',
   // Automatic credit review runs (migration 0155).
   'arv',
   // P1-07 (migration 0140): a lender's saved MIS sheet mapping.
