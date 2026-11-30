@@ -4,7 +4,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderToString } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { LenderCasePanel } from './LenderCasePanel';
+import { LenderCasePanel, lenderCasesLoadError } from './LenderCasePanel';
+import { ApiError } from './api';
 import * as useMeModule from '../../api/useMe';
 
 vi.mock('../../api/useMe', async () => {
@@ -68,6 +69,21 @@ describe('Module 18 — LenderCasePanel Frontend Component (UI-LCS-001)', () => 
 
     expect(html).toContain('Lender Attempts');
     expect(html).toContain('+ New Lender Attempt');
+  });
+
+  it('TEST-LCS-UI-LOAD-01 a 403 on the list says the role cannot view lender attempts, as information, not a failure', () => {
+    const msg = lenderCasesLoadError(new ApiError('FORBIDDEN', 'Permission denied: lender_case.read required.', 403));
+    expect(msg.severity).toBe('info');
+    expect(msg.text).toContain('Your role cannot view lender attempts');
+    expect(msg.text).not.toContain('lender_case.read');
+  });
+
+  it('TEST-LCS-UI-LOAD-02 any other load failure is an error that asks for a refresh', () => {
+    expect(lenderCasesLoadError(new ApiError('INTERNAL_ERROR', 'boom', 500))).toEqual({
+      severity: 'error',
+      text: 'Lender attempts could not be loaded. Refresh the page to try again.',
+    });
+    expect(lenderCasesLoadError(new Error('network')).severity).toBe('error');
   });
 
   it('renders initial loading state when query is loading', () => {
