@@ -294,12 +294,14 @@ export function createConnectorPortalRouter(deps: ApiDeps): Router {
     const body = await deps.txRunner.withTenantTx(ctx, async (tx) => {
       const m = await me(tx, ctx);
       const lines = await sql<Row>`
-        select p.id, p.amount, p.currency, p.state, p.created_at,
+        select p.id, p.amount, p.currency, p.state, p.created_at, p.share_rate, p.split_kind,
                exists (select 1 from dispute d where d.subject_type = 'STATEMENT_LINE' and d.subject_id = p.id
                                                  and d.status in ('OPEN', 'UNDER_REVIEW')) as disputed
           from commission_payable p
          where p.connector_id = ${m.connectorId}
          order by p.created_at desc, p.id desc limit 500`.execute(tx);
+      // P2-03: only the signed-in partner's own lines, by connector id alone. A parent sees its override lines (kind OVERRIDE) and
+      // never the sub-agent's direct line; a sub-agent never sees its parent's. A line names no other partner and no lead.
       const sum = (pred: (l: Row) => boolean) =>
         lines.rows.filter(pred).reduce((a, l) => a + Math.round(Number(l.amount) * 100), 0);
       const money = (paise: number) => ({ amount: (paise / 100).toFixed(2), currency: 'INR' });
@@ -316,6 +318,8 @@ export function createConnectorPortalRouter(deps: ApiDeps): Router {
           id: String(l.id),
           amount: { amount: Number(l.amount).toFixed(2), currency: String(l.currency) },
           state: String(l.state),
+          kind: l.split_kind === 'OVERRIDE' ? 'OVERRIDE' : 'DIRECT',
+          shareRate: Number(l.share_rate).toFixed(6),
           disputed: Boolean(l.disputed),
           createdAt: new Date(String(l.created_at)).toISOString(),
         })),

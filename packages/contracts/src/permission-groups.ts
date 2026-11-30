@@ -228,6 +228,11 @@ export const PERMISSION_GROUPS: readonly PermissionModuleGroup[] = [
         label: 'Bank statement analysis',
         codes: ['bank_analysis.run', 'bank_analysis.read'],
       },
+      {
+        id: 'credit-reports',
+        label: 'Credit bureau reports',
+        codes: ['credit_report.pull', 'credit_report.read'],
+      },
     ],
   },
   {

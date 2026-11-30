@@ -3,6 +3,9 @@ import type {
   AuditPort,
   BankAnalysisPort,
   CommissionPort,
+  ConnectorHierarchyPort,
+  LenderCaseStatusPort,
+  SanctionTranchePort,
   ComplaintSubjectPort,
   LenderPort,
   LenderPolicyPort,
@@ -14,6 +17,7 @@ import type {
   DataSharingPort,
   DecisionPort,
   IdGenerator,
+  BureauPullPort,
   KycCheckPort,
   OutboxPort,
   PartyPort,
@@ -39,6 +43,13 @@ export interface ApiDeps {
   applicationPort?: ApplicationPort;
   /** P2-01: lets invoices and reconciliation read earned commission without entering the finance module. */
   commissionPort?: CommissionPort;
+  /** P2-03: the sub-agent chain above a connector, for the commission split. Provided by origination/connectors. */
+  connectorHierarchyPort?: ConnectorHierarchyPort;
+  /** P1-07: the MIS import moves lender cases and records tranches only through these. */
+  lenderCaseStatusPort?: LenderCaseStatusPort;
+  sanctionTranchePort?: SanctionTranchePort;
+  /** Injected in tests so the MIS import paths run without a database; production uses the real repository. */
+  misMappingRepository?: unknown;
   /** Confirms complaint subjects exist in the caller tenant (MOD-GRV). Required for complaint intake; fails closed without it. */
   complaintSubjectPort?: ComplaintSubjectPort;
   /** Checks a product version for an application transition (T-APP-01). Provided by origination/catalogue. */
@@ -57,6 +68,8 @@ export interface ApiDeps {
   /** Bank-statement analysis provider calls (P4-15). Provided by integrations. POST /v1/applications/{id}/bank-analyses fails closed
    *  (503) without it, and the webhook subscriber and poll job do nothing. */
   bankAnalysisPort?: BankAnalysisPort;
+  /** Pulls credit-bureau summaries for POST /v1/customers/{id}/credit-reports. Provided by integrations. Fails closed (503) without it. */
+  bureauPort?: BureauPullPort;
   taskPort?: TaskPort;
   userDirectoryPort?: UserDirectoryPort;
   userDirectory: UserDirectoryPort;

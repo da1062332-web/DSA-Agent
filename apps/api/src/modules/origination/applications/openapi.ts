@@ -386,6 +386,57 @@ function registerPartyAndDocumentPaths(registry: OpenAPIRegistry, tag: string[])
     },
   });
 
+  // ---- Automatic credit review (auto-review.ts, migration 0155) ----
+  const AutoReviewCheck = z.object({
+    code: z.string(),
+    label: z.string(),
+    result: z.enum(['PASS', 'FAIL']),
+    detail: z.string().nullable(),
+  });
+  const AutoReviewRun = z.object({
+    id: z.string(),
+    applicationId: z.string(),
+    status: z.enum(['QUEUED', 'RUNNING', 'APPROVED', 'HELD', 'FAILED']),
+    checks: z.array(AutoReviewCheck),
+    planned: z.array(z.object({ code: z.string(), label: z.string() })),
+    failureReason: z.string().nullable(),
+    requestedAt: z.string(),
+    startedAt: z.string().nullable(),
+    finishedAt: z.string().nullable(),
+  });
+  registry.registerPath({
+    method: 'get',
+    path: '/v1/applications/{id}/auto-review',
+    tags: tag,
+    operationId: 'API-APP-ARV-001',
+    summary:
+      'Whether automatic credit review is on for the tenant, and the latest run with its checks (application.read)',
+    responses: {
+      200: {
+        description: 'Setting and latest run',
+        content: json(z.object({ enabled: z.boolean(), latest: AutoReviewRun.nullable() })),
+      },
+      403: { description: 'FORBIDDEN' },
+      404: { description: 'NOT_FOUND (also another tenant or outside the caller scope)' },
+    },
+  });
+  registry.registerPath({
+    method: 'post',
+    path: '/v1/applications/{id}/auto-review',
+    tags: tag,
+    operationId: 'API-APP-ARV-002',
+    summary:
+      'Start an automatic credit review: a background job runs the checks and marks the file ready for submission (T-APP-04, as the system) only when every check passes; otherwise the file stays for a reviewer (application.update)',
+    parameters: idem,
+    responses: {
+      200: { description: 'A run is already in progress; it is returned', content: json(AutoReviewRun) },
+      202: { description: 'Queued', content: json(AutoReviewRun) },
+      403: { description: 'FORBIDDEN, or MODULE_NOT_ENABLED when the tenant has it off' },
+      404: { description: 'NOT_FOUND' },
+      409: { description: 'INVALID_STATE (the file is not at Credit review)' },
+    },
+  });
+
   // ---- P1-03 property collateral (collateral.ts, migration 0111) ----
   registry.registerPath({
     method: 'get',
