@@ -225,4 +225,43 @@ describe('P2-01 commission slabs', () => {
     expect(stored.product_category).toBe('PL');
     expect(stored.rate).toBe('0.010000');
   });
+
+  // effective_from is a calendar day. The driver returns a `date` column as a Date at LOCAL midnight, so formatting it
+  // through toISOString() reported the previous day in every zone ahead of UTC: a band saved for the 30th read back as
+  // the 29th in IST, and CI never saw it because CI runs in UTC. TZ is forced here so the test means the same anywhere.
+  it('TC-COM-SLAB-12 a band keeps its calendar day when the server is ahead of UTC', async () => {
+    const previousTz = process.env.TZ;
+    process.env.TZ = 'Asia/Kolkata';
+    try {
+      const repo = new InMemoryFinanceRepository();
+      repo.plans.push(plan());
+      repo.slabs.push(
+        slab({
+          id: 'cslb_01J00000000000000000000003',
+          volume_from: '0',
+          volume_to: '500000.00',
+          rate_bps: 100,
+          // what the driver hands back for a `date` of 2026-11-30
+          effective_from: new Date(2026, 10, 30),
+          effective_to: new Date(2026, 11, 31),
+        }),
+      );
+      const service = new FinanceService({ repository: repo });
+      const readCtx: RequestContext = {
+        principal: testPrincipal({
+          tenantId: TENANT,
+          grants: [{ code: 'commission.view', scope: 'TENANT', branchIds: [] }],
+        }),
+        correlationId: 'corr-slab-date',
+        now: new Date('2026-11-30T07:25:00.000Z'),
+      };
+
+      const [band] = await service.listCommissionPlanSlabs(tx, readCtx, PLAN);
+
+      expect(band!.effectiveFrom).toBe('2026-11-30');
+      expect(band!.effectiveTo).toBe('2026-12-31');
+    } finally {
+      process.env.TZ = previousTz;
+    }
+  });
 });
