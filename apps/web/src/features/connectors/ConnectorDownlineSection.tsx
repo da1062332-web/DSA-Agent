@@ -30,9 +30,12 @@ const pct = (rate: number | null): string => (rate === null ? 'standard' : `${fr
 export function ConnectorDownlineSection({
   connector,
   canManage,
+  onSaved,
 }: {
   connector: ConnectorResource;
   canManage: boolean;
+  /** Called with the connector the API returned, so the page holds the new lock version for the next change. */
+  onSaved?: (updated: ConnectorResource) => void;
 }) {
   const queryClient = useQueryClient();
   const downline = useQuery<{ data: ConnectorDownlineItem[] }>({
@@ -70,10 +73,12 @@ export function ConnectorDownlineSection({
         headers: { 'If-Match': `"${connector.lockVersion}"` },
         body: JSON.stringify(splitPayload(form)),
       }),
-    onSuccess: () => {
+    onSuccess: (updated) => {
       queryClient.invalidateQueries({ queryKey: ['connectors'] });
       queryClient.invalidateQueries({ queryKey: ['connector-downline'] });
+      queryClient.invalidateQueries({ queryKey: ['connector-activity'] });
       setOpen(false);
+      onSaved?.(updated);
     },
   });
 

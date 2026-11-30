@@ -26,12 +26,15 @@ export function ConnectorOverviewTab({
   agreementCount,
   bankAccountCount,
   canManage = false,
+  onConnectorChanged,
 }: {
   connector: ConnectorResource;
   canReadReferrals: boolean;
   agreementCount: number;
   bankAccountCount: number | null;
   canManage?: boolean;
+  /** The connector after a change made on this tab (the parent and split), so the page keeps its lock version current. */
+  onConnectorChanged?: (updated: ConnectorResource) => void;
 }) {
   const referrals = useQuery<{ items: ConnectorReferralResource[] }>({
     queryKey: ['connector-referrals', connector.id],
@@ -105,7 +108,7 @@ export function ConnectorOverviewTab({
         />
       </StatCardGrid>
 
-      <ConnectorDownlineSection connector={connector} canManage={canManage} />
+      <ConnectorDownlineSection connector={connector} canManage={canManage} onSaved={onConnectorChanged} />
 
       <Box>
         <Typography variant="subtitle2" fontWeight={700} gutterBottom>
