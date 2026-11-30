@@ -1,7 +1,7 @@
 // P4-06 TEST-MST-UI: business master picker text and the Configuration list merge. Owner: Vaibhav. No API calls.
 import type { MasterOverride, MasterValue } from '@dsa/contracts';
 import { describe, expect, it } from 'vitest';
-import { masterOptionText, pincodePlace } from '../../shell/MasterPicker';
+import { masterChoices, masterOptionText, pincodePlace } from '../../shell/MasterPicker';
 import { mergeRows } from './MastersPanel';
 
 const v = (code: string, label: string, over: Partial<MasterValue> = {}): MasterValue => ({
@@ -57,5 +57,33 @@ describe('P4-06 masters UI', () => {
       district: '',
       state: '',
     });
+  });
+
+  it('TEST-MST-UI04 API-bound choices: active master codes in API order with master labels; hidden left out except the current value', () => {
+    const api = ['INDIVIDUAL', 'LLP', 'PRIVATE_LIMITED', 'HUF'] as const;
+    const values = [
+      v('PRIVATE_LIMITED', 'Private limited company'),
+      v('INDIVIDUAL', 'Individual'),
+      v('HUF', 'Hindu undivided family', { active: false, source: 'OVERRIDDEN' }),
+      v('PRIVATE_LTD', 'Retired code', { active: false }),
+    ];
+    // LLP is not on the master list, HUF is hidden, PRIVATE_LTD is not an API code
+    expect(masterChoices(api, values)).toEqual([
+      { code: 'INDIVIDUAL', label: 'Individual' },
+      { code: 'PRIVATE_LIMITED', label: 'Private limited company' },
+    ]);
+    // a record that already uses the hidden HUF keeps it
+    expect(masterChoices(api, values, 'HUF').map((c) => c.code)).toEqual([
+      'INDIVIDUAL',
+      'PRIVATE_LIMITED',
+      'HUF',
+    ]);
+  });
+
+  it('TEST-MST-UI05 without the master list every API code is offered, so the form never blocks', () => {
+    expect(masterChoices(['A', 'B'] as const, undefined)).toEqual([
+      { code: 'A', label: null },
+      { code: 'B', label: null },
+    ]);
   });
 });

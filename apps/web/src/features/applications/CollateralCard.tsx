@@ -10,7 +10,7 @@ import {
 import { Card, CardContent, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import { useState } from 'react';
 import { hasPermission, useMe } from '../../api/useMe';
-import { PincodeField, pincodePlace } from '../../shell/MasterPicker';
+import { PincodeField, pincodePlace, useMasterChoices } from '../../shell/MasterPicker';
 import { AppButton, ConfirmDialog, FieldGrid } from '../../ui';
 import { useCommand, useLookup } from '../admin/api';
 import { ErrorAlert, formatDate } from '../admin/components';
@@ -49,6 +49,8 @@ export function CollateralCard({ app }: { app: Application }) {
   const items = useLookup<CollateralView>(`/v1/applications/${app.id}/collateral`);
   const [form, setForm] = useState<CollateralForm>(EMPTY_COLLATERAL);
   const [editing, setEditing] = useState<CollateralView | null>(null);
+  // P4-06: property-type choices come from the business masters (a tenant may hide values), limited to the API codes.
+  const propertyChoices = useMasterChoices('property_types', COLLATERAL_PROPERTY_TYPES, form.propertyType);
   const listKey = [`/v1/applications/${app.id}/collateral`];
 
   const add = useCommand<ReturnType<typeof toCollateralBody>, CollateralView>(
@@ -176,9 +178,9 @@ export function CollateralCard({ app }: { app: Application }) {
                 onChange={(e) => set({ propertyType: e.target.value as CollateralForm['propertyType'] })}
                 inputProps={{ 'data-testid': 'application.collateral-type' }}
               >
-                {COLLATERAL_PROPERTY_TYPES.map((t) => (
-                  <MenuItem key={t} value={t}>
-                    {PROPERTY_TYPE_LABELS[t]}
+                {propertyChoices.map((t) => (
+                  <MenuItem key={t.code} value={t.code}>
+                    {t.label ?? PROPERTY_TYPE_LABELS[t.code]}
                   </MenuItem>
                 ))}
               </TextField>

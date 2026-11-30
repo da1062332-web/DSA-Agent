@@ -250,3 +250,45 @@ export function PincodeField({
     />
   );
 }
+
+export interface MasterChoice<C extends string> {
+  code: C;
+  /** The master label, or null to let the form use its own label (the master list was not available). */
+  label: string | null;
+}
+
+/**
+ * Choices for a select whose values are fixed by an API (constitution, property type): the API codes that are active on the master
+ * list for this tenant, in the API's order, with the master label. A code the tenant hid is left out, except the record's current
+ * value, which is always kept so an old record still shows and saves. Without the master list (loading or error) every API code is
+ * offered, so the form never blocks.
+ */
+export function masterChoices<C extends string>(
+  apiCodes: readonly C[],
+  values: MasterValue[] | undefined,
+  current?: string | null,
+): MasterChoice<C>[] {
+  if (!values) return apiCodes.map((code) => ({ code, label: null }));
+  const byCode = new Map(values.map((v) => [v.code, v]));
+  return apiCodes
+    .filter((code) => byCode.get(code)?.active || code === current)
+    .map((code) => ({ code, label: byCode.get(code)?.label ?? null }));
+}
+
+/** masterChoices for a dataset, read from /v1/masters with hidden values included (to label a current value the tenant hid). */
+export function useMasterChoices<C extends string>(
+  dataset: MasterDataset,
+  apiCodes: readonly C[],
+  current?: string | null,
+): MasterChoice<C>[] {
+  const list = useQuery({
+    queryKey: ['masters', dataset, 'choices'],
+    queryFn: () =>
+      apiFetch<MasterListResponse>(`/v1/masters/${dataset}`, {
+        query: { limit: 200, includeInactive: 'true' },
+      }),
+    staleTime: 300_000,
+    retry: false,
+  });
+  return masterChoices(apiCodes, list.isError ? undefined : list.data?.data, current);
+}
