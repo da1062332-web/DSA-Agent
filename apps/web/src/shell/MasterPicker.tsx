@@ -1,0 +1,160 @@
+// Business master picker (owner: Vaibhav; task P4-06, checklist 8.4.1). One component for every master list served by
+// GET /v1/masters/{dataset}: pincode, IFSC, industry, constitution, end use, property type, document type and the rest.
+// It searches by code or label prefix as the user types, keeps a retired or hidden value's label visible on an old record (looked up
+// with GET /v1/masters/{dataset}/{code}), and hands the chosen value back with its attributes (district and state for a pincode,
+// bank and branch for an IFSC) so a form can fill related fields.
+import React, { useEffect, useMemo, useState } from 'react';
+import { Autocomplete, Box, CircularProgress, TextField, Typography } from '@mui/material';
+import { useQuery } from '@tanstack/react-query';
+import type { MasterDataset, MasterListResponse, MasterValue } from '@dsa/contracts';
+import { ApiError, apiFetch } from '../api/client';
+
+export type { MasterValue };
+
+export const searchMasters = (dataset: MasterDataset, q: string, limit = 20) =>
+  apiFetch<MasterListResponse>(`/v1/masters/${dataset}`, { query: { q: q || undefined, limit } });
+
+/** One value, also when hidden or retired; null when the code is unknown. */
+export async function fetchMasterValue(dataset: MasterDataset, code: string): Promise<MasterValue | null> {
+  try {
+    return await apiFetch<MasterValue>(`/v1/masters/${dataset}/${encodeURIComponent(code)}`);
+  } catch (err) {
+    if (err instanceof ApiError && (err.httpStatus === 404 || err.httpStatus === 422)) return null;
+    throw err;
+  }
+}
+
+/** Waits until typing pauses, so a search is not sent for every key. */
+function useDebounced<T>(value: T, ms: number): T {
+  const [v, setV] = useState(value);
+  useEffect(() => {
+    const t = setTimeout(() => setV(value), ms);
+    return () => clearTimeout(t);
+  }, [value, ms]);
+  return v;
+}
+
+export interface MasterPickerProps {
+  dataset: MasterDataset;
+  value: string | null | undefined;
+  /** The chosen code and the full value (with attributes), or null when cleared. */
+  onChange: (code: string | null, value: MasterValue | null) => void;
+  label: string;
+  required?: boolean;
+  disabled?: boolean;
+  error?: boolean;
+  helperText?: string;
+  size?: 'small' | 'medium';
+  /** Characters to type before searching; large lists (pincodes, IFSC) default to 3. */
+  minChars?: number;
+  'data-testid'?: string;
+}
+
+const LARGE: MasterDataset[] = ['pincodes', 'ifsc'];
+
+/** "411005 · Pune, Maharashtra" for code-like lists; the label alone otherwise. */
+export const masterOptionText = (dataset: MasterDataset, v: MasterValue) =>
+  LARGE.includes(dataset) ? `${v.code} · ${v.label}` : v.label;
+
+export function MasterPicker({
+  dataset,
+  value,
+  onChange,
+  label,
+  required,
+  disabled,
+  error,
+  helperText,
+  size = 'small',
+  minChars,
+  'data-testid': testId,
+}: MasterPickerProps) {
+  const min = minChars ?? (LARGE.includes(dataset) ? 3 : 0);
+  const [input, setInput] = useState('');
+  const term = useDebounced(input.trim(), 250);
+  const searching = term.length >= min;
+
+  const list = useQuery({
+    queryKey: ['masters', dataset, term],
+    queryFn: () => searchMasters(dataset, term),
+    enabled: searching && !disabled,
+    staleTime: 60_000,
+  });
+  const current = useQuery({
+    queryKey: ['masters', dataset, 'one', value],
+    queryFn: () => fetchMasterValue(dataset, value!),
+    enabled: Boolean(value),
+    staleTime: 300_000,
+  });
+
+  const selected = useMemo<MasterValue | null>(
+    () =>
+      value
+        ? (current.data ?? { code: value, label: value, active: true, source: 'PLATFORM', attributes: {} })
+        : null,
+    [value, current.data],
+  );
+  const options = useMemo(() => {
+    const found = list.data?.data ?? [];
+    return selected && !found.some((o) => o.code === selected.code) ? [selected, ...found] : found;
+  }, [list.data, selected]);
+
+  const noText = !searching
+    ? `Type at least ${min} characters`
+    : list.isError
+      ? 'Could not load the list'
+      : 'No matching value';
+
+  return (
+    <Autocomplete<MasterValue, false, false, false>
+      options={options}
+      value={selected}
+      disabled={disabled}
+      size={size}
+      filterOptions={(x) => x}
+      loading={list.isFetching}
+      isOptionEqualToValue={(a, b) => a.code === b.code}
+      getOptionLabel={(o) => masterOptionText(dataset, o)}
+      onInputChange={(_e, v, reason) => {
+        if (reason === 'input') setInput(v);
+        if (reason === 'clear') setInput('');
+      }}
+      onChange={(_e, v) => onChange(v ? v.code : null, v)}
+      noOptionsText={noText}
+      renderOption={(props, o) => (
+        <Box component="li" {...props} key={o.code}>
+          <Box>
+            <Typography variant="body2">{masterOptionText(dataset, o)}</Typography>
+            {!o.active && (
+              <Typography variant="caption" color="text.secondary">
+                No longer offered
+              </Typography>
+            )}
+          </Box>
+        </Box>
+      )}
+      renderInput={(params) => (
+        <TextField
+          {...params}
+          label={label}
+          required={required}
+          error={error}
+          helperText={
+            helperText ??
+            (selected && !selected.active ? 'This value is no longer offered for new records.' : undefined)
+          }
+          inputProps={{ ...params.inputProps, 'data-testid': testId ?? `masters.${dataset}` }}
+          InputProps={{
+            ...params.InputProps,
+            endAdornment: (
+              <>
+                {list.isFetching ? <CircularProgress color="inherit" size={16} /> : null}
+                {params.InputProps.endAdornment}
+              </>
+            ),
+          }}
+        />
+      )}
+    />
+  );
+}

@@ -46,6 +46,7 @@ import { DELETED_REFUSED, statusChangeRefusal } from './user-status';
 import { registerDeadLetterRoutes } from './dead-letters';
 import { registerOrgChartRoutes } from './org-chart';
 import { registerConfigurationRoutes } from './configuration';
+import { registerMasterRoutes } from './masters';
 import {
   assertAdministratorRemains,
   assertCanGrantPermissions,
@@ -1942,6 +1943,7 @@ export function createRouter(deps: ApiDeps): Router {
   registerDeadLetterRoutes(router, deps);
   registerOrgChartRoutes(router, deps);
   registerConfigurationRoutes(router, deps);
+  registerMasterRoutes(router, deps);
   registerQueueRoutes(router, deps);
 
   return router;

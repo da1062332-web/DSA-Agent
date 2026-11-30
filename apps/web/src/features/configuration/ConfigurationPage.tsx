@@ -31,6 +31,7 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
+import { MastersPanel } from './MastersPanel';
 import { DataTable, PageHeader } from '../../ui';
 import { createBranch, fetchBranches, fetchTenantConfig, updateBranch, updateTenantConfig } from './api';
 import type {
@@ -262,8 +263,12 @@ export function ConfigurationPage() {
           <Tab label="Organization & Operations" />
           <Tab label="Branch Management" />
           <Tab label="Security & Data Governance" />
+          <Tab label="Business masters" data-testid="config.tab.masters" />
         </Tabs>
       </Paper>
+
+      {/* Tab 3: Business masters (P4-06) */}
+      {activeTab === 3 && <MastersPanel />}
 
       {/* Tab 0: Organization & Operations */}
       {activeTab === 0 && config && (
