@@ -671,6 +671,7 @@ export function ConnectorPage() {
                 agreementCount={selectedAgreementsQuery.data?.length || 0}
                 bankAccountCount={canSeeBankAccounts ? selectedBankAccountsQuery.data?.length || 0 : null}
                 canManage={hasPermission(me.data, 'connector.manage')}
+                onConnectorChanged={setSelectedConnector}
               />
             </CardContent>
           </Card>

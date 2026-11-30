@@ -118,22 +118,6 @@ function CheckCircleIcon(props: React.ComponentProps<typeof SvgIcon>) {
   );
 }
 
-function PauseCircleFilledIcon(props: React.ComponentProps<typeof SvgIcon>) {
-  return (
-    <SvgIcon {...props}>
-      <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 14H9V8h2v8zm4 0h-2V8h2v8z" />
-    </SvgIcon>
-  );
-}
-
-function PlayCircleFilledIcon(props: React.ComponentProps<typeof SvgIcon>) {
-  return (
-    <SvgIcon {...props}>
-      <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 14.5v-9l6 4.5-6 4.5z" />
-    </SvgIcon>
-  );
-}
-
 function WarningAmberIcon(props: React.ComponentProps<typeof SvgIcon>) {
   return (
     <SvgIcon {...props}>
@@ -159,7 +143,7 @@ import {
   resumeQueue,
   updateFeatureFlag,
 } from './api';
-import { RowAction } from '../../shell/RowAction';
+import { JobsTab } from './JobsTab';
 
 export function PlatformConsolePage() {
   const [tabIndex, setTabIndex] = useState(0);
@@ -569,146 +553,24 @@ export function PlatformConsolePage() {
         </Box>
       )}
 
-      {/* TAB 3: BACKGROUND JOBS */}
+      {/* TAB 3: BACKGROUND JOBS (the real queues; JobsTab.tsx) */}
       {tabIndex === 3 && (
-        <Box>
-          <Typography variant="h6" fontWeight={600} gutterBottom>
-            Job Console & Queue State
-          </Typography>
-          {jobsQuery.data?.sampleData && (
-            <Alert severity="warning" sx={{ mb: 2 }} data-testid="platform.jobs.sample-notice">
-              {jobsQuery.data.notice ?? 'Sample data: these figures are not read from a real queue.'}
-            </Alert>
-          )}
-
-          <Grid container spacing={2} sx={{ mb: 3 }}>
-            {jobsQuery.data?.queues.map((q) => (
-              <Grid item xs={12} md={4} key={q.queue}>
-                <Card variant="outlined" sx={{ borderRadius: 2 }}>
-                  <CardContent>
-                    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <Typography variant="subtitle1" fontWeight={700}>
-                        {q.queue}
-                      </Typography>
-                      <Chip
-                        label={q.paused ? 'PAUSED' : 'ACTIVE'}
-                        color={q.paused ? 'warning' : 'success'}
-                        size="small"
-                      />
-                    </Box>
-                    <Box sx={{ display: 'flex', gap: 2, my: 1.5 }}>
-                      <Box>
-                        <Typography variant="caption" color="text.secondary">
-                          Active
-                        </Typography>
-                        <Typography variant="h6">{q.activeJobs}</Typography>
-                      </Box>
-                      <Box>
-                        <Typography variant="caption" color="text.secondary">
-                          Completed
-                        </Typography>
-                        <Typography variant="h6">{q.completedJobs}</Typography>
-                      </Box>
-                      <Box>
-                        <Typography variant="caption" color="text.secondary">
-                          Failed
-                        </Typography>
-                        <Typography variant="h6" color={q.failedJobs > 0 ? 'error' : 'inherit'}>
-                          {q.failedJobs}
-                        </Typography>
-                      </Box>
-                    </Box>
-
-                    {q.paused ? (
-                      <Button
-                        size="small"
-                        color="success"
-                        variant="outlined"
-                        startIcon={<PlayCircleFilledIcon />}
-                        onClick={() => {
-                          setSelectedQueue(q.queue);
-                          setResumeDialogOpen(true);
-                        }}
-                      >
-                        Resume Queue
-                      </Button>
-                    ) : (
-                      <Button
-                        size="small"
-                        color="warning"
-                        variant="outlined"
-                        startIcon={<PauseCircleFilledIcon />}
-                        onClick={() => {
-                          setSelectedQueue(q.queue);
-                          setPauseDialogOpen(true);
-                        }}
-                      >
-                        Pause Queue
-                      </Button>
-                    )}
-                  </CardContent>
-                </Card>
-              </Grid>
-            ))}
-          </Grid>
-
-          <Typography variant="subtitle1" fontWeight={700} gutterBottom>
-            Dead Letter Store (ENT-070)
-          </Typography>
-          <DataTable<NonNullable<typeof jobsQuery.data>['deadLetters'][number]>
-            dataTestId="platform.table.dead-letters"
-            data={jobsQuery.data?.deadLetters ?? []}
-            keyExtractor={(dl) => dl.id}
-            columns={[
-              {
-                id: 'id',
-                header: 'Queue',
-                render: (dl) => (
-                  <>
-                    <Typography variant="caption" color="text.secondary">
-                      {dl.queue}
-                    </Typography>
-                  </>
-                ),
-              },
-              {
-                id: 'reason',
-                header: 'Failure Reason',
-                render: (dl) => <Box sx={{ color: 'error.main', fontSize: '0.85rem' }}>{dl.errorReason}</Box>,
-              },
-              { id: 'retries', header: 'Retries', render: (dl) => dl.retryCount },
-              {
-                id: 'status',
-                header: 'Status',
-                render: (dl) => (
-                  <Chip
-                    label={dl.status}
-                    size="small"
-                    color={dl.status === 'REPLAYED' ? 'success' : dl.status === 'DISCARDED' ? 'default' : 'error'}
-                  />
-                ),
-              },
-              {
-                id: 'actions',
-                header: 'Actions',
-                align: 'right',
-                render: (dl) =>
-                    <Box sx={{ display: 'flex', gap: 1, justifyContent: 'flex-end' }}>
-                      <RowAction allowed={dl.status === 'UNRESOLVED'}>
-                        <Button size="small" variant="contained" onClick={() => replayDlMutation.mutate(dl.id)}>
-                          Replay
-                        </Button>
-                      </RowAction>
-                      <RowAction allowed={dl.status === 'UNRESOLVED'}>
-                        <Button size="small" variant="outlined" color="error" onClick={() => discardDlMutation.mutate(dl.id)}>
-                          Discard
-                        </Button>
-                      </RowAction>
-                    </Box>,
-              },
-            ]}
-          />
-        </Box>
+        <JobsTab
+          jobs={jobsQuery.data}
+          loading={jobsQuery.isLoading}
+          failed={jobsQuery.isError}
+          onRetry={() => void jobsQuery.refetch()}
+          onPause={(queue) => {
+            setSelectedQueue(queue);
+            setPauseDialogOpen(true);
+          }}
+          onResume={(queue) => {
+            setSelectedQueue(queue);
+            setResumeDialogOpen(true);
+          }}
+          onReplay={(id) => replayDlMutation.mutate(id)}
+          onDiscard={(id) => discardDlMutation.mutate(id)}
+        />
       )}
 
       {/* TAB 4: SYSTEM HEALTH */}

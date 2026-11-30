@@ -18,6 +18,8 @@ export const CONSENT_PURPOSE_OPTIONS: readonly ConsentPurposeValue[] = [
   'VERIFICATION_CHECK',
   'MARKETING',
   'BUREAU_PULL',
+  // P4-15: needed before a bank-statement analysis can start (422 CONSENT_REQUIRED otherwise).
+  'BANK_STATEMENT_ANALYSIS',
 ];
 
 /** What the purpose target of a purpose is: a lender, a verification agency, a credit bureau, or nothing (CONTACT, LOAN_PROCESSING, MARKETING). */

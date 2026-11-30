@@ -28,7 +28,8 @@ describe('TEST-ADM-QUEUE real background queues', () => {
   it('TEST-ADM-QUEUE-01 the console reads the real queues and parked events, without their payload', async () => {
     const res = await request(env.appAs(platform, ['platform.jobs'])).get('/platform/v1/jobs');
     expect(res.status, JSON.stringify(res.body)).toBe(200);
-    expect(res.body.sampleData).toBe(false);
+    // P0-05: the answer is the queues and the parked items only; there is no sample-data flag or notice to carry.
+    expect(Object.keys(res.body).sort()).toEqual(['deadLetters', 'queues']);
     expect(res.body.queues.map((q: { queue: string }) => q.queue).sort()).toEqual([
       'job-queue',
       'outbox-relay',

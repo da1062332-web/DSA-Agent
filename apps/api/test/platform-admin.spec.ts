@@ -125,12 +125,12 @@ describe('Module 30 — Administration and Platform Operations (MOD-ADM)', () =>
   const testDeps = () => createTestDeps({ txRunner: dummyTxRunner, audit: recordingAudit });
   const sharedService = new PlatformAdminService(testDeps(), store);
 
-  const createTestApp = (principal = platformAdmin) => {
+  const createTestApp = (principal = platformAdmin, service: PlatformAdminService = sharedService) => {
     const app = express();
     app.use(express.json());
     app.use(fakeAuth(principal));
-    app.use('/platform', createPlatformRouter(testDeps(), sharedService));
-    app.use('/v1', createRouter(testDeps(), sharedService));
+    app.use('/platform', createPlatformRouter(testDeps(), service));
+    app.use('/v1', createRouter(testDeps(), service));
     app.use(errorHandler());
     return app;
   };
@@ -311,22 +311,52 @@ describe('Module 30 — Administration and Platform Operations (MOD-ADM)', () =>
   // SUB-ADM.04: Background Jobs (API-ADM-004 / API-ADM-005)
   // ==========================================
   describe('SUB-ADM.04 — Background Jobs and Queues (API-ADM-004 / API-ADM-005)', () => {
-    it('TEST-ADM-JOBS-01 the queue figures and dead letters say they are sample data, so nobody mistakes them for a live queue', async () => {
-      const res = await request(createTestApp(platformAdmin)).get('/platform/v1/jobs');
+    /** An app over its OWN in-memory store, so a test that pauses a queue or replays an item does not change what the next one sees. */
+    const freshJobsApp = (principal = platformAdmin) =>
+      createTestApp(principal, new PlatformAdminService(testDeps(), new InMemoryPlatformStore()));
+
+    it('P0-05 TEST-ADM-JOBS-01 the jobs answer is the queues and the parked items only: no sample-data flag, no notice', async () => {
+      const res = await request(freshJobsApp()).get('/platform/v1/jobs');
+
       expect(res.status).toBe(200);
-      expect(res.body.sampleData).toBe(true);
-      expect(res.body.notice).toMatch(/Sample data/);
-      expect(res.body.notice).toMatch(/Release 2/);
+      expect(Object.keys(res.body).sort()).toEqual(['deadLetters', 'queues']);
+      expect(JSON.stringify(res.body)).not.toMatch(/sample/i);
     });
 
-    it('enforces mandatory reason when pausing or resuming a queue', async () => {
-      const app = createTestApp(platformAdmin);
+    it('P0-05 the queues are the two real ones, and the parked items carry only a tenant and an item type, never an event payload', async () => {
+      const res = await request(freshJobsApp()).get('/platform/v1/jobs');
+
+      expect(res.body.queues.map((q: { queue: string }) => q.queue)).toEqual(['outbox-relay', 'job-queue']);
+      expect(res.body.deadLetters.length).toBeGreaterThan(0);
+      for (const dl of res.body.deadLetters) {
+        expect(Object.keys(dl.payload).sort()).toEqual(['tenantId', 'type']);
+        expect(dl.status).toBe('UNRESOLVED');
+      }
+      // The invented figures and payloads the service used to hold (completedJobs 1420 and 8940, an applicantIncome) are gone.
+      const text = JSON.stringify(res.body);
+      for (const invented of [
+        'bre-evaluations',
+        'notifications-dispatch',
+        'document-processing',
+        'webhook-delivery',
+        '8940',
+        'applicantIncome',
+      ]) {
+        expect(text).not.toContain(invented);
+      }
+    });
+
+    it('P0-05 enforces mandatory reason when pausing or resuming a queue', async () => {
+      const app = freshJobsApp();
 
       // 1. Pausing without reason fails validation
       const invalidPause = await request(app)
         .post('/platform/v1/queues/outbox-relay/pause')
         .send({ reason: '' });
       expect(invalidPause.status).toBe(422);
+      // A reason that is too short is refused as well.
+      const shortPause = await request(app).post('/platform/v1/queues/outbox-relay/pause').send({ reason: 'abc' });
+      expect(shortPause.status).toBe(422);
 
       // 2. Pausing with valid reason succeeds
       const validPause = await request(app)
@@ -335,25 +365,87 @@ describe('Module 30 — Administration and Platform Operations (MOD-ADM)', () =>
       expect(validPause.status).toBe(200);
       expect(validPause.body.paused).toBe(true);
       expect(validPause.body.pausedReason).toBe('Emergency maintenance window scheduled');
+      expect(validPause.body.pausedBy).toBe(platformAdmin.id);
 
-      // 3. Resuming queue succeeds
+      // 3. The pause is what the jobs answer shows, and the other queue is not touched
+      const listed = await request(app).get('/platform/v1/jobs');
+      const byName = Object.fromEntries(listed.body.queues.map((q: { queue: string }) => [q.queue, q]));
+      expect(byName['outbox-relay'].paused).toBe(true);
+      expect(byName['job-queue'].paused).toBe(false);
+
+      // 4. Resuming queue succeeds and clears the reason
       const resumeRes = await request(app)
         .post('/platform/v1/queues/outbox-relay/resume')
         .send({ reason: 'Maintenance window completed successfully' });
       expect(resumeRes.status).toBe(200);
       expect(resumeRes.body.paused).toBe(false);
+      expect(resumeRes.body.pausedReason).toBeNull();
     });
 
-    it('supports dead letter inspection and replay', async () => {
-      const app = createTestApp(platformAdmin);
+    it('P0-05 a queue that does not exist is 404, for pause and for resume', async () => {
+      const app = freshJobsApp();
+
+      for (const action of ['pause', 'resume']) {
+        const res = await request(app)
+          .post(`/platform/v1/queues/bre-evaluations/${action}`)
+          .send({ reason: 'A queue that is not there' });
+        expect(res.status, action).toBe(404);
+        expect(res.body.error.code).toBe('NOT_FOUND');
+      }
+    });
+
+    it('P0-05 supports dead letter inspection, replay and discard: the status comes back, and a handled item is no longer parked', async () => {
+      const app = freshJobsApp();
       const jobsRes = await request(app).get('/platform/v1/jobs');
       expect(jobsRes.status).toBe(200);
-      expect(jobsRes.body.deadLetters.length).toBeGreaterThan(0);
+      expect(jobsRes.body.deadLetters).toHaveLength(2);
+      const [first, second] = jobsRes.body.deadLetters;
 
-      const dlId = jobsRes.body.deadLetters[0].id;
-      const replayRes = await request(app).post(`/platform/v1/dead-letters/${dlId}/replay`);
+      const replayRes = await request(app).post(`/platform/v1/dead-letters/${first.id}/replay`);
       expect(replayRes.status).toBe(200);
-      expect(replayRes.body.status).toBe('REPLAYED');
+      expect(replayRes.body).toMatchObject({ id: first.id, queue: first.queue, status: 'REPLAYED' });
+
+      const discardRes = await request(app).post(`/platform/v1/dead-letters/${second.id}/discard`);
+      expect(discardRes.status).toBe(200);
+      expect(discardRes.body).toMatchObject({ id: second.id, status: 'DISCARDED' });
+
+      const after = await request(app).get('/platform/v1/jobs');
+      expect(after.body.deadLetters).toEqual([]);
+    });
+
+    it('P0-05 an item that is not parked (unknown, or already handled) is 404, for replay and for discard', async () => {
+      const app = freshJobsApp();
+      const { body } = await request(app).get('/platform/v1/jobs');
+      const id = body.deadLetters[0].id;
+      expect((await request(app).post(`/platform/v1/dead-letters/${id}/replay`)).status).toBe(200);
+
+      for (const [label, target] of [
+        ['already replayed', id],
+        ['unknown', 'dl_does_not_exist'],
+      ] as const) {
+        for (const action of ['replay', 'discard']) {
+          const res = await request(app).post(`/platform/v1/dead-letters/${target}/${action}`);
+          expect(res.status, `${label} ${action}`).toBe(404);
+          expect(res.body.error.code).toBe('NOT_FOUND');
+        }
+      }
+    });
+
+    it('P0-05 the job console stays platform-only: a tenant administrator holding every platform code is refused on each jobs route', async () => {
+      const app = freshJobsApp(tenantAdminWithPlatformCodes);
+      const routes: [string, string][] = [
+        ['get', '/platform/v1/jobs'],
+        ['post', '/platform/v1/queues/outbox-relay/pause'],
+        ['post', '/platform/v1/queues/outbox-relay/resume'],
+        ['post', '/platform/v1/dead-letters/dl_unit_outbox_01/replay'],
+        ['post', '/platform/v1/dead-letters/dl_unit_outbox_01/discard'],
+      ];
+      for (const [method, path] of routes) {
+        const res = await (request(app) as unknown as Record<string, (p: string) => request.Test>)[method]!(
+          path,
+        ).send({ reason: 'Not allowed from a tenant realm' });
+        expect(res.status, `${method} ${path}`).toBe(403);
+      }
     });
   });
 

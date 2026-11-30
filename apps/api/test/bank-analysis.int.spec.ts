@@ -7,6 +7,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startIsolationEnv, type IsolationEnv } from '../../../tests/isolation/harness';
 import {
+  BANK_ANALYSIS_MAX_POLL_ROUNDS,
   BANK_ANALYSIS_POLL_JOB,
   createBankAnalysisPollHandler,
   createBankAnalysisWebhookSubscriber,
@@ -280,9 +281,9 @@ describe('P4-15 TEST-BANK-INT bank-statement analysis API', () => {
     expect((await q(`select count(*)::int as n from app.audit_event where action = 'bank_analysis.webhook_rejected'`)).rows[0].n).toBe(1);
   });
 
-  it('TEST-BANK-INT-12 a retryable poll error is retried by the job and never completes the analysis', async () => {
+  it('TEST-BANK-INT-12 a retryable poll error re-queues the next round and never completes the analysis', async () => {
     await setProvider({ simulateError: 'RATE_LIMIT' });
-    await expect(runPoll(analysisId)).rejects.toThrow();
+    await runPoll(analysisId);
     expect((await row(analysisId)).status).toBe('SUBMITTED');
     await setProvider({ pollResult: 'PENDING' });
     await runPoll(analysisId);
@@ -290,7 +291,15 @@ describe('P4-15 TEST-BANK-INT bank-statement analysis API', () => {
     expect(
       (await q(`select count(*)::int as n from app.job_queue where job_type = $1 and payload->>'analysisId' = $2`, [BANK_ANALYSIS_POLL_JOB, analysisId]))
         .rows[0].n,
-    ).toBe(2);
+    ).toBe(3);
+    await setProvider({});
+  });
+
+  it('TEST-BANK-INT-20 retryable poll errors up to the round limit fail the analysis with PROVIDER_TIMEOUT, never leave it SUBMITTED', async () => {
+    const id = (await post(env.appAs(env.A, RUN), APP_A, ['dvr_bsaok1'])).body.id as string;
+    await setProvider({ simulateError: 'RATE_LIMIT' });
+    await runPoll(id, BANK_ANALYSIS_MAX_POLL_ROUNDS);
+    expect(await row(id)).toMatchObject({ status: 'FAILED', failure_code: 'PROVIDER_TIMEOUT' });
     await setProvider({});
   });
 
