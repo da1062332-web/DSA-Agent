@@ -32328,6 +32328,10 @@ paths:
                     type:
                       - string
                       - "null"
+                  reportDocumentId:
+                    type:
+                      - string
+                      - "null"
                   summary:
                     type:
                       - object
@@ -32411,6 +32415,7 @@ paths:
                   - vendor
                   - documentVersionIds
                   - failureCode
+                  - reportDocumentId
                   - summary
                   - submittedAt
                   - completedAt
@@ -32456,6 +32461,10 @@ paths:
                     type:
                       - string
                       - "null"
+                  reportDocumentId:
+                    type:
+                      - string
+                      - "null"
                   summary:
                     type:
                       - object
@@ -32539,6 +32548,7 @@ paths:
                   - vendor
                   - documentVersionIds
                   - failureCode
+                  - reportDocumentId
                   - summary
                   - submittedAt
                   - completedAt

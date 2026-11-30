@@ -14,6 +14,7 @@ import { DownloadPackButton } from '../lenders/DownloadPackButton'; // P2-04 (Di
 import { ApplicationName, LenderName, UserName } from '../../shell/display';
 import { AppCard, DataTable, PageHeader, type ColumnDef } from '../../ui';
 import { NotSet } from '../../ui/NotSet';
+import { BankingCard } from '../applications/BankingCard';
 
 type TabKey = 'overview' | 'package' | 'queries' | 'history';
 
@@ -224,6 +225,9 @@ export function LenderCaseDetailPage(): React.ReactElement {
               </AppCard>
             </Grid>
           </Grid>
+
+          {/* P4-15: the bank-statement analysis of the application, for the lender pack. */}
+          <BankingCard applicationId={c.applicationId} />
 
           {/* The attempt actions for this application (build, submit, status, queries, withdraw). */}
           <LenderCasePanel applicationId={c.applicationId} />

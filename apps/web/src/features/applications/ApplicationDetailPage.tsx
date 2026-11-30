@@ -29,6 +29,7 @@ import type { Application } from './ApplicationsPage';
 import { ChecklistCard } from '../documents/ChecklistCard';
 import { OwnersCard } from './ApplicationFileCards';
 import { CollateralCard } from './CollateralCard';
+import { BankingCard } from './BankingCard';
 import { StatusLinkCard } from './StatusLinkCard';
 
 import { UserName } from '../../shell/display';
@@ -189,6 +190,7 @@ export function ApplicationDetailPage() {
         >
           <PeopleCard app={a} />
           <StatusLinkCard applicationId={a.id} />
+          <BankingCard applicationId={a.id} />
           <HoldCard app={a} canHoldNow={canUpdate && canHold(a.status)} />
         </Stack>
       </Box>

@@ -325,7 +325,7 @@ describe('P4-15 TEST-BANK-INT bank-statement analysis API', () => {
     expect(res.status).toBe(200);
     // The latest is the newest analysis on the application (the one from TEST-BANK-INT-08); its shape is the same for every status.
     expect(Object.keys(res.body).sort()).toEqual(
-      ['applicationId', 'completedAt', 'createdAt', 'documentVersionIds', 'failureCode', 'id', 'lockVersion', 'status', 'submittedAt', 'summary', 'vendor'].sort(),
+      ['applicationId', 'completedAt', 'createdAt', 'documentVersionIds', 'failureCode', 'id', 'reportDocumentId', 'lockVersion', 'status', 'submittedAt', 'summary', 'vendor'].sort(),
     );
     expect(JSON.stringify(res.body)).not.toMatch(/mbk_|cns_|501009876543|vendorReference|consent/);
   });

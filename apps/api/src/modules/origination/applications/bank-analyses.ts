@@ -60,6 +60,7 @@ export function toBankAnalysis(r: Row): BankAnalysis {
     vendor: String(r.vendor),
     documentVersionIds: (r.document_version_ids as string[]) ?? [],
     failureCode: (r.failure_code as string | null) ?? null,
+    reportDocumentId: (r.report_document_id as string | null) ?? null,
     summary: completed
       ? {
           periodFrom: day(r.period_from),

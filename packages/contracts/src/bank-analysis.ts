@@ -37,6 +37,8 @@ export const BankAnalysisSchema = z.object({
   vendor: z.string(),
   documentVersionIds: z.array(z.string()),
   failureCode: z.string().nullable(),
+  /** The provider report stored as a document, when the provider sends one (P4-15 7.6); null until then. */
+  reportDocumentId: z.string().nullable(),
   summary: BankAnalysisSummarySchema.nullable(),
   submittedAt: z.string().nullable(),
   completedAt: z.string().nullable(),
