@@ -17,6 +17,7 @@ export * from './messaging';
 export * from './notification';
 export * from './document-sharing';
 export * from './verification';
+export * from './credit-report';
 export * from './connector';
 export * from './lender-case';
 export * from './lender-mis-mapping';
@@ -59,6 +60,7 @@ export type * from './ports/lender-case-package-port'; // P2-04 (Dipanshu)
 export type * from './ports/commission-port';
 export type * from './ports/connector-hierarchy-port'; // P2-03 (Bhushan)
 export type * from './ports/kyc-port';
+export type * from './ports/bureau-port';
 export * from './s3-text';
 export * from './customer-profile';
 export * from './application-collateral'; // P1-03 (Bhushan)
