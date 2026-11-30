@@ -15,6 +15,7 @@ import {
 import { Router, type Request, type Response, type NextFunction } from 'express';
 import { monotonicFactory } from 'ulid';
 import type { ApiDeps } from '../types';
+import { assertCreatableVerificationType } from './creatable-type';
 import {
   completeVerification,
   createVerification,
@@ -131,6 +132,8 @@ export function createRouter(deps: ApiDeps): Router {
       const ctx = getContext(req);
       requirePermission(ctx, 'verification.create');
 
+      // P0-04: a removed field-check type gets a 422 that names it; the permission check above stays first.
+      assertCreatableVerificationType(req.body);
       const body = CreateVerificationRequestSchema.parse(req.body);
       const id = `vrf_${nextUlid()}`;
 

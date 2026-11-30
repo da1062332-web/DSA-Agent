@@ -36371,7 +36371,7 @@ paths:
                             - "null"
                         verificationType:
                           type: string
-                          enum: &a149
+                          enum: &a150
                             - DOCUMENT_REVIEW
                             - IDENTITY_KYC
                             - RESIDENCE_FI
@@ -36409,7 +36409,7 @@ paths:
                           type: string
                         priority:
                           type: string
-                          enum: &a150
+                          enum: &a149
                             - HIGH
                             - MEDIUM
                             - LOW
@@ -36516,7 +36516,10 @@ paths:
                     - "null"
                 verificationType:
                   type: string
-                  enum: *a149
+                  enum:
+                    - DOCUMENT_REVIEW
+                    - IDENTITY_KYC
+                    - BANK_STATEMENT
                 assignedToUserId:
                   type:
                     - string
@@ -36530,7 +36533,7 @@ paths:
                   minLength: 1
                 priority:
                   type: string
-                  enum: *a150
+                  enum: *a149
                   default: MEDIUM
                 scheduledAt:
                   type:
@@ -36574,7 +36577,7 @@ paths:
                       - "null"
                   verificationType:
                     type: string
-                    enum: *a149
+                    enum: *a150
                   status:
                     type: string
                     enum: *a151
@@ -36595,7 +36598,7 @@ paths:
                     type: string
                   priority:
                     type: string
-                    enum: *a150
+                    enum: *a149
                   scheduledAt:
                     type:
                       - string
@@ -36690,7 +36693,7 @@ paths:
                       - "null"
                   verificationType:
                     type: string
-                    enum: *a149
+                    enum: *a150
                   status:
                     type: string
                     enum: *a151
@@ -36711,7 +36714,7 @@ paths:
                     type: string
                   priority:
                     type: string
-                    enum: *a150
+                    enum: *a149
                   scheduledAt:
                     type:
                       - string
@@ -36796,7 +36799,7 @@ paths:
                   enum: *a151
                 priority:
                   type: string
-                  enum: *a150
+                  enum: *a149
                 assignedToUserId:
                   type:
                     - string
@@ -36842,7 +36845,7 @@ paths:
                       - "null"
                   verificationType:
                     type: string
-                    enum: *a149
+                    enum: *a150
                   status:
                     type: string
                     enum: *a151
@@ -36863,7 +36866,7 @@ paths:
                     type: string
                   priority:
                     type: string
-                    enum: *a150
+                    enum: *a149
                   scheduledAt:
                     type:
                       - string
@@ -36988,7 +36991,7 @@ paths:
                       - "null"
                   verificationType:
                     type: string
-                    enum: *a149
+                    enum: *a150
                   status:
                     type: string
                     enum: *a151
@@ -37009,7 +37012,7 @@ paths:
                     type: string
                   priority:
                     type: string
-                    enum: *a150
+                    enum: *a149
                   scheduledAt:
                     type:
                       - string
