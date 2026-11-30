@@ -351,7 +351,8 @@ export function createBankAnalysisWebhookSubscriber(deps: ApiDeps) {
 }
 
 /**
- * The BANK_ANALYSIS_POLL job. A retryable provider error is thrown, so the job queue retries it and the analysis stays SUBMITTED; a
+ * The BANK_ANALYSIS_POLL job. A retryable provider error re-queues the next round like a provider still working (the analysis stays
+ * SUBMITTED and never completes); a
  * permanent error fails the analysis with PROVIDER_ERROR; a provider still working re-queues the next round, up to the limit, after
  * which the analysis fails with PROVIDER_TIMEOUT.
  */
@@ -369,8 +370,15 @@ export function createBankAnalysisPollHandler(deps: ApiDeps) {
     try {
       outcome = await portOf(deps).poll(tx, ctx, { provider, vendorReference });
     } catch (err) {
-      if (err instanceof AppError && RETRYABLE_ERROR_CODES.has(err.code)) throw err;
-      outcome = { status: 'FAILED', vendorReference, failureCode: 'PROVIDER_ERROR' };
+      if (!(err instanceof AppError && RETRYABLE_ERROR_CODES.has(err.code))) {
+        outcome = { status: 'FAILED', vendorReference, failureCode: 'PROVIDER_ERROR' };
+      } else if (deps.enqueueJob) {
+        // A retryable error is treated like "still working": the next round is queued, so the poll goes on past the job queue's own
+        // three attempts and ends in PROVIDER_TIMEOUT at the round limit instead of leaving the analysis SUBMITTED for good.
+        outcome = { status: 'SUBMITTED', vendorReference };
+      } else {
+        throw err;
+      }
     }
     if (outcome.status === 'SUBMITTED') {
       if (round >= BANK_ANALYSIS_MAX_POLL_ROUNDS) {
