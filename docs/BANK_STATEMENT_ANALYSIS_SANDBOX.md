@@ -69,14 +69,14 @@ adapter itself. Use `SANDBOX` only.
   checklist item. Including it needs a change to the package builder (lender cases lane) or a checklist item for this type; until then it
   is downloadable from the application's documents. The mock sends a tiny synthetic PDF on poll only.
 
-## Vendor recommendation (7.8.2, to confirm commercially)
+## Vendor (7.8.2): Perfios, confirmed by the owner on 2026-11-30
 
-Recommended: **Perfios** as the first vendor, with FinBox as the fallback.
+**Perfios** is the first vendor; FinBox stays the fallback.
 
 - Perfios is the bank-statement analysis vendor most Indian banks and NBFCs already accept in credit files, so its report is the one
   lenders are least likely to question in the lender pack.
 - FinBox is a reasonable second choice if Perfios pricing or onboarding time does not fit.
-- This is a recommendation, not a verified technical fit: none of these vendors' API documents or sandboxes have been seen in this
+- The choice is confirmed; the technical fit is not yet verified: none of these vendors' API documents or sandboxes have been seen in this
   project. Before signing, confirm with the vendor: an asynchronous submit with a signed callback (or polling), a PDF report, data stored
   in India, per-analysis pricing, and a sandbox with synthetic statements.
 
