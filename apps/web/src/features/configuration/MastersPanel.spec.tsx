@@ -1,7 +1,7 @@
 // P4-06 TEST-MST-UI: business master picker text and the Configuration list merge. Owner: Vaibhav. No API calls.
 import type { MasterOverride, MasterValue } from '@dsa/contracts';
 import { describe, expect, it } from 'vitest';
-import { masterOptionText } from '../../shell/MasterPicker';
+import { masterOptionText, pincodePlace } from '../../shell/MasterPicker';
 import { mergeRows } from './MastersPanel';
 
 const v = (code: string, label: string, over: Partial<MasterValue> = {}): MasterValue => ({
@@ -44,5 +44,18 @@ describe('P4-06 masters UI', () => {
     expect(rows.map((r) => r.code)).toEqual(['AGRICULTURE', 'SOLAR_EPC', 'TEXTILES']);
     expect(rows[2]).toMatchObject({ active: false, override: { version: 3 } });
     expect(rows[0]!.override).toBeNull();
+  });
+
+  it('TEST-MST-UI03 a known pincode gives district and state for the form; an unknown one gives nothing to fill', () => {
+    expect(
+      pincodePlace(
+        v('411905', 'Pune, Maharashtra', { attributes: { district: 'Pune', state: 'Maharashtra' } }),
+      ),
+    ).toEqual({ district: 'Pune', state: 'Maharashtra' });
+    expect(pincodePlace(null)).toEqual({ district: '', state: '' });
+    expect(pincodePlace(v('411906', 'x', { attributes: { district: 7 } }))).toEqual({
+      district: '',
+      state: '',
+    });
   });
 });

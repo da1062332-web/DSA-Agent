@@ -158,3 +158,95 @@ export function MasterPicker({
     />
   );
 }
+
+/** District and state of a known pincode, from its master attributes; empty strings when unknown. */
+export function pincodePlace(v: MasterValue | null | undefined): { district: string; state: string } {
+  const a = (v?.attributes ?? {}) as Record<string, unknown>;
+  return {
+    district: typeof a.district === 'string' ? a.district : '',
+    state: typeof a.state === 'string' ? a.state : '',
+  };
+}
+
+export interface PincodeFieldProps {
+  value: string;
+  /** The digits typed (at most six) and, once the pincode is on the master list, its value (district and state in attributes). */
+  onChange: (pincode: string, known: MasterValue | null) => void;
+  label?: string;
+  error?: boolean;
+  helperText?: string;
+  size?: 'small' | 'medium';
+  disabled?: boolean;
+  'data-testid'?: string;
+}
+
+/**
+ * A pincode text field that suggests matching pincodes from the master list as you type. Any six digits are accepted even when the
+ * pincode is not on the list, so a form never blocks on a missing master row; the form's own validation still applies.
+ */
+export function PincodeField({
+  value,
+  onChange,
+  label = 'Pincode',
+  error,
+  helperText,
+  size = 'medium',
+  disabled,
+  'data-testid': testId,
+}: PincodeFieldProps) {
+  const term = useDebounced(value, 250);
+  const list = useQuery({
+    queryKey: ['masters', 'pincodes', term],
+    queryFn: () => searchMasters('pincodes', term, 10),
+    enabled: term.length >= 3 && !disabled,
+    staleTime: 300_000,
+  });
+  const options = list.data?.data ?? [];
+  const known = options.find((o) => o.code === value) ?? null;
+  const place = pincodePlace(known);
+
+  return (
+    <Autocomplete<MasterValue, false, false, true>
+      freeSolo
+      options={options}
+      filterOptions={(x) => x}
+      disabled={disabled}
+      size={size}
+      inputValue={value}
+      getOptionLabel={(o) => (typeof o === 'string' ? o : o.code)}
+      onInputChange={(_e, v, reason) => {
+        if (reason === 'reset') return;
+        const digits = v.replace(/\D/g, '').slice(0, 6);
+        onChange(digits, options.find((o) => o.code === digits) ?? null);
+      }}
+      onChange={(_e, v) => {
+        if (v && typeof v !== 'string') onChange(v.code, v);
+      }}
+      renderOption={(props, o) => (
+        <Box component="li" {...props} key={o.code}>
+          <Typography variant="body2">{masterOptionText('pincodes', o)}</Typography>
+        </Box>
+      )}
+      renderInput={(params) => (
+        <TextField
+          {...params}
+          fullWidth
+          label={label}
+          error={error}
+          helperText={
+            helperText ??
+            (place.district
+              ? [place.district, place.state].filter(Boolean).join(', ')
+              : '6-digit postal code')
+          }
+          inputProps={{
+            ...params.inputProps,
+            inputMode: 'numeric',
+            maxLength: 6,
+            'data-testid': testId ?? 'masters.pincode',
+          }}
+        />
+      )}
+    />
+  );
+}

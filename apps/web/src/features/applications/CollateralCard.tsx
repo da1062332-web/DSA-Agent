@@ -10,6 +10,7 @@ import {
 import { Card, CardContent, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import { useState } from 'react';
 import { hasPermission, useMe } from '../../api/useMe';
+import { PincodeField, pincodePlace } from '../../shell/MasterPicker';
 import { AppButton, ConfirmDialog, FieldGrid } from '../../ui';
 import { useCommand, useLookup } from '../admin/api';
 import { ErrorAlert, formatDate } from '../admin/components';
@@ -202,16 +203,19 @@ export function CollateralCard({ app }: { app: Application }) {
                 onChange={(e) => set({ state: e.target.value })}
                 inputProps={{ 'data-testid': 'application.collateral-state', maxLength: 80 }}
               />
-              <TextField
+              {/* P4-06: suggests pincodes from the master list and fills an empty city and state from a known pincode. */}
+              <PincodeField
                 size="small"
-                label="Pincode"
                 value={form.pincode}
-                onChange={(e) => set({ pincode: e.target.value })}
-                inputProps={{
-                  'data-testid': 'application.collateral-pincode',
-                  inputMode: 'numeric',
-                  maxLength: 6,
+                onChange={(pin, known) => {
+                  const place = pincodePlace(known);
+                  set({
+                    pincode: pin,
+                    ...(place.district && !form.city.trim() ? { city: place.district } : {}),
+                    ...(place.state && !form.state.trim() ? { state: place.state } : {}),
+                  });
                 }}
+                data-testid="application.collateral-pincode"
               />
               <TextField
                 size="small"
