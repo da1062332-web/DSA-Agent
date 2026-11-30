@@ -7,6 +7,7 @@
 // Platform defaults (master_data_item) are changed only through the platform console (platform.master_data, platform realm).
 import {
   AppError,
+  CLOSED_MASTER_DATASETS,
   IFSC_PATTERN,
   MASTER_CODE_PATTERN,
   MasterDatasetSchema,
@@ -223,6 +224,13 @@ export function registerMasterRoutes(router: Router, deps: ApiDeps): void {
           tx,
         )
       ).rows[0];
+      if (!platform && (CLOSED_MASTER_DATASETS as readonly string[]).includes(ds)) {
+        throw AppError.of(
+          'VALIDATION_ERROR',
+          'This list follows fixed codes used by other screens; a value can be hidden or renamed, not added.',
+          [{ field: 'code', issue: 'NOT_IN_LIST' }],
+        );
+      }
       if (!platform && input.label === null) {
         throw AppError.of('VALIDATION_ERROR', 'A new value needs a label.', [
           { field: 'label', issue: 'REQUIRED' },

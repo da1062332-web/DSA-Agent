@@ -29,6 +29,16 @@ export const OVERRIDABLE_MASTER_DATASETS = [
   'loan_categories',
 ] as const satisfies readonly MasterDataset[];
 
+/**
+ * Lists whose codes are fixed by another API (constitution: CONSTITUTIONS in customer-profile; property type:
+ * COLLATERAL_PROPERTY_TYPES in application-collateral). A tenant may hide or rename their values but not add codes, because the
+ * owning API would refuse them. Migration 0160 keeps the platform lists equal to those codes.
+ */
+export const CLOSED_MASTER_DATASETS = [
+  'constitutions',
+  'property_types',
+] as const satisfies readonly MasterDataset[];
+
 export const MasterDatasetSchema = z.enum(MASTER_DATASETS);
 
 export const MasterSearchQuerySchema = z
