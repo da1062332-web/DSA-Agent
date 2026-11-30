@@ -28,109 +28,20 @@ import { sql } from 'kysely';
 import type { ApiDeps } from '../types';
 import { PgPlatformStore, type MasterDataImportResult, type PlatformStore } from './platform-store';
 
-/** Shown with the queue figures, which are sample data until the Release 2 job console is built on real queues. */
-const SAMPLE_JOBS_NOTICE =
-  'Sample data. These queue figures and dead letters are not read from a real queue; pausing or replaying here changes nothing that processes work. The job console is planned for Release 2.';
-
 /** A probe slower than this makes the database DEGRADED in the health report. */
 const DB_DEGRADED_LATENCY_MS = 500;
 
 export class PlatformAdminService {
-  private queues: Map<string, JobQueueInfo> = new Map();
-  private deadLetters: Map<string, DeadLetterItem> = new Map();
   private startTimestamp: number = Date.now();
 
   private readonly store: PlatformStore;
 
-  /** Tenant metadata, support access, flags, master data and the release register are stored through the platform store (platform-store.ts). Queues and dead letters are still sample data held in memory (Release 2). */
+  /** Tenant metadata, support access, flags, master data, the release register and the background queues are all read and written through the platform store (platform-store.ts); this service keeps no records of its own (only its start time, for the uptime). */
   constructor(
     private readonly deps: ApiDeps,
     store?: PlatformStore,
   ) {
     this.store = store ?? new PgPlatformStore(deps);
-    this.seedDefaults();
-  }
-
-  private seedDefaults() {
-    // ----------------------------------------------------
-    // Seed Master Data Items (SUB-ADM.03)
-    // ----------------------------------------------------
-    // ----------------------------------------------------
-    // Seed Queues and Dead Letters (SUB-ADM.04)
-    // ----------------------------------------------------
-    const defaultQueues: JobQueueInfo[] = [
-      {
-        queue: 'outbox-relay',
-        activeJobs: 0,
-        failedJobs: 0,
-        delayedJobs: 0,
-        completedJobs: 1420,
-        paused: false,
-      },
-      {
-        queue: 'bre-evaluations',
-        activeJobs: 2,
-        failedJobs: 1,
-        delayedJobs: 0,
-        completedJobs: 8940,
-        paused: false,
-      },
-      {
-        queue: 'notifications-dispatch',
-        activeJobs: 0,
-        failedJobs: 0,
-        delayedJobs: 3,
-        completedJobs: 5120,
-        paused: false,
-      },
-      {
-        queue: 'document-processing',
-        activeJobs: 1,
-        failedJobs: 2,
-        delayedJobs: 1,
-        completedJobs: 3200,
-        paused: false,
-      },
-      {
-        queue: 'webhook-delivery',
-        activeJobs: 0,
-        failedJobs: 0,
-        delayedJobs: 0,
-        completedJobs: 1105,
-        paused: false,
-      },
-    ];
-    for (const q of defaultQueues) {
-      this.queues.set(q.queue, q);
-    }
-
-    const defaultDeadLetters: DeadLetterItem[] = [
-      {
-        id: 'dl_01JTESTDL0000000000000001',
-        queue: 'bre-evaluations',
-        originalJobId: 'job_bre_9012',
-        payload: { ruleSet: 'RS-AUTO-ELIG', applicantIncome: 45000 },
-        errorReason: 'Remote bureau gateway timeout after 5000ms',
-        failedAt: new Date(Date.now() - 3600000).toISOString(),
-        retryCount: 3,
-        status: 'UNRESOLVED',
-      },
-      {
-        id: 'dl_01JTESTDL0000000000000002',
-        queue: 'document-processing',
-        originalJobId: 'job_doc_4412',
-        payload: { documentId: 'doc_bank_stmt_09', fileType: 'application/pdf' },
-        errorReason: 'Corrupted byte stream during OCR extraction',
-        failedAt: new Date(Date.now() - 7200000).toISOString(),
-        retryCount: 2,
-        status: 'UNRESOLVED',
-      },
-    ];
-    for (const dl of defaultDeadLetters) {
-      this.deadLetters.set(dl.id, dl);
-    }
-
-    // Support-access requests live in the database (platform-store.ts).
   }
 
   // ==========================================
@@ -255,23 +166,13 @@ export class PlatformAdminService {
 
   /**
    * SUB-ADM.04: the real background queues (the outbox relay and the job queue) with their pause flags and the items parked
-   * after their last attempt, from the store's queue operations (M-069). A store without them (the in-memory store of the
-   * unit tests) shows the labelled sample data.
+   * after their last attempt, from the store's queue operations (M-069). When there are none, the lists are empty: the screen
+   * says so. There is no sample data.
    */
-  async getJobsAndQueues(ctx: RequestContext): Promise<{
-    sampleData: boolean;
-    notice: string | null;
-    queues: JobQueueInfo[];
-    deadLetters: DeadLetterItem[];
-  }> {
-    const ops = this.store.queueOps;
-    if (ops) return { sampleData: false, notice: null, ...(await ops.overview(ctx)) };
-    return {
-      sampleData: true,
-      notice: SAMPLE_JOBS_NOTICE,
-      queues: Array.from(this.queues.values()),
-      deadLetters: Array.from(this.deadLetters.values()),
-    };
+  async getJobsAndQueues(
+    ctx: RequestContext,
+  ): Promise<{ queues: JobQueueInfo[]; deadLetters: DeadLetterItem[] }> {
+    return this.store.queueOps.overview(ctx);
   }
 
   private async setPaused(
@@ -287,17 +188,8 @@ export class PlatformAdminService {
       );
     }
     const ops = this.store.queueOps;
-    if (ops) {
-      await ops.setPaused(ctx, queueName, paused, reason.trim());
-      return (await ops.overview(ctx)).queues.find((q) => q.queue === queueName)!;
-    }
-    const q = this.queues.get(queueName);
-    if (!q) throw AppError.of('NOT_FOUND', `Queue '${queueName}' not found.`);
-    q.paused = paused;
-    q.pausedReason = paused ? reason.trim() : null;
-    q.pausedAt = paused ? ctx.now.toISOString() : null;
-    q.pausedBy = paused ? ctx.principal.id : null;
-    return q;
+    await ops.setPaused(ctx, queueName, paused, reason.trim());
+    return (await ops.overview(ctx)).queues.find((q) => q.queue === queueName)!;
   }
 
   async pauseQueue(ctx: RequestContext, queueName: string, req: PauseQueueRequest): Promise<JobQueueInfo> {
@@ -315,26 +207,20 @@ export class PlatformAdminService {
   ): Promise<DeadLetterItem> {
     const status: DeadLetterItem['status'] = action === 'REPLAY' ? 'REPLAYED' : 'DISCARDED';
     const ops = this.store.queueOps;
-    if (ops) {
-      const before = (await ops.overview(ctx)).deadLetters.find((d) => d.id === id);
-      await ops.deadLetterAction(ctx, id, action);
-      return {
-        ...(before ?? {
-          id,
-          queue: 'unknown',
-          originalJobId: id,
-          payload: {},
-          errorReason: '',
-          failedAt: ctx.now.toISOString(),
-          retryCount: 0,
-        }),
-        status,
-      };
-    }
-    const dl = this.deadLetters.get(id);
-    if (!dl) throw AppError.of('NOT_FOUND', `Dead letter record '${id}' not found.`);
-    dl.status = status;
-    return dl;
+    const before = (await ops.overview(ctx)).deadLetters.find((d) => d.id === id);
+    await ops.deadLetterAction(ctx, id, action);
+    return {
+      ...(before ?? {
+        id,
+        queue: 'unknown',
+        originalJobId: id,
+        payload: {},
+        errorReason: '',
+        failedAt: ctx.now.toISOString(),
+        retryCount: 0,
+      }),
+      status,
+    };
   }
 
   async replayDeadLetter(ctx: RequestContext, id: string): Promise<DeadLetterItem> {
