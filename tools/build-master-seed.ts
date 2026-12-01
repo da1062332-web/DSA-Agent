@@ -10,7 +10,9 @@
 //             branch; optional: city or centre, district, state, micr.
 // Output: one row per pincode (label "District, State"; post offices in metadata) and one per IFSC (label "Bank, Branch").
 // Re-running with the same files updates no row; a value no longer in the file is left as it is (retire it from the console).
+import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
 
 type Rec = Record<string, string>;
 
@@ -57,57 +59,134 @@ const title = (s: string) => s.toLowerCase().replace(/\b[a-z]/g, (c) => c.toUppe
 
 export type MasterRow = { dataset: string; code: string; label: string; metadata: Record<string, unknown> };
 
-export function pincodeRows(records: Rec[]): MasterRow[] {
-  const by = new Map<string, { district: string; state: string; offices: Set<string> }>();
+/** Values by how many post offices name them, most first (ties by name), so the list order is stable. */
+const ranked = (m: Map<string, number>) =>
+  [...m.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([k]) => k);
+
+/**
+ * One value per pincode. Some pincodes span several districts or states in the official file; then every one is kept (districts,
+ * states), the label names them all, and district or state is set only when there is exactly one, so a form never fills a guessed
+ * place. A missing district (NA) is left empty, never filled in.
+ */
+export function pincodeRows(records: Rec[], tally?: Tally): MasterRow[] {
+  const by = new Map<
+    string,
+    { districts: Map<string, number>; states: Map<string, number>; offices: Set<string> }
+  >();
   for (const r of records) {
     const pin = pick(r, 'pincode');
-    if (!/^[1-9][0-9]{5}$/.test(pin)) continue;
-    const e = by.get(pin) ?? {
-      district: title(pick(r, 'district', 'districtname')),
-      state: title(pick(r, 'statename', 'state')),
-      offices: new Set<string>(),
-    };
+    if (!/^[1-9][0-9]{5}$/.test(pin)) {
+      count(tally, 'rejected: malformed pincode');
+      continue;
+    }
+    const e = by.get(pin) ?? { districts: new Map(), states: new Map(), offices: new Set<string>() };
+    const district = title(pick(r, 'district', 'districtname'));
+    const state = title(pick(r, 'statename', 'state'));
+    if (district) e.districts.set(district, (e.districts.get(district) ?? 0) + 1);
+    else count(tally, 'note: post office without a district (left empty)');
+    if (state) e.states.set(state, (e.states.get(state) ?? 0) + 1);
     const office = pick(r, 'officename').replace(/\s+(B\.?O|S\.?O|H\.?O|G\.?P\.?O)\.?$/i, '');
     if (office) e.offices.add(title(office));
     by.set(pin, e);
   }
   return [...by.entries()]
     .sort(([a], [b]) => a.localeCompare(b))
-    .map(([code, e]) => ({
-      dataset: 'pincodes',
-      code,
-      label: [e.district, e.state].filter(Boolean).join(', ') || code,
-      metadata: { district: e.district, state: e.state, offices: [...e.offices].sort() },
-    }));
+    .map(([code, e]) => {
+      const districts = ranked(e.districts);
+      const states = ranked(e.states);
+      if (districts.length > 1) count(tally, 'note: pincode spans several districts (all kept)');
+      if (states.length > 1) count(tally, 'note: pincode spans several states (all kept)');
+      const metadata: Record<string, unknown> = { districts, states, offices: [...e.offices].sort() };
+      if (districts.length === 1) metadata.district = districts[0];
+      if (states.length === 1) metadata.state = states[0];
+      const label = [districts.join(' / '), states.join(' / ')].filter(Boolean).join(', ') || code;
+      return { dataset: 'pincodes', code, label: label.slice(0, 160), metadata };
+    });
 }
 
-export function ifscRows(records: Rec[]): MasterRow[] {
+/** Why rows were left out, by reason; filled by pincodeRows and ifscRows when a tally is passed. */
+export type Tally = Record<string, number>;
+const count = (t: Tally | undefined, reason: string) => {
+  if (t) t[reason] = (t[reason] ?? 0) + 1;
+};
+
+export const BANK_NAME_MISSING = 'Bank name not published';
+
+export function ifscRows(records: Rec[], tally?: Tally): MasterRow[] {
   const out = new Map<string, MasterRow>();
   for (const r of records) {
     const code = pick(r, 'ifsc', 'ifsccode').toUpperCase();
-    if (!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(code)) continue;
+    if (!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(code)) {
+      count(tally, 'rejected: malformed IFSC');
+      continue;
+    }
     const bank = pick(r, 'bank', 'bankname');
     const branch = pick(r, 'branch', 'branchname');
-    if (!bank || !branch) continue;
-    const metadata: Record<string, unknown> = { bank, branch };
+    if (!branch) {
+      count(tally, 'rejected: no branch');
+      continue;
+    }
+    if (out.has(code)) count(tally, 'note: duplicate IFSC, last row kept');
+    // A missing bank name is flagged, never guessed from the code.
+    if (!bank) count(tally, 'note: bank name missing (flagged)');
+    const metadata: Record<string, unknown> = { bank: bank || null, branch };
+    if (!bank) metadata.bankNameMissing = true;
     const city = pick(r, 'city', 'centre', 'city1');
     const district = pick(r, 'district', 'city2');
     const state = pick(r, 'state');
     const micr = pick(r, 'micr', 'micrcode');
+    const address = pick(r, 'address');
     if (city) metadata.city = city;
     if (district) metadata.district = district;
     if (state) metadata.state = state;
+    if (address) metadata.address = address.slice(0, 300);
     if (/^[0-9]{9}$/.test(micr)) metadata.micr = micr;
-    out.set(code, { dataset: 'ifsc', code, label: `${bank}, ${branch}`.slice(0, 160), metadata });
+    out.set(code, {
+      dataset: 'ifsc',
+      code,
+      label: `${bank || BANK_NAME_MISSING}, ${branch}`.slice(0, 160),
+      metadata,
+    });
   }
   return [...out.values()].sort((a, b) => a.code.localeCompare(b.code));
 }
 
 const lit = (s: string) => `'${s.replace(/'/g, "''")}'`;
 
-/** INSERT ... ON CONFLICT DO UPDATE only where something differs, so a second run updates no row and raises no version. */
-export function toSql(rows: MasterRow[], chunk = 1000): string {
-  const parts = ['-- Generated by tools/build-master-seed.ts (P4-06). Idempotent.', 'BEGIN;'];
+export interface SourceFile {
+  dataset: string;
+  file: string;
+  sha256: string;
+}
+
+/**
+ * INSERT ... ON CONFLICT DO UPDATE only where something differs, so a second run updates no row and raises no version.
+ * Before writing, the SQL refuses a load that would shrink a list: if the list already has rows and this file has fewer than
+ * minShare of them, the transaction stops (a truncated or wrong download never reaches the forms).
+ */
+export function toSql(
+  rows: MasterRow[],
+  opts: { sources?: SourceFile[]; minShare?: number; chunk?: number } = {},
+): string {
+  const { sources = [], minShare = 0.9, chunk = 1000 } = opts;
+  const parts = [
+    '-- Generated by tools/build-master-seed.ts (P4-06). Idempotent.',
+    `-- Generated at ${new Date().toISOString()}`,
+    ...sources.map((s) => `-- Source ${s.dataset}: ${s.file} sha256 ${s.sha256}`),
+    'BEGIN;',
+  ];
+  const sizes = new Map<string, number>();
+  for (const r of rows) sizes.set(r.dataset, (sizes.get(r.dataset) ?? 0) + 1);
+  for (const [dataset, n] of sizes) {
+    parts.push(`DO $guard$
+DECLARE v_now bigint;
+BEGIN
+  SELECT count(*) INTO v_now FROM app.master_data_item WHERE dataset = ${lit(dataset)} AND created_by = 'SYSTEM:import';
+  IF v_now > 0 AND ${n} < v_now * ${minShare} THEN
+    RAISE EXCEPTION 'Master load refused: ${dataset} would go from % imported rows to ${n}', v_now;
+  END IF;
+END $guard$;`);
+  }
   for (let i = 0; i < rows.length; i += chunk) {
     const values = rows
       .slice(i, i + chunk)
@@ -139,11 +218,27 @@ function main(argv: string[]) {
     process.exit(2);
   }
   const rows: MasterRow[] = [];
-  if (p) rows.push(...pincodeRows(parseCsv(readFileSync(p, 'utf8'))));
-  if (f) rows.push(...ifscRows(parseCsv(readFileSync(f, 'utf8'))));
-  writeFileSync(out, toSql(rows));
-  const n = (d: string) => rows.filter((r) => r.dataset === d).length;
-  console.log(`wrote ${out}: ${n('pincodes')} pincodes, ${n('ifsc')} IFSC codes`);
+  const sources: SourceFile[] = [];
+  const report: string[] = [];
+  const load = (dataset: string, file: string, build: (recs: Rec[], t: Tally) => MasterRow[]) => {
+    const buf = readFileSync(file);
+    const recs = parseCsv(buf.toString('utf8'));
+    const tally: Tally = {};
+    const built = build(recs, tally);
+    for (const r of built) rows.push(r);
+    sources.push({
+      dataset,
+      file: path.basename(file),
+      sha256: createHash('sha256').update(buf).digest('hex'),
+    });
+    report.push(`${dataset}: ${recs.length} rows read, ${built.length} values written`);
+    for (const [reason, n] of Object.entries(tally).sort()) report.push(`  ${reason}: ${n}`);
+  };
+  if (p) load('pincodes', p, pincodeRows);
+  if (f) load('ifsc', f, ifscRows);
+  writeFileSync(out, toSql(rows, { sources }));
+  for (const s of sources) report.push(`source ${s.dataset}: ${s.file} sha256 ${s.sha256}`);
+  console.log([`wrote ${out}`, ...report].join('\n'));
 }
 
 if (process.argv[1] && /build-master-seed\.ts$/.test(process.argv[1])) main(process.argv.slice(2));

@@ -22,7 +22,7 @@ import {
 } from '@mui/material';
 import { useEffect, useState } from 'react';
 import { Link as RouterLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { errorText, registerStepUpRefusedHandler } from '../api/client';
+import { ApiError, errorText, registerStepUpRefusedHandler } from '../api/client';
 import { PLATFORM_TENANT_ID } from '@dsa/contracts';
 import { hasPermission, mfaRequired, useMe, useTenant } from '../api/useMe';
 import { useAuth } from '../auth/AuthProvider';
@@ -40,6 +40,7 @@ import { routeAllowed } from './access';
 import { Forbidden } from './Forbidden';
 import { MenuIcon } from './icons';
 import { SidebarContent } from './Sidebar';
+import { SyncStatusBar } from '../pwa/SyncStatusBar'; // P3-02 (Dipanshu)
 
 const TOPBAR_HEIGHT = 56;
 /** The only page a connector portal login uses (features/connectors/routes.tsx). */
@@ -241,6 +242,8 @@ export function AppLayout() {
       </Centered>
     );
   if (me.isError) {
+    // P3-02 (Dipanshu): no signal, so the profile cannot load. Field mode works offline and keeps what is entered.
+    if (me.error instanceof ApiError && me.error.httpStatus === 0) return <Navigate to="/field" replace />;
     return (
       <Centered>
         <Alert
@@ -556,6 +559,7 @@ export function AppLayout() {
                 <code>SUPABASE_MFA_ENABLED=false</code> in <code>apps/api/.env</code> and restart the API.
               </Alert>
             )}
+            <SyncStatusBar />
             {pageAllowed ? (
               <RouteAccessProvider me={me.data}>
                 <Outlet />

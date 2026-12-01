@@ -22,6 +22,7 @@ import {
 } from '@mui/material';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  CLOSED_MASTER_DATASETS,
   OVERRIDABLE_MASTER_DATASETS,
   type MasterDataset,
   type MasterOverride,
@@ -234,7 +235,13 @@ export function MastersPanel() {
         </TableBody>
       </Table>
 
-      {canManage && (
+      {canManage && (CLOSED_MASTER_DATASETS as readonly string[]).includes(dataset) && (
+        <Typography variant="body2" color="text.secondary" sx={{ mt: 2 }}>
+          This list follows fixed codes used by the customer and collateral screens: values can be hidden, not
+          added.
+        </Typography>
+      )}
+      {canManage && !(CLOSED_MASTER_DATASETS as readonly string[]).includes(dataset) && (
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ mt: 3 }}>
           <TextField
             size="small"

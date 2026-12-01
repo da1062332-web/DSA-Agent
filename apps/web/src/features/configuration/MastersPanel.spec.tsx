@@ -1,7 +1,7 @@
 // P4-06 TEST-MST-UI: business master picker text and the Configuration list merge. Owner: Vaibhav. No API calls.
 import type { MasterOverride, MasterValue } from '@dsa/contracts';
 import { describe, expect, it } from 'vitest';
-import { masterOptionText } from '../../shell/MasterPicker';
+import { masterChoices, masterOptionText, pincodePlace } from '../../shell/MasterPicker';
 import { mergeRows } from './MastersPanel';
 
 const v = (code: string, label: string, over: Partial<MasterValue> = {}): MasterValue => ({
@@ -44,5 +44,46 @@ describe('P4-06 masters UI', () => {
     expect(rows.map((r) => r.code)).toEqual(['AGRICULTURE', 'SOLAR_EPC', 'TEXTILES']);
     expect(rows[2]).toMatchObject({ active: false, override: { version: 3 } });
     expect(rows[0]!.override).toBeNull();
+  });
+
+  it('TEST-MST-UI03 a known pincode gives district and state for the form; an unknown one gives nothing to fill', () => {
+    expect(
+      pincodePlace(
+        v('411905', 'Pune, Maharashtra', { attributes: { district: 'Pune', state: 'Maharashtra' } }),
+      ),
+    ).toEqual({ district: 'Pune', state: 'Maharashtra' });
+    expect(pincodePlace(null)).toEqual({ district: '', state: '' });
+    expect(pincodePlace(v('411906', 'x', { attributes: { district: 7 } }))).toEqual({
+      district: '',
+      state: '',
+    });
+  });
+
+  it('TEST-MST-UI04 API-bound choices: active master codes in API order with master labels; hidden left out except the current value', () => {
+    const api = ['INDIVIDUAL', 'LLP', 'PRIVATE_LIMITED', 'HUF'] as const;
+    const values = [
+      v('PRIVATE_LIMITED', 'Private limited company'),
+      v('INDIVIDUAL', 'Individual'),
+      v('HUF', 'Hindu undivided family', { active: false, source: 'OVERRIDDEN' }),
+      v('PRIVATE_LTD', 'Retired code', { active: false }),
+    ];
+    // LLP is not on the master list, HUF is hidden, PRIVATE_LTD is not an API code
+    expect(masterChoices(api, values)).toEqual([
+      { code: 'INDIVIDUAL', label: 'Individual' },
+      { code: 'PRIVATE_LIMITED', label: 'Private limited company' },
+    ]);
+    // a record that already uses the hidden HUF keeps it
+    expect(masterChoices(api, values, 'HUF').map((c) => c.code)).toEqual([
+      'INDIVIDUAL',
+      'PRIVATE_LIMITED',
+      'HUF',
+    ]);
+  });
+
+  it('TEST-MST-UI05 without the master list every API code is offered, so the form never blocks', () => {
+    expect(masterChoices(['A', 'B'] as const, undefined)).toEqual([
+      { code: 'A', label: null },
+      { code: 'B', label: null },
+    ]);
   });
 });

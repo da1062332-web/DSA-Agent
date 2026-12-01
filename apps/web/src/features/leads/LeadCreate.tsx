@@ -17,6 +17,8 @@ import {
   Typography,
 } from '@mui/material';
 import { moduleEnabled, useMe } from '../../api/useMe';
+import { PREFERRED_LANGUAGES, PREFERRED_LANGUAGE_LABELS } from '@dsa/contracts';
+import { PincodeField } from '../../shell/MasterPicker';
 import { useToast } from '../../shell/toast';
 import { PageContainer } from '../../ui';
 import { BranchSelect, ConnectorSelect } from '../admin/components';
@@ -54,6 +56,7 @@ export function LeadCreate() {
   const [source, setSource] = useState('WALK_IN');
   const [connectorId, setConnectorId] = useState('');
   const [priority, setPriority] = useState<'HIGH' | 'MEDIUM' | 'LOW'>('MEDIUM');
+  const [preferredLanguage, setPreferredLanguage] = useState('');
   const [consentPurpose, setConsentPurpose] = useState('CONTACT');
   const [consentChannel, setConsentChannel] = useState('IN_PERSON');
 
@@ -104,6 +107,7 @@ export function LeadCreate() {
         campaign: form.campaign.trim() || null,
         connectorId: connectorId.trim() || null,
         priority,
+        preferredLanguage: preferredLanguage || null,
         consent: {
           purpose: consentPurpose,
           noticeVersion: form.noticeVersion.trim(),
@@ -212,16 +216,33 @@ export function LeadCreate() {
                 />
               </Grid>
               <Grid item xs={12} sm={6}>
-                <TextField
-                  fullWidth
-                  label="Pincode"
+                {/* P4-06: suggests pincodes from the master list; any six digits are still accepted. */}
+                <PincodeField
                   value={form.pincode}
-                  onChange={(e) => set('pincode')(e.target.value.replace(/\D/g, ''))}
-                  placeholder="e.g. 411001"
+                  onChange={(pin) => set('pincode')(pin)}
                   error={!!errors.pincode}
-                  helperText={errors.pincode ?? '6-digit postal code'}
-                  inputProps={{ 'data-testid': 'lead-form.pincode', inputMode: 'numeric', maxLength: 6 }}
+                  helperText={errors.pincode}
+                  data-testid="lead-form.pincode"
                 />
+              </Grid>
+              <Grid item xs={12} sm={6}>
+                {/* P3-01: with the pincode, picks the telecaller queue that calls this customer. */}
+                <TextField
+                  select
+                  fullWidth
+                  label="Preferred language"
+                  value={preferredLanguage}
+                  onChange={(e) => setPreferredLanguage(e.target.value)}
+                  helperText="Routes the lead to a telecaller who speaks it"
+                  inputProps={{ 'data-testid': 'lead-form.preferredLanguage' }}
+                >
+                  <MenuItem value="">Not asked</MenuItem>
+                  {PREFERRED_LANGUAGES.map((code) => (
+                    <MenuItem key={code} value={code}>
+                      {PREFERRED_LANGUAGE_LABELS[code]}
+                    </MenuItem>
+                  ))}
+                </TextField>
               </Grid>
             </Grid>
 
@@ -253,7 +274,9 @@ export function LeadCreate() {
                   label="Indicative Amount (INR)"
                   value={form.amount}
                   onChange={(e) => set('amount')(e.target.value.replace(/[^0-9.]/g, ''))}
-                  onKeyDown={(e) => { if (e.key === '-' || e.key === 'e' || e.key === 'E') e.preventDefault(); }}
+                  onKeyDown={(e) => {
+                    if (e.key === '-' || e.key === 'e' || e.key === 'E') e.preventDefault();
+                  }}
                   onBlur={() => {
                     const n = form.amount.trim() ? normalizeAmount(form.amount) : null;
                     if (n) setForm((f) => ({ ...f, amount: n }));
@@ -344,7 +367,11 @@ export function LeadCreate() {
                     value={connectorId || null}
                     onChange={(id) => setConnectorId(id ?? '')}
                     testId="lead-form.connector"
-                    label={source === 'REFERRAL' ? 'Referring Connector / Partner *' : 'Connector / Partner (Optional)'}
+                    label={
+                      source === 'REFERRAL'
+                        ? 'Referring Connector / Partner *'
+                        : 'Connector / Partner (Optional)'
+                    }
                     helperText={
                       source === 'REFERRAL'
                         ? 'Select the registered partner earning referral attribution'

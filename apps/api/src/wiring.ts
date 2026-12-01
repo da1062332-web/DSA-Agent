@@ -12,12 +12,15 @@ import {
 import { AutomationEngine } from './modules/automation/engine';
 import { AutomationTriggerService } from './modules/automation/triggers';
 import { createNotificationSubscriber } from './modules/crm/notifications/event-subscriber';
+import { createPushSubscriber } from './modules/crm/notifications/push/push-subscriber';
+import { pushTransportFromEnv } from './modules/crm/notifications/push/push-transport';
 import { createCommissionSubscriber } from './modules/finance/commission-subscriber';
 import { PostgresDataSharingPort } from './modules/compliance/data-sharing-port';
 import { createConsentPort, createPartyPort } from './modules/crm/customers/consent-port';
 import { createBorrowerFinancialsPort } from './modules/crm/customers/borrower-financials-port';
 import { createCompositeComplaintSubjectPort } from './modules/crm/leads/subject-port';
 import { createTaskPort } from './modules/crm/tasks/task-port';
+import { createActivityPort } from './modules/crm/activities/activity-port';
 import { IntegrationRegistry } from './modules/integrations/integration-registry';
 import { createBureauPullPort } from './modules/integrations/bureau-port';
 import { createKycCheckPort } from './modules/integrations/kyc-port';
@@ -81,6 +84,8 @@ export function createProductionDeps(
     outboxPort,
     decisionPort,
     taskPort,
+    // P3-01: a telecaller's call outcome on a lead is recorded as a CALL activity through this port, in the lead's transaction.
+    activityPort: createActivityPort({ audit }),
     // Lead conversion creates applications through this port; lender cases read the document checklist through it.
     applicationPort,
     commissionPort: createCommissionPort(),
@@ -155,6 +160,8 @@ export function createOutboxSubscribers(deps: ApiDeps): OutboxSubscriber[] {
     createWebhookOutboxSubscriber(deps),
     // In-app notifications for the events that name a recipient (CMP-NTF.01.1).
     createNotificationSubscriber(deps),
+    // P3-02 (Dipanshu): web push for lead assignments and lender case changes; off without VAPID keys.
+    createPushSubscriber(deps, pushTransportFromEnv()),
     // P2-01: a verified disbursement tranche is priced from the lender's payout grid without anyone pressing calculate.
     createCommissionSubscriber(deps),
     // P4-15: a verified bank-analysis provider webhook updates its analysis (fail closed on an unrecognised result).

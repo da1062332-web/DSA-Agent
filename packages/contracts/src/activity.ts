@@ -14,6 +14,8 @@ export const ACTIVITY_OUTCOME_CODES = [
   'WRONG_NUMBER',
   'CALLBACK_REQUESTED',
   'NOT_INTERESTED',
+  // Added 2026-12-01 (P3-01, migration 0116; Contracts §15): the customer wants to go ahead, so the telecaller hands over.
+  'INTERESTED',
   'OTHER',
 ] as const;
 export type ActivityOutcomeCode = (typeof ACTIVITY_OUTCOME_CODES)[number];

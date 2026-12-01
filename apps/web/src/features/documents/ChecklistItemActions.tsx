@@ -29,6 +29,7 @@ import {
   waiveChecklistItem,
 } from './api';
 import { itemActions, readable, type ChecklistItem } from './model';
+import { CameraCaptureButton } from '../../pwa/CameraCaptureButton'; // P3-02 (Dipanshu)
 
 export function ChecklistItemActions({ item }: { item: ChecklistItem }) {
   const me = useMe();
@@ -115,6 +116,12 @@ export function ChecklistItemActions({ item }: { item: ChecklistItem }) {
           >
             {upload.isPending ? 'Uploading…' : item.documentId ? 'Upload new version' : 'Upload'}
           </Button>
+          {/* P3-02 (Dipanshu): photograph the document with the phone camera; compressed, then the same upload. */}
+          <CameraCaptureButton
+            disabled={upload.isPending}
+            onCapture={(file) => upload.mutate(file)}
+            testId={`documents.photo.${item.id}`}
+          />
         </>
       )}
       {actions.view && (

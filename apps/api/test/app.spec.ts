@@ -45,7 +45,8 @@ describe('app skeleton', () => {
 
   it('GET /health/ready returns 200 when database connectivity succeeds', async () => {
     const mockTxRunner = {
-      withTenantTx: async (_ctx: any, fn: any) => fn({ executeQuery: async () => ({ rows: [{ '?column?': 1 }] }) }),
+      withTenantTx: async (_ctx: any, fn: any) =>
+        fn({ executeQuery: async () => ({ rows: [{ '?column?': 1 }] }) }),
     };
     const app = createTestApp({ deps: { txRunner: mockTxRunner as any } as any });
     const res = await request(app).get('/health/ready');
@@ -56,7 +57,7 @@ describe('app skeleton', () => {
   it('GET /health/ready returns 503 when database connectivity fails', async () => {
     const failingTxRunner = {
       withTenantTx: async () => {
-        throw new Error('Connection refused');
+        throw new Error('connect ECONNREFUSED db.internal.example:6543 user dsa_api');
       },
     };
     const app = createTestApp({ deps: { txRunner: failingTxRunner as any } as any });
@@ -64,5 +65,8 @@ describe('app skeleton', () => {
     expect(res.status).toBe(503);
     expect(res.body.status).toBe('unhealthy');
     expect(res.body.database).toBe('disconnected');
+    // P4-13 9.3.1: the public answer never carries the driver message (host, port, user)
+    expect(res.body).toEqual({ status: 'unhealthy', database: 'disconnected' });
+    expect(JSON.stringify(res.body)).not.toMatch(/ECONNREFUSED|db\.internal|dsa_api/);
   });
 });

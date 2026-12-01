@@ -1,0 +1,212 @@
+// /leads/calls — the telecaller's call queue (owner: Bhushan; task P3-01). Lists the open leads the telecaller owns and those waiting in
+// their telecaller queues (GET /v1/leads, API-LEAD-002, already limited to the caller's scope), in calling order: callbacks that are
+// due, then new leads by priority and age, then the rest by their next follow-up. "Next lead" opens the first one; "Log call" opens
+// the call outcome dialog (API-LEAD-015) in place.
+import {
+  Alert,
+  Box,
+  Button,
+  Card,
+  Chip,
+  CircularProgress,
+  Stack,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableRow,
+  Typography,
+} from '@mui/material';
+import { PREFERRED_LANGUAGE_LABELS, type PreferredLanguage } from '@dsa/contracts';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
+import { Link as RouterLink, useNavigate } from 'react-router-dom';
+import { useMe } from '../../api/useMe';
+import { displayMobile } from '../../shell/display';
+import { PageHeader } from '../../ui';
+import { fetchLeads } from './api';
+import { CallOutcomeDialog } from './TelecallerActions';
+import type { LeadResource } from './types';
+
+const OPEN_STATES = ['NEW', 'CONTACT_ATTEMPTED', 'IN_PROGRESS', 'QUALIFIED'];
+const PRIORITY_RANK: Record<string, number> = { HIGH: 0, MEDIUM: 1, LOW: 2 };
+
+/**
+ * Calling order. Bucket 0: a callback that is due now or overdue (earliest first). Bucket 1: a NEW lead never called (HIGH priority
+ * first, then oldest). Bucket 2: everything else (earliest follow-up first; no follow-up last, then oldest).
+ */
+export function orderCallQueue(leads: LeadResource[], now: Date): LeadResource[] {
+  const t = (s: string | null) => (s ? Date.parse(s) : Number.POSITIVE_INFINITY);
+  const bucket = (l: LeadResource) =>
+    l.nextFollowUpAt && t(l.nextFollowUpAt) <= now.getTime()
+      ? 0
+      : l.state === 'NEW' && l.contactAttempts === 0
+        ? 1
+        : 2;
+  return [...leads].sort((a, b) => {
+    const ba = bucket(a);
+    const bb = bucket(b);
+    if (ba !== bb) return ba - bb;
+    if (ba === 1) {
+      const p = (PRIORITY_RANK[a.priority] ?? 1) - (PRIORITY_RANK[b.priority] ?? 1);
+      if (p !== 0) return p;
+    } else {
+      const f = t(a.nextFollowUpAt) - t(b.nextFollowUpAt);
+      if (f !== 0 && !Number.isNaN(f)) return f;
+    }
+    return Date.parse(a.createdAt) - Date.parse(b.createdAt);
+  });
+}
+
+/** Own leads and leads waiting in one of the caller's queues, open ones only. */
+export function myCallLeads(leads: LeadResource[], me: { id: string; queueIds: string[] }): LeadResource[] {
+  return leads.filter(
+    (l) =>
+      OPEN_STATES.includes(l.state) &&
+      (l.ownerUserId === me.id || (l.ownerQueueId !== null && me.queueIds.includes(l.ownerQueueId))),
+  );
+}
+
+const ist = (iso: string) =>
+  new Date(iso).toLocaleString('en-IN', {
+    timeZone: 'Asia/Kolkata',
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  });
+
+export function CallQueuePage() {
+  const me = useMe();
+  const navigate = useNavigate();
+  const qc = useQueryClient();
+  const [calling, setCalling] = useState<LeadResource | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const leads = useQuery({
+    queryKey: ['leads', 'call-queue'],
+    queryFn: () => fetchLeads({ limit: 200 }),
+    enabled: !!me.data,
+  });
+
+  const now = new Date();
+  const rows = me.data ? orderCallQueue(myCallLeads(leads.data?.data ?? [], me.data), now) : [];
+  const next = rows[0];
+
+  return (
+    <Box>
+      <PageHeader
+        title="Call queue"
+        subtitle="Your leads and the leads waiting in your telecaller queues, in calling order"
+        actions={
+          <Button
+            variant="contained"
+            disabled={!next}
+            onClick={() => next && navigate(`/leads/${next.id}`)}
+            data-testid="leads.call-queue.next"
+          >
+            Next lead
+          </Button>
+        }
+      />
+      {notice && (
+        <Alert severity="success" sx={{ mb: 2 }} onClose={() => setNotice(null)}>
+          {notice}
+        </Alert>
+      )}
+      {leads.isError && <Alert severity="error">The call queue could not be loaded. Try again.</Alert>}
+      {(leads.isLoading || me.isLoading) && <CircularProgress />}
+      {leads.data && rows.length === 0 && (
+        <Alert severity="info" data-testid="leads.call-queue.empty">
+          Nothing to call right now.
+        </Alert>
+      )}
+      {rows.length > 0 && (
+        <Card>
+          <Table size="small" data-testid="leads.call-queue.table">
+            <TableHead>
+              <TableRow>
+                <TableCell>Lead</TableCell>
+                <TableCell>Mobile</TableCell>
+                <TableCell>Language</TableCell>
+                <TableCell>Pincode</TableCell>
+                <TableCell>State</TableCell>
+                <TableCell align="right">Attempts</TableCell>
+                <TableCell>Callback</TableCell>
+                <TableCell />
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {rows.map((l) => {
+                const due = l.nextFollowUpAt && Date.parse(l.nextFollowUpAt) <= now.getTime();
+                return (
+                  <TableRow key={l.id} hover data-testid={`leads.call-queue.row.${l.id}`}>
+                    <TableCell>
+                      <Stack direction="row" spacing={1} alignItems="center">
+                        <Typography
+                          component={RouterLink}
+                          to={`/leads/${l.id}`}
+                          variant="body2"
+                          fontWeight={600}
+                        >
+                          {l.fullName}
+                        </Typography>
+                        {l.priority === 'HIGH' && <Chip size="small" color="warning" label="High" />}
+                        {l.ownerQueueId && !l.ownerUserId && (
+                          <Chip size="small" variant="outlined" label="In queue" />
+                        )}
+                      </Stack>
+                    </TableCell>
+                    <TableCell>{displayMobile(l.mobileMasked)}</TableCell>
+                    <TableCell>
+                      {l.preferredLanguage
+                        ? (PREFERRED_LANGUAGE_LABELS[l.preferredLanguage as PreferredLanguage] ??
+                          l.preferredLanguage)
+                        : '—'}
+                    </TableCell>
+                    <TableCell>{l.pincode ?? '—'}</TableCell>
+                    <TableCell>{l.state.replace(/_/g, ' ').toLowerCase()}</TableCell>
+                    <TableCell align="right">{l.contactAttempts}</TableCell>
+                    <TableCell>
+                      {l.nextFollowUpAt ? (
+                        <Typography variant="body2" color={due ? 'error.main' : 'text.primary'}>
+                          {ist(l.nextFollowUpAt)}
+                        </Typography>
+                      ) : (
+                        '—'
+                      )}
+                    </TableCell>
+                    <TableCell align="right">
+                      <Button
+                        size="small"
+                        onClick={() => setCalling(l)}
+                        data-testid={`leads.call-queue.log.${l.id}`}
+                      >
+                        Log call
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+        </Card>
+      )}
+      {calling && (
+        <CallOutcomeDialog
+          lead={calling}
+          etag={`"${calling.lockVersion}"`}
+          open
+          onClose={() => setCalling(null)}
+          onLogged={(result) => {
+            setCalling(null);
+            setNotice(
+              result.callOutcome.callbackDueAt
+                ? `Call logged for ${result.fullName}. Callback at ${ist(result.callOutcome.callbackDueAt)}.`
+                : `Call logged for ${result.fullName}.`,
+            );
+            void qc.invalidateQueries({ queryKey: ['leads'] });
+          }}
+        />
+      )}
+    </Box>
+  );
+}

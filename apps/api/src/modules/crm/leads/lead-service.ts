@@ -79,6 +79,7 @@ export class LeadService {
         ? { amount: lead.indicative_amount, currency: lead.amount_currency }
         : null,
       pincode: lead.pincode,
+      preferredLanguage: lead.preferred_language ?? null,
       source: lead.source,
       subSource: lead.sub_source,
       campaign: lead.campaign,
@@ -110,7 +111,10 @@ export class LeadService {
   }
 
   /**
-   * SUB-LEAD.05 routing for a new lead. With the rule engine, DK-lead.assignment picks the pool and strategy (its default
+   * SUB-LEAD.05 routing for a new lead. P3-01 first: a lead with a preferred language goes to the best telecaller queue for
+   * that language and its pincode (UserDirectoryPort.findTelecallerQueue), to a member picked round-robin, or to the queue
+   * itself when no member is available. With no matching telecaller queue, the branch routing below runs unchanged.
+   * With the rule engine, DK-lead.assignment picks the pool and strategy (its default
    * output sends the lead to the branch UNASSIGNED queue). Without it, the branch INTAKE queue is used with round-robin.
    * A branch without the queue it needs leaves the lead with the creator. Only that expected refusal is handled here;
    * a database error propagates, because the transaction can no longer be used.
@@ -133,6 +137,20 @@ export class LeadService {
     };
     const roundRobin = async (queueId: string) =>
       directory ? await directory.pickRoundRobin(tx, queueId) : null;
+
+    if (input.preferredLanguage && directory?.findTelecallerQueue) {
+      const telecaller = await directory.findTelecallerQueue(tx, {
+        branchId: input.branchId,
+        language: input.preferredLanguage,
+        pincode: input.pincode ?? null,
+      });
+      if (telecaller) {
+        const picked = await roundRobin(telecaller.queueId);
+        return picked
+          ? { ownerUserId: picked.userId, ownerQueueId: null, decisionRecordId: null }
+          : { ownerUserId: null, ownerQueueId: telecaller.queueId, decisionRecordId: null };
+      }
+    }
 
     if (this.deps.decisionPort) {
       const local = new Date(ctx.now.getTime() + 330 * 60_000); // IST, the tenants' business timezone
@@ -364,6 +382,7 @@ export class LeadService {
       indicative_amount: input.indicativeAmount?.amount ?? null,
       amount_currency: input.indicativeAmount?.currency ?? 'INR',
       pincode: pincode,
+      preferred_language: input.preferredLanguage ?? null,
       source: input.source,
       sub_source: input.subSource ?? null,
       campaign: input.campaign ?? null,
@@ -654,6 +673,7 @@ export class LeadService {
       if (input.indicativeAmount?.currency) updates.amount_currency = input.indicativeAmount.currency;
     }
     if (pincode !== undefined) updates.pincode = pincode;
+    if (input.preferredLanguage !== undefined) updates.preferred_language = input.preferredLanguage;
     if (input.priority !== undefined) updates.priority = input.priority;
     if (input.tags !== undefined) updates.tags = input.tags;
     if (input.nextFollowUpAt !== undefined) {

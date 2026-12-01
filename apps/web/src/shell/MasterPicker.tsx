@@ -158,3 +158,137 @@ export function MasterPicker({
     />
   );
 }
+
+/** District and state of a known pincode, from its master attributes; empty strings when unknown. */
+export function pincodePlace(v: MasterValue | null | undefined): { district: string; state: string } {
+  const a = (v?.attributes ?? {}) as Record<string, unknown>;
+  return {
+    district: typeof a.district === 'string' ? a.district : '',
+    state: typeof a.state === 'string' ? a.state : '',
+  };
+}
+
+export interface PincodeFieldProps {
+  value: string;
+  /** The digits typed (at most six) and, once the pincode is on the master list, its value (district and state in attributes). */
+  onChange: (pincode: string, known: MasterValue | null) => void;
+  label?: string;
+  error?: boolean;
+  helperText?: string;
+  size?: 'small' | 'medium';
+  disabled?: boolean;
+  'data-testid'?: string;
+}
+
+/**
+ * A pincode text field that suggests matching pincodes from the master list as you type. Any six digits are accepted even when the
+ * pincode is not on the list, so a form never blocks on a missing master row; the form's own validation still applies.
+ */
+export function PincodeField({
+  value,
+  onChange,
+  label = 'Pincode',
+  error,
+  helperText,
+  size = 'medium',
+  disabled,
+  'data-testid': testId,
+}: PincodeFieldProps) {
+  const term = useDebounced(value, 250);
+  const list = useQuery({
+    queryKey: ['masters', 'pincodes', term],
+    queryFn: () => searchMasters('pincodes', term, 10),
+    enabled: term.length >= 3 && !disabled,
+    staleTime: 300_000,
+  });
+  const options = list.data?.data ?? [];
+  const known = options.find((o) => o.code === value) ?? null;
+  const place = pincodePlace(known);
+
+  return (
+    <Autocomplete<MasterValue, false, false, true>
+      freeSolo
+      options={options}
+      filterOptions={(x) => x}
+      disabled={disabled}
+      size={size}
+      inputValue={value}
+      getOptionLabel={(o) => (typeof o === 'string' ? o : o.code)}
+      onInputChange={(_e, v, reason) => {
+        if (reason === 'reset') return;
+        const digits = v.replace(/\D/g, '').slice(0, 6);
+        onChange(digits, options.find((o) => o.code === digits) ?? null);
+      }}
+      onChange={(_e, v) => {
+        if (v && typeof v !== 'string') onChange(v.code, v);
+      }}
+      renderOption={(props, o) => (
+        <Box component="li" {...props} key={o.code}>
+          <Typography variant="body2">{masterOptionText('pincodes', o)}</Typography>
+        </Box>
+      )}
+      renderInput={(params) => (
+        <TextField
+          {...params}
+          fullWidth
+          label={label}
+          error={error}
+          helperText={
+            helperText ??
+            (place.district
+              ? [place.district, place.state].filter(Boolean).join(', ')
+              : '6-digit postal code')
+          }
+          inputProps={{
+            ...params.inputProps,
+            inputMode: 'numeric',
+            maxLength: 6,
+            'data-testid': testId ?? 'masters.pincode',
+          }}
+        />
+      )}
+    />
+  );
+}
+
+export interface MasterChoice<C extends string> {
+  code: C;
+  /** The master label, or null to let the form use its own label (the master list was not available). */
+  label: string | null;
+}
+
+/**
+ * Choices for a select whose values are fixed by an API (constitution, property type): the API codes that are active on the master
+ * list for this tenant, in the API's order, with the master label. A code the tenant hid is left out, except the record's current
+ * value, which is always kept so an old record still shows and saves. Without the master list (loading or error) every API code is
+ * offered, so the form never blocks.
+ */
+export function masterChoices<C extends string>(
+  apiCodes: readonly C[],
+  values: MasterValue[] | undefined,
+  current?: string | null,
+): MasterChoice<C>[] {
+  if (!values) return apiCodes.map((code) => ({ code, label: null }));
+  const byCode = new Map(values.map((v) => [v.code, v]));
+  return apiCodes
+    .filter((code) => byCode.get(code)?.active || code === current)
+    .map((code) => ({ code, label: byCode.get(code)?.label ?? null }));
+}
+
+/** masterChoices for a dataset, read from /v1/masters with hidden values included (to label a current value the tenant hid). */
+export function useMasterChoices<C extends string>(
+  dataset: MasterDataset,
+  apiCodes: readonly C[],
+  current?: string | null,
+): MasterChoice<C>[] {
+  const list = useQuery({
+    queryKey: ['masters', dataset, 'choices'],
+    queryFn: () =>
+      apiFetch<MasterListResponse>(`/v1/masters/${dataset}`, {
+        query: { limit: 200, includeInactive: 'true' },
+      }),
+    staleTime: 300_000,
+    retry: false,
+  });
+  return masterChoices(apiCodes, list.isError ? undefined : list.data?.data, current);
+}

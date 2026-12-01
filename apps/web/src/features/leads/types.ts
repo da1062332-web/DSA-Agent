@@ -7,6 +7,8 @@ export interface LeadResource {
   productCategory: string;
   indicativeAmount: { amount: string; currency: string } | null;
   pincode: string | null;
+  /** P3-01: ISO 639-1 upper case (EN, HI, MR, …), or null when not asked. */
+  preferredLanguage?: string | null;
   source: string;
   subSource: string | null;
   campaign: string | null;
@@ -68,6 +70,8 @@ export interface CreateLeadPayload {
   campaign?: string | null;
   connectorId?: string | null;
   priority?: 'HIGH' | 'MEDIUM' | 'LOW';
+  /** P3-01: routes the lead to a telecaller queue serving this language. */
+  preferredLanguage?: string | null;
   consent: {
     purpose: string;
     noticeVersion: string;

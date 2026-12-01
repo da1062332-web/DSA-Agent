@@ -2,6 +2,7 @@
 // reveal that needs a reason and a step-up code) and Addresses. Every value is validated with the same zod schemas the API uses.
 import { useEffect, useState } from 'react';
 import { displayPan } from '../../shell/display';
+import { useMasterChoices } from '../../shell/MasterPicker';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Alert,
@@ -105,6 +106,8 @@ export function ProfileTab({ customerId, readOnly }: { customerId: string; readO
     queryFn: () => getCustomerProfile(customerId),
   });
   const [form, setForm] = useState<Record<string, string>>({});
+  // P4-06: constitution choices come from the business masters (a tenant may hide values), limited to the API codes.
+  const constitutionChoices = useMasterChoices('constitutions', CONSTITUTIONS, form.constitution);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
 
   useEffect(() => {
@@ -174,7 +177,12 @@ export function ProfileTab({ customerId, readOnly }: { customerId: string; readO
       {...props}
     />
   );
-  const select = (k: string, lbl: string, options: readonly string[]) =>
+  const select = (
+    k: string,
+    lbl: string,
+    options: readonly string[],
+    labelOf: (o: string) => string | null = () => null,
+  ) =>
     field(k, lbl, {
       select: true,
       children: [
@@ -183,7 +191,7 @@ export function ProfileTab({ customerId, readOnly }: { customerId: string; readO
         </MenuItem>,
         ...options.map((o) => (
           <MenuItem key={o} value={o}>
-            {label(o)}
+            {labelOf(o) ?? label(o)}
           </MenuItem>
         )),
       ],
@@ -194,7 +202,12 @@ export function ProfileTab({ customerId, readOnly }: { customerId: string; readO
       {message && <Alert severity={message.ok ? 'success' : 'error'}>{message.text}</Alert>}
       <Grid container spacing={2}>
         <Grid item xs={12} md={6}>
-          {select('constitution', 'Constitution', CONSTITUTIONS)}
+          {select(
+            'constitution',
+            'Constitution',
+            constitutionChoices.map((c) => c.code),
+            (o) => constitutionChoices.find((c) => c.code === o)?.label ?? null,
+          )}
         </Grid>
         <Grid item xs={12} md={6}>
           {select('employmentType', 'Employment type', EMPLOYMENT_TYPES)}

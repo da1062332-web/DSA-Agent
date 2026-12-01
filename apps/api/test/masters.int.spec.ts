@@ -242,6 +242,80 @@ describe('P4-06 TEST-MST API', () => {
   });
 });
 
+describe('P4-06 TEST-MST migration 0160 (master codes follow the API)', () => {
+  const f160 = () =>
+    exec(read(path.join(BATCH, '160.verify.sql'))).then((r) =>
+      (r.rows as { check: string; result: string }[]).filter((x) => x.result === 'FAIL').map((x) => x.check),
+    );
+
+  it('TEST-MST-M04 after every migration the active constitution and property-type codes are the API codes; a re-apply changes nothing', async () => {
+    expect(await f160()).toEqual([]);
+    const before = (
+      await exec(`select dataset, code, label, is_active from app.master_data_item
+                                 where dataset in ('constitutions', 'property_types') order by 1, 2`)
+    ).rows;
+    await exec(
+      read(
+        path.join(
+          MIGRATIONS,
+          readdirSync(MIGRATIONS).find((f) => f.startsWith('20261001000160_'))!,
+        ),
+      ),
+    );
+    expect(
+      (
+        await exec(`select dataset, code, label, is_active from app.master_data_item
+                          where dataset in ('constitutions', 'property_types') order by 1, 2`)
+      ).rows,
+    ).toEqual(before);
+    const res = await request(env.appAs(env.A)).get('/v1/masters/constitutions?limit=50');
+    expect(res.body.data.map((v: { code: string }) => v.code).sort()).toEqual([
+      'HUF',
+      'INDIVIDUAL',
+      'LLP',
+      'PARTNERSHIP',
+      'PRIVATE_LIMITED',
+      'PROPRIETORSHIP',
+      'PUBLIC_LIMITED',
+      'TRUST',
+    ]);
+    // a retired 0108 code still resolves for an old reference
+    expect((await request(env.appAs(env.A)).get('/v1/masters/constitutions/PRIVATE_LTD')).body).toMatchObject(
+      { active: false },
+    );
+  });
+
+  it('TEST-MST-M05 a tenant may hide a constitution but not add one the API would refuse', async () => {
+    const admin = env.appAs(env.A, MANAGE);
+    const add = await request(admin)
+      .put('/v1/masters/constitutions/overrides/SOCIETY_NEW')
+      .set('If-Match', '0')
+      .send({ label: 'Cooperative society', active: true });
+    expect(add.status).toBe(422);
+    const hide = await request(admin)
+      .put('/v1/masters/property_types/overrides/INDUSTRIAL')
+      .set('If-Match', '0')
+      .send({ label: null, active: false });
+    expect(hide.status).toBe(201);
+  });
+
+  it('TEST-MST-M06 the 0160 rollback restores the 0108 lists, and a re-apply passes again', async () => {
+    await exec(read(path.join(BATCH, '160.rollback.sql')));
+    expect(await f160()).toContain(
+      'no active constitution or property-type master value is outside the API codes',
+    );
+    await exec(
+      read(
+        path.join(
+          MIGRATIONS,
+          readdirSync(MIGRATIONS).find((f) => f.startsWith('20261001000160_'))!,
+        ),
+      ),
+    );
+    expect(await f160()).toEqual([]);
+  });
+});
+
 describe('P4-06 TEST-MST rollback', () => {
   it('TEST-MST-M03 the rollback refuses while overrides exist, then removes 0108; a fresh apply passes again', async () => {
     await expect(exec(read(path.join(BATCH, '108.rollback.sql')))).rejects.toThrow(/Rollback 0108 refused/);

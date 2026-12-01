@@ -27,6 +27,7 @@ import {
   PipelineFunnelChart,
 } from './components';
 import { NotSet } from '../../ui/NotSet';
+import { DsaDashboardCards } from './dsa/DsaDashboardCards';
 
 interface AdminDashboardProps {
   role?: 'ROLE-TENANT-ADMIN' | 'ROLE-ORG-OWNER';
@@ -278,6 +279,9 @@ export function AdminDashboard({ role }: AdminDashboardProps) {
           </Button>
         </Stack>
       </Paper>
+
+      {/* P2-05 (Dipanshu): funnel by lender, commission earned vs received, turnaround — the owner's morning figures */}
+      {isOwner && <DsaDashboardCards />}
 
       {/* KPI Overview Cards */}
       <Grid container spacing={2.5} sx={{ mb: 2.5 }}>
