@@ -145,6 +145,9 @@ export const ID_PREFIXES = [
   'arv',
   // P1-07 (migration 0140): a lender's saved MIS sheet mapping.
   'mism',
+  // P3-02 (migration 0125): push subscription, push delivery.
+  'psb',
+  'pdl',
 ] as const;
 export type IdPrefix = (typeof ID_PREFIXES)[number];
 

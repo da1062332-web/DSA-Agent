@@ -67,11 +67,11 @@ export function createApplicationPort(deps: ApplicationPortDeps): ApplicationPor
     async getApplicationSummary(tx: Tx, ctx: RequestContext, applicationId: string, opts = {}) {
       const r = opts.forUpdate
         ? await sql<Row>`
-            select id, branch_id, customer_id, product_category, status, sub_status, lock_version
+            select id, branch_id, customer_id, product_category, status, sub_status, lock_version, sales_owner_id
               from loan_application where id = ${applicationId} and tenant_id = ${ctx.principal.tenantId}
                for update`.execute(tx)
         : await sql<Row>`
-            select id, branch_id, customer_id, product_category, status, sub_status, lock_version
+            select id, branch_id, customer_id, product_category, status, sub_status, lock_version, sales_owner_id
               from loan_application where id = ${applicationId} and tenant_id = ${ctx.principal.tenantId}`.execute(tx);
       return r.rows[0] ? toSummary(r.rows[0]) : null;
     },
@@ -140,6 +140,7 @@ const toSummary = (r: Row): ApplicationSummary => ({
   status: r.status as ApplicationStatusCode,
   subStatus: (r.sub_status as 'QUERY_PENDING' | null) ?? null,
   version: Number(r.lock_version),
+  salesOwnerId: r.sales_owner_id == null ? null : String(r.sales_owner_id),
 });
 
 /**

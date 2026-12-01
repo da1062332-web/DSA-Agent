@@ -45,7 +45,7 @@ function CardShell(props: {
   children: ReactNode;
 }) {
   return (
-    <Paper variant="outlined" sx={{ p: 2, height: '100%' }} data-testid={props.testId}>
+    <Paper variant="outlined" sx={{ p: 2, height: '100%', minWidth: 0 }} data-testid={props.testId}>
       <Typography variant="subtitle1" fontWeight={700} sx={{ mb: 1 }}>
         {props.title}
       </Typography>
@@ -56,7 +56,8 @@ function CardShell(props: {
       ) : props.error ? (
         <Alert severity="error">This figure could not be loaded.</Alert>
       ) : (
-        props.children
+        // A wide table scrolls inside its card on a narrow screen instead of spilling over the page.
+        <Box sx={{ overflowX: 'auto', '& th': { whiteSpace: 'nowrap' } }}>{props.children}</Box>
       )}
     </Paper>
   );
@@ -422,7 +423,8 @@ export function DsaDashboardCards() {
             {tat.data && <TurnaroundCard data={tat.data} />}
           </CardShell>
         </Grid>
-        <Grid item xs={12} lg={6}>
+        {/* Eight columns: the drill-down takes the full row. */}
+        <Grid item xs={12}>
           <Drilldown drill={drill} onPick={pick} />
         </Grid>
       </Grid>

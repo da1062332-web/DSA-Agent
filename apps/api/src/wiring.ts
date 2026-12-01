@@ -12,6 +12,8 @@ import {
 import { AutomationEngine } from './modules/automation/engine';
 import { AutomationTriggerService } from './modules/automation/triggers';
 import { createNotificationSubscriber } from './modules/crm/notifications/event-subscriber';
+import { createPushSubscriber } from './modules/crm/notifications/push/push-subscriber';
+import { pushTransportFromEnv } from './modules/crm/notifications/push/push-transport';
 import { createCommissionSubscriber } from './modules/finance/commission-subscriber';
 import { PostgresDataSharingPort } from './modules/compliance/data-sharing-port';
 import { createConsentPort, createPartyPort } from './modules/crm/customers/consent-port';
@@ -145,6 +147,8 @@ export function createOutboxSubscribers(deps: ApiDeps): OutboxSubscriber[] {
     createWebhookOutboxSubscriber(deps),
     // In-app notifications for the events that name a recipient (CMP-NTF.01.1).
     createNotificationSubscriber(deps),
+    // P3-02 (Dipanshu): web push for lead assignments and lender case changes; off without VAPID keys.
+    createPushSubscriber(deps, pushTransportFromEnv()),
     // P2-01: a verified disbursement tranche is priced from the lender's payout grid without anyone pressing calculate.
     createCommissionSubscriber(deps),
   ];
