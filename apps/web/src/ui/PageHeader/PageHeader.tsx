@@ -53,14 +53,21 @@ export function PageHeader({
         </Breadcrumbs>
       )}
 
-      <Stack
-        direction={{ xs: 'column', sm: 'row' }}
-        justifyContent="space-between"
-        alignItems={{ xs: 'flex-start', sm: 'center' }}
-        spacing={2}
+      {/* Title and actions share a row while both fit. The title keeps at least 280px; when the actions need more room they
+          wrap onto their own line under the title instead of squeezing it (which used to stack the title one word per line
+          and paint the buttons over it). Gaps, not margins, so wrapped buttons line up. */}
+      <Box
+        sx={{
+          display: 'flex',
+          flexWrap: 'wrap',
+          alignItems: 'flex-start',
+          justifyContent: 'space-between',
+          columnGap: 3,
+          rowGap: 1.5,
+        }}
       >
-        <Box sx={{ minWidth: 0 }}>
-          <Stack direction="row" spacing={1.5} alignItems="center" flexWrap="wrap">
+        <Box sx={{ flex: '1 1 280px', minWidth: 0 }}>
+          <Stack direction="row" spacing={1.5} useFlexGap alignItems="center" flexWrap="wrap">
             {backTo && (
               <Button
                 component={RouterLink}
@@ -86,7 +93,13 @@ export function PageHeader({
                 variant="h4"
                 component="h1"
                 fontWeight={600}
-                sx={{ letterSpacing: '-0.015em', color: 'text.primary', lineHeight: 1.25 }}
+                sx={{
+                  letterSpacing: '-0.015em',
+                  color: 'text.primary',
+                  lineHeight: 1.25,
+                  fontSize: { xs: '1.5rem', md: '2rem' },
+                  overflowWrap: 'anywhere',
+                }}
               >
                 {title}
               </Typography>
@@ -109,11 +122,18 @@ export function PageHeader({
         </Box>
 
         {actions && (
-          <Stack direction="row" spacing={1.5} alignItems="center" flexShrink={0} flexWrap="wrap">
+          <Stack
+            direction="row"
+            spacing={1.5}
+            useFlexGap
+            alignItems="center"
+            flexWrap="wrap"
+            sx={{ flex: '0 1 auto', maxWidth: '100%', justifyContent: 'flex-start' }}
+          >
             {actions}
           </Stack>
         )}
-      </Stack>
+      </Box>
     </Box>
   );
 }

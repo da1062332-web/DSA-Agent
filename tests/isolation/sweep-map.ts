@@ -28,6 +28,7 @@ export const SEGMENT_TABLE: Record<string, string> = {
   'commission-plans': 'commission_plan',
   complaints: 'complaint',
   connectors: 'connector',
+  conditions: 'sanction_condition',
   consents: 'consent_record',
   contacts: 'customer_contact_point',
   customers: 'customer',
@@ -39,6 +40,7 @@ export const SEGMENT_TABLE: Record<string, string> = {
   'document-versions': 'document_version',
   documents: 'document',
   'eligibility-assessments': 'eligibility_assessment',
+  'pdd-items': 'otc_pdd_item',
   empanelments: 'empanelment',
   'evidence-packs': 'evidence_pack',
   executions: 'automation_execution',
@@ -51,6 +53,7 @@ export const SEGMENT_TABLE: Record<string, string> = {
   'lender-policies': 'lender_policy', // P1-04 (Dipanshu)
   'lender-queries': 'lender_query',
   'lender-statements': 'lender_statement',
+  'insurance-lines': 'application_insurance_line', // P4-04 (Dipanshu)
   lenders: 'lender',
   organisations: 'organisation',
   'payout-batches': 'payout_batch',

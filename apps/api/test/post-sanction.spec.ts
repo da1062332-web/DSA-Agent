@@ -1,7 +1,7 @@
 // apps/api/test/post-sanction.spec.ts — owner: Devyani — P4-10 post-sanction tracking (migration 0144).
 // The rules worth pinning here are the ones a screen cannot show you: what a stale If-Match does, what a lender
 // feed is allowed to overwrite, and which day an item counts as overdue on.
-import type { RequestContext, Tx, TxRunner } from '@dsa/contracts';
+import type { AuditEventInput, PermissionCode, RequestContext, Tx, TxRunner } from '@dsa/contracts';
 import { describe, expect, it } from 'vitest';
 import {
   InMemoryPostSanctionRepository,
@@ -19,7 +19,7 @@ const fakeTxRunner: TxRunner = { withTenantTx: async (_ctx, fn) => fn(tx) };
 /** Fixed, so "overdue" means the same thing on every run. */
 const NOW = new Date('2026-12-10T09:00:00.000Z');
 
-const ctx = (over: { grants?: string[]; tenantId?: string; now?: Date } = {}): RequestContext => ({
+const ctx = (over: { grants?: PermissionCode[]; tenantId?: string; now?: Date } = {}): RequestContext => ({
   principal: testPrincipal({
     tenantId: over.tenantId ?? TENANT,
     grants: (over.grants ?? ['sanction.record']).map((code) => ({
@@ -47,15 +47,24 @@ function build(over: { scheduled?: string[] } = {}) {
   const repo = new InMemoryPostSanctionRepository();
   repo.states.push(state());
   const scheduled = over.scheduled ?? [];
+  // Captures what would have been written to audit_event, so a test can hold the action names to the column's
+  // CHECK. The service treats the port as optional, so without this every audit call is silently a no-op.
+  const audited: AuditEventInput[] = [];
   const service = new PostSanctionService({
     repository: repo,
     txRunner: fakeTxRunner,
+    audit: {
+      record: async (_tx, _ctx, e) => {
+        audited.push(e);
+        return 'aud_01J00000000000000000000001';
+      },
+    },
     scheduleSweep: async (_tx, tenantId) => {
       scheduled.push(tenantId);
       return true;
     },
   });
-  return { repo, service, scheduled };
+  return { repo, service, scheduled, audited };
 }
 
 describe('P4-10 post-sanction tracking', () => {
@@ -258,5 +267,34 @@ describe('P4-10 post-sanction tracking', () => {
     await expect(
       service.createCondition(ctx({ grants: ['sanction.read'] }), SANCTION, { text: 'x', source: 'MANUAL' }),
     ).rejects.toMatchObject({ code: 'FORBIDDEN' });
+  });
+  // The bug this pins: every action here first read `sanction.condition.created`, `sanction.pdd.created` and so
+  // on. The port fake takes any string, so all seventeen tests above passed and the whole tab 422'd in the
+  // browser, because `audit_event.action` carries a CHECK of `^[a-z_]+\.[a-z_]+$` (migration 0002) and three
+  // segments break it. Driving every write once and holding the names to the column's own pattern is the only
+  // place that catches it without a database.
+  it('TEST-SND-018 every audit action matches the audit_event.action CHECK: one dot, lower case, underscores', async () => {
+    const { service, audited } = build();
+    const c = await service.createCondition(ctx(), SANCTION, { text: 'NOC from builder', source: 'MANUAL' });
+    await service.updateCondition(ctx(), c.id, { status: 'MET' }, c.lockVersion);
+    const i = await service.createItem(ctx(), SANCTION, {
+      kind: 'PDD',
+      description: 'Registered sale deed',
+      dueDate: '2026-12-25',
+    });
+    await service.updateItem(ctx(), i.id, { status: 'RECEIVED' }, i.lockVersion);
+    const o = await service.createOffer(ctx(), SANCTION, { finalTenureMonths: 180 });
+    await service.updateOffer(ctx(), SANCTION, { finalTenureMonths: 240 }, o.lockVersion);
+    const st = await service.updateState(ctx(), SANCTION, { mandateStatus: 'REGISTERED' }, 0);
+    await service.setEsignState(tx, ctx(), SANCTION, 'SENT');
+    const fed = await service.createCondition(ctx(), SANCTION, { text: 'Form 16 of co-applicant', source: 'FEED' });
+    await service.markConditionMetByText(tx, ctx(), SANCTION, 'Form 16 of co-applicant');
+
+    expect(st.mandateStatus).toBe('REGISTERED');
+    expect(fed.status).toBe('OPEN');
+    // Every write path above is represented, so a new action cannot be added without appearing here.
+    expect(audited.length).toBeGreaterThanOrEqual(10);
+    const bad = audited.map((e) => e.action).filter((a) => !/^[a-z_]+\.[a-z_]+$/.test(a));
+    expect(bad).toEqual([]);
   });
 });

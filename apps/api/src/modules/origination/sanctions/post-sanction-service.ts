@@ -89,6 +89,13 @@ export class PostSanctionService implements PostSanctionPort {
     return money.amount;
   }
 
+  /**
+   * `audit_event.action` carries a CHECK of `^[a-z_]+\.[a-z_]+$` (migration 0002), so an action is exactly
+   * `entity.verb`: one dot, lower case and underscores only. A compound noun uses an underscore, never a second
+   * dot — `sanction_condition.created`, not `sanction.condition.created`, which the database rejects with 23514
+   * and the API surfaces as a 422. TEST-SND-018 holds every action here to that pattern, because the port
+   * fake accepts any string and a bad name would otherwise only fail against a real Postgres.
+   */
   private async audit(
     tx: Tx,
     ctx: RequestContext,
@@ -177,7 +184,7 @@ export class PostSanctionService implements PostSanctionPort {
         updated_by: ctx.principal.id,
       };
       const saved = await this.deps.repository.insertCondition(tx, row);
-      await this.audit(tx, ctx, 'sanction.condition.created', 'SANCTION_CONDITION', saved.id, {
+      await this.audit(tx, ctx, 'sanction_condition.created', 'SANCTION_CONDITION', saved.id, {
         sanctionId,
         dueDate: input.dueDate ?? null,
         source: row.source,
@@ -225,7 +232,7 @@ export class PostSanctionService implements PostSanctionPort {
       await this.audit(
         tx,
         ctx,
-        'sanction.condition.updated',
+        'sanction_condition.updated',
         'SANCTION_CONDITION',
         conditionId,
         { status: saved.status },
@@ -266,7 +273,7 @@ export class PostSanctionService implements PostSanctionPort {
         updated_by: ctx.principal.id,
       };
       const saved = await this.deps.repository.insertItem(tx, row);
-      await this.audit(tx, ctx, 'sanction.pdd.created', 'OTC_PDD_ITEM', saved.id, {
+      await this.audit(tx, ctx, 'otc_pdd_item.created', 'OTC_PDD_ITEM', saved.id, {
         sanctionId,
         kind: row.kind,
         dueDate: input.dueDate ?? null,
@@ -313,7 +320,7 @@ export class PostSanctionService implements PostSanctionPort {
       await this.audit(
         tx,
         ctx,
-        'sanction.pdd.updated',
+        'otc_pdd_item.updated',
         'OTC_PDD_ITEM',
         itemId,
         { status: saved.status },
@@ -356,7 +363,7 @@ export class PostSanctionService implements PostSanctionPort {
         created_by: ctx.principal.id,
         updated_at: ctx.now,
       });
-      await this.audit(tx, ctx, 'sanction.offer.recorded', 'SANCTION_OFFER', saved.id, { sanctionId });
+      await this.audit(tx, ctx, 'sanction_offer.recorded', 'SANCTION_OFFER', saved.id, { sanctionId });
       return toOfferResponse(saved);
     });
   }
@@ -382,7 +389,7 @@ export class PostSanctionService implements PostSanctionPort {
         this.offerColumns(ctx, input),
       );
       if (!saved) throw AppError.of('VERSION_CONFLICT', `Offer for sanction ${sanctionId} has changed.`);
-      await this.audit(tx, ctx, 'sanction.offer.updated', 'SANCTION_OFFER', saved.id, { sanctionId });
+      await this.audit(tx, ctx, 'sanction_offer.updated', 'SANCTION_OFFER', saved.id, { sanctionId });
       return toOfferResponse(saved);
     });
   }
@@ -446,7 +453,7 @@ export class PostSanctionService implements PostSanctionPort {
     await this.audit(
       tx,
       ctx,
-      'sanction.post_sanction.updated',
+      'sanction.post_sanction_updated',
       'SANCTION',
       sanctionId,
       { mandateStatus: saved.mandate_status, esignStatus: saved.esign_status },
@@ -482,7 +489,7 @@ export class PostSanctionService implements PostSanctionPort {
     });
     if (!saved) throw AppError.of('VERSION_CONFLICT', `Condition ${match.id} has changed.`);
 
-    await this.audit(tx, ctx, 'sanction.condition.met_from_feed', 'SANCTION_CONDITION', match.id, {
+    await this.audit(tx, ctx, 'sanction_condition.met_from_feed', 'SANCTION_CONDITION', match.id, {
       sanctionId,
       source: 'FEED',
     });

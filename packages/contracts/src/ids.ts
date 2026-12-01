@@ -154,6 +154,9 @@ export const ID_PREFIXES = [
   // P3-02 (migration 0125): push subscription, push delivery.
   'psb',
   'pdl',
+  // P4-04 (migration 0123): balance-transfer detail, insurance line.
+  'btd',
+  'ins',
   // P4-10 (migration 0144): post-sanction condition, OTC/PDD item, final offer.
   'scnd',
   'opdd',
