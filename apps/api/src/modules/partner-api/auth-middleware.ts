@@ -23,6 +23,18 @@ export interface ApiKeyStore {
   touchLastUsed(id: string): Promise<void>;
 }
 
+/** The IPv4 form of an IPv4-mapped IPv6 address ("::ffff:10.0.0.1" → "10.0.0.1"); other addresses lower-cased as they are. */
+const normalIp = (ip: string) => {
+  const v = ip.trim().toLowerCase();
+  return v.startsWith('::ffff:') && v.includes('.') ? v.slice(7) : v;
+};
+
+/** AUD-012: a client IP is allowed only when it equals an allow-listed address exactly (never a substring match). */
+export function ipAllowed(clientIp: string, allowedIps: readonly string[]): boolean {
+  const ip = normalIp(clientIp);
+  return ip !== '' && allowedIps.some((a) => normalIp(a) === ip);
+}
+
 export class InMemoryApiKeyStore implements ApiKeyStore {
   private keys = new Map<string, ApiKeyRecord>();
 
@@ -160,7 +172,7 @@ export function createPartnerAuthMiddleware(apiKeyStore: ApiKeyStore): RequestHa
       // 4. IP allowlist check if configured
       if (record.allowedIps && record.allowedIps.length > 0) {
         const clientIp = req.ip || req.socket.remoteAddress || '';
-        const allowed = record.allowedIps.some((ip) => ip === clientIp || clientIp.includes(ip));
+        const allowed = ipAllowed(clientIp, record.allowedIps);
         if (!allowed) {
           throw AppError.of('FORBIDDEN', `Client IP ${clientIp} not permitted for this API Key.`);
         }
