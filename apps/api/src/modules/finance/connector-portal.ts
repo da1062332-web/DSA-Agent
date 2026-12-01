@@ -300,6 +300,7 @@ export function createConnectorPortalRouter(deps: ApiDeps): Router {
           from commission_payable p
          where p.connector_id = ${m.connectorId}
          order by p.created_at desc, p.id desc limit 500`.execute(tx);
+      // Only the signed-in partner's own lines, by connector id alone. A line names no other partner and no lead.
       const sum = (pred: (l: Row) => boolean) =>
         lines.rows.filter(pred).reduce((a, l) => a + Math.round(Number(l.amount) * 100), 0);
       const money = (paise: number) => ({ amount: (paise / 100).toFixed(2), currency: 'INR' });

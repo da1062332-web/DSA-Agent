@@ -64,8 +64,15 @@ export class SanctionService {
     lenderCaseId: string | null;
     applicationId: string | null;
     productCategory: string | null;
+    connectorId: string | null;
   }> {
-    const empty = { lenderId: null, lenderCaseId: null, applicationId: null, productCategory: null };
+    const empty = {
+      lenderId: null,
+      lenderCaseId: null,
+      applicationId: null,
+      productCategory: null,
+      connectorId: null,
+    };
     const sanction = await this.repo.findSanctionById(tx, ctx.principal.tenantId, tranche.sanction_id);
     if (!sanction) return empty;
 
@@ -73,9 +80,12 @@ export class SanctionService {
     if (!lenderCase) return { ...empty, lenderCaseId: sanction.lender_case_id };
 
     let productCategory: string | null = null;
+    let connectorId: string | null = null;
     if (this.applicationPort) {
       const application = await this.applicationPort.getApplicationSummary(tx, ctx, lenderCase.application_id);
       productCategory = application?.productCategory ?? null;
+      // P2-03: the partner whose lead this is; the commission subscriber splits the commission up that partner's chain.
+      connectorId = application?.connectorId ?? null;
     }
 
     return {
@@ -83,6 +93,7 @@ export class SanctionService {
       lenderCaseId: lenderCase.id,
       applicationId: lenderCase.application_id,
       productCategory,
+      connectorId,
     };
   }
 
@@ -642,10 +653,13 @@ export class SanctionService {
 
       let replacementDto: DisbursementTrancheDto | undefined;
 
-      // If replacement requested, record replacement first
+      // If replacement requested, record replacement first. In the caller's transaction, not a new one:
+      // recordTranche would take a second pooled connection while this transaction already holds the row locks it
+      // needs, so the replacement could commit while the void below fails, leaving a replacement whose original is
+      // still RECORDED and whose replaced_by_tranche_id was never set.
       if (req.createReplacement && req.replacement) {
         // Voiding this tranche frees up its amount from active calculation
-        const result = await this.recordTranche(ctx, tranche.sanction_id, req.replacement);
+        const result = await this.recordTrancheInTx(tx, ctx, tranche.sanction_id, req.replacement);
         replacementDto = result.tranche;
       }
 

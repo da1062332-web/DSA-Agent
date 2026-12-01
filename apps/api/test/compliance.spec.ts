@@ -181,11 +181,7 @@ describe('Module 29 — Privacy and Consent (MOD-PRV)', () => {
           tenantId: tenantA,
           grants: codes.map((code) => ({ code, scope: 'TENANT' as const, branchIds: [] })),
         });
-      for (const route of [
-        '/v1/compliance/data-sharing-records',
-        '/v1/compliance/stats',
-        '/v1/privacy/stats',
-      ]) {
+      for (const route of ['/v1/privacy/data-sharing-records', '/v1/privacy/stats']) {
         for (const refused of [
           only('customer.read'),
           only('audit.read'),
@@ -204,29 +200,37 @@ describe('Module 29 — Privacy and Consent (MOD-PRV)', () => {
 
     it('rejects unprivileged user accessing data sharing inventory with 403', async () => {
       const app = makeApp(unprivilegedUser);
-      const res = await request(app).get('/v1/compliance/data-sharing-records');
+      const res = await request(app).get('/v1/privacy/data-sharing-records');
       expect(res.status).toBe(403);
     });
 
     it('allows auditor with audit.read to fetch privacy stats', async () => {
       const app = makeApp(complianceAuditor);
-      const res = await request(app).get('/v1/compliance/stats');
+      const res = await request(app).get('/v1/privacy/stats');
       expect(res.status).toBe(200);
       expect(res.body).toHaveProperty('protectionPolicies');
       expect(Array.isArray(res.body.protectionPolicies)).toBe(true);
       expect(res.body.protectionPolicies.some((p: any) => p.tier === 'S3')).toBe(true);
     });
 
-    it('mirrors endpoints on /v1/privacy path aliases', async () => {
+    it('P0-05 the older /v1/compliance/* twins are gone: 404 for the same caller that is served on /v1/privacy/*', async () => {
       const app = makeApp(complianceAuditor);
-      const res = await request(app).get('/v1/privacy/stats');
-      expect(res.status).toBe(200);
-      expect(res.body).toHaveProperty('protectionPolicies');
+      const consentCheck = { customerId: 'cust_active', purpose: 'LOAN_PROCESSING' };
+
+      // The control: the privacy copy answers this caller.
+      expect((await request(app).get('/v1/privacy/data-sharing-records')).status).toBe(200);
+      expect((await request(app).get('/v1/privacy/stats')).status).toBe(200);
+      expect((await request(app).post('/v1/privacy/consent-check').send(consentCheck)).status).toBe(200);
+
+      // The three twins are not routes any more.
+      expect((await request(app).get('/v1/compliance/data-sharing-records')).status).toBe(404);
+      expect((await request(app).get('/v1/compliance/stats')).status).toBe(404);
+      expect((await request(app).post('/v1/compliance/consent-check').send(consentCheck)).status).toBe(404);
     });
 
     it('verifies consent successfully for active customer consent', async () => {
       const app = makeApp(complianceAuditor);
-      const res = await request(app).post('/v1/compliance/consent-check').send({
+      const res = await request(app).post('/v1/privacy/consent-check').send({
         customerId: 'cust_active',
         purpose: 'LOAN_PROCESSING',
       });
@@ -238,7 +242,7 @@ describe('Module 29 — Privacy and Consent (MOD-PRV)', () => {
 
     it('validates invalid purpose on consent check with 422 validation error', async () => {
       const app = makeApp(complianceAuditor);
-      const res = await request(app).post('/v1/compliance/consent-check').send({
+      const res = await request(app).post('/v1/privacy/consent-check').send({
         customerId: 'cust_active',
         purpose: 'INVALID_PURPOSE_CODE',
       });
@@ -248,7 +252,7 @@ describe('Module 29 — Privacy and Consent (MOD-PRV)', () => {
 
     it('filters data sharing records by tenant isolation', async () => {
       const appB = makeApp(foreignTenantAuditor);
-      const res = await request(appB).get('/v1/compliance/data-sharing-records');
+      const res = await request(appB).get('/v1/privacy/data-sharing-records');
       expect(res.status).toBe(200);
       expect(res.body.items).toHaveLength(0);
     });

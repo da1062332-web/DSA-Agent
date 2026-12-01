@@ -77,3 +77,75 @@ export class PgQueueOps implements QueueOps {
     });
   }
 }
+
+/**
+ * Unit-test double of the queue operations, with the same rules as PgQueueOps: the two real queues (outbox-relay and job-queue), parked
+ * items that carry only a tenant and an item type, only unresolved items listed, and NOT_FOUND for an unknown queue or an item that is
+ * not parked. P0-05: this replaces the invented sample queues the service used to hold in memory, so the unit tests run the same service
+ * path as production. Invented names only (a synthetic tenant id and an event type). Not used by the running API.
+ */
+export class InMemoryQueueOps implements QueueOps {
+  private readonly queues = new Map<string, JobQueueInfo>(
+    [
+      { queue: 'outbox-relay', failedJobs: 1 },
+      { queue: 'job-queue', failedJobs: 1 },
+    ].map(({ queue, failedJobs }) => [
+      queue,
+      {
+        queue,
+        activeJobs: 0,
+        failedJobs,
+        delayedJobs: 0,
+        completedJobs: 0,
+        paused: false,
+        pausedReason: null,
+        pausedAt: null,
+        pausedBy: null,
+      },
+    ]),
+  );
+  private readonly parked = new Map<string, DeadLetterItem>(
+    (
+      [
+        ['dl_unit_outbox_01', 'outbox-relay', 'lead.created'],
+        ['dl_unit_job_01', 'job-queue', 'automation.step'],
+      ] as const
+    ).map(([id, queue, type]) => [
+      id,
+      {
+        id,
+        queue,
+        originalJobId: id,
+        payload: { tenantId: 'ten_demo_01', type },
+        errorReason: 'The last attempt failed',
+        failedAt: '2026-11-01T09:00:00.000Z',
+        retryCount: 3,
+        status: 'UNRESOLVED' as const,
+      },
+    ]),
+  );
+
+  async overview(): Promise<{ queues: JobQueueInfo[]; deadLetters: DeadLetterItem[] }> {
+    return {
+      queues: [...this.queues.values()].map((q) => ({ ...q })),
+      deadLetters: [...this.parked.values()].filter((d) => d.status === 'UNRESOLVED').map((d) => ({ ...d })),
+    };
+  }
+
+  async setPaused(ctx: RequestContext, queue: string, paused: boolean, reason: string): Promise<void> {
+    const q = this.queues.get(queue);
+    if (!q) throw AppError.of('NOT_FOUND', `Queue '${queue}' not found.`);
+    q.paused = paused;
+    q.pausedReason = paused ? reason : null;
+    q.pausedAt = paused ? ctx.now.toISOString() : null;
+    q.pausedBy = paused ? ctx.principal.id : null;
+  }
+
+  async deadLetterAction(_ctx: RequestContext, id: string, action: 'REPLAY' | 'DISCARD'): Promise<void> {
+    const item = this.parked.get(id);
+    if (!item || item.status !== 'UNRESOLVED') {
+      throw AppError.of('NOT_FOUND', `Dead letter record '${id}' not found.`);
+    }
+    item.status = action === 'REPLAY' ? 'REPLAYED' : 'DISCARDED';
+  }
+}

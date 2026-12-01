@@ -114,4 +114,35 @@ describe('Rehearsal for migration 0141: commission slabs, plan tax treatment, in
     expect(migrationSql).toContain('gst_rate_bps integer NOT NULL DEFAULT 1800');
     expect(migrationSql).toContain('tds_rate_bps integer NOT NULL DEFAULT 200');
   });
+
+  it('TEST-MIG-0141-12 verify uses to_regclass, never a regclass cast, so it can run BEFORE the apply', () => {
+    // 'app.x'::regclass RAISES 42P01 when the relation does not exist. The whole point of verify.sql is to run
+    // both before and after, and before is exactly when the table is absent — so the cast makes the script throw
+    // instead of reporting FAIL. to_regclass returns NULL. This cost a failed hosted dry run on 0141.
+    const code = verifySql.split('\n').filter((line) => !line.trim().startsWith('--')).join('\n');
+    expect(code).not.toMatch(/::regclass/);
+  });
+
+  it('TEST-MIG-0141-13 verify reads new columns only through the catalogue or to_jsonb, never by name', () => {
+    // Postgres parses a statement before running it, so naming a column the migration has not created yet fails
+    // with 42703 and takes the whole verify script down — on the one run that matters, the one BEFORE the apply.
+    // Quoted text is stripped first: a column name inside a check's label, or inside an information_schema
+    // comparison, is a string, not a reference. What is left is real SQL, where the name must not appear.
+    const NEW_COLUMNS = ['slab_id', 'product_category', 'tax_treatment', 'gst_rate_bps', 'tds_rate_bps', 'period_month'];
+    const offenders = verifySql
+      .split('\n')
+      .filter((line) => !line.trim().startsWith('--'))
+      .map((line) => line.replace(/'[^']*'/g, "''"))
+      .filter((line) => NEW_COLUMNS.some((c) => line.includes(c)));
+    expect(offenders).toEqual([]);
+  });
+
+  it('TEST-MIG-0141-14 verify reads grants from the catalogue ACL, not the role-filtered view', () => {
+    // information_schema.role_table_grants only shows grants where the querying role is the grantor, the grantee
+    // or a member of it, so the same correct grant reports PASS under one role and FAIL under another. That cost
+    // a false FAIL on the hosted apply of 0141. pg_class.relacl via aclexplode is visible to everyone.
+    const code = verifySql.split('\n').filter((line) => !line.trim().startsWith('--')).join('\n');
+    expect(code).not.toMatch(/role_table_grants/);
+    expect(code).toMatch(/aclexplode/);
+  });
 });

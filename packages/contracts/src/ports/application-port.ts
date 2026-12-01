@@ -84,6 +84,11 @@ export interface ApplicationSummary {
   /** The sales owner (RM), when one is set. Added 2026-11-30 for P3-02 push (additive, Contracts §15); optional so older fakes
    *  still type-check. */
   salesOwnerId?: string | null;
+  /**
+   * The connector the application's lead is attributed to, or null for an organic lead or an application with no lead. Added
+   * 2026-11-30 (additive and optional, Contracts §15, P2-03): commission on a verified disbursement is split up this connector's chain.
+   */
+  connectorId?: string | null;
 }
 
 /**

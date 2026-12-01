@@ -142,7 +142,6 @@ const CATEGORY_LABEL: Record<string, string> = Object.fromEntries(
 export const disputeCategoryLabel = (category: string | null): string =>
   category ? (CATEGORY_LABEL[category] ?? category) : '—';
 
-
 /** Why a dispute reason cannot be sent, or null when it can. */
 export function disputeReasonError(text: string): string | null {
   const trimmed = text.trim();

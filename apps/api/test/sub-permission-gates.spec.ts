@@ -268,7 +268,7 @@ const GATES: Gate[] = [
   {
     name: 'privacy data-sharing register',
     method: 'get',
-    path: '/v1/compliance/data-sharing-records',
+    path: '/v1/privacy/data-sharing-records',
     opens: ['privacy.read', 'privacy.manage'],
     refuses: ['audit.read', 'customer.read'],
   },

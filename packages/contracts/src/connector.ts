@@ -77,6 +77,9 @@ export const CreateConnectorSchema = z.object({
     .nullable(),
   primaryBranchId: IdSchema('br'),
   relationshipOwnerUserId: IdSchema('usr'),
+  // P2-03 commission split. The connector's own share of the lender's commission, a fraction (0.6 = 60%); the DSA keeps the rest.
+  // null on an update clears it, so the standard share applies again.
+  splitShareRate: z.number().min(0).max(1).optional().nullable(),
 });
 export type CreateConnectorInput = z.infer<typeof CreateConnectorSchema>;
 
@@ -120,6 +123,9 @@ export const UpdateConnectorSchema = z.object({
   relationshipOwnerUserId: IdSchema('usr').optional(),
   // Required when relationshipOwnerUserId changes (checked in the service). Recorded in the audit event.
   ownerChangeReason: z.string().trim().min(5).max(500).optional(),
+  // P2-03 commission split. The connector's own share of the lender's commission, a fraction (0.6 = 60%); the DSA keeps the rest.
+  // null on an update clears it, so the standard share applies again.
+  splitShareRate: z.number().min(0).max(1).optional().nullable(),
 });
 export type UpdateConnectorInput = z.infer<typeof UpdateConnectorSchema>;
 
@@ -305,6 +311,8 @@ export interface ConnectorResource {
   primaryBranchId: string;
   relationshipOwnerUserId: string;
   status: ConnectorStatus;
+  /** P2-03: the connector's own share of the lender's commission, a fraction 0..1; null when none is set (the standard share applies). */
+  splitShareRate: number | null;
   lockVersion: number;
   createdAt: string;
   createdBy: string;

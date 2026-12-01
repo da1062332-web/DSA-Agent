@@ -5,6 +5,7 @@ import { Router } from 'express';
 import type { ApiDeps } from '../../types';
 import { registerApplicationRoutes } from './applications';
 import { registerAutoReviewRoutes } from './auto-review';
+import { registerBankAnalysisRoutes } from './bank-analyses';
 import { registerChecklistRoutes } from './checklist';
 import { registerCollateralRoutes } from './collateral';
 import { registerDocumentRoutes } from './documents';
@@ -30,5 +31,6 @@ export function createRouter(deps: ApiDeps): Router {
   registerChecklistRoutes(router, deps);
   registerDocumentRoutes(router, deps);
   registerStatusLinkRoutes(router, deps);
+  registerBankAnalysisRoutes(router, deps); // P4-15 (Vaibhav)
   return router;
 }

@@ -1,5 +1,6 @@
 // apps/api/src/modules/compliance/router.ts
 // Module: compliance — owner: Dev 5 (MOD-PRV Privacy and Consent: SUB-PRV.01 to SUB-PRV.05)
+// P0-05: one copy of each route, under /v1/privacy/*. The older /v1/compliance/* twins were removed (the web now calls /v1/privacy/*).
 import { registerPrivacyControlRoutes } from './privacy-controls';
 import { Router, type Request, type Response } from 'express';
 import {
@@ -32,7 +33,7 @@ export function createRouter(deps: ApiDeps, serviceOverride?: ComplianceService)
   };
 
   /**
-   * GET /v1/compliance/data-sharing-records & /v1/privacy/data-sharing-records
+   * GET /v1/privacy/data-sharing-records
    * SUB-PRV.05 Data-Sharing Inventory audit query
    */
   const handleListDataSharing = async (req: Request, res: Response, next: (err?: unknown) => void) => {
@@ -46,11 +47,10 @@ export function createRouter(deps: ApiDeps, serviceOverride?: ComplianceService)
     }
   };
 
-  router.get('/compliance/data-sharing-records', handleListDataSharing);
   router.get('/privacy/data-sharing-records', handleListDataSharing);
 
   /**
-   * GET /v1/compliance/stats & /v1/privacy/stats
+   * GET /v1/privacy/stats
    * Privacy governance and consent metric statistics
    */
   const handleGetStats = async (req: Request, res: Response, next: (err?: unknown) => void) => {
@@ -63,11 +63,10 @@ export function createRouter(deps: ApiDeps, serviceOverride?: ComplianceService)
     }
   };
 
-  router.get('/compliance/stats', handleGetStats);
   router.get('/privacy/stats', handleGetStats);
 
   /**
-   * POST /v1/compliance/consent-check & /v1/privacy/consent-check
+   * POST /v1/privacy/consent-check
    * Consent verification for a given subject (Customer or Lead) and purpose (SUB-PRV.01)
    */
   const handleConsentCheck = async (req: Request, res: Response, next: (err?: unknown) => void) => {
@@ -81,7 +80,6 @@ export function createRouter(deps: ApiDeps, serviceOverride?: ComplianceService)
     }
   };
 
-  router.post('/compliance/consent-check', handleConsentCheck);
   router.post('/privacy/consent-check', handleConsentCheck);
 
   return router;

@@ -232,6 +232,30 @@ export const ROLE_GRANTS_M120: Record<string, string[]> = {
   'ROLE-RM': ['lender_policy.read', 'lender_match.run'],
 };
 
+// What migration M-106 (P4-15 bank-statement analysis, owner Vaibhav) grants. Additive; a test compares this list with the migration's rows
+// and with tools/sql/batch/106.verify.sql.
+export const ROLE_GRANTS_M106: Record<string, string[]> = {
+  'ROLE-LOAN-OPS': ['bank_analysis.run'],
+  'ROLE-ORG-OWNER': ['bank_analysis.run'],
+  'ROLE-RM': ['bank_analysis.read'],
+};
+
+// What migration M-133 (P4-15, owner Vaibhav) adds: whoever can start a bank-statement analysis can read its result (owner decision
+// 2026-11-30). Additive; a test compares this list with the migration's rows and with tools/sql/batch/133.verify.sql.
+export const ROLE_GRANTS_M133: Record<string, string[]> = {
+  'ROLE-LOAN-OPS': ['bank_analysis.read'],
+  'ROLE-ORG-OWNER': ['bank_analysis.read'],
+};
+
+// What migration M-130 (P1-05 credit-bureau soft pull, owner Prathamesh) grants. Additive; a test compares this list with the migration's
+// rows and with tools/sql/batch/130.verify.sql. Pulling a report needs credit_report.pull; reading the stored summaries needs credit_report.read.
+export const ROLE_GRANTS_M130: Record<string, string[]> = {
+  'ROLE-ORG-OWNER': ['credit_report.pull', 'credit_report.read'],
+  'ROLE-LOAN-OPS': ['credit_report.pull', 'credit_report.read'],
+  'ROLE-BRANCH-MGR': ['credit_report.read'],
+  'ROLE-RM': ['credit_report.read'],
+};
+
 export const ROLE_GRANT_TRIMS: Record<string, string[]> = {
   'ROLE-BRANCH-MGR': [
     'verification.perform',
@@ -312,6 +336,9 @@ export const ROLES: RoleSeed[] = BASE_ROLES.map((r) => ({
       ...withSubPermissionBackfill(r.permissions),
       ...(ROLE_GRANT_FIXES[r.code] ?? []),
       ...(ROLE_GRANTS_M120[r.code] ?? []),
+      ...(ROLE_GRANTS_M106[r.code] ?? []),
+      ...(ROLE_GRANTS_M133[r.code] ?? []),
+      ...(ROLE_GRANTS_M130[r.code] ?? []),
     ]),
   ].filter((p) => !(ROLE_GRANT_TRIMS[r.code] ?? []).includes(p)),
 }));

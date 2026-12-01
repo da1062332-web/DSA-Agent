@@ -1,7 +1,9 @@
 import type {
   ApplicationPort,
   AuditPort,
+  BankAnalysisPort,
   CommissionPort,
+  ConnectorSharePort,
   LenderCaseStatusPort,
   SanctionTranchePort,
   ComplaintSubjectPort,
@@ -15,6 +17,7 @@ import type {
   DataSharingPort,
   DecisionPort,
   IdGenerator,
+  BureauPullPort,
   KycCheckPort,
   OutboxPort,
   PartyPort,
@@ -40,6 +43,8 @@ export interface ApiDeps {
   applicationPort?: ApplicationPort;
   /** P2-01: lets invoices and reconciliation read earned commission without entering the finance module. */
   commissionPort?: CommissionPort;
+  /** P2-03: a connector's own share of a lender commission, for finance. Provided by origination/connectors. */
+  connectorSharePort?: ConnectorSharePort;
   /** P1-07: the MIS import moves lender cases and records tranches only through these. */
   lenderCaseStatusPort?: LenderCaseStatusPort;
   sanctionTranchePort?: SanctionTranchePort;
@@ -60,6 +65,11 @@ export interface ApiDeps {
   customerUploadStore?: { get(tenantId: string, storagePath: string): Promise<Buffer | null> };
   /** Runs provider KYC checks (PAN, GST) for POST /v1/verifications/checks. Provided by integrations. Fails closed (503) without it. */
   kycPort?: KycCheckPort;
+  /** Bank-statement analysis provider calls (P4-15). Provided by integrations. POST /v1/applications/{id}/bank-analyses fails closed
+   *  (503) without it, and the webhook subscriber and poll job do nothing. */
+  bankAnalysisPort?: BankAnalysisPort;
+  /** Pulls credit-bureau summaries for POST /v1/customers/{id}/credit-reports. Provided by integrations. Fails closed (503) without it. */
+  bureauPort?: BureauPullPort;
   taskPort?: TaskPort;
   userDirectoryPort?: UserDirectoryPort;
   userDirectory: UserDirectoryPort;

@@ -97,4 +97,21 @@ describe('Rehearsal for migration 0140: lender MIS status import', () => {
     expect(rollbackSql).toContain('RAISE EXCEPTION');
     expect(rollbackSql).toContain("target_entity = 'LENDER_CASE_STATUS'");
   });
+
+  it('TEST-MIG-0140-13 verify uses to_regclass, never a regclass cast, so it can run BEFORE the apply', () => {
+    // 'app.x'::regclass RAISES 42P01 when the relation does not exist. The whole point of verify.sql is to run
+    // both before and after, and before is exactly when the table is absent — so the cast makes the script throw
+    // instead of reporting FAIL. to_regclass returns NULL. This cost a failed hosted dry run on 0141.
+    const code = verifySql.split('\n').filter((line) => !line.trim().startsWith('--')).join('\n');
+    expect(code).not.toMatch(/::regclass/);
+  });
+
+  it('TEST-MIG-0140-14 verify reads grants from the catalogue ACL, not the role-filtered view', () => {
+    // information_schema.role_table_grants only shows grants where the querying role is the grantor, the grantee
+    // or a member of it, so the same correct grant reports PASS under one role and FAIL under another. That cost
+    // a false FAIL on the hosted apply of 0141. pg_class.relacl via aclexplode is visible to everyone.
+    const code = verifySql.split('\n').filter((line) => !line.trim().startsWith('--')).join('\n');
+    expect(code).not.toMatch(/role_table_grants/);
+    expect(code).toMatch(/aclexplode/);
+  });
 });

@@ -338,12 +338,16 @@ export class ConnectorService {
           const connectorId = `con_${nextUlid()}`;
           const now = new Date();
 
+          // P2-03: the connector's own share of the lender's commission (a fraction 0..1, bounded by the schema); null means the standard share.
+          const shareRate = input.splitShareRate ?? null;
+
           await sql`
             INSERT INTO app.connector (
               id, tenant_id, connector_type, legal_name, contact_person,
               mobile_e164, mobile_hash, email, email_hash,
               encrypted_pan, pan_hash, pan_masked, gstin,
               primary_branch_id, relationship_owner_user_id, status,
+              split_share_rate,
               lock_version, created_at, created_by, updated_at, updated_by
             ) VALUES (
               ${connectorId}, ${ctx.principal.tenantId}, ${input.connectorType},
@@ -351,6 +355,7 @@ export class ConnectorService {
               ${cleanMobile}, ${mobileHash}, ${cleanEmail}, ${emailHash},
               ${encryptedPan}, ${panHash}, ${panMasked}, ${input.gstin ?? null},
               ${input.primaryBranchId}, ${input.relationshipOwnerUserId}, 'DRAFT',
+              ${shareRate},
               0, ${now}, ${ctx.principal.id}, ${now}, ${ctx.principal.id}
             )
           `.execute(tx);
@@ -364,6 +369,7 @@ export class ConnectorService {
               legalName: input.legalName,
               primaryBranchId: input.primaryBranchId,
               panMasked,
+              splitShareRate: shareRate,
             },
           });
 
@@ -380,6 +386,7 @@ export class ConnectorService {
             primaryBranchId: input.primaryBranchId,
             relationshipOwnerUserId: input.relationshipOwnerUserId,
             status: 'DRAFT',
+            splitShareRate: shareRate,
             lockVersion: 0,
             createdAt: now.toISOString(),
             createdBy: ctx.principal.id,
@@ -421,6 +428,7 @@ export class ConnectorService {
         primary_branch_id: string;
         relationship_owner_user_id: string;
         status: string;
+        split_share_rate: string | null;
         lock_version: number;
         created_at: Date;
         created_by: string;
@@ -431,6 +439,7 @@ export class ConnectorService {
           id, tenant_id, connector_type, legal_name, contact_person,
           mobile_e164, email, pan_masked, gstin,
           primary_branch_id, relationship_owner_user_id, status,
+          split_share_rate,
           lock_version, created_at, created_by, updated_at, updated_by
         FROM app.connector
         WHERE tenant_id = ${ctx.principal.tenantId}
@@ -488,6 +497,7 @@ export class ConnectorService {
         primaryBranchId: r.primary_branch_id,
         relationshipOwnerUserId: r.relationship_owner_user_id,
         status: r.status as any,
+        splitShareRate: r.split_share_rate === null ? null : Number(r.split_share_rate),
         lockVersion: r.lock_version,
         createdAt: r.created_at.toISOString(),
         createdBy: r.created_by,
@@ -562,6 +572,7 @@ export class ConnectorService {
       primary_branch_id: string;
       relationship_owner_user_id: string;
       status: string;
+      split_share_rate: string | null;
       lock_version: number;
       created_at: Date;
       created_by: string;
@@ -572,6 +583,7 @@ export class ConnectorService {
           id, tenant_id, connector_type, legal_name, contact_person,
           mobile_e164, email, pan_masked, gstin,
           primary_branch_id, relationship_owner_user_id, status,
+          split_share_rate,
           lock_version, created_at, created_by, updated_at, updated_by
         FROM app.connector
         WHERE tenant_id = ${ctx.principal.tenantId} AND id = ${id}
@@ -597,6 +609,7 @@ export class ConnectorService {
       primaryBranchId: r.primary_branch_id,
       relationshipOwnerUserId: r.relationship_owner_user_id,
       status: r.status as any,
+      splitShareRate: r.split_share_rate === null ? null : Number(r.split_share_rate),
       lockVersion: r.lock_version,
       createdAt: r.created_at.toISOString(),
       createdBy: r.created_by,
@@ -645,10 +658,17 @@ export class ConnectorService {
         assertInternalRelationshipOwner(ownerRes.rows[0]);
       }
 
+      // P2-03: the connector's own share of the lender's commission. A field left out is unchanged; null clears it, so the standard
+      // share applies again.
+      const nextShare =
+        input.splitShareRate !== undefined ? (input.splitShareRate ?? null) : current.splitShareRate;
+      const shareChanged = nextShare !== current.splitShareRate;
+
       const now = new Date();
       const written = await sql`
         UPDATE app.connector
         SET
+          split_share_rate = ${nextShare},
           legal_name = COALESCE(${input.legalName ?? null}, legal_name),
           contact_person = COALESCE(${input.contactPerson ?? null}, contact_person),
           mobile_e164 = COALESCE(${input.mobileE164 ?? null}, mobile_e164),
@@ -669,6 +689,15 @@ export class ConnectorService {
         entityId: id,
         after: input,
       });
+      if (shareChanged) {
+        await this.deps.audit.record(tx, ctx, {
+          action: 'connector.split_changed',
+          entityType: 'connector',
+          entityId: id,
+          before: { splitShareRate: current.splitShareRate },
+          after: { splitShareRate: nextShare },
+        });
+      }
       if (ownerChanged) {
         await this.deps.audit.record(tx, ctx, {
           action: 'connector.owner_changed',

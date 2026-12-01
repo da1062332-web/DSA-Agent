@@ -2,6 +2,8 @@
 import {
   AppError,
   computeAmountWithBps,
+  dateOnlyToDate,
+  dateToDateOnly,
   formatPaiseToMoney,
   parseMoneyToPaise,
   type AdjustmentResponse,
@@ -41,6 +43,7 @@ import {
   type Tx,
   type UpdateCommissionPlanInput,
   withLegacy,
+  type ConnectorSharePort,
 } from '@dsa/contracts';
 import { createHash } from 'crypto';
 import { ulid } from 'ulid';
@@ -65,7 +68,12 @@ export interface FinanceServiceDeps {
   audit?: AuditPort;
   outbox?: OutboxPort;
   storage?: FinancialStoragePort;
+  /** P2-03: a connector's own configured share. Without it the standard share applies. */
+  connectorShare?: ConnectorSharePort;
 }
+
+/** The connector's share when neither the request nor the connector itself names one. The DSA keeps the rest. */
+const DEFAULT_CONNECTOR_SHARE = 0.7;
 
 // Paise arithmetic lives in @dsa/contracts so the commission engine and the invoices module share one copy and
 // cannot drift apart; computeAmountWithRate stays here because only the manual correction route takes a float rate.
@@ -76,6 +84,8 @@ function computeAmountWithRate(amountPaise: bigint, rate: number): bigint {
 }
 
 /** The calendar month containing `date`, in UTC, as [start, endExclusive). event_date is a DATE column. */
+// effective_from and effective_to are calendar days: they go through dateOnlyToDate and dateToDateOnly from
+// @dsa/contracts, never toISOString().slice(0, 10), which reports the previous day east of UTC.
 function monthBoundsUtc(date: Date): { start: Date; endExclusive: Date } {
   const start = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1));
   const endExclusive = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 1));
@@ -480,20 +490,22 @@ export class FinanceService {
 
     await this.deps.repository.insertCommissionCalculation(tx, calcRow);
 
+    // P2-03: the connector is paid its own share of the lender's commission and the DSA keeps the rest. The share is the request's
+    // (a manual correction), else the connector's configured one, else 70%. Rounded half-up to the paise.
     let payableRow: CommissionPayableRow | null = null;
     if (input.connectorId) {
-      const shareRate = input.connectorShareRate ?? 0.7;
+      const configured = this.deps.connectorShare
+        ? await this.deps.connectorShare.getShareRate(tx, ctx, input.connectorId)
+        : null;
+      const shareRate = input.connectorShareRate ?? configured ?? DEFAULT_CONNECTOR_SHARE;
       const payablePaise = computeAmountWithRate(grossPaise, shareRate);
-      const payableAmountStr = formatPaiseToMoney(payablePaise);
-      const payableId = this.nextId('cpay');
-
       const newPayableRow: CommissionPayableRow = {
-        id: payableId,
+        id: this.nextId('cpay'),
         tenant_id: tenantId,
         calculation_id: calcId,
         connector_id: input.connectorId,
         share_rate: shareRate.toFixed(6),
-        amount: payableAmountStr,
+        amount: formatPaiseToMoney(payablePaise),
         currency,
         state: 'ELIGIBLE',
         hold_reasons: null,
@@ -504,7 +516,6 @@ export class FinanceService {
         updated_at: now,
         updated_by: ctx.principal.id,
       };
-
       await this.deps.repository.insertCommissionPayable(tx, newPayableRow);
       payableRow = newPayableRow;
     }
@@ -1572,8 +1583,8 @@ export class FinanceService {
       volume_to: parsed.volumeTo ?? null,
       rate_bps: parsed.rateBps ?? null,
       flat_amount: parsed.flatAmount ?? null,
-      effective_from: new Date(parsed.effectiveFrom),
-      effective_to: parsed.effectiveTo ? new Date(parsed.effectiveTo) : null,
+      effective_from: dateOnlyToDate(parsed.effectiveFrom),
+      effective_to: parsed.effectiveTo ? dateOnlyToDate(parsed.effectiveTo) : null,
       lock_version: 0,
       created_at: now,
       created_by: ctx.principal.id,
@@ -1638,12 +1649,12 @@ export class FinanceService {
       volume_to: input.volumeTo === undefined ? current.volume_to : input.volumeTo,
       rate_bps: input.rateBps === undefined ? current.rate_bps : input.rateBps,
       flat_amount: input.flatAmount === undefined ? current.flat_amount : input.flatAmount,
-      effective_from: input.effectiveFrom ? new Date(input.effectiveFrom) : current.effective_from,
+      effective_from: input.effectiveFrom ? dateOnlyToDate(input.effectiveFrom) : current.effective_from,
       effective_to:
         input.effectiveTo === undefined
           ? current.effective_to
           : input.effectiveTo
-            ? new Date(input.effectiveTo)
+            ? dateOnlyToDate(input.effectiveTo)
             : null,
     };
     if ((merged.rate_bps === null) === (merged.flat_amount === null)) {
@@ -1651,15 +1662,21 @@ export class FinanceService {
     }
     await this.assertNoOverlap(tx, tenantId, planId, merged, slabId);
 
-    const updated = await this.deps.repository.updateCommissionPlanSlab(tx, tenantId, slabId, ifMatchVersion, {
-      volume_from: merged.volume_from,
-      volume_to: merged.volume_to,
-      rate_bps: merged.rate_bps,
-      flat_amount: merged.flat_amount,
-      effective_from: merged.effective_from,
-      effective_to: merged.effective_to,
-      updated_by: ctx.principal.id,
-    });
+    const updated = await this.deps.repository.updateCommissionPlanSlab(
+      tx,
+      tenantId,
+      slabId,
+      ifMatchVersion,
+      {
+        volume_from: merged.volume_from,
+        volume_to: merged.volume_to,
+        rate_bps: merged.rate_bps,
+        flat_amount: merged.flat_amount,
+        effective_from: merged.effective_from,
+        effective_to: merged.effective_to,
+        updated_by: ctx.principal.id,
+      },
+    );
     if (!updated) throw AppError.of('VERSION_CONFLICT', `Slab version conflict for ${slabId}.`);
 
     if (this.deps.audit) {
@@ -1667,7 +1684,12 @@ export class FinanceService {
         action: 'commission_plan_slab.updated',
         entityType: 'commission_plan_slab',
         entityId: slabId,
-        after: { planId, volumeFrom: updated.volume_from, volumeTo: updated.volume_to, rateBps: updated.rate_bps },
+        after: {
+          planId,
+          volumeFrom: updated.volume_from,
+          volumeTo: updated.volume_to,
+          rateBps: updated.rate_bps,
+        },
       });
     }
     return this.toSlabResponse(updated);
@@ -1690,7 +1712,13 @@ export class FinanceService {
     if (!plan) throw AppError.of('NOT_FOUND', `Commission plan ${planId} not found.`);
 
     const onDate = input.asOf ? new Date(input.asOf) : new Date(ctx.now);
-    const slabs = await this.deps.repository.findSlabsForLookup(tx, tenantId, planId, input.productCategory, onDate);
+    const slabs = await this.deps.repository.findSlabsForLookup(
+      tx,
+      tenantId,
+      planId,
+      input.productCategory,
+      onDate,
+    );
     const volumePaise = parseMoneyToPaise(input.monthlyVolume);
     const slab = slabs.find((candidate) => {
       const from = parseMoneyToPaise(candidate.volume_from);
@@ -1699,7 +1727,14 @@ export class FinanceService {
     });
 
     if (!slab) {
-      return { slabId: null, rateBps: null, flatAmount: null, grossAmount: null, currency: 'INR', matched: false };
+      return {
+        slabId: null,
+        rateBps: null,
+        flatAmount: null,
+        grossAmount: null,
+        currency: 'INR',
+        matched: false,
+      };
     }
     const basisPaise = parseMoneyToPaise(input.basisAmount);
     const grossPaise =
@@ -1763,8 +1798,8 @@ export class FinanceService {
       volumeTo: row.volume_to === null ? null : String(row.volume_to),
       rateBps: row.rate_bps,
       flatAmount: row.flat_amount === null ? null : String(row.flat_amount),
-      effectiveFrom: row.effective_from.toISOString().slice(0, 10),
-      effectiveTo: row.effective_to ? row.effective_to.toISOString().slice(0, 10) : null,
+      effectiveFrom: dateToDateOnly(row.effective_from),
+      effectiveTo: row.effective_to ? dateToDateOnly(row.effective_to) : null,
       lockVersion: row.lock_version,
       createdAt: row.created_at.toISOString(),
       createdBy: row.created_by,

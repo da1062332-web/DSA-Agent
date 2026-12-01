@@ -126,7 +126,9 @@ export const CalculateCommissionInputSchema = z.object({
   basisAmount: z.string().regex(/^\d+(\.\d{1,2})?$/),
   currency: z.string().length(3).default('INR'),
   customRate: z.number().min(0).max(1).optional(),
-  connectorShareRate: z.number().min(0).max(1).default(0.7), // 70% split by default
+  // No schema default (P2-03): a connector with a configured share must not be overridden by a default. The service uses the
+  // connector's own share when this is omitted, else 70%. The DSA keeps the rest.
+  connectorShareRate: z.number().min(0).max(1).optional(),
   // P2-01. Both optional: the manual correction route may omit them, and customRate still overrides the slab.
   productCategory: z.enum(LOAN_CATEGORIES).optional(),
   slabId: z.string().optional().nullable(),
@@ -250,10 +252,15 @@ export const CreateCommissionPlanSlabInputSchema = z
     effectiveFrom: z.string(),
     effectiveTo: z.string().nullable().optional(),
   })
-  .refine((v) => (v.rateBps === null || v.rateBps === undefined) !== (v.flatAmount === null || v.flatAmount === undefined), {
-    message: 'Give exactly one of rateBps or flatAmount.',
-    path: ['rateBps'],
-  })
+  .refine(
+    (v) =>
+      (v.rateBps === null || v.rateBps === undefined) !==
+      (v.flatAmount === null || v.flatAmount === undefined),
+    {
+      message: 'Give exactly one of rateBps or flatAmount.',
+      path: ['rateBps'],
+    },
+  )
   .refine((v) => v.volumeTo == null || Number(v.volumeTo) > Number(v.volumeFrom ?? '0'), {
     message: 'volumeTo must be greater than volumeFrom.',
     path: ['volumeTo'],

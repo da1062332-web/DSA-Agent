@@ -86,6 +86,7 @@ export const ACTIVITY_LABEL: Record<string, string> = {
   'connector.attribution_change_requested': 'Attribution change requested',
   'connector.attribution_change_approved': 'Attribution change approved',
   'connector.dispute_resolved': 'Attribution dispute resolved',
+  'connector.split_changed': 'Commission share changed',
 };
 
 export const activityLabel = (action: string): string => ACTIVITY_LABEL[action] ?? action;

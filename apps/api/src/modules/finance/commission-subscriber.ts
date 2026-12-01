@@ -46,6 +46,7 @@ export function createCommissionSubscriber(
     repository,
     audit: deps.audit,
     outbox: deps.outboxPort,
+    connectorShare: deps.connectorSharePort,
   });
 
   return async (ctx: RequestContext, event: DomainEventEnvelope): Promise<void> => {
@@ -66,7 +67,11 @@ export function createCommissionSubscriber(
       // Idempotency (spec step 8: "double event creates one calculation"). calculateCommission throws INVALID_STATE on a
       // duplicate tranche, which is right for a person clicking twice but wrong here: an error dead-letters an event that
       // was in fact handled. Checking first makes a redelivery a no-op that reports success.
-      const existing = await repository.findEarnedCalculationByTranche(tx, autoCtx.principal.tenantId, trancheId);
+      const existing = await repository.findEarnedCalculationByTranche(
+        tx,
+        autoCtx.principal.tenantId,
+        trancheId,
+      );
       if (existing) return;
 
       if (!lenderId || !basisAmount || !productCategory) {
@@ -94,9 +99,9 @@ export function createCommissionSubscriber(
         lenderCaseId: text(data.lenderCaseId),
         currency: text(data.currency) ?? 'INR',
         ...(verifiedAt ? { eventDate: verifiedAt.slice(0, 10) } : {}),
-        // No connectorId: the event does not say which partner sourced the case, so this creates the calculation but no
-        // payable. Partner attribution and the split are P2-03; until then a partner payout is raised from the manual
-        // route, which still accepts connectorId.
+        // P2-03: the event names the partner whose lead this is (null for an organic lead, which earns no partner payable).
+        // calculateCommission pays that partner their share of the commission and the DSA keeps the rest.
+        connectorId: text(data.connectorId),
       });
     });
   };

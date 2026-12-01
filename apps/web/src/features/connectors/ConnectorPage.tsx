@@ -45,6 +45,8 @@ import { ConnectorActivityTab } from './ConnectorActivityTab';
 import { ConnectorDashboard } from './ConnectorDashboard';
 import { ConnectorEarningsTab } from './ConnectorEarningsTab';
 import { ConnectorOverviewTab } from './ConnectorOverviewTab';
+import { ConnectorShareField } from './ConnectorShareField';
+import { shareError, sharePayload } from './connector-share-model';
 import { ConnectorReferralsTab } from './ConnectorReferralsTab';
 import { ConnectorVerificationTab } from './ConnectorVerificationTab';
 import {
@@ -132,6 +134,7 @@ export function ConnectorPage() {
     setInviteAfterSave(false);
     setInitialInvite({ displayName: '', email: '', mobileE164: '' });
     setInitialInviteKey(newIdempotencyKey('cpu'));
+    setNewShare('');
     setCreateModalOpen(true);
   };
   const [activateModalOpen, setActivateModalOpen] = useState(false);
@@ -156,6 +159,9 @@ export function ConnectorPage() {
     email: '',
     pan: '',
   });
+
+  // P2-03: the optional commission share of a new connector, typed as a percentage.
+  const [newShare, setNewShare] = useState('');
 
   const [activationVerificationId, setActivationVerificationId] = useState('');
   // A suspended connector is reinstated through the activation route, which needs a reason of at least five characters.
@@ -660,6 +666,8 @@ export function ConnectorPage() {
                 canReadReferrals={canReadReferrals}
                 agreementCount={selectedAgreementsQuery.data?.length || 0}
                 bankAccountCount={canSeeBankAccounts ? selectedBankAccountsQuery.data?.length || 0 : null}
+                canManage={hasPermission(me.data, 'connector.manage')}
+                onConnectorChanged={setSelectedConnector}
               />
             </CardContent>
           </Card>
@@ -1867,6 +1875,7 @@ export function ConnectorPage() {
               }
               label="Invite a portal user after saving"
             />
+            <ConnectorShareField value={newShare} onChange={setNewShare} />
             {inviteAfterSave && (
               <>
                 <Typography variant="caption" color="text.secondary">
@@ -1911,12 +1920,14 @@ export function ConnectorPage() {
               !newConnector.pan ||
               !newConnector.email ||
               !newConnector.relationshipOwnerUserId ||
+              shareError(newShare) !== null ||
               (inviteAfterSave && Object.keys(invitationErrors(initialInvite)).length > 0)
             }
             onClick={() => {
               // The relationship manager is chosen, never defaulted to whoever opens the form: the server requires an active staff owner.
               createConnectorMutation.mutate({
                 ...newConnector,
+                ...sharePayload(newShare),
                 primaryBranchId: newConnector.primaryBranchId || me.data?.primaryBranchId,
               } as CreateConnectorInput);
             }}

@@ -30,6 +30,7 @@ const connector = (status: ConnectorResource['status']): ConnectorResource => ({
   primaryBranchId: 'br_1',
   relationshipOwnerUserId: 'usr_1',
   status,
+  splitShareRate: null,
   lockVersion: 1,
   createdAt: '2026-11-01T00:00:00.000Z',
   createdBy: 'usr_1',

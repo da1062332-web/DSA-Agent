@@ -139,8 +139,14 @@ export const ID_PREFIXES = [
   // P2-01 (migration 0141): commission plan slab, invoice number series.
   'cslb',
   'invs',
+  // P1-05 (migration 0130): credit-bureau report summary.
+  'crp',
   // P1-03 (migration 0111): application collateral.
   'acol',
+  // P4-15 (migration 0106): bank-statement analysis.
+  'bsa',
+  // P4-06 (migration 0108): a tenant's override of a master list value.
+  'tmo',
   // Automatic credit review runs (migration 0155).
   'arv',
   // P1-07 (migration 0140): a lender's saved MIS sheet mapping.
@@ -148,6 +154,10 @@ export const ID_PREFIXES = [
   // P3-02 (migration 0125): push subscription, push delivery.
   'psb',
   'pdl',
+  // P4-10 (migration 0144): post-sanction condition, OTC/PDD item, final offer.
+  'scnd',
+  'opdd',
+  'soff',
 ] as const;
 export type IdPrefix = (typeof ID_PREFIXES)[number];
 
