@@ -65,7 +65,10 @@ jobs:
       - run: npm run check:migrations -w @dsa/tools
       - run: npx --no-install supabase start
       - run: npx --no-install supabase db reset
+      # The local stack started above (Supabase's documented local defaults; nothing of hosted). verify-migrations has no default URL.
       - run: npm run db:verify
+        env:
+          VERIFY_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
 
   secrets:
     runs-on: ubuntu-latest

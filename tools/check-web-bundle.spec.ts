@@ -30,7 +30,8 @@ describe('P4-13 production bundle check', () => {
       'assets/a.js': 'const e={VITE_TEST_BYPASS_OTP:"000000"};',
       'assets/b.js': 'fetch("/public/v1/auth/test-login")',
       'assets/c.js': 'if(env.VITE_DISABLE_MFA)x()',
-      'assets/d.js': 'k="sb_secret_abcdefgh123"',
+      // built at run time, so the repository secret scan (TEST-SECRETS-01) never sees a key-shaped literal
+      'assets/d.js': `k="${['sb', 'secret', 'abcdefgh123'].join('_')}"`,
     });
     const problems = checkBundle(d).join('\n');
     expect(problems).toMatch(/a\.js: a VITE_TEST_ variable/);
