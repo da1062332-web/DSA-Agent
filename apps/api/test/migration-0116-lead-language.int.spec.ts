@@ -79,14 +79,18 @@ describe('TEST-LEAD-M116 migration 0116 rehearsal', () => {
                                       owner_user_id, preferred_language, created_by, updated_by)
                 values ('lead_m116', '${env.A.tenantId}', '${env.A.branchId}', 'Synthetic Lead', '+919876500999',
                         decode('00', 'hex'), 'PL', 'WEBSITE', '${env.A.userIds[0]}', 'MR', 'iso', 'iso')`);
-    await expect(exec(`update app.lead set preferred_language = 'XX' where id = 'lead_m116'`)).rejects.toThrow();
+    await expect(
+      exec(`update app.lead set preferred_language = 'XX' where id = 'lead_m116'`),
+    ).rejects.toThrow();
   });
 
   it('TEST-LEAD-M116-04 rollback refuses while data depends on 0116, and restores the pre-0116 state once none does', async () => {
     await expect(exec(sql(path.join(BATCH, '116.rollback.sql')))).rejects.toThrow(/Rollback 0116 refused/);
     await exec('rollback').catch(() => undefined);
     await exec(`update app.lead set preferred_language = null where id = 'lead_m116'`);
-    await exec(`update app.work_queue set languages = '{}', pincode_prefixes = '{}' where tenant_id = '${env.A.tenantId}'`);
+    await exec(
+      `update app.work_queue set languages = '{}', pincode_prefixes = '{}' where tenant_id = '${env.A.tenantId}'`,
+    );
     await exec(`update app.activity set outcome_code = 'CONNECTED' where outcome_code = 'INTERESTED'`);
     await exec(sql(path.join(BATCH, '116.rollback.sql')));
     const rows = await verify();

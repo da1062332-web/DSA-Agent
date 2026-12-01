@@ -16,7 +16,14 @@ async function seedLead(id: string, tenant: IsolationEnv['A'], n: number) {
     `insert into app.lead (id, tenant_id, branch_id, full_name, mobile_e164, mobile_hash, product_category, source, owner_user_id,
                            preferred_language, created_by, updated_by)
      values ($1, $2, $3, 'Synthetic Lead', $4, decode($5, 'hex'), 'PL', 'WEBSITE', $6, 'MR', 'iso', 'iso')`,
-    [id, tenant.tenantId, tenant.branchId, `+9198765011${String(n).padStart(2, '0')}`, `0${n}`, tenant.userIds[0]],
+    [
+      id,
+      tenant.tenantId,
+      tenant.branchId,
+      `+9198765011${String(n).padStart(2, '0')}`,
+      `0${n}`,
+      tenant.userIds[0],
+    ],
   );
 }
 
@@ -30,12 +37,17 @@ afterAll(async () => {
 });
 
 const unchanged = async () => {
-  const lead = await env.admin.query(`select owner_user_id, lock_version, contact_attempts from app.lead where id = $1`, [
+  const lead = await env.admin.query(
+    `select owner_user_id, lock_version, contact_attempts from app.lead where id = $1`,
+    [LEAD_A],
+  );
+  expect(lead.rows[0]).toEqual({ owner_user_id: env.A.userIds[0], lock_version: 0, contact_attempts: 0 });
+  const acts = await env.admin.query(`select count(*)::int as n from app.activity where subject_id = $1`, [
     LEAD_A,
   ]);
-  expect(lead.rows[0]).toEqual({ owner_user_id: env.A.userIds[0], lock_version: 0, contact_attempts: 0 });
-  const acts = await env.admin.query(`select count(*)::int as n from app.activity where subject_id = $1`, [LEAD_A]);
-  const tasks = await env.admin.query(`select count(*)::int as n from app.task where linked_id = $1`, [LEAD_A]);
+  const tasks = await env.admin.query(`select count(*)::int as n from app.task where linked_id = $1`, [
+    LEAD_A,
+  ]);
   expect([acts.rows[0].n, tasks.rows[0].n]).toEqual([0, 0]);
 };
 
