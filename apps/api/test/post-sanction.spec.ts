@@ -1,7 +1,7 @@
 // apps/api/test/post-sanction.spec.ts — owner: Devyani — P4-10 post-sanction tracking (migration 0144).
 // The rules worth pinning here are the ones a screen cannot show you: what a stale If-Match does, what a lender
 // feed is allowed to overwrite, and which day an item counts as overdue on.
-import type { RequestContext, Tx, TxRunner } from '@dsa/contracts';
+import type { PermissionCode, RequestContext, Tx, TxRunner } from '@dsa/contracts';
 import { describe, expect, it } from 'vitest';
 import {
   InMemoryPostSanctionRepository,
@@ -19,7 +19,7 @@ const fakeTxRunner: TxRunner = { withTenantTx: async (_ctx, fn) => fn(tx) };
 /** Fixed, so "overdue" means the same thing on every run. */
 const NOW = new Date('2026-12-10T09:00:00.000Z');
 
-const ctx = (over: { grants?: string[]; tenantId?: string; now?: Date } = {}): RequestContext => ({
+const ctx = (over: { grants?: PermissionCode[]; tenantId?: string; now?: Date } = {}): RequestContext => ({
   principal: testPrincipal({
     tenantId: over.tenantId ?? TENANT,
     grants: (over.grants ?? ['sanction.record']).map((code) => ({
