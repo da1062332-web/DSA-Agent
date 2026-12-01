@@ -16,6 +16,7 @@ import { TwilioAdapter } from './providers/twilio-adapter';
 import { ResendAdapter } from './providers/resend-adapter';
 import { GoogleVisionAdapter } from './providers/google-vision-adapter';
 import { DigiLockerAdapter } from './providers/digilocker-adapter';
+import { LenderRestAdapter } from './providers/lender-rest-adapter';
 import { BureauAdapter } from './providers/bureau-adapter';
 import { KarzaAdapter } from './providers/karza-adapter';
 import { MockTestAdapter } from './providers/mock-adapter';
@@ -42,6 +43,7 @@ export class IntegrationRegistry {
     this.registerAdapter(new ResendAdapter());
     this.registerAdapter(new GoogleVisionAdapter()); // P4-07
     this.registerAdapter(new DigiLockerAdapter()); // P4-07
+    this.registerAdapter(new LenderRestAdapter()); // P4-11
     this.registerAdapter(new KarzaAdapter());
     this.registerAdapter(new BureauAdapter());
     this.registerAdapter(new MockTestAdapter());

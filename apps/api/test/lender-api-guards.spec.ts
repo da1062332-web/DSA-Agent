@@ -61,10 +61,13 @@ describe('P4-11 lender API production guards', () => {
   it('TEST-LAC-011 the development vault never serves production either, whatever the provider', async () => {
     const registry = new IntegrationRegistry(undefined, { nodeEnv: () => 'production' });
     expect(registry.unusableReason(connection({ provider: 'MOCK' }))).toBeTruthy();
-    // A real provider id with no adapter is unusable for its own reason, and still not served.
+    // The real adapter is registered now: in production it is refused for the vault, until a production vault exists (OD-INT-001).
     expect(
       registry.unusableReason(connection({ provider: 'LENDER_REST', environment: 'PRODUCTION' })),
-    ).toBeTruthy();
+    ).toMatch(/development vault/);
+    expect(registry.unusableReason(connection({ provider: 'LENDER_REST', environment: 'SANDBOX' }))).toMatch(
+      /development vault/,
+    );
   });
 
   it('TEST-LAC-012 outside production the simulated lender accepts a push under an invented reference and reads back the status it was configured with', async () => {

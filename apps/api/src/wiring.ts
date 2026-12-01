@@ -45,6 +45,10 @@ import { createApplicationSubjectPort } from './modules/origination/applications
 import { createLenderPort } from './modules/origination/catalogue/lender-port';
 import { createLenderPolicyPort } from './modules/origination/catalogue/lender-policy-port';
 import { createLenderCaseStatusPort } from './modules/origination/lender-cases/status-port';
+import { createLenderCaseApiPort } from './modules/origination/lender-cases/api-port';
+import { createLenderPackPort } from './modules/origination/applications/lender-pack';
+import { createLenderApiPort } from './modules/integrations/lender-api-port';
+import { createLenderApiPushSubscriber } from './modules/integrations/lender-api/push';
 import { createSanctionTranchePort } from './modules/origination/sanctions/tranche-port';
 import { SanctionService } from './modules/origination/sanctions/service';
 import { SqlSanctionRepository } from './modules/origination/sanctions/repository';
@@ -89,7 +93,7 @@ export function createProductionDeps(
   const channelPort = createChannelProviderPort({ registry: new IntegrationRegistry() });
   const taskPortForCases = taskPort;
 
-  return {
+  const deps: ApiDeps = {
     txRunner,
     authz: createAuthz(),
     audit,
@@ -152,6 +156,14 @@ export function createProductionDeps(
     documentOcrPort: createDocumentOcrPort({ registry: new IntegrationRegistry() }),
     digiLockerPort: createDigiLockerPort({ registry: new IntegrationRegistry() }),
     aadhaarMasker: createAadhaarMaskingPort(createTesseractEngine()),
+    // P4-11: a submitted case is pushed to a lender's partner API, and its status read back, through these ports; without them the push fails closed.
+    lenderApiPort: createLenderApiPort({ registry: new IntegrationRegistry() }),
+    lenderCaseApiPort: createLenderCaseApiPort({
+      repository: new SqlLenderCaseRepository(),
+      consentPort,
+      applicationPort,
+      taskPort: taskPortForCases,
+    }),
     // The automation step SEND_TEMPLATE_MESSAGE sends through this port; without it the step fails closed.
     templateMessagePort: createTemplateMessagePort({ txRunner, whatsappPort, channelPort, consentPort }),
     dataSharingPort: new PostgresDataSharingPort(),
@@ -162,6 +174,9 @@ export function createProductionDeps(
     documentScanner: options.documentScanner,
     enqueueJob,
   };
+  // The pack builder needs the finished deps (the document store and the scanner), so this port is added once they exist.
+  deps.lenderPackPort = createLenderPackPort(deps);
+  return deps;
 }
 
 /** The outbox relay's subscribers: automation triggers today. Each is idempotent per event id. */
@@ -197,5 +212,7 @@ export function createOutboxSubscribers(deps: ApiDeps): OutboxSubscriber[] {
     createDripSubscriber(deps),
     // P4-07: a PAN card or a bank statement that has just been scanned clean is read, and its masked fields kept, by a DOCUMENT_EXTRACT job.
     createExtractionSubscriber(deps),
+    // P4-11: a case submitted by the API channel is pushed to the lender's partner API by a LENDER_API_PUSH job.
+    createLenderApiPushSubscriber(deps),
   ];
 }

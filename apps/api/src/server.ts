@@ -46,6 +46,7 @@ import {
   DOCUMENT_EXTRACT_JOB,
   createExtractionJobHandler,
 } from './modules/origination/document-jobs/extraction-jobs';
+import { LENDER_API_PUSH_JOB, createLenderApiPushHandler } from './modules/integrations/lender-api/push';
 
 // The HTTP API never holds the service-role key (ADR-SB-02, Architecture B): only the provisioning worker does. It is removed from this
 // process before anything else reads the environment.
@@ -161,6 +162,8 @@ globalJobQueue.registerHandler(STAGE_MESSAGE_JOB, createStageMessageJobHandler(d
 globalJobQueue.registerHandler(DRIP_STEP_JOB, createDripStepJobHandler(deps));
 // P4-07: reads one clean PAN card or bank statement and keeps only its masked fields; a tenant with no text-reading connection is skipped.
 globalJobQueue.registerHandler(DOCUMENT_EXTRACT_JOB, createExtractionJobHandler(deps));
+// P4-11: pushes one submitted case to the lender's partner API; a lender that does not answer is tried again, and a job that keeps failing stays FAILED.
+globalJobQueue.registerHandler(LENDER_API_PUSH_JOB, createLenderApiPushHandler(deps));
 
 const app = createApp({
   deps,

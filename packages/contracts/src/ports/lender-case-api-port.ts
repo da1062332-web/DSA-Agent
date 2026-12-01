@@ -25,13 +25,13 @@ export interface LenderCaseApiPort {
   /** Scoped to the lender: two banks issue reference numbers in their own sequences. */
   findByReference(tx: Tx, lenderId: string, lenderReference: string): Promise<LenderCaseSnapshot | null>;
   /**
-   * Cases of this lender that carry a lender reference and are in a status the lender may still change, whose status was last set before
-   * `notSyncedSince`, oldest first. For polling.
+   * Cases of this lender that carry a lender reference and are in a status the lender may still change, in id order, after `afterId` (null for the
+   * first page). For polling: the caller keeps the last id it saw and continues from it, so a long list is walked in pages, not read in one go.
    */
   listPollable(
     tx: Tx,
     lenderId: string,
-    opts: { notSyncedSince: Date; limit: number },
+    opts: { afterId: string | null; limit: number },
   ): Promise<LenderCaseSnapshot[]>;
   /**
    * Moves the case, with statusSource LENDER_API. Throws AppError for a refused move (an illegal transition, a version conflict): the caller

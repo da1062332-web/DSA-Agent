@@ -19,6 +19,9 @@ import type {
   IdGenerator,
   BureauPullPort,
   AadhaarMaskingPort,
+  LenderApiPort,
+  LenderCaseApiPort,
+  LenderPackPort,
   ChannelProviderPort,
   DigiLockerPort,
   DocumentOcrPort,
@@ -88,6 +91,12 @@ export interface ApiDeps {
   digiLockerPort?: DigiLockerPort;
   /** Paints out an Aadhaar number before a picture is stored (P4-07). Without it every Aadhaar upload is refused. */
   aadhaarMasker?: AadhaarMaskingPort;
+  /** Pushes a submitted case to a lender's partner API and reads its status (P4-11). Without it the push job fails closed. */
+  lenderApiPort?: LenderApiPort;
+  /** Reads and moves a lender case for the lender API connector (P4-11); implemented in lender-cases. */
+  lenderCaseApiPort?: LenderCaseApiPort;
+  /** The ZIP of a lender case's frozen package, for the push (P4-11); implemented beside the pack download. */
+  lenderPackPort?: LenderPackPort;
   /** Sends one tenant template to one customer through the send-guard (P4-08). Used by the automation step SEND_TEMPLATE_MESSAGE, which fails closed without it. */
   templateMessagePort?: TemplateMessagePort;
   taskPort?: TaskPort;
