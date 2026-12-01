@@ -4,7 +4,9 @@
 // so a double click creates one task.
 import {
   Alert,
+  Box,
   Button,
+  CircularProgress,
   Dialog,
   DialogActions,
   DialogContent,
@@ -12,6 +14,7 @@ import {
   MenuItem,
   Stack,
   TextField,
+  Typography,
 } from '@mui/material';
 import { freeTextNoS3, istLocalToIso } from '@dsa/contracts';
 import { useMutation } from '@tanstack/react-query';
@@ -21,6 +24,7 @@ import {
   ApiError,
   handoverLead,
   logCallOutcome,
+  revealLeadPhone,
   type CallOutcomeResponse,
   type HandoverResponse,
 } from './api';
@@ -101,6 +105,8 @@ export function CallOutcomeDialog({
   const key = useMemo(() => newIdempotencyKey(), [open, etag]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const save = useMutation({
+    // The dialog shows its own error and the page its own confirmation, so no app-wide toast as well.
+    meta: { silent: true },
     mutationFn: () =>
       logCallOutcome(
         lead.id,
@@ -207,7 +213,98 @@ export function CallOutcomeDialog({
   );
 }
 
-/** "Log call" and "Hand over to RM" for an open lead. The caller wraps it in its lead.update check. */
+/** +919876530104 -> "+91 98765 30104"; other numbers are shown as stored. */
+export function formatIndianMobile(e164: string): string {
+  const m = /^\+91(\d{5})(\d{5})$/.exec(e164);
+  return m ? `+91 ${m[1]} ${m[2]}` : e164;
+}
+
+/**
+ * There is no integrated dialler: "Call" shows the lead's full number (API-LEAD-017, audited) so the telecaller can dial it on
+ * their own phone, then "Log outcome" opens the call outcome dialog. The number lives only in this dialog's state while it is
+ * open; it is never cached or written to the page.
+ */
+export function CallLeadDialog({
+  lead,
+  open,
+  onClose,
+  onLogOutcome,
+}: {
+  lead: LeadResource;
+  open: boolean;
+  onClose: () => void;
+  onLogOutcome: () => void;
+}) {
+  const [copied, setCopied] = useState(false);
+  const reveal = useMutation({ mutationFn: () => revealLeadPhone(lead.id), meta: { silent: true } });
+  const { mutate, reset } = reveal;
+  useEffect(() => {
+    if (open) {
+      setCopied(false);
+      mutate();
+    } else {
+      reset(); // forget the number as soon as the dialog closes
+    }
+  }, [open, lead.id, mutate, reset]);
+
+  const phone = reveal.data;
+  return (
+    <Dialog open={open} onClose={onClose} fullWidth maxWidth="xs" data-testid="leads.call-dialog">
+      <DialogTitle>Call {lead.fullName}</DialogTitle>
+      <DialogContent>
+        {reveal.isPending && (
+          <Box sx={{ display: 'flex', justifyContent: 'center', py: 3 }}>
+            <CircularProgress size={28} />
+          </Box>
+        )}
+        {reveal.isError && <Alert severity="error">{errorText(reveal.error)}</Alert>}
+        {phone && (
+          <Stack spacing={2} alignItems="center" sx={{ py: 1 }}>
+            <Typography
+              variant="h5"
+              component="p"
+              fontWeight={600}
+              sx={{ fontVariantNumeric: 'tabular-nums', letterSpacing: '0.02em' }}
+              data-testid="leads.call-dialog.number"
+            >
+              {formatIndianMobile(phone.mobile)}
+            </Typography>
+            <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap" justifyContent="center">
+              <Button variant="contained" href={phone.telUri} data-testid="leads.call-dialog.dial">
+                Call on phone
+              </Button>
+              <Button
+                variant="outlined"
+                onClick={() => {
+                  void navigator.clipboard?.writeText(phone.mobile).then(() => setCopied(true));
+                }}
+                data-testid="leads.call-dialog.copy"
+              >
+                {copied ? 'Copied' : 'Copy number'}
+              </Button>
+            </Stack>
+            <Typography variant="body2" color="text.secondary" textAlign="center">
+              Dial from your phone. When the call ends, log the outcome so the lead moves on.
+            </Typography>
+          </Stack>
+        )}
+      </DialogContent>
+      <DialogActions>
+        <Button onClick={onClose}>Close</Button>
+        <Button
+          variant="contained"
+          disabled={!phone}
+          onClick={onLogOutcome}
+          data-testid="leads.call-dialog.log-outcome"
+        >
+          Log outcome
+        </Button>
+      </DialogActions>
+    </Dialog>
+  );
+}
+
+/** "Call", "Log call" and "Hand over to RM" for an open lead. The caller wraps it in its lead.update check. */
 export function TelecallerActions({
   lead,
   etag,
@@ -222,9 +319,11 @@ export function TelecallerActions({
   onError: (message: string) => void;
 }) {
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [callOpen, setCallOpen] = useState(false);
   // Fixed per lead version: pressing Handover twice replays the first press (one task).
   const handoverKey = useMemo(() => newIdempotencyKey(), [lead.id, etag]); // eslint-disable-line react-hooks/exhaustive-deps
   const handover = useMutation({
+    meta: { silent: true },
     mutationFn: () => handoverLead(lead.id, {}, etag, handoverKey),
     onSuccess: onHandedOver,
     onError: (err) => onError(errorText(err)),
@@ -232,7 +331,10 @@ export function TelecallerActions({
   if (!OPEN_STATES.includes(lead.state)) return null;
   return (
     <>
-      <Button variant="contained" onClick={() => setDialogOpen(true)} data-testid="leads.action.log-call">
+      <Button variant="contained" onClick={() => setCallOpen(true)} data-testid="leads.action.call">
+        Call
+      </Button>
+      <Button variant="outlined" onClick={() => setDialogOpen(true)} data-testid="leads.action.log-call">
         Log call
       </Button>
       <Button
@@ -244,6 +346,15 @@ export function TelecallerActions({
       >
         Hand over to RM
       </Button>
+      <CallLeadDialog
+        lead={lead}
+        open={callOpen}
+        onClose={() => setCallOpen(false)}
+        onLogOutcome={() => {
+          setCallOpen(false);
+          setDialogOpen(true);
+        }}
+      />
       <CallOutcomeDialog
         lead={lead}
         etag={etag}
