@@ -233,6 +233,7 @@ export const PERMISSION_GROUPS: readonly PermissionModuleGroup[] = [
         label: 'Credit bureau reports',
         codes: ['credit_report.pull', 'credit_report.read'],
       },
+      { id: 'fraud-check', label: 'Fraud and risk check', codes: ['fraud.read', 'fraud.override'] },
     ],
   },
   {

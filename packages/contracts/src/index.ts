@@ -76,6 +76,10 @@ export type * from './ports/lender-api-port'; // P4-11 (Prathamesh)
 export type * from './ports/lender-case-api-port'; // P4-11 (Prathamesh; implemented in Devyani's lender-cases)
 export type * from './ports/lender-pack-port'; // P4-11 (Prathamesh)
 export * from './lender-api'; // P4-11 (Prathamesh)
+export type * from './ports/fraud-subject-port'; // P4-16 (Prathamesh)
+export type * from './ports/fraud-vendor-port'; // P4-16 (Prathamesh)
+export type * from './ports/application-hold-port'; // P4-16 (Prathamesh; implemented in Dipanshu's applications)
+export * from './fraud'; // P4-16 (Prathamesh)
 export * from './s3-text';
 export * from './customer-profile';
 export * from './application-collateral'; // P1-03 (Bhushan)

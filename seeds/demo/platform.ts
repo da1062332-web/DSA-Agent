@@ -256,6 +256,14 @@ export const ROLE_GRANTS_M130: Record<string, string[]> = {
   'ROLE-RM': ['credit_report.read'],
 };
 
+// What migration M-136 (P4-16 fraud and risk check, owner Prathamesh) grants. Additive; a test compares this list with the migration's rows and with
+// tools/sql/0136/verify.sql. Seeing a check and the negative list needs fraud.read; overriding a HIGH result and keeping the negative list needs fraud.override.
+export const ROLE_GRANTS_M136: Record<string, string[]> = {
+  'ROLE-ORG-OWNER': ['fraud.read', 'fraud.override'],
+  'ROLE-COMPLIANCE': ['fraud.read', 'fraud.override'],
+  'ROLE-LOAN-OPS': ['fraud.read'],
+};
+
 /** M-156 (P3-01 follow-up, 2026-12-01): the telecaller calls and hands over; the RM or a manager qualifies or disqualifies. */
 export const ROLE_GRANT_TRIMS_M156: Record<string, string[]> = {
   'ROLE-SALES-EXEC': ['lead.qualify'],
@@ -344,6 +352,7 @@ export const ROLES: RoleSeed[] = BASE_ROLES.map((r) => ({
       ...(ROLE_GRANTS_M106[r.code] ?? []),
       ...(ROLE_GRANTS_M133[r.code] ?? []),
       ...(ROLE_GRANTS_M130[r.code] ?? []),
+      ...(ROLE_GRANTS_M136[r.code] ?? []),
     ]),
   ]
     .filter((p) => !(ROLE_GRANT_TRIMS[r.code] ?? []).includes(p))

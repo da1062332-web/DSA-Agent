@@ -280,6 +280,18 @@ export const STANDARD_CAPABILITY_DESCRIPTORS: CapabilityDescriptor[] = [
     supportedProviders: ['LENDER_REST', 'MOCK'],
   },
   {
+    // P4-16 (additive, 2026-12-01). A fraud vendor's view of an application, asked after the internal checks (same mobile, e-mail, PAN or address on
+    // several applications, the negative list, a name that does not match KYC). It receives a name, a mobile number, an e-mail address and a pincode,
+    // never a PAN, an Aadhaar number or a document; it answers a band and a count of signals. A vendor that does not answer is never read as a pass.
+    capability: 'FRAUD.CHECK',
+    displayName: 'Fraud and Risk Check',
+    category: 'FRAUD',
+    description: 'Asks a fraud vendor to rate an application LOW, MEDIUM or HIGH risk after the internal checks have run',
+    requiredConfigFields: ['apiEndpoint'],
+    dataClassification: 'S2',
+    supportedProviders: ['FRAUD_REST', 'MOCK'],
+  },
+  {
     capability: 'STORAGE.DOC_SCAN',
     displayName: 'Document Malware Scan',
     category: 'STORAGE',

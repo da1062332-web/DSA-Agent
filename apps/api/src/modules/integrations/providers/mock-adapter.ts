@@ -15,6 +15,8 @@ export interface MockConfig {
   simulatedLenderStatus?: string;
   /** LENDER.CASE_STATUS: when set, a simulated status read carries this question from the lender. */
   simulatedLenderQuery?: string;
+  /** FRAUD.CHECK: the band a simulated fraud check answers (LOW, MEDIUM or HIGH). Invented; defaults to LOW. */
+  simulatedFraudBand?: 'LOW' | 'MEDIUM' | 'HIGH';
 }
 
 export class MockTestAdapter implements BaseAdapter<MockConfig> {
@@ -32,6 +34,7 @@ export class MockTestAdapter implements BaseAdapter<MockConfig> {
     'STORAGE.DOC_OCR',
     'VERIFICATION.DIGILOCKER',
     'LENDER.CASE_STATUS',
+    'FRAUD.CHECK',
   ] as const;
   readonly supportedEnvironments: readonly IntegrationEnvironment[] = ['SANDBOX', 'PRODUCTION'];
 
@@ -165,6 +168,27 @@ export class MockTestAdapter implements BaseAdapter<MockConfig> {
       return {
         success: true,
         data: data as TOutput,
+        metadata: {
+          provider: this.providerId,
+          capability,
+          environment: 'SANDBOX',
+          durationMs: latency,
+          httpStatus: 200,
+          externalTransactionId: `MOCK_TX_${Date.now()}`,
+        },
+      };
+    }
+    // A simulated fraud check (P4-16): the band the config says, with a count of signals. It never echoes the input: the input of this capability is
+    // a name, a mobile number and an e-mail address.
+    if (capability === 'FRAUD.CHECK') {
+      const band = config?.simulatedFraudBand ?? 'LOW';
+      return {
+        success: true,
+        data: {
+          band,
+          signalCount: band === 'LOW' ? 0 : band === 'MEDIUM' ? 1 : 3,
+          reference: `MOCK_FRAUD_${metadata.correlationId.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40)}`,
+        } as TOutput,
         metadata: {
           provider: this.providerId,
           capability,

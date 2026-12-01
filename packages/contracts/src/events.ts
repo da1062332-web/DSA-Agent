@@ -80,6 +80,10 @@ export const DOMAIN_EVENT_TYPES = [
   // registering it, so no subscriber could name it in a type-safe comparison), and the masked fields of a version were read. IDs and a status only.
   'document.scanned',
   'document.extracted',
+  // Added 2026-12-01 (P4-16, Prathamesh; Contracts section 15): an application was checked for fraud and risk, and a HIGH result was overridden.
+  // IDs, the band and whether the application was put on hold: never an identifier of the applicant.
+  'fraud_check.completed',
+  'fraud_check.overridden',
 ] as const;
 export type DomainEventType = (typeof DOMAIN_EVENT_TYPES)[number];
 
