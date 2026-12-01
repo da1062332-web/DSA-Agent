@@ -72,6 +72,10 @@ export type * from './ports/template-message-port'; // P4-08 (Prathamesh)
 export type * from './ports/document-ocr-port'; // P4-07 (Prathamesh)
 export type * from './ports/digilocker-port'; // P4-07 (Prathamesh)
 export type * from './ports/aadhaar-masking-port'; // P4-07 (Prathamesh)
+export type * from './ports/lender-api-port'; // P4-11 (Prathamesh)
+export type * from './ports/lender-case-api-port'; // P4-11 (Prathamesh; implemented in Devyani's lender-cases)
+export type * from './ports/lender-pack-port'; // P4-11 (Prathamesh)
+export * from './lender-api'; // P4-11 (Prathamesh)
 export * from './s3-text';
 export * from './customer-profile';
 export * from './application-collateral'; // P1-03 (Bhushan)

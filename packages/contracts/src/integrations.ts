@@ -268,6 +268,18 @@ export const STANDARD_CAPABILITY_DESCRIPTORS: CapabilityDescriptor[] = [
     supportedProviders: ['DIGILOCKER', 'MOCK'],
   },
   {
+    // P4-11 (additive, 2026-12-01). A lender's partner API: the case is pushed on submit and the lender reports status by signed webhook or when
+    // asked. It is configured per lender (the lender_api_connection table, not an integration_connection), because each lender has its own
+    // endpoint, credentials and status words. The package it receives holds identity documents, hence S3.
+    capability: 'LENDER.CASE_STATUS',
+    displayName: 'Lender API Case Status',
+    category: 'LENDER',
+    description: 'Pushes a submitted case to a lender with a partner API and receives its status updates (a signed webhook, with polling as the fallback)',
+    requiredConfigFields: ['apiEndpoint'],
+    dataClassification: 'S3',
+    supportedProviders: ['LENDER_REST', 'MOCK'],
+  },
+  {
     capability: 'STORAGE.DOC_SCAN',
     displayName: 'Document Malware Scan',
     category: 'STORAGE',

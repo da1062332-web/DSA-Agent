@@ -1,0 +1,64 @@
+// packages/contracts/src/ports/lender-case-api-port.ts — owner: Prathamesh (the lender API connector, P4-11), implemented in Devyani's
+// origination/lender-cases (guest work she reviews). Added 2026-12-01, additive, Contracts section 15.
+// Lets the lender API module read a lender case and move it, without reading or writing lender_case itself. It sits beside LenderCaseStatusPort
+// (the MIS import's port) rather than inside it, so that port and its fakes stay as they are. Every method RUNS INSIDE THE CALLER'S TRANSACTION,
+// and a status moves down exactly the path a person's click takes (LenderCaseService.updateStatus): the same permission check, the same
+// legal-transition rules, the same audit and outbox events.
+import type { RequestContext, Tx } from '../kernel';
+import type { LenderCaseStatus, StatusSource, SubmissionChannel } from '../lender-case';
+
+export interface LenderCaseSnapshot {
+  id: string;
+  lenderId: string;
+  applicationId: string;
+  attemptNo: number;
+  status: LenderCaseStatus;
+  lockVersion: number;
+  lenderReference: string | null;
+  submissionChannel: SubmissionChannel | null;
+  statusSource: StatusSource | null;
+  lastStatusAt: Date | null;
+}
+
+export interface LenderCaseApiPort {
+  findById(tx: Tx, caseId: string): Promise<LenderCaseSnapshot | null>;
+  /** Scoped to the lender: two banks issue reference numbers in their own sequences. */
+  findByReference(tx: Tx, lenderId: string, lenderReference: string): Promise<LenderCaseSnapshot | null>;
+  /**
+   * Cases of this lender that carry a lender reference and are in a status the lender may still change, whose status was last set before
+   * `notSyncedSince`, oldest first. For polling.
+   */
+  listPollable(
+    tx: Tx,
+    lenderId: string,
+    opts: { notSyncedSince: Date; limit: number },
+  ): Promise<LenderCaseSnapshot[]>;
+  /**
+   * Moves the case, with statusSource LENDER_API. Throws AppError for a refused move (an illegal transition, a version conflict): the caller
+   * logs it and does not apply it. `declineReasonText` is the lender's own wording of a decline: it is mapped through the lender's reason map to
+   * the normalised code a REJECTED status needs (OTHER when the map has no entry).
+   */
+  applyStatus(
+    tx: Tx,
+    ctx: RequestContext,
+    caseId: string,
+    input: {
+      toStatus: LenderCaseStatus;
+      reasonText?: string;
+      lenderReference?: string;
+      declineReasonText?: string;
+    },
+    ifMatch: number,
+  ): Promise<{ status: LenderCaseStatus; lockVersion: number }>;
+  /**
+   * Records a question the lender raised and moves the case to QUERY_RAISED. A follow-up task is created for the application's sales owner (the
+   * relationship manager) when there is one; `taskId` is null when no task could be created. Throws AppError for a refused move.
+   */
+  recordQuery(
+    tx: Tx,
+    ctx: RequestContext,
+    caseId: string,
+    input: { text: string; lenderDueDate?: string | null },
+    ifMatch: number,
+  ): Promise<{ queryId: string; taskId: string | null }>;
+}

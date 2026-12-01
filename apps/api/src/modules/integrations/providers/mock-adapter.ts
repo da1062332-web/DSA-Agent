@@ -11,6 +11,10 @@ export interface MockConfig {
   simulatedLatencyMs?: number;
   /** STORAGE.DOC_OCR: the text the simulated reader returns. Invented; defaults to a synthetic PAN card. */
   simulatedOcrText?: string;
+  /** LENDER.CASE_STATUS: the lender's own word for the status a simulated status read returns. Invented; defaults to "In Process". */
+  simulatedLenderStatus?: string;
+  /** LENDER.CASE_STATUS: when set, a simulated status read carries this question from the lender. */
+  simulatedLenderQuery?: string;
 }
 
 export class MockTestAdapter implements BaseAdapter<MockConfig> {
@@ -27,6 +31,7 @@ export class MockTestAdapter implements BaseAdapter<MockConfig> {
     'STORAGE.DOC_SCAN',
     'STORAGE.DOC_OCR',
     'VERIFICATION.DIGILOCKER',
+    'LENDER.CASE_STATUS',
   ] as const;
   readonly supportedEnvironments: readonly IntegrationEnvironment[] = ['SANDBOX', 'PRODUCTION'];
 
@@ -129,6 +134,37 @@ export class MockTestAdapter implements BaseAdapter<MockConfig> {
       return {
         success: true,
         data: { contentBase64: Buffer.from(pdf).toString('base64'), mimeType: 'application/pdf' } as TOutput,
+        metadata: {
+          provider: this.providerId,
+          capability,
+          environment: 'SANDBOX',
+          durationMs: latency,
+          httpStatus: 200,
+          externalTransactionId: `MOCK_TX_${Date.now()}`,
+        },
+      };
+    }
+    // A simulated lender API (P4-11): the case is "accepted" under an invented reference, and a status read answers with what the config says. It
+    // never echoes the input: the input of this capability is a submission package.
+    if (capability === 'LENDER.CASE_STATUS') {
+      const kind = (input as { kind?: unknown } | null)?.kind;
+      const caseReference = String((input as { caseReference?: unknown } | null)?.caseReference ?? '');
+      const data =
+        kind === 'PUSH_CASE'
+          ? {
+              reference: `MOCK-${caseReference.replace(/[^A-Za-z0-9]/g, '').slice(-12) || 'CASE'}`,
+              lenderStatus: 'Received',
+            }
+          : {
+              lenderStatus: config?.simulatedLenderStatus ?? 'In Process',
+              reasonText: null,
+              query: config?.simulatedLenderQuery
+                ? { text: config.simulatedLenderQuery, dueDate: null }
+                : null,
+            };
+      return {
+        success: true,
+        data: data as TOutput,
         metadata: {
           provider: this.providerId,
           capability,
