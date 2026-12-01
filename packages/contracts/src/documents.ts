@@ -91,7 +91,9 @@ export const DigiLockerPullSchema = z.object({
     .string()
     .min(1)
     .max(300)
-    .regex(/^[A-Za-z0-9:/._-]+$/, 'must be the document uri DigiLocker issued'),
+    .regex(/^[A-Za-z0-9:/._-]+$/, 'must be the document uri DigiLocker issued')
+    // A path that climbs is not a uri DigiLocker issued: refused here, before anything is sent.
+    .refine((uri) => !uri.includes('..'), 'must be the document uri DigiLocker issued'),
   authorizationRef: z.string().min(8).max(4000),
 });
 export type DigiLockerPullInput = z.infer<typeof DigiLockerPullSchema>;

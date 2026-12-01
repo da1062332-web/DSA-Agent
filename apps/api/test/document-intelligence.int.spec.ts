@@ -6,8 +6,10 @@ import request from 'supertest';
 import type { DomainEventEnvelope, PermissionCode, RequestContext } from '@dsa/contracts';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { startIsolationEnv, type IsolationEnv } from '../../../tests/isolation/harness';
+import { createDigiLockerPort } from '../src/modules/integrations/digilocker-port';
 import { createDocumentOcrPort } from '../src/modules/integrations/document-ocr-port';
 import { IntegrationRegistry } from '../src/modules/integrations/integration-registry';
+import { DigiLockerAdapter, type GetFetch } from '../src/modules/integrations/providers/digilocker-adapter';
 import { GoogleVisionAdapter } from '../src/modules/integrations/providers/google-vision-adapter';
 import type { FetchLike } from '../src/modules/integrations/providers/vendor-http';
 import { DevelopmentVaultAdapter } from '../src/modules/integrations/vault-port';
@@ -89,6 +91,32 @@ const fetchImpl: FetchLike = async (url, init) => {
   };
 };
 
+// The scripted DigiLocker: a test sets what the next call answers with.
+const DL_TOKEN = 'dl-access-token-synthetic-live-0001';
+const DL_URI = 'in.gov.pan-PANCR-synthetic0001';
+const digi: {
+  calls: Array<{ url: string; headers: Record<string, string> }>;
+  reply: { status: number; type?: string; bytes?: Buffer } | Error;
+} = {
+  calls: [],
+  reply: { status: 200 },
+};
+const digiFetch: GetFetch = async (url, init) => {
+  digi.calls.push({ url, headers: init.headers });
+  if (digi.reply instanceof Error) throw digi.reply;
+  const reply = digi.reply;
+  const bytes = reply.bytes ?? Buffer.from('%PDF-1.4 synthetic pan card from digilocker');
+  return {
+    status: reply.status,
+    headers: {
+      get: (name: string) =>
+        name.toLowerCase() === 'content-type' ? (reply.type ?? 'application/pdf') : null,
+    },
+    arrayBuffer: async () =>
+      bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer,
+  };
+};
+
 // The local engine behind the Aadhaar covering: a test sets what it reads.
 let engine: LocalOcrEngine = blind;
 
@@ -107,8 +135,13 @@ beforeAll(async () => {
   const vault = new DevelopmentVaultAdapter();
   for (const t of [env.A, env.B])
     vault.setSecret(`vault://tenants/${t.tenantId}/sandbox/vision/credentials`, { apiKey: KEY });
+  vault.setSecret(`vault://tenants/${env.A.tenantId}/sandbox/digilocker/credentials`, {
+    apiKey: 'synthetic-digilocker-credential-0001',
+  });
   const registry = new IntegrationRegistry(vault, { nodeEnv: () => 'test' });
   registry.registerAdapter(new GoogleVisionAdapter({ fetchImpl }));
+  registry.registerAdapter(new DigiLockerAdapter({ fetchImpl: digiFetch }));
+  env.deps.digiLockerPort = createDigiLockerPort({ registry });
   env.deps.documentOcrPort = createDocumentOcrPort({ registry });
   env.deps.aadhaarMasker = createAadhaarMaskingPort({ words: (image) => engine.words(image) });
   globalJobQueue.registerHandler(DOCUMENT_EXTRACT_JOB, createExtractionJobHandler(env.deps));
@@ -139,6 +172,16 @@ beforeAll(async () => {
       status: 'ACTIVE',
     });
   expect([200, 201], JSON.stringify(configured.body)).toContain(configured.status);
+  const digiConfigured = await request(env.appAs(a, ['integration.manage', 'integration.read']))
+    .put('/v1/integrations/DIGILOCKER')
+    .send({
+      capability: 'VERIFICATION.DIGILOCKER',
+      environment: 'SANDBOX',
+      credentialRef: `vault://tenants/${a.tenantId}/sandbox/digilocker/credentials`,
+      config: { apiEndpoint: 'https://digilocker.example.test' },
+      status: 'ACTIVE',
+    });
+  expect([200, 201], JSON.stringify(digiConfigured.body)).toContain(digiConfigured.status);
 }, 300_000);
 
 afterAll(async () => {
@@ -150,6 +193,8 @@ beforeEach(() => {
   vision.calls = [];
   vision.replies = [];
   vision.text = PAN_TEXT;
+  digi.calls = [];
+  digi.reply = { status: 200 };
   engine = blind;
   clamd.mode = 'EICAR';
   logged.length = 0;
@@ -911,5 +956,263 @@ describe('P4-07 the customer upload link covers an Aadhaar card too', () => {
     await expect(
       without.uploadPublicFile('token', token, aadhaar, original, 'aadhaar.jpg', 'image/jpeg'),
     ).rejects.toMatchObject({ details: [{ meta: { reason: 'ENGINE_UNAVAILABLE' } }] });
+  });
+});
+
+describe('P4-07 a document pulled from DigiLocker', () => {
+  const DL_PDF = Buffer.from('%PDF-1.4 synthetic pan card issued through digilocker');
+  const grantConsent = () =>
+    env.admin.query(
+      `insert into app.consent_record (id, tenant_id, subject_type, subject_id, purpose, purpose_target, notice_version, channel, captured_by, captured_at)
+       values ('cns_di_dl', $1, 'CUSTOMER', $2, 'VERIFICATION_CHECK', 'DIGILOCKER', 'N-2026.1', 'IN_PERSON', $3, now())`,
+      [env.A.tenantId, CUST, env.A.userIds[0]],
+    );
+  const pull = (
+    checklistItemId: string,
+    over: Record<string, unknown> = {},
+    perms: PermissionCode[] = STAFF,
+    idempotency = key('pull'),
+  ) =>
+    request(staff(perms))
+      .post(`/v1/applications/${APP}/documents/digilocker-pulls`)
+      .set('Idempotency-Key', idempotency)
+      .send({
+        checklistItemId,
+        documentTypeCode: 'PAN_CARD',
+        documentUri: DL_URI,
+        authorizationRef: DL_TOKEN,
+        ...over,
+      });
+  const versionsOf = async (checklistItemId: string) =>
+    (
+      await env.admin.query(
+        `select v.* from app.document_version v join app.document d on d.id = v.document_id where d.checklist_item_id = $1 order by v.version_no`,
+        [checklistItemId],
+      )
+    ).rows;
+  const statusOf = async (checklistItemId: string) =>
+    (await env.admin.query('select status from app.checklist_item where id = $1', [checklistItemId])).rows[0]
+      .status;
+  const storesSize = () => [quarantine.files.size, store.files.size];
+
+  it('TEST-DOC-121 nothing is fetched while a rule is not met: an Aadhaar card, a type that does not match the item, an item that is not on the application, a customer who has not agreed, and a caller without the permission', async () => {
+    digi.reply = { status: 200, bytes: DL_PDF };
+    const before = storesSize();
+    const aadhaar = await item('AADHAAR_MASKED');
+    const refusedAadhaar = await pull(aadhaar, { documentTypeCode: 'AADHAAR_MASKED' });
+    expect(refusedAadhaar.status).toBe(422);
+    expect(refusedAadhaar.body.error.details[0]).toMatchObject({
+      field: 'documentTypeCode',
+      issue: 'AADHAAR_NOT_PULLED',
+    });
+    // An Aadhaar item is refused even when the caller names another type for it.
+    expect((await pull(aadhaar)).body.error.details[0]).toMatchObject({ issue: 'AADHAAR_NOT_PULLED' });
+    const pan = await item('PAN_CARD');
+    const mismatch = await pull(pan, { documentTypeCode: 'BANK_STATEMENT' });
+    expect(mismatch.status).toBe(422);
+    expect(mismatch.body.error.details[0]).toMatchObject({ issue: 'DOES_NOT_MATCH_ITEM' });
+    expect((await pull('chk_does_not_exist')).status).toBe(404);
+    // No live consent yet.
+    const noConsent = await pull(pan);
+    expect(noConsent.status).toBe(422);
+    expect(noConsent.body.error.code).toBe('CONSENT_REQUIRED');
+    // Without document.upload.
+    await grantConsent();
+    const forbidden = await pull(pan, {}, ['document.view', 'application.read']);
+    expect(forbidden.status).toBe(403);
+    // Without an Idempotency-Key.
+    const noKey = await request(staff()).post(`/v1/applications/${APP}/documents/digilocker-pulls`).send({
+      checklistItemId: pan,
+      documentTypeCode: 'PAN_CARD',
+      documentUri: DL_URI,
+      authorizationRef: DL_TOKEN,
+    });
+    expect(noKey.status).toBe(400);
+    // A body that is not well formed: the reference is checked before anything is sent.
+    expect((await pull(pan, { documentUri: '../../x' })).status).toBe(422);
+    expect((await pull(pan, { authorizationRef: 'short' })).status).toBe(422);
+    expect(digi.calls).toHaveLength(0);
+    expect(storesSize()).toEqual(before);
+    expect(await versionsOf(pan)).toHaveLength(0);
+    expect(await statusOf(pan)).toBe('PENDING');
+    for (const res of [refusedAadhaar, mismatch, noConsent, forbidden]) {
+      expect(JSON.stringify(res.body)).not.toContain(DL_TOKEN);
+      expect(JSON.stringify(res.body)).not.toContain(DL_URI);
+    }
+  });
+
+  it('TEST-DOC-122 a clean document is stored like an upload: scanned, kept, served, and it submits the checklist item; the token went to DigiLocker once, in a header', async () => {
+    digi.reply = { status: 200, bytes: DL_PDF };
+    const pan = await item('PAN_CARD');
+    const res = await pull(pan);
+    expect(res.status, JSON.stringify(res.body)).toBe(201);
+    expect(res.body).toMatchObject({ scanStatus: 'CLEAN', extracted: null });
+    const rows = await versionsOf(pan);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      id: res.body.id,
+      scan_status: 'CLEAN',
+      uploaded_via: 'STAFF',
+      sha256: sha(DL_PDF),
+      detected_mime: 'application/pdf',
+    });
+    expect(Number(rows[0].size_bytes)).toBe(DL_PDF.length);
+    expect(store.files.get(rows[0].object_key)!.equals(DL_PDF)).toBe(true);
+    expect(await statusOf(pan)).toBe('SUBMITTED');
+    // It is an ordinary clean document from here: it can be viewed.
+    expect(
+      (await request(staff()).post(`/v1/document-versions/${res.body.id}/view-url`).send({})).status,
+    ).toBe(200);
+    // One GET to DigiLocker, the token in a header only.
+    expect(digi.calls).toHaveLength(1);
+    expect(digi.calls[0]!.url).toBe(`https://digilocker.example.test/public/oauth2/1/file/${DL_URI}`);
+    expect(digi.calls[0]!.url).not.toContain(DL_TOKEN);
+    expect(digi.calls[0]!.headers.authorization).toBe(`Bearer ${DL_TOKEN}`);
+    // The trail says where it came from, with the provider and without the reference.
+    const trail = (
+      await env.admin.query(
+        `select action, after from app.audit_event where entity_type = 'DOCUMENT' and entity_id = $1`,
+        [rows[0].document_id],
+      )
+    ).rows;
+    expect(trail.find((r) => r.action === 'document.uploaded')?.after).toMatchObject({
+      origin: 'DIGILOCKER',
+      scanStatus: 'CLEAN',
+    });
+    expect(trail.find((r) => r.action === 'document.digilocker_pulled')?.after).toMatchObject({
+      provider: 'DIGILOCKER',
+      documentTypeCode: 'PAN_CARD',
+      scanStatus: 'CLEAN',
+    });
+    const events = (
+      await env.admin.query('select event_type from app.outbox_event where subject_id = $1', [
+        rows[0].document_id,
+      ])
+    ).rows.map((r) => r.event_type);
+    expect(events).toEqual(expect.arrayContaining(['document.uploaded', 'document.scanned']));
+  });
+
+  it('TEST-DOC-123 a file that is not clean is held exactly like an infected upload: kept only in quarantine, never served, and it does not submit the item', async () => {
+    digi.reply = { status: 200, bytes: Buffer.concat([DL_PDF, Buffer.from(EICAR)]) };
+    const pan = await item('PAN_CARD');
+    const quarantineBefore = quarantine.files.size;
+    const storeBefore = store.files.size;
+    const res = await pull(pan);
+    expect(res.status, JSON.stringify(res.body)).toBe(201);
+    expect(res.body.scanStatus).toBe('INFECTED');
+    const [row] = await versionsOf(pan);
+    expect(row.scan_status).toBe('INFECTED');
+    expect(quarantine.files.size).toBe(quarantineBefore + 1);
+    expect(store.files.size).toBe(storeBefore);
+    expect(quarantine.files.has(row.object_key)).toBe(true);
+    expect(await statusOf(pan)).toBe('PENDING');
+    expect(
+      (await request(staff()).post(`/v1/document-versions/${res.body.id}/view-url`).send({})).status,
+    ).toBe(409);
+  });
+
+  it('TEST-DOC-124 every answer of DigiLocker that is not a usable file stores nothing, leaves the item as it was, and says why without echoing the token or the reference', async () => {
+    type Reply = typeof digi.reply;
+    const cases: Array<[Reply, number, string, string | null]> = [
+      [{ status: 401 }, 422, 'VALIDATION_ERROR', 'AUTHORISATION_REJECTED'],
+      [{ status: 404 }, 422, 'VALIDATION_ERROR', 'DOCUMENT_NOT_FOUND'],
+      [{ status: 429 }, 429, 'RATE_LIMITED', null],
+      [{ status: 503 }, 503, 'DEPENDENCY_UNAVAILABLE', null],
+      [{ status: 200, type: 'application/xml' }, 503, 'DEPENDENCY_UNAVAILABLE', null],
+      [new Error(`socket closed ${DL_TOKEN}`), 503, 'DEPENDENCY_UNAVAILABLE', null],
+    ];
+    const before = storesSize();
+    for (const [reply, status, code, issue] of cases) {
+      digi.reply = reply;
+      digi.calls = [];
+      const pan = await item('PAN_CARD');
+      const res = await pull(pan);
+      expect(res.status, JSON.stringify(res.body)).toBe(status);
+      expect(res.body.error.code).toBe(code);
+      if (issue) expect(res.body.error.details[0].issue).toBe(issue);
+      expect(JSON.stringify(res.body)).not.toContain(DL_TOKEN);
+      expect(JSON.stringify(res.body)).not.toContain(DL_URI);
+      expect(await versionsOf(pan)).toHaveLength(0);
+      expect(await statusOf(pan)).toBe('PENDING');
+      expect(storesSize()).toEqual(before);
+    }
+  });
+
+  it('TEST-DOC-125 it fails closed: without an active DigiLocker connection, or with a malware scanner that does not answer, nothing is fetched', async () => {
+    digi.reply = { status: 200, bytes: DL_PDF };
+    const pan = await item('PAN_CARD');
+    const connection = (status: string) =>
+      env.admin.query(
+        `update app.integration_connection set status = $2 where tenant_id = $1 and provider = 'DIGILOCKER'`,
+        [env.A.tenantId, status],
+      );
+    await connection('INACTIVE');
+    const off = await pull(pan);
+    expect(off.status).toBe(503);
+    expect(off.body.error.code).toBe('DEPENDENCY_UNAVAILABLE');
+    await connection('ACTIVE');
+    clamd.mode = 'DOWN';
+    const noScanner = await pull(pan);
+    expect(noScanner.status).toBe(503);
+    expect(noScanner.body.error.code).toBe('DEPENDENCY_UNAVAILABLE');
+    clamd.mode = 'EICAR';
+    expect(digi.calls).toHaveLength(0);
+    expect(await versionsOf(pan)).toHaveLength(0);
+    // Both restored: the same request now works.
+    expect((await pull(pan)).status).toBe(201);
+  });
+
+  it('TEST-DOC-126 the same request twice fetches once; the same key for another request is refused; a second pull becomes version 2 and supersedes the first', async () => {
+    digi.reply = { status: 200, bytes: DL_PDF };
+    const pan = await item('PAN_CARD');
+    const idempotency = key('pull-twice');
+    const first = await pull(pan, {}, STAFF, idempotency);
+    const again = await pull(pan, {}, STAFF, idempotency);
+    expect(first.status).toBe(201);
+    expect(again.status).toBe(201);
+    expect(again.headers['idempotent-replayed']).toBe('true');
+    expect(again.body.id).toBe(first.body.id);
+    expect(digi.calls).toHaveLength(1);
+    expect(await versionsOf(pan)).toHaveLength(1);
+    const other = await pull(pan, { documentUri: 'in.gov.pan-PANCR-another0002' }, STAFF, idempotency);
+    expect(other.status).toBe(422);
+    expect(other.body.error.code).toBe('IDEMPOTENCY_KEY_REUSED');
+    expect(digi.calls).toHaveLength(1);
+    const second = await pull(pan);
+    expect(second.status).toBe(201);
+    const versions = await versionsOf(pan);
+    expect(versions.map((v) => v.version_no)).toEqual([1, 2]);
+    expect(versions[0].review_status).toBe('SUPERSEDED');
+  });
+
+  it("TEST-DOC-127 another tenant's call is a 404 and DigiLocker is never asked", async () => {
+    digi.reply = { status: 200, bytes: DL_PDF };
+    const pan = await item('PAN_CARD');
+    const res = await request(staff(STAFF, env.B))
+      .post(`/v1/applications/${APP}/documents/digilocker-pulls`)
+      .set('Idempotency-Key', key('pull-b'))
+      .send({
+        checklistItemId: pan,
+        documentTypeCode: 'PAN_CARD',
+        documentUri: DL_URI,
+        authorizationRef: DL_TOKEN,
+      });
+    expect(res.status).toBe(404);
+    expect(res.body.error.code).toBe('NOT_FOUND');
+    expect(digi.calls).toHaveLength(0);
+    expect(await versionsOf(pan)).toHaveLength(0);
+  });
+
+  it("TEST-DOC-128 the customer's authorisation and the document reference are in no log, audit event, outbox event, job or idempotency record", async () => {
+    const dumps: string[] = [];
+    for (const table of ['app.audit_event', 'app.outbox_event', 'app.idempotency_key', 'app.job_queue']) {
+      const found = await env.admin.query(`select to_jsonb(t)::text as t from ${table} t`);
+      dumps.push(...found.rows.map((r) => String(r.t)));
+    }
+    expect(dumps.length).toBeGreaterThan(0);
+    for (const text of [...dumps, ...logged]) {
+      expect(text).not.toContain(DL_TOKEN);
+      expect(text).not.toContain(DL_URI);
+    }
   });
 });

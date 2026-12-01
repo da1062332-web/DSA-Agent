@@ -128,6 +128,8 @@ describe('P4-07 DigiLocker pull and capabilities', () => {
       { documentTypeCode: 'pan card' },
       { documentUri: 'has spaces' },
       { documentUri: '../../etc/passwd?x' },
+      { documentUri: '../../x' },
+      { documentUri: 'in.gov.pan/../x' },
       { authorizationRef: 'short' },
       { authorizationRef: 'x'.repeat(4001) },
     ]) {

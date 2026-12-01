@@ -35617,6 +35617,165 @@ paths:
           description: INVALID_STATE (purged, or the stored file does not match its hash)
         "503":
           description: DEPENDENCY_UNAVAILABLE (the malware scanner does not answer)
+  /v1/applications/{id}/documents/digilocker-pulls:
+    post:
+      tags: *a134
+      operationId: API-DOC-012
+      summary: "Fetch one document the customer issued to DigiLocker (not an Aadhaar card) and store it like an upload: scanned, then submitted when clean (document.upload)"
+      parameters: *a126
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                checklistItemId:
+                  type: string
+                  minLength: 1
+                  maxLength: 64
+                documentTypeCode:
+                  type: string
+                  pattern: ^[A-Z_]{2,40}$
+                documentUri:
+                  type: string
+                  minLength: 1
+                  maxLength: 300
+                  pattern: ^[A-Za-z0-9:/._-]+$
+                authorizationRef:
+                  type: string
+                  minLength: 8
+                  maxLength: 4000
+              required:
+                - checklistItemId
+                - documentTypeCode
+                - documentUri
+                - authorizationRef
+      responses:
+        "201":
+          description: The new document version (scanStatus says whether it was clean)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                  versionNo:
+                    type: integer
+                  fileName:
+                    type: string
+                  sha256:
+                    type: string
+                  sizeBytes:
+                    type: integer
+                  detectedMime:
+                    type: string
+                  scanStatus:
+                    type: string
+                    enum: *a138
+                  reviewStatus:
+                    type: string
+                    enum: *a141
+                  extracted:
+                    oneOf:
+                      - type: object
+                        properties:
+                          kind:
+                            type: string
+                            enum:
+                              - PAN_CARD
+                          panMasked:
+                            type:
+                              - string
+                              - "null"
+                            pattern: ^[A-Z]{5}\*{4}[A-Z]$
+                          holderName:
+                            type:
+                              - string
+                              - "null"
+                            minLength: 1
+                            maxLength: 120
+                        required:
+                          - kind
+                          - panMasked
+                          - holderName
+                        additionalProperties: false
+                      - type: object
+                        properties:
+                          kind:
+                            type: string
+                            enum:
+                              - BANK_STATEMENT
+                          bankName:
+                            type:
+                              - string
+                              - "null"
+                            minLength: 1
+                            maxLength: 80
+                          holderName:
+                            type:
+                              - string
+                              - "null"
+                            minLength: 1
+                            maxLength: 120
+                          periodFrom:
+                            type:
+                              - string
+                              - "null"
+                            pattern: ^\d{4}-\d{2}-\d{2}$
+                          periodTo:
+                            type:
+                              - string
+                              - "null"
+                            pattern: ^\d{4}-\d{2}-\d{2}$
+                        required:
+                          - kind
+                          - bankName
+                          - holderName
+                          - periodFrom
+                          - periodTo
+                        additionalProperties: false
+                      - type: "null"
+                  extractedAt:
+                    type:
+                      - string
+                      - "null"
+                  validUntil:
+                    type:
+                      - string
+                      - "null"
+                  uploadedBy:
+                    type: string
+                  uploadedVia:
+                    type: string
+                  createdAt:
+                    type: string
+                required:
+                  - id
+                  - versionNo
+                  - fileName
+                  - sha256
+                  - sizeBytes
+                  - detectedMime
+                  - scanStatus
+                  - reviewStatus
+                  - validUntil
+                  - uploadedBy
+                  - uploadedVia
+                  - createdAt
+        "403":
+          description: FORBIDDEN, or CONSENT_REQUIRED (no live DigiLocker consent)
+        "404":
+          description: NOT_FOUND (also when outside the caller scope)
+        "409":
+          description: INVALID_STATE (the application is closed or the checklist item no longer waits for a file)
+        "422":
+          description: "VALIDATION_ERROR: an Aadhaar card, a type that does not match the item, an authorisation DigiLocker refused, or a file the type does not accept"
+        "429":
+          description: RATE_LIMITED (DigiLocker is busy)
+        "503":
+          description: DEPENDENCY_UNAVAILABLE (no DigiLocker connection, no malware scanner, or no answer); nothing is stored
   /v1/document-versions/{id}/extraction:
     post:
       tags: *a134

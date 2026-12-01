@@ -84,8 +84,56 @@ partner upload intents, and the customer upload links of the document-sharing mo
 `chk_aadhaar_card` / `chk_aadhaar` the public form has always used). The customer upload route itself is still closed by the 2026-11-04 containment
 (it answers 503); when it is reopened, an Aadhaar card sent through it is covered like any other.
 
+## Documents from DigiLocker
+
+`POST /v1/applications/{id}/documents/digilocker-pulls` (permission `document.upload`, `Idempotency-Key`) fetches **one document a customer issued to
+DigiLocker** and stores it exactly like an upload. The body is `{ checklistItemId, documentTypeCode, documentUri, authorizationRef }`: the item it is for,
+the document type, the uri DigiLocker issued, and the customer's own authorisation. In order:
+
+1. The application is in the caller's scope (else 404), and the item is on it, still waiting for a file and of the declared type (422 otherwise).
+2. **An Aadhaar card is never pulled** (422 `AADHAAR_NOT_PULLED`): what DigiLocker issues for it is a PDF that holds the full number, and a PDF cannot be
+   covered. The customer sends a photo, which is covered as in the previous section.
+3. The customer has a **live consent** of purpose `VERIFICATION_CHECK` with the target `DIGILOCKER` (else 422 `CONSENT_REQUIRED`). This is an assumption: record
+   the consent with that purpose and that target. Checked before anything is fetched.
+4. The tenant has an ACTIVE `VERIFICATION.DIGILOCKER` connection and a malware scanner is ready, or it fails closed with 503 and nothing is fetched.
+5. What comes back is **not trusted**: the type's mime and size rules apply, the bytes go to quarantine, are scanned, and only a CLEAN file is copied to the
+   store that serves files. A clean file submits the checklist item; an infected one is kept in quarantine only and does not. The audit trail has
+   `document.uploaded` (origin `DIGILOCKER`) and `document.digilocker_pulled` (provider and scan result). A clean PAN card or bank statement is then read for
+   its masked fields by the usual job.
+
+The customer's authorisation goes to DigiLocker in one header and nowhere else: it is not stored, logged, audited or returned, and the idempotency record
+is made without it. A vendor failure stores nothing: a refused authorisation or an unknown document is 422, a busy DigiLocker is 429, no answer is 503.
+
+**Set up:** Integrations screen: provider `DIGILOCKER`, capability `VERIFICATION.DIGILOCKER`, environment `SANDBOX` or `PRODUCTION`, a credential reference
+(DigiLocker needs no key of ours, but the connection needs one), and configuration `{ "apiEndpoint": "https://..." }` (https only). The request format
+(`GET {apiEndpoint}/public/oauth2/1/file/{uri}`, `Authorization: Bearer <customer token>`) was read from DigiLocker's public description and **has not been
+run against a partner account**; `providers/digilocker-adapter.ts` lists what to confirm. As with text reading, the registry refuses the simulated provider
+and the development vault in production.
+
+**Not built:** the customer's redirect to DigiLocker to authorise, and the callback that yields `authorizationRef`. They need DigiLocker partner registration
+and a redirect address. Until they exist, the authorisation has to come from somewhere else, so this endpoint is ready but has no customer-facing way to
+be fed.
+
+## Moving the files already on disk to S3
+
+`npm run copy:documents-to-s3 -w @dsa/tools -- --from <folder> [--from <folder>] [--confirm]` copies local document files to the bucket, key for key.
+
+- A **dry run** is the default: it counts what a copy would write and, when the `DOCUMENT_S3_*` settings are present, asks S3 only what is already there.
+- `--confirm` copies. Each copy is **read back and its sha256 compared** with the file on disk, sealed files (the `DSAENC1` header) included: they are copied as
+  the bytes they are, so the API reads them from S3 with the same secret. With `APP_SIGNING_SECRET` set, it also lists sealed files that do not open with it.
+- The S3 key is the same `<tenant id>/<file>`, so no database row changes. A name the store would not keep as it is, or a folder that is not a tenant folder, is
+  counted and left alone.
+- It **never deletes, moves or changes an original**, never overwrites an object that is in S3 with other content (a failure, by key), and stops after
+  repeated S3 errors. It prints counts and the keys of failures with a fixed reason, and nothing else.
+- It does not read the database. A file no row points at is copied too; a row whose file is not in the folders you give is not noticed.
+
+**Before running it:** find where the 19 documents on the hosted environment actually are. The API's local store is `./uploads/documents-v2` (or
+`DOCUMENT_STORAGE_DIR`), quarantine is `./uploads/documents-quarantine` (or `DOCUMENT_QUARANTINE_DIR`), and the older customer-link store is
+`./uploads/documents`. On a host whose disk is not kept between deploys they may already be gone; run the dry run first and compare the count with the
+`document_version` rows.
+
 ## What is not built
 
-- The customer's redirect to DigiLocker and its callback page (see the DigiLocker section).
+- The customer's redirect to DigiLocker and its callback page (see "Documents from DigiLocker").
 - Reading of any document other than a PAN card and a bank statement, and of any field outside the fixed list.
 - A PDF Aadhaar card (refused, see above).

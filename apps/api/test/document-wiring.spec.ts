@@ -44,4 +44,33 @@ describe('P4-07 wiring', () => {
       extraction.indexOf('ocr.recognise('),
     );
   });
+
+  it('TEST-DOC-103 a DigiLocker pull is mounted, checks the Aadhaar rule, the consent and the connection before it fetches, and the customer authorisation reaches only the port', () => {
+    expect(read('src/modules/origination/applications/document-intelligence.ts')).toMatch(
+      /registerDigiLockerRoutes\(router, deps\)/,
+    );
+    expect(read('src/wiring.ts')).toMatch(/digiLockerPort: createDigiLockerPort\(/);
+    const pull = read('src/modules/origination/applications/document-digilocker.ts');
+    const fetchAt = pull.indexOf('port.fetchDocument(');
+    expect(fetchAt).toBeGreaterThan(0);
+    for (const before of [
+      'AADHAAR_NOT_PULLED',
+      'deps.consentPort.findActive(',
+      'port.isConfigured(',
+      'assertMalwareScannerReady(deps)',
+    ]) {
+      const at = pull.indexOf(before);
+      expect(at, before).toBeGreaterThan(0);
+      expect(at, before).toBeLessThan(fetchAt);
+    }
+    // The authorisation is read in exactly two places: handed to the port, and left out of what the idempotency record is made from.
+    const code = pull.split('\n').filter((l) => !l.trim().startsWith('//') && !l.trim().startsWith('*'));
+    const uses = code.filter((l) => l.includes('input.authorizationRef'));
+    expect(uses.map((l) => l.trim())).toEqual(['authorizationRef: input.authorizationRef,']);
+    expect(
+      code
+        .filter((l) => /authorizationRef/.test(l) && !l.includes('input.authorizationRef'))
+        .every((l) => l.includes("field: 'authorizationRef'")),
+    ).toBe(true);
+  });
 });

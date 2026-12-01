@@ -1,6 +1,7 @@
-// TEST-SEC-001 cases for documents (owner: Prathamesh, MOD-DOC, task P4-07: API-DOC-010 POST /v1/document-versions/{id}/rescan and API-DOC-011
-// POST /v1/document-versions/{id}/extraction). Tenant B holds every document permission and still must not scan again or read a tenant A file,
-// and nothing about it may change. Tenant A reaches its own version as a control (with no scanner and no text-reading connection configured in
+// TEST-SEC-001 cases for documents (owner: Prathamesh, MOD-DOC, task P4-07: API-DOC-010 POST /v1/document-versions/{id}/rescan, API-DOC-011
+// POST /v1/document-versions/{id}/extraction and API-DOC-012 POST /v1/applications/{id}/documents/digilocker-pulls). Tenant B holds every
+// document permission and still must not scan again, read a tenant A file or pull a document into a tenant A application, and nothing about it
+// may change. Tenant A reaches its own version as a control (with no scanner and no text-reading connection configured in
 // this environment it answers 503, not 404), so a 404 for B cannot be a route that is simply broken. No vendor and no scanner is ever called.
 import type { PermissionCode } from '@dsa/contracts';
 import request from 'supertest';
@@ -30,6 +31,16 @@ beforeAll(async () => {
     `insert into app.loan_application (id, tenant_id, branch_id, customer_id, product_category, requested_amount, applicant_type, status, sales_owner_id, created_by, updated_by)
      values ('app_isodoc_a1', $1, $2, 'cust_isodoc_a1', 'PL', 300000, 'SALARIED', 'DRAFT', $3, $3, $3)`,
     [a.tenantId, a.branchId, a.userIds[0]],
+  );
+  // A party and a PAN card checklist item on the application, for the DigiLocker pull.
+  await q(
+    `insert into app.application_party (id, tenant_id, application_id, customer_id, role, party_type, created_by) values ('pty_isodoc_a1', $1, 'app_isodoc_a1', 'cust_isodoc_a1', 'PRIMARY', 'INDIVIDUAL', $2)`,
+    [a.tenantId, a.userIds[0]],
+  );
+  await q(
+    `insert into app.checklist_item (id, tenant_id, application_id, party_id, document_type_code, ordinal, mandatory, source_decision_id, created_by, updated_by)
+     values ('chk_isodoc_a1', $1, 'app_isodoc_a1', 'pty_isodoc_a1', 'PAN_CARD', 1, true, 'dr_isodoc', $2, $2)`,
+    [a.tenantId, a.userIds[0]],
   );
   // A document and a clean version, without the checklist item they would normally rest on (not under test).
   await q('set session_replication_role = replica', []);
@@ -103,6 +114,47 @@ describe('TEST-SEC-001 documents: tenants never cross on re-scan and reading', (
       .send({});
     expect(res.status).toBe(503);
     expect(res.body.error.code).toBe('DEPENDENCY_UNAVAILABLE');
+  });
+
+  const pullBody = {
+    checklistItemId: 'chk_isodoc_a1',
+    documentTypeCode: 'PAN_CARD',
+    documentUri: 'in.gov.pan-PANCR-isolation0001',
+    authorizationRef: 'isolation-authorisation-0001',
+  };
+  const pulledRows = async () =>
+    (
+      await env.admin.query(
+        `select (select count(*)::int from app.document where checklist_item_id = 'chk_isodoc_a1') as documents, (select status from app.checklist_item where id = 'chk_isodoc_a1') as status`,
+      )
+    ).rows[0];
+
+  it('API-DOC-012: tenant B cannot pull a document into a tenant A application (404, not 403), nothing is created, and the customer authorisation is not echoed', async () => {
+    const before = await pulledRows();
+    const res = await asB()
+      .post('/v1/applications/app_isodoc_a1/documents/digilocker-pulls')
+      .set('Idempotency-Key', 'idem_isodoc_b_pull')
+      .send(pullBody);
+    expect(res.status).toBe(404);
+    expect(res.body.error.code).toBe('NOT_FOUND');
+    expect(JSON.stringify(res.body)).not.toContain(env.A.tenantId);
+    expect(res.text).not.toContain(pullBody.authorizationRef);
+    expect(await pulledRows()).toEqual(before);
+    const written = await env.admin.query(
+      `select count(*)::int as n from app.audit_event where action like 'document.%' and entity_id = 'app_isodoc_a1'`,
+    );
+    expect(written.rows[0].n).toBe(0);
+  });
+
+  it('API-DOC-012: control: tenant A reaches its own application and item (no consent is on file here, so 422 CONSENT_REQUIRED and not 404)', async () => {
+    const res = await asA()
+      .post('/v1/applications/app_isodoc_a1/documents/digilocker-pulls')
+      .set('Idempotency-Key', 'idem_isodoc_a_pull')
+      .send(pullBody);
+    expect(res.status).toBe(422);
+    expect(res.body.error.code).toBe('CONSENT_REQUIRED');
+    expect(res.text).not.toContain(pullBody.authorizationRef);
+    expect((await pulledRows()).documents).toBe(0);
   });
 
   it("tenant B's own document list and a document of tenant A never meet: B cannot read A's document resource either", async () => {

@@ -18,6 +18,7 @@ import { sql } from 'kysely';
 import { idempotencyKey, requireCtx } from '../../../http/request';
 import type { ApiDeps } from '../../types';
 import type { Row } from './db';
+import { registerDigiLockerRoutes } from './document-digilocker';
 import { extractVersion } from './document-extraction';
 import { sha256Hex } from './document-store';
 import { assertMalwareScannerReady, documentDeps, emit, scopedVersion, toVersion } from './documents';
@@ -154,4 +155,7 @@ export function registerDocumentIntelligenceRoutes(router: Router, deps: ApiDeps
     if (result.replayed) res.set('Idempotent-Replayed', 'true');
     res.status(result.status).json(result.body);
   });
+
+  // ---- API-DOC-012: a document from DigiLocker --------------------------------------------------------------------------------
+  registerDigiLockerRoutes(router, deps);
 }

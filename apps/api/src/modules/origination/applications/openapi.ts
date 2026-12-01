@@ -12,6 +12,7 @@ import {
   DocumentLinkResponseSchema,
   DocumentResourceSchema,
   DocumentTypeSchema,
+  DigiLockerPullSchema,
   DocumentVersionSchema,
   ReviewDocumentVersionSchema,
   UploadIntentResponseSchema,
@@ -703,6 +704,26 @@ function registerPartyAndDocumentPaths(registry: OpenAPIRegistry, tag: string[])
       404: { description: 'NOT_FOUND (also when outside the caller scope)' },
       409: { description: 'INVALID_STATE (purged, or the stored file does not match its hash)' },
       503: { description: 'DEPENDENCY_UNAVAILABLE (the malware scanner does not answer)' },
+    },
+  });
+
+  registry.registerPath({
+    method: 'post',
+    path: '/v1/applications/{id}/documents/digilocker-pulls',
+    tags: doc,
+    operationId: 'API-DOC-012',
+    summary:
+      'Fetch one document the customer issued to DigiLocker (not an Aadhaar card) and store it like an upload: scanned, then submitted when clean (document.upload)',
+    parameters: idem,
+    request: { body: { required: true, content: json(DigiLockerPullSchema) } },
+    responses: {
+      201: { description: 'The new document version (scanStatus says whether it was clean)', content: json(DocumentVersionSchema) },
+      403: { description: 'FORBIDDEN, or CONSENT_REQUIRED (no live DigiLocker consent)' },
+      404: { description: 'NOT_FOUND (also when outside the caller scope)' },
+      409: { description: 'INVALID_STATE (the application is closed or the checklist item no longer waits for a file)' },
+      422: { description: 'VALIDATION_ERROR: an Aadhaar card, a type that does not match the item, an authorisation DigiLocker refused, or a file the type does not accept' },
+      429: { description: 'RATE_LIMITED (DigiLocker is busy)' },
+      503: { description: 'DEPENDENCY_UNAVAILABLE (no DigiLocker connection, no malware scanner, or no answer); nothing is stored' },
     },
   });
 
