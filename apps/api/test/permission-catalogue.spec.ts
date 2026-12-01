@@ -4,7 +4,12 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { LEGACY_PARENTS, PERMISSION_CODES, SUB_PERMISSION_CODES } from '@dsa/contracts';
 import { describe, expect, it } from 'vitest';
-import { ROLE_GRANT_FIXES, ROLE_GRANT_TRIMS } from '../../../seeds/demo/platform';
+import {
+  ROLE_GRANT_FIXES,
+  ROLE_GRANT_TRIMS,
+  ROLE_GRANT_TRIMS_M156,
+  ROLES,
+} from '../../../seeds/demo/platform';
 
 const DIR = path.resolve(__dirname, '../../../supabase/migrations');
 const files = readdirSync(DIR)
@@ -214,5 +219,24 @@ describe('permission enforcement vs grants', () => {
     expect(deadEnds).toEqual([]);
     for (const c of KNOWN_ENFORCED_BUT_UNGRANTED)
       expect(grantable.has(c), `${c} is now granted: remove it from the known list`).toBe(false);
+  });
+
+  it('TEST-PERM-M156 migration 156 removes exactly ROLE_GRANT_TRIMS_M156 (Telecaller lead.qualify), and a seeded Telecaller lacks it', () => {
+    const sql = readFileSync(path.join(DIR, '20261001000156_telecaller_no_qualify.sql'), 'utf8');
+    const rows = /VALUES\s*(.*?)\)\s*AS g\(role_code, permission_code\)/is.exec(sql)?.[1] ?? '';
+    const fromSql = [...rows.matchAll(/\(\s*'(ROLE-[A-Z-]+)'\s*,\s*'([a-z_.]+)'\s*\)/g)].map(
+      (m) => `${m[1]} ${m[2]}`,
+    );
+    const fromSeed = Object.entries(ROLE_GRANT_TRIMS_M156).flatMap(([role, codes]) =>
+      codes.map((c) => `${role} ${c}`),
+    );
+    expect(fromSql).toEqual(['ROLE-SALES-EXEC lead.qualify']);
+    expect(fromSeed).toEqual(fromSql);
+    const telecaller = ROLES.find((r) => r.code === 'ROLE-SALES-EXEC')!;
+    expect(telecaller.permissions).not.toContain('lead.qualify');
+    expect(telecaller.permissions).toEqual(
+      expect.arrayContaining(['lead.read', 'lead.create', 'lead.update']),
+    );
+    expect(ROLES.find((r) => r.code === 'ROLE-RM')!.permissions).toContain('lead.qualify');
   });
 });
