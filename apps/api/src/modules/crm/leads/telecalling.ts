@@ -1,12 +1,16 @@
 // apps/api/src/modules/crm/leads/telecalling.ts — owner: Bhushan (task P3-01 of the multi-lender plan; migration 0116).
-// The telecaller's two actions on a lead:
+// The telecaller's actions on a lead (there is no integrated dialler: the telecaller dials on their own phone):
+//   API-LEAD-017 POST /v1/leads/{id}/phone-reveal    lead.update on the open lead; active CONTACT or LOAN_PROCESSING consent
+//     Returns the full mobile number once, for the person about to call. Lists and the lead resource stay masked. Audited
+//     (lead.phone_revealed, never the number), Cache-Control no-store.
 //   API-LEAD-015 POST /v1/leads/{id}/call-outcomes   lead.update on the lead; If-Match; Idempotency-Key
 //     Records a CALL activity with the outcome (ActivityPort), counts the attempt, moves NEW to CONTACT_ATTEMPTED when the
 //     customer was not reached (T-LEAD-01) or NEW/CONTACT_ATTEMPTED to IN_PROGRESS when they were (T-LEAD-02), and for
 //     CALLBACK_REQUESTED sets the lead's next follow-up and creates one CALL reminder task due at the chosen time (TaskPort).
 //   API-LEAD-016 POST /v1/leads/{id}/handover        lead.update on the lead; If-Match; Idempotency-Key
 //     Assigns the lead to a relationship manager of its branch (the one named, or the one with the fewest open leads), records
-//     a lead_assignment row, and creates exactly one FOLLOW_UP task for the RM due at 10:00 India time the next day. The task's
+//     a lead_assignment row, cancels the previous owner's open tasks on the lead (TaskPort.cancelOpenTasks), and creates exactly
+//     one FOLLOW_UP task for the RM due at 10:00 India time the next day. The task's
 //     idempotency key carries the lead version the handover started from, so a double press creates one task.
 // Every change writes the lead history (when the state moves), an outbox event and an audit event in the same transaction.
 import {
@@ -21,6 +25,7 @@ import {
 import { withIdempotency } from '@dsa/kernel';
 import type { Router } from 'express';
 import { sql } from 'kysely';
+import type { z } from 'zod';
 import { idempotencyKey, ifMatchVersion, requireCtx } from '../../../http/request';
 import type { ApiDeps } from '../../types';
 import { requireLeadAccess } from './authz-helper';
@@ -64,6 +69,36 @@ async function openLeadFor(repo: LeadRepository, tx: Tx, ctx: RequestContext, id
   return lead;
 }
 
+const FIELD_LABELS: Record<string, string> = {
+  note: 'Note',
+  reason: 'Reason',
+  callbackAt: 'Callback time',
+  outcomeCode: 'Outcome',
+  durationSeconds: 'Call duration',
+  toUserId: 'Relationship manager',
+};
+
+/**
+ * Parses a body and, when it is refused, says which field and why ("Note must not contain identity, account or date-of-birth
+ * values") instead of the generic "Request validation failed.", which is all the shared handler can say for a custom check.
+ */
+export function parseInput<T>(schema: z.ZodType<T, z.ZodTypeDef, unknown>, body: unknown): T {
+  const result = schema.safeParse(body ?? {});
+  if (result.success) return result.data;
+  const first = result.error.issues[0]!;
+  const field = first.path.join('.');
+  const label = FIELD_LABELS[field] ?? (field || 'Request');
+  const message = /^[a-z]/.test(first.message) ? `${label} ${first.message}.` : first.message;
+  throw AppError.of(
+    'VALIDATION_ERROR',
+    message,
+    result.error.issues.map((i) => ({
+      field: i.path.join('.'),
+      issue: i.code === 'custom' ? 'INVALID_VALUE' : i.code.toUpperCase(),
+    })),
+  );
+}
+
 /** The state a call outcome moves an open lead to (unchanged for IN_PROGRESS and QUALIFIED leads). */
 export function stateAfterCall(
   state: LeadRow['state'],
@@ -87,7 +122,7 @@ export function registerTelecallingRoutes(
     const ctx = requireCtx(req);
     const version = ifMatchVersion(req);
     const key = idempotencyKey(req);
-    const input = CallOutcomeInputSchema.parse(req.body ?? {});
+    const input = parseInput(CallOutcomeInputSchema, req.body);
     const activityPort = deps.activityPort;
     if (!activityPort)
       throw AppError.of('DEPENDENCY_UNAVAILABLE', 'Call outcomes cannot be recorded right now.');
@@ -106,10 +141,17 @@ export function registerTelecallingRoutes(
           const callbackAt = input.callbackAt ? new Date(input.callbackAt) : null;
           if (callbackAt) {
             const ahead = callbackAt.getTime() - ctx.now.getTime();
-            if (ahead <= 0 || ahead > MAX_CALLBACK_DAYS * 86_400_000) {
+            if (ahead <= 0) {
               throw AppError.of(
                 'VALIDATION_ERROR',
-                `The callback must be in the next ${MAX_CALLBACK_DAYS} days.`,
+                'That callback time has already passed. Choose a later time.',
+                [{ field: 'callbackAt', issue: 'IN_PAST' }],
+              );
+            }
+            if (ahead > MAX_CALLBACK_DAYS * 86_400_000) {
+              throw AppError.of(
+                'VALIDATION_ERROR',
+                `The callback must be within the next ${MAX_CALLBACK_DAYS} days.`,
                 [{ field: 'callbackAt', issue: 'OUT_OF_RANGE' }],
               );
             }
@@ -211,12 +253,59 @@ export function registerTelecallingRoutes(
     res.status(result.status).json(result.body);
   });
 
+  // API-LEAD-017
+  router.post('/leads/:id/phone-reveal', async (req, res) => {
+    const ctx = requireCtx(req);
+    const id = req.params.id;
+    const body = await deps.txRunner.withTenantTx(ctx, async (tx) => {
+      const lead = await repo.findLeadById(tx, ctx.principal.tenantId, id);
+      // Whoever may log a call on the lead may see its number: the owner, a member of its queue, or a manager in scope.
+      requireLeadAccess(ctx, 'lead.update', lead);
+      if (!OPEN_STATES.includes(lead.state)) {
+        throw AppError.of(
+          'INVALID_STATE',
+          `A ${lead.state} lead is not called, so its number is not shown.`,
+          [{ field: 'state', issue: 'LEAD_NOT_OPEN' }],
+        );
+      }
+      const consents = await repo.listConsentsBySubject(tx, ctx.principal.tenantId, 'LEAD', lead.id);
+      const canContact = consents.some(
+        (c) =>
+          c.status === 'ACTIVE' &&
+          ['CONTACT', 'LOAN_PROCESSING'].includes(c.purpose) &&
+          (!c.expires_at || new Date(c.expires_at).getTime() > ctx.now.getTime()),
+      );
+      if (!canContact) {
+        throw AppError.of(
+          'CONSENT_REQUIRED',
+          'This lead has no active consent to be contacted, so the number is not shown.',
+          [{ field: 'consent', issue: 'CONTACT_CONSENT_MISSING' }],
+        );
+      }
+      await deps.audit.record(tx, ctx, {
+        action: 'lead.phone_revealed',
+        entityType: 'lead',
+        entityId: lead.id,
+        after: { purpose: 'CALL' },
+        permissionUsed: 'lead.update',
+      });
+      return {
+        leadId: lead.id,
+        mobile: lead.mobile_e164,
+        telUri: `tel:${lead.mobile_e164}`,
+        revealedAt: ctx.now.toISOString(),
+      };
+    });
+    res.set('Cache-Control', 'no-store');
+    res.status(200).json(body);
+  });
+
   // API-LEAD-016
   router.post('/leads/:id/handover', async (req, res) => {
     const ctx = requireCtx(req);
     const version = ifMatchVersion(req);
     const key = idempotencyKey(req);
-    const input = LeadHandoverInputSchema.parse(req.body ?? {});
+    const input = parseInput(LeadHandoverInputSchema, req.body);
     const directory = deps.userDirectoryPort ?? deps.userDirectory;
     const taskPort = deps.taskPort;
     if (!taskPort || !directory?.listBranchUsersWithRole) {
@@ -285,6 +374,19 @@ export function registerTelecallingRoutes(
             assigned_at: ctx.now,
           });
 
+          // The previous owner can no longer open the lead, so their open tasks on it (first contact, callback reminders) are
+          // cancelled rather than left on their list pointing at a lead they cannot see. Other people's tasks stay.
+          const cancelled = taskPort.cancelOpenTasks
+            ? await taskPort.cancelOpenTasks(tx, ctx, {
+                linked: { type: 'LEAD', id: lead.id },
+                owners: {
+                  userIds: lead.owner_user_id ? [lead.owner_user_id] : [],
+                  queueIds: lead.owner_queue_id ? [lead.owner_queue_id] : [],
+                },
+                reason: 'Lead handed over to the relationship manager',
+              })
+            : { taskIds: [] };
+
           const task = await taskPort.createTask(tx, ctx, {
             type: 'FOLLOW_UP',
             title: `Handover follow-up: ${lead.full_name}`,
@@ -306,20 +408,31 @@ export function registerTelecallingRoutes(
             fromQueueId: lead.owner_queue_id,
             toUserId,
             taskId: task.taskId,
+            cancelledTaskIds: cancelled.taskIds,
           });
           await deps.audit.record(tx, ctx, {
             action: 'lead.handed_over',
             entityType: 'lead',
             entityId: lead.id,
             before: { ownerUserId: lead.owner_user_id, ownerQueueId: lead.owner_queue_id },
-            after: { ownerUserId: toUserId, ownerQueueId: null, taskId: task.taskId },
+            after: {
+              ownerUserId: toUserId,
+              ownerQueueId: null,
+              taskId: task.taskId,
+              cancelledTaskIds: cancelled.taskIds,
+            },
             reason: input.note,
             permissionUsed: 'lead.update',
           });
 
           const body = {
             ...service.toResource(updated),
-            handover: { toUserId, taskId: task.taskId, taskDueAt: task.dueAt },
+            handover: {
+              toUserId,
+              taskId: task.taskId,
+              taskDueAt: task.dueAt,
+              cancelledTaskIds: cancelled.taskIds,
+            },
           };
           return { status: 200, body, resourceRef: lead.id };
         },

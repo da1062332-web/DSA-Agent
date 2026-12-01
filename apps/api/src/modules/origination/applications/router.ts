@@ -16,6 +16,7 @@ import { registerLenderPackRoutes } from './lender-pack';
 import { registerPartyRoutes } from './parties';
 import { registerStatusLinkRoutes } from './status-link';
 import { registerTransitionRoutes } from './transitions';
+import { registerVariantRoutes } from './variants';
 
 export function createRouter(deps: ApiDeps): Router {
   const router = Router();
@@ -28,6 +29,7 @@ export function createRouter(deps: ApiDeps): Router {
   registerEligibilityRoutes(router, deps);
   registerLenderMatchRoutes(router, deps); // P1-04 (Dipanshu)
   registerLenderPackRoutes(router, deps); // P2-04 (Dipanshu)
+  registerVariantRoutes(router, deps); // P4-04 (Dipanshu)
   registerChecklistRoutes(router, deps);
   registerDocumentRoutes(router, deps);
   registerStatusLinkRoutes(router, deps);

@@ -2,6 +2,7 @@
 import {
   AppError,
   type AuditPort,
+  type CancelOpenTasksCommand,
   type CreateTaskCommand,
   type CreatedTask,
   type DecisionPort,
@@ -329,6 +330,66 @@ export class TaskService {
       slaDecisionRecordId: res.resource.slaDecisionRecordId,
       replayed: res.isReplayed,
     };
+  }
+
+  /**
+   * TaskPort.cancelOpenTasks (P3-01): a workflow step (a lead handover) cancels the open tasks the previous owner holds on a record,
+   * because that owner can no longer open the record. Like createTaskPort it needs no task permission from the caller: the calling
+   * module has already authorised the step. One audit event per cancelled task, in the caller's transaction.
+   */
+  async cancelOpenTasksPort(
+    tx: Tx,
+    ctx: RequestContext,
+    cmd: CancelOpenTasksCommand,
+  ): Promise<{ taskIds: string[] }> {
+    const tenantId = ctx.principal.tenantId;
+    const users = new Set(cmd.owners.userIds ?? []);
+    const queues = new Set(cmd.owners.queueIds ?? []);
+    if (users.size === 0 && queues.size === 0) return { taskIds: [] };
+    const reason = cmd.reason.trim().slice(0, 200);
+
+    const { tasks } = await this.deps.repository.listTasks(tx, {
+      tenantId,
+      view: 'ALL',
+      currentUserId: ctx.principal.id,
+      userQueueIds: [],
+      isTenantWide: true,
+      linkedType: cmd.linked.type,
+      linkedId: cmd.linked.id,
+      limit: 200,
+    });
+    const open = tasks.filter(
+      (t) =>
+        ['OPEN', 'IN_PROGRESS', 'SNOOZED'].includes(t.status) &&
+        ((t.owner_user_id !== null && users.has(t.owner_user_id)) ||
+          (t.owner_queue_id !== null && queues.has(t.owner_queue_id))),
+    );
+
+    const taskIds: string[] = [];
+    for (const task of open) {
+      const updated = await this.deps.repository.updateTask(tx, tenantId, task.id, task.lock_version, {
+        status: 'CANCELLED',
+        completion_note: reason,
+        updated_by: ctx.principal.id,
+      });
+      if (!updated) {
+        throw AppError.of('VERSION_CONFLICT', 'A task on this record changed at the same time. Try again.');
+      }
+      await this.deps.repository.insertAuditEvent(tx, {
+        id: this.nextId('aud'),
+        tenant_id: tenantId,
+        actor_type: ctx.principal.kind,
+        actor_id: ctx.principal.id,
+        action: 'task.cancelled',
+        entity_type: 'task',
+        entity_id: task.id,
+        after: { status: 'CANCELLED', reason, linkedType: task.linked_type, linkedId: task.linked_id },
+        correlation_id: ctx.correlationId,
+        occurred_at: ctx.now,
+      });
+      taskIds.push(task.id);
+    }
+    return { taskIds };
   }
 
   /**

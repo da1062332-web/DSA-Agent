@@ -19,6 +19,8 @@ import { useCommand } from '../admin/api';
 import { ErrorAlert } from '../admin/components';
 import type { Application } from './ApplicationsPage';
 import { PRODUCT_CATEGORIES, newApplicationProblem } from './rules';
+import { VariantFields } from './VariantFields';
+import { EMPTY_VARIANT, variantBody, variantProblems, type VariantForm } from './variants';
 
 const APPLICANT_TYPES = [
   ['SALARIED', 'Salaried'],
@@ -44,12 +46,16 @@ export function NewApplicationDialog({ open, onClose }: { open: boolean; onClose
   const [amount, setAmount] = useState('');
   const [tenure, setTenure] = useState('');
   const [applicantType, setApplicantType] = useState<(typeof APPLICANT_TYPES)[number][0]>('SALARIED');
-  const create = useCommand<CreateBody, Application>(
+  // P4-04 (Dipanshu): fresh loan, balance transfer or top-up.
+  const [variant, setVariant] = useState<VariantForm>(EMPTY_VARIANT);
+  const [tried, setTried] = useState(false);
+  const create = useCommand<CreateBody & Record<string, unknown>, Application>(
     () => ({ path: '/v1/applications', method: 'POST' }),
     [['/v1/applications']],
     'Application opened.',
   );
   const problem = newApplicationProblem({ customerId, branchId, amount, tenure });
+  const variantIssues = variantProblems(variant);
 
   return (
     <Dialog open={open} onClose={create.isPending ? undefined : onClose} maxWidth="sm" fullWidth>
@@ -113,6 +119,13 @@ export function NewApplicationDialog({ open, onClose }: { open: boolean; onClose
               </MenuItem>
             ))}
           </TextField>
+          <VariantFields
+            value={variant}
+            onChange={setVariant}
+            customerId={customerId}
+            problems={tried ? variantIssues : []}
+            disabled={create.isPending}
+          />
         </Stack>
       </DialogContent>
       <DialogActions>
@@ -124,7 +137,9 @@ export function NewApplicationDialog({ open, onClose }: { open: boolean; onClose
           loading={create.isPending}
           disabled={problem !== null}
           dataTestId="applications.new-submit"
-          onClick={() =>
+          onClick={() => {
+            setTried(true);
+            if (variantIssues.length) return;
             create.mutate(
               {
                 customerId: customerId!,
@@ -133,6 +148,7 @@ export function NewApplicationDialog({ open, onClose }: { open: boolean; onClose
                 requestedAmount: { amount: amount.trim(), currency: 'INR' },
                 applicantType,
                 ...(tenure ? { tenureMonths: Number(tenure) } : {}),
+                ...(variant.productVariant === 'FRESH' ? {} : variantBody(variant)),
               },
               {
                 onSuccess: (created) => {
@@ -140,8 +156,8 @@ export function NewApplicationDialog({ open, onClose }: { open: boolean; onClose
                   navigate(`/applications/${created.id}`);
                 },
               },
-            )
-          }
+            );
+          }}
         >
           Open application
         </AppButton>

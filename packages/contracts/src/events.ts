@@ -54,6 +54,10 @@ export const DOMAIN_EVENT_TYPES = [
   'application.collateral_added',
   'application.collateral_updated',
   'application.collateral_removed',
+  // Added 2026-12-01 (P4-04, Dipanshu; Contracts §15): an application's product variant changed, and insurance sold with it.
+  'application.variant_changed',
+  'application.insurance_added',
+  'application.insurance_removed',
   // Added 2026-11-28 (P4-15, Vaibhav; Contracts §15): a bank-statement analysis sent to the provider, and its result.
   'bank_analysis.submitted',
   'bank_analysis.completed',

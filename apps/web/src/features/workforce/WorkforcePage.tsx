@@ -110,9 +110,9 @@ export function WorkforcePage() {
 
   const todayRecord = myAttendanceQuery.data;
 
-  // Explicitly typed rather than inferred from the DataTable generic: the Employee column is filtered out on the
-  // own-attendance tab, and .filter() on an inline literal loses the contextual typing the generic supplied.
-  const attendanceColumns: ColumnDef<AttendanceRecord>[] = [
+  // The annotation has to sit on the array literal, not on the result of .filter(): a literal that feeds a method
+  // call is inferred bottom-up, so every `row` below would be implicitly any. Hence two declarations.
+  const allAttendanceColumns: ColumnDef<AttendanceRecord>[] = [
     { id: 'employee', header: 'Employee', render: (row) => <Box sx={{ fontWeight: 500 }}>{row.userName || row.userId}</Box> },
     { id: 'date', header: 'Date', render: (row) => row.date },
     {
@@ -152,7 +152,10 @@ export function WorkforcePage() {
       header: 'Status',
       render: (row) => <Chip label={row.status} size="small" color="success" sx={{ fontSize: '0.7rem' }} />,
     },
-  ].filter((c) => tab === 'team' || c.id !== 'employee');
+  ];
+
+  // Employee says nothing on a tab that shows only your own rows.
+  const attendanceColumns = allAttendanceColumns.filter((c) => tab === 'team' || c.id !== 'employee');
 
 
   return (
