@@ -9,7 +9,7 @@ import { documentBackendProblems, documentScannerBootProblem } from '../src/docu
 const SECRET = 'synthetic-secret-value-0123456789abcdef';
 const production = {
   NODE_ENV: 'production',
-  DATABASE_URL: 'postgresql://dsa_api:dbpassword-synthetic@db.internal:5432/postgres',
+  DATABASE_URL: 'postgresql://dsa_api:pw@db.internal:5432/postgres',
   SUPABASE_URL: 'https://synthetic-project.supabase.co',
   SUPABASE_JWT_SECRET: SECRET,
   APP_SIGNING_SECRET: SECRET,
