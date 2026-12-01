@@ -57,6 +57,7 @@ import { PRODUCT_CATEGORY_OPTIONS, categoryLabel } from '../products/types';
 import { RowAction } from '../../shell/RowAction';
 import { LenderPoliciesCard } from './LenderPoliciesCard';
 import { LenderPackProfileCard } from './LenderPackProfileCard';
+import { LenderApiConnectionCard } from './LenderApiConnectionCard'; // P4-11 (Prathamesh)
 
 export function LenderDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -373,6 +374,9 @@ export function LenderDetailPage() {
 
       {/* Document pack profile (P2-04, Dipanshu) */}
       <LenderPackProfileCard lenderId={lender.id} />
+
+      {/* Lender API connection: push on submit and signed status updates (P4-11, Prathamesh) */}
+      <LenderApiConnectionCard lenderId={lender.id} />
 
       {/* Empanelment Register */}
       <Card sx={{ mb: 4 }}>
