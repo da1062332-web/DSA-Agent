@@ -80,6 +80,7 @@ export function createRouter(deps: ApiDeps): Router {
     taskPort: deps.taskPort,
     userDirectoryPort: deps.userDirectoryPort || deps.userDirectory,
     outboxPort: deps.outboxPort,
+    templateMessagePort: deps.templateMessagePort,
   });
   // The spec paths (API-WFA-004..008) share this router's repository and engine.
   registerAutomationSpecRoutes(router, deps, repository, engine);

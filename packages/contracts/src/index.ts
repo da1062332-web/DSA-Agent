@@ -14,6 +14,7 @@ export * from './users';
 export * from './config';
 export * from './activity';
 export * from './messaging';
+export * from './drip'; // P4-08 (Prathamesh)
 export * from './notification';
 export * from './document-sharing';
 export * from './verification';
@@ -65,6 +66,16 @@ export type * from './ports/activity-port'; // P3-01 (Bhushan)
 export type * from './ports/kyc-port';
 export type * from './ports/bank-analysis-port'; // P4-15 (Vaibhav)
 export type * from './ports/bureau-port';
+export type * from './ports/whatsapp-port'; // P3-03 (Prathamesh)
+export type * from './ports/channel-provider-port'; // P4-08 (Prathamesh)
+export type * from './ports/template-message-port'; // P4-08 (Prathamesh)
+export type * from './ports/document-ocr-port'; // P4-07 (Prathamesh)
+export type * from './ports/digilocker-port'; // P4-07 (Prathamesh)
+export type * from './ports/aadhaar-masking-port'; // P4-07 (Prathamesh)
+export type * from './ports/lender-api-port'; // P4-11 (Prathamesh)
+export type * from './ports/lender-case-api-port'; // P4-11 (Prathamesh; implemented in Devyani's lender-cases)
+export type * from './ports/lender-pack-port'; // P4-11 (Prathamesh)
+export * from './lender-api'; // P4-11 (Prathamesh)
 export * from './s3-text';
 export * from './customer-profile';
 export * from './application-collateral'; // P1-03 (Bhushan)

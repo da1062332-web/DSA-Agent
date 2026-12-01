@@ -13,11 +13,15 @@ import {
 import type { BaseAdapter } from './adapter';
 import { sanitizeProviderPayload } from './adapter';
 import { TwilioAdapter } from './providers/twilio-adapter';
+import { ResendAdapter } from './providers/resend-adapter';
+import { GoogleVisionAdapter } from './providers/google-vision-adapter';
+import { DigiLockerAdapter } from './providers/digilocker-adapter';
+import { LenderRestAdapter } from './providers/lender-rest-adapter';
 import { BureauAdapter } from './providers/bureau-adapter';
 import { KarzaAdapter } from './providers/karza-adapter';
 import { MockTestAdapter } from './providers/mock-adapter';
 import { MockBankingAdapter } from './providers/mock-banking-adapter';
-import type { IVaultPort } from './vault-port';
+import type { IVaultPort, ResolvedCredentials } from './vault-port';
 import { DevelopmentVaultAdapter } from './vault-port';
 
 export interface IntegrationRegistryOptions {
@@ -35,7 +39,11 @@ export class IntegrationRegistry {
     this.nodeEnv = options.nodeEnv ?? (() => process.env.NODE_ENV);
 
     // Register built-in adapters
-    this.registerAdapter(new TwilioAdapter());
+    this.registerAdapter(new TwilioAdapter({ nodeEnv: this.nodeEnv }));
+    this.registerAdapter(new ResendAdapter());
+    this.registerAdapter(new GoogleVisionAdapter()); // P4-07
+    this.registerAdapter(new DigiLockerAdapter()); // P4-07
+    this.registerAdapter(new LenderRestAdapter()); // P4-11
     this.registerAdapter(new KarzaAdapter());
     this.registerAdapter(new BureauAdapter());
     this.registerAdapter(new MockTestAdapter());
@@ -76,6 +84,28 @@ export class IntegrationRegistry {
       return 'The development vault returns placeholder credentials and is not allowed in production; a production vault is required.';
     }
     return null;
+  }
+
+  /**
+   * Why this connection cannot serve a call right now, or null when it can: its provider has no adapter, or the production guard refuses it
+   * (a simulated provider, or the development vault). Reads nothing from the vault and calls no provider. For callers that must decide
+   * "is this configured?" before they commit to anything (the WhatsApp send-guard).
+   */
+  unusableReason(connection: IntegrationConnection): string | null {
+    const adapter = this.getAdapter(connection.provider);
+    if (!adapter) return `Provider adapter not registered for ${connection.provider}.`;
+    return this.productionRefusal(adapter, connection.environment);
+  }
+
+  /**
+   * The credentials of a connection, for a caller that needs the secret itself (checking the signature of a provider callback). The same
+   * production guard as a call applies: a simulated provider or the development vault never hands a credential to production traffic.
+   * Throws an AppError when the connection is refused or the vault cannot resolve the reference.
+   */
+  async resolveCredentialsFor(connection: IntegrationConnection): Promise<ResolvedCredentials> {
+    const reason = this.unusableReason(connection);
+    if (reason !== null) throw AppError.of('INTERNAL_ERROR', reason);
+    return this.vault.resolveSecret(connection.tenantId, connection.credentialRef);
   }
 
   listCapabilities(): CapabilityDescriptor[] {

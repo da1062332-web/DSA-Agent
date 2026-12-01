@@ -1,7 +1,11 @@
 // apps/api/src/modules/crm/messaging/openapi.ts — owner: Dev 1 / Dev 5
 import type { OpenAPIRegistry } from '@dsa/contracts/openapi';
 import {
+  CreateDripCampaignSchema,
   CreateTemplateSchema,
+  DripCampaignSchema,
+  DripEnrolmentSchema,
+  UpdateDripCampaignSchema,
   ErrorEnvelope,
   ListMessagesQuerySchema,
   ListTemplatesQuerySchema,
@@ -20,6 +24,10 @@ export function registerOpenApi(registry: OpenAPIRegistry): void {
   registry.register('CreateTemplateInput', CreateTemplateSchema);
   registry.register('MessageRecord', MessageRecordSchema);
   registry.register('SendMessageInput', SendMessageSchema);
+  registry.register('DripCampaign', DripCampaignSchema);
+  registry.register('CreateDripCampaignInput', CreateDripCampaignSchema);
+  registry.register('UpdateDripCampaignInput', UpdateDripCampaignSchema);
+  registry.register('DripEnrolment', DripEnrolmentSchema);
 
   registry.registerPath({
     method: 'post',

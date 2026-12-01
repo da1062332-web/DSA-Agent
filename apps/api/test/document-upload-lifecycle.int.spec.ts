@@ -213,7 +213,8 @@ describe('TEST-LC document upload lifecycle', () => {
 
       const done = await request(staff()).post(`/v1/upload-intents/${id}/completion`).send({});
       expect(done.status).toBe(202);
-      expect(done.body.scanStatus).toBe('QUARANTINED');
+      // P4-07: a file a malware scanner found something in is INFECTED; QUARANTINED is a file held for another reason (a bad signature).
+      expect(done.body.scanStatus).toBe('INFECTED');
       expect(storedFor(id)).toBe(0);
       expect(quarantinedFor(id)).toBe(1);
 
