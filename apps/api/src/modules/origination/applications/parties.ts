@@ -23,7 +23,8 @@ import { sql } from 'kysely';
 import { idempotencyKey, ifMatchVersion, requireCtx, sendResource } from '../../../http/request';
 import type { ApiDeps } from '../../types';
 import { advanceWhenDocumentsComplete, generateChecklist, insertDraftApplication } from './application-port';
-import { applicationScope, loadScopedForUpdate, toApplication } from './applications';
+import { applicationScope, loadScopedForUpdate, toApplication, withTransfer } from './applications';
+import { loadBalanceTransfer, saveVariant, validateVariant } from './variants'; // P4-04 (Dipanshu)
 import { assertVersion, iso, updateVersioned, type Row } from './db';
 import {
   ApplicationAssignment,
@@ -171,6 +172,13 @@ export function registerPartyRoutes(router: Router, deps: ApiDeps): void {
           ]);
         }
         await requireActiveUser(deps, tx, salesOwnerUserId, input.branchId, 'salesOwnerUserId');
+        // P4-04 (Dipanshu): a balance transfer or top-up is checked before the draft exists.
+        const variant = await validateVariant(tx, ctx, input, {
+          id: null,
+          customerId: input.customerId,
+          currentVariant: 'FRESH',
+          currentTopUpOf: null,
+        });
         const applicationId = await insertDraftApplication(tx, ctx, deps, {
           leadId: null,
           customerId: input.customerId,
@@ -183,8 +191,11 @@ export function registerPartyRoutes(router: Router, deps: ApiDeps): void {
           applicantType: input.applicantType,
           salesOwnerUserId,
         });
+        const draft = (await sql<Row>`select * from loan_application where id = ${applicationId}`.execute(tx)).rows[0]!;
+        await saveVariant(tx, ctx, deps, draft, variant, input);
         const r = await sql<Row>`select * from loan_application where id = ${applicationId}`.execute(tx);
-        return { status: 201, body: toApplication(r.rows[0]!), resourceRef: applicationId };
+        const row = { ...r.rows[0]!, balance_transfer: await loadBalanceTransfer(tx, applicationId) };
+        return { status: 201, body: withTransfer(row), resourceRef: applicationId };
       }),
     );
     res.location(`/v1/applications/${result.body.id}`);
