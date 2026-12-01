@@ -10,6 +10,7 @@ import {
 import { Card, CardContent, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import { useState } from 'react';
 import { hasPermission, useMe } from '../../api/useMe';
+import { PincodeField, pincodePlace, useMasterChoices } from '../../shell/MasterPicker';
 import { AppButton, ConfirmDialog, FieldGrid } from '../../ui';
 import { useCommand, useLookup } from '../admin/api';
 import { ErrorAlert, formatDate } from '../admin/components';
@@ -48,6 +49,8 @@ export function CollateralCard({ app }: { app: Application }) {
   const items = useLookup<CollateralView>(`/v1/applications/${app.id}/collateral`);
   const [form, setForm] = useState<CollateralForm>(EMPTY_COLLATERAL);
   const [editing, setEditing] = useState<CollateralView | null>(null);
+  // P4-06: property-type choices come from the business masters (a tenant may hide values), limited to the API codes.
+  const propertyChoices = useMasterChoices('property_types', COLLATERAL_PROPERTY_TYPES, form.propertyType);
   const listKey = [`/v1/applications/${app.id}/collateral`];
 
   const add = useCommand<ReturnType<typeof toCollateralBody>, CollateralView>(
@@ -175,9 +178,9 @@ export function CollateralCard({ app }: { app: Application }) {
                 onChange={(e) => set({ propertyType: e.target.value as CollateralForm['propertyType'] })}
                 inputProps={{ 'data-testid': 'application.collateral-type' }}
               >
-                {COLLATERAL_PROPERTY_TYPES.map((t) => (
-                  <MenuItem key={t} value={t}>
-                    {PROPERTY_TYPE_LABELS[t]}
+                {propertyChoices.map((t) => (
+                  <MenuItem key={t.code} value={t.code}>
+                    {t.label ?? PROPERTY_TYPE_LABELS[t.code]}
                   </MenuItem>
                 ))}
               </TextField>
@@ -202,16 +205,19 @@ export function CollateralCard({ app }: { app: Application }) {
                 onChange={(e) => set({ state: e.target.value })}
                 inputProps={{ 'data-testid': 'application.collateral-state', maxLength: 80 }}
               />
-              <TextField
+              {/* P4-06: suggests pincodes from the master list and fills an empty city and state from a known pincode. */}
+              <PincodeField
                 size="small"
-                label="Pincode"
                 value={form.pincode}
-                onChange={(e) => set({ pincode: e.target.value })}
-                inputProps={{
-                  'data-testid': 'application.collateral-pincode',
-                  inputMode: 'numeric',
-                  maxLength: 6,
+                onChange={(pin, known) => {
+                  const place = pincodePlace(known);
+                  set({
+                    pincode: pin,
+                    ...(place.district && !form.city.trim() ? { city: place.district } : {}),
+                    ...(place.state && !form.state.trim() ? { state: place.state } : {}),
+                  });
                 }}
+                data-testid="application.collateral-pincode"
               />
               <TextField
                 size="small"

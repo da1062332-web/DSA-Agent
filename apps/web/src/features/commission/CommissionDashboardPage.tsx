@@ -70,6 +70,7 @@ import { PRODUCT_CATEGORIES } from './types';
 import { RowAction } from '../../shell/RowAction';
 import { NotSet } from '../../ui/NotSet';
 import { CommissionSlabEditor } from './CommissionSlabEditor';
+import { connectorShareFields } from './connector-share-fields';
 
 export function CommissionDashboardPage() {
   const me = useMe();
@@ -114,8 +115,10 @@ export function CommissionDashboardPage() {
   // category decides which band), or the user states a rate explicitly for a correction.
   const [calcPricing, setCalcPricing] = useState<'SLAB' | 'CUSTOM'>('SLAB');
   const [calcProductCategory, setCalcProductCategory] = useState<ProductCategory>('PL');
-  const [calcConnectorId, setCalcConnectorId] = useState<string>('con_001');
-  const [calcConnectorShare, setCalcConnectorShare] = useState<number>(0.7);
+  // P2-03: no connector is preselected, and the share is empty by default: the API then pays the connector's own configured share (70% when it has none).
+  // A value typed here is a manual correction and wins over the connector's share.
+  const [calcConnectorId, setCalcConnectorId] = useState<string>('');
+  const [calcConnectorShare, setCalcConnectorShare] = useState<string>('');
   const [calculating, setCalculating] = useState<boolean>(false);
   const [calcError, setCalcError] = useState<string | null>(null);
 
@@ -223,7 +226,8 @@ export function CommissionDashboardPage() {
           ? { customRate: calcRate }
           : { productCategory: calcProductCategory }),
         connectorId: calcConnectorId.trim() || undefined,
-        connectorShareRate: calcConnectorShare,
+        // Only a share typed on purpose is sent; empty means "use the connector's own share".
+        ...connectorShareFields(calcConnectorId, calcConnectorShare),
       };
       const res = await calculateCommission(input);
       setSuccessMsg(
@@ -873,9 +877,11 @@ export function CommissionDashboardPage() {
                 fullWidth
                 type="number"
                 inputProps={{ min: 0, max: 1, step: 0.05 }}
-                label="Connector Share Rate (e.g. 0.70 for 70%)"
+                label="Override share (optional, e.g. 0.70 for 70%)"
+                helperText="Leave empty to pay the connector's own commission share. The DSA keeps the rest."
+                disabled={!calcConnectorId}
                 value={calcConnectorShare}
-                onChange={(e) => setCalcConnectorShare(Math.max(0, Number(e.target.value)))}
+                onChange={(e) => setCalcConnectorShare(e.target.value)}
                 onKeyDown={(e) => { if (e.key === '-' || e.key === 'e' || e.key === 'E') e.preventDefault(); }}
               />
             </Stack>
