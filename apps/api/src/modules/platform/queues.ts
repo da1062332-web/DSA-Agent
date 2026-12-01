@@ -2,6 +2,7 @@
 // (restored, TASK-435) · API-ORG-013 PATCH /v1/work-queues/{id} · API-ORG-014 PUT /v1/work-queues/{id}/members.
 // One INTAKE and one UNASSIGNED queue per branch (unique indexes). Round-robin assignment is UserDirectoryPort.
 // Reads: any signed-in user. Queues: config.manage. Members: user.manage, within the caller's branch scope (API-ORG-014).
+// P3-01: languages and pincodePrefixes make a queue a telecaller queue for lead routing (migration 0116).
 import { AppError, type Tx } from '@dsa/contracts';
 import { requirePermissionForBranch, withIdempotency } from '@dsa/kernel';
 import type { Router } from 'express';
@@ -39,6 +40,8 @@ const toQueue = (r: Row): WorkQueue => ({
   branchId: (r.branch_id as string | null) ?? null,
   teamId: (r.team_id as string | null) ?? null,
   recordTypes: r.record_types as WorkQueue['recordTypes'],
+  languages: (r.languages as string[] | undefined) ?? [],
+  pincodePrefixes: (r.pincode_prefixes as string[] | undefined) ?? [],
   active: Boolean(r.active),
   memberCount: Number(r.member_count ?? 0),
   version: Number(r.lock_version),
@@ -52,6 +55,8 @@ const snapshot = (r: Row) => ({
   kind: r.kind,
   active: r.active,
   recordTypes: r.record_types,
+  languages: r.languages,
+  pincodePrefixes: r.pincode_prefixes,
 });
 
 async function loadQueueDetail(tx: Tx, id: string): Promise<WorkQueueDetail> {
@@ -132,17 +137,28 @@ export function registerQueueRoutes(router: Router, deps: ApiDeps): void {
           }
         }
         const id = deps.ids.next('wq');
+        // P3-01: the 0116 columns are named only for a telecaller queue; an ordinary queue takes their defaults ('{}').
+        const telecaller = !!input.languages?.length || !!input.pincodePrefixes?.length;
         await sql`
-          insert into work_queue (id, tenant_id, code, name, kind, branch_id, team_id, record_types, created_by, updated_by)
+          insert into work_queue (id, tenant_id, code, name, kind, branch_id, team_id, record_types,
+                                  ${telecaller ? sql`languages, pincode_prefixes,` : sql``} created_by, updated_by)
           values (${id}, ${ctx.principal.tenantId}, ${input.code}, ${input.name}, ${input.kind},
                   ${input.branchId ?? null}, ${input.teamId ?? null}, ${input.recordTypes}::text[],
+                  ${telecaller ? sql`${input.languages ?? []}::text[], ${input.pincodePrefixes ?? []}::text[],` : sql``}
                   ${ctx.principal.id}, ${ctx.principal.id})`.execute(tx);
         const queue = await loadQueueDetail(tx, id);
         await deps.audit.record(tx, ctx, {
           action: 'work_queue.created',
           entityType: 'WORK_QUEUE',
           entityId: id,
-          after: { code: queue.code, name: queue.name, kind: queue.kind, recordTypes: queue.recordTypes },
+          after: {
+            code: queue.code,
+            name: queue.name,
+            kind: queue.kind,
+            recordTypes: queue.recordTypes,
+            languages: queue.languages,
+            pincodePrefixes: queue.pincodePrefixes,
+          },
           permissionUsed: 'config.manage',
         });
         return { status: 201, body: queue, resourceRef: id };
@@ -161,10 +177,20 @@ export function registerQueueRoutes(router: Router, deps: ApiDeps): void {
       const current = await loadForUpdate(tx, 'work_queue', req.params.id, 'Work queue');
       if (input.active && current.branch_id)
         await requireActiveBranch(tx, String(current.branch_id), 'active');
+      // P3-01: prefixes only narrow a telecaller queue, so the queue's resulting prefixes need a language (also a CHECK, M-116).
+      const languages = input.languages ?? (current.languages as string[] | undefined) ?? [];
+      const prefixes = input.pincodePrefixes ?? (current.pincode_prefixes as string[] | undefined) ?? [];
+      if (prefixes.length > 0 && languages.length === 0) {
+        throw AppError.of('VALIDATION_ERROR', 'Pincode prefixes need at least one language.', [
+          { field: 'pincodePrefixes', issue: 'NEEDS_LANGUAGE' },
+        ]);
+      }
       const updated = await updateVersioned(tx, ctx, 'work_queue', current, version, {
         name: input.name,
         active: input.active,
         record_types: input.recordTypes ? sql`${input.recordTypes}::text[]` : undefined,
+        languages: input.languages ? sql`${input.languages}::text[]` : undefined,
+        pincode_prefixes: input.pincodePrefixes ? sql`${input.pincodePrefixes}::text[]` : undefined,
       });
       await deps.audit.record(tx, ctx, {
         action: 'work_queue.updated',
