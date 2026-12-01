@@ -33,6 +33,7 @@ import {
 } from './components';
 import { NotSet } from '../../ui/NotSet';
 import { displayMobile } from '../../shell/display';
+import { DsaDashboardCards } from './dsa/DsaDashboardCards';
 
 export function ManagerDashboard() {
   const [dateScope, setDateScope] = useState<DateRangeScope>('month');
@@ -189,6 +190,9 @@ export function ManagerDashboard() {
           />
         </Grid>
       </Grid>
+
+      {/* P2-05 (Dipanshu): funnel by lender, commission earned vs received, turnaround — scoped to the manager's branches */}
+      <DsaDashboardCards />
 
       {/* Middle Row: Balanced Funnel & Work Queue */}
       <Grid container spacing={2.5} sx={{ mb: 2.5 }}>

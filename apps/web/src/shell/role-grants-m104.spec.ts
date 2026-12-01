@@ -58,6 +58,8 @@ describe('TEST-ACC-P0-07 migration 104 removes the screens each role does not us
     expect(hidden('ROLE-TENANT-ADMIN').sort()).toEqual(
       [
         'Applications',
+        // P3-01: the telecaller call queue needs lead.update, which M-104 takes from the tenant administrator.
+        'Call queue',
         'Customers',
         'Leads',
         'Lender cases',

@@ -19,6 +19,7 @@ import { parseArgs } from 'node:util';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import pg from 'pg';
 import { ulid } from 'ulid';
+import { DEFAULT_BANK_CALENDAR_NAME, DEFAULT_BANK_WEEKLY_HOURS, defaultBankHolidays } from '@dsa/contracts';
 import {
   BRANCHES,
   QUEUE_MEMBERS,
@@ -115,6 +116,22 @@ async function insertTenant(
         [branchId, tenantId, orgId, b.code, b.name, b.pincode, ACTOR],
       );
     }
+    // P2-05 (Dipanshu): the default bank calendar, so turnaround counts working days from day one. Holidays for this year and the
+    // next (the 2nd and 4th Saturdays, fixed national holidays, Good Friday); the administrator edits it on the Calendars screen.
+    const year = new Date().getUTCFullYear();
+    await q(
+      `insert into business_calendar (id, tenant_id, name, timezone, weekly_hours, holidays, created_by, updated_by)
+       values ($1, $2, $3, 'Asia/Kolkata', $4::jsonb, $5::date[], $6, $6)`,
+      [
+        id('cal'),
+        tenantId,
+        DEFAULT_BANK_CALENDAR_NAME,
+        JSON.stringify(DEFAULT_BANK_WEEKLY_HOURS),
+        [...defaultBankHolidays(year), ...defaultBankHolidays(year + 1)],
+        ACTOR,
+      ],
+    );
+
     const branch = (code: string) => {
       const b = branchIds.get(code);
       if (!b) throw new Error(`seed references unknown branch ${code}`);

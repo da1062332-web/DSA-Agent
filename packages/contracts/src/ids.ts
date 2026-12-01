@@ -151,6 +151,9 @@ export const ID_PREFIXES = [
   'arv',
   // P1-07 (migration 0140): a lender's saved MIS sheet mapping.
   'mism',
+  // P3-02 (migration 0125): push subscription, push delivery.
+  'psb',
+  'pdl',
   // P4-10 (migration 0144): post-sanction condition, OTC/PDD item, final offer.
   'scnd',
   'opdd',
