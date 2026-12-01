@@ -5,7 +5,8 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main]
+    # beta is where the team pushes day to day (P4-13 9.2.1), so CI runs there too.
+    branches: [main, beta]
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -44,6 +45,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup
       - run: npm run build -w @dsa/web
+      # P4-13 9.2.2: no VITE_TEST_ value, test sign-in endpoint, MFA switch or secret key in the production bundle.
+      - run: node tools/check-web-bundle.mjs
 
   integration:
     runs-on: ubuntu-latest
