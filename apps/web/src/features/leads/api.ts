@@ -228,3 +228,57 @@ export async function resolveDuplicateReview(
     })
   ).data;
 }
+
+/** P3-01 API-LEAD-015 response: the lead plus what the call outcome created. */
+export type CallOutcomeResponse = LeadResource & {
+  callOutcome: {
+    activityId: string;
+    outcomeCode: string;
+    callbackTaskId: string | null;
+    callbackDueAt: string | null;
+  };
+};
+
+/** P3-01 API-LEAD-015: log a call outcome (CALL activity, attempt count, callback reminder task) (lead.update). */
+export async function logCallOutcome(
+  id: string,
+  body: {
+    outcomeCode: string;
+    note?: string;
+    reason?: string;
+    callbackAt?: string;
+    durationSeconds?: number;
+  },
+  ifMatch: string,
+  idempotencyKey: string,
+): Promise<CallOutcomeResponse> {
+  return (
+    await request<CallOutcomeResponse>(`/v1/leads/${encodeURIComponent(id)}/call-outcomes`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+      ifMatch,
+      idempotencyKey,
+    })
+  ).data;
+}
+
+export type HandoverResponse = LeadResource & {
+  handover: { toUserId: string; taskId: string; taskDueAt: string };
+};
+
+/** P3-01 API-LEAD-016: hand the lead to a relationship manager of its branch, with one follow-up task (lead.update). */
+export async function handoverLead(
+  id: string,
+  body: { toUserId?: string; note?: string },
+  ifMatch: string,
+  idempotencyKey: string,
+): Promise<HandoverResponse> {
+  return (
+    await request<HandoverResponse>(`/v1/leads/${encodeURIComponent(id)}/handover`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+      ifMatch,
+      idempotencyKey,
+    })
+  ).data;
+}

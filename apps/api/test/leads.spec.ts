@@ -883,6 +883,48 @@ describe('Module 7 — Leads (MOD-LEAD)', () => {
       expect(saved?.last_routing_decision_id).toMatch(/^dr_/);
     });
 
+    it('TEST-LEAD-P301-R01 a lead with a preferred language goes to the matching telecaller queue member, not the rule engine', async () => {
+      directory.telecallerQueues.push({
+        queueId: 'wq_tc_mr',
+        branchId: null,
+        languages: ['MR'],
+        pincodePrefixes: ['560'],
+      });
+      directory.roundRobinMembers.set('wq_tc_mr', ['usr_new_owner_01']);
+      const res = await request(getApp())
+        .post('/v1/leads')
+        .set('Idempotency-Key', 'route_tc_01')
+        .send({ ...validLeadPayload, preferredLanguage: 'MR' });
+      expect(res.status, JSON.stringify(res.body)).toBe(201);
+      expect(res.body).toMatchObject({ ownerUserId: 'usr_new_owner_01', ownerQueueId: null, preferredLanguage: 'MR' });
+      expect(decisionPort.decisions.map((d) => d.decisionKey)).not.toContain('DK-lead.assignment');
+    });
+
+    it('TEST-LEAD-P301-R02 with no telecaller queue for the language, routing falls back to DK-lead.assignment', async () => {
+      directory.telecallerQueues.push({ queueId: 'wq_tc_mr', branchId: null, languages: ['MR'], pincodePrefixes: [] });
+      directory.roundRobinMembers.set('wq_tc_mr', ['usr_new_owner_01']);
+      decisionPort.defaultOutputs['DK-lead.assignment'] = {
+        pool: { userId: 'usr_01JROUTEDUSER000000000001' },
+        strategy: 'SPECIFIC_USER',
+        reasonText: 'Default routing',
+      };
+      const res = await request(getApp())
+        .post('/v1/leads')
+        .set('Idempotency-Key', 'route_tc_02')
+        .send({ ...validLeadPayload, preferredLanguage: 'TA' });
+      expect(res.status).toBe(201);
+      expect(res.body.ownerUserId).toBe('usr_01JROUTEDUSER000000000001');
+      expect(decisionPort.decisions.map((d) => d.decisionKey)).toContain('DK-lead.assignment');
+    });
+
+    it('TEST-LEAD-P301-R03 an unknown language is refused (422)', async () => {
+      const res = await request(getApp())
+        .post('/v1/leads')
+        .set('Idempotency-Key', 'route_tc_03')
+        .send({ ...validLeadPayload, preferredLanguage: 'XX' });
+      expect(res.status).toBe(422);
+    });
+
     it('TEST-LEAD-AUD-02 creates the first-contact task in the same request, owned by the lead owner', async () => {
       const res = await request(getApp()).post('/v1/leads').set('Idempotency-Key', 'first_task_01').send(validLeadPayload);
       expect(res.status).toBe(201);

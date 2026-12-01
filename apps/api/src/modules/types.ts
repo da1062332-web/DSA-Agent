@@ -23,6 +23,7 @@ import type {
   PartyPort,
   BorrowerFinancialsPort,
   TaskPort,
+  ActivityPort,
   Tx,
   TxRunner,
   UserDirectoryPort,
@@ -71,6 +72,9 @@ export interface ApiDeps {
   /** Pulls credit-bureau summaries for POST /v1/customers/{id}/credit-reports. Provided by integrations. Fails closed (503) without it. */
   bureauPort?: BureauPullPort;
   taskPort?: TaskPort;
+  /** Records a CALL activity for the telecaller's call outcome (P3-01). Provided by crm/activities; the call-outcome endpoint
+   *  fails closed (503) without it. */
+  activityPort?: ActivityPort;
   userDirectoryPort?: UserDirectoryPort;
   userDirectory: UserDirectoryPort;
   consentPort?: ConsentPort;

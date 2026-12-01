@@ -84,6 +84,8 @@ export const NAV_GROUPS: NavGroup[] = [
     title: 'Sales & CRM',
     items: [
       { label: 'Leads', to: '/leads', anyOf: ['lead.read'] },
+      // P3-01: the telecaller's own calling queue (own leads and their queues' leads, next lead, call outcome, handover).
+      { label: 'Call queue', to: '/leads/calls', anyOf: ['lead.update'] },
       { label: 'Customers', to: '/customers', anyOf: ['customer.read'] },
       { label: 'Messaging', to: '/messaging', anyOf: ['message.send', ...opens('message_template.manage')] },
       { label: 'Grievances', to: '/complaints', anyOf: opens('complaint.read') },
@@ -404,6 +406,16 @@ export const ALL_SEARCHABLE_ITEMS: SearchableItem[] = [
     anyOf: ['lead.read'],
     description: 'Borrower inquiries and sales pipeline',
     keywords: ['prospects', 'inquiries', 'sales', 'pipeline'],
+  },
+  {
+    id: 'leads-calls',
+    label: 'Call queue',
+    category: 'Sales & CRM',
+    submodule: 'Leads',
+    to: '/leads/calls',
+    anyOf: ['lead.update'],
+    description: 'Telecaller queue: next lead to call, call outcomes and handover to the RM',
+    keywords: ['telecaller', 'calling', 'call queue', 'next lead', 'callback'],
   },
   {
     id: 'leads-new',

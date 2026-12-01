@@ -12,6 +12,15 @@ export class FakeUserDirectoryPort implements UserDirectoryPort {
   /** Keyed by queueId → member userIds, picked in order. */
   readonly roundRobinMembers = new Map<string, string[]>();
   private readonly cursors = new Map<string, number>();
+  /** P3-01: telecaller queues, checked in insertion order; the first match wins. */
+  readonly telecallerQueues: Array<{
+    queueId: string;
+    branchId: string | null;
+    languages: string[];
+    pincodePrefixes: string[];
+  }> = [];
+  /** P3-01: keyed by `${branchId}:${roleCode}` → userIds. */
+  readonly branchRoleUsers = new Map<string, string[]>();
 
   async getUser(_tx: Tx, userId: string): Promise<DirectoryUser | null> {
     return this.users.get(userId) ?? null;
@@ -38,5 +47,24 @@ export class FakeUserDirectoryPort implements UserDirectoryPort {
     this.cursors.set(queueId, (cursor + 1) % members.length);
     const userId = members[cursor % members.length];
     return userId ? { userId } : null;
+  }
+
+  async findTelecallerQueue(
+    _tx: Tx,
+    input: { branchId: string; language: string; pincode: string | null },
+  ): Promise<{ queueId: string } | null> {
+    const fits = this.telecallerQueues.filter(
+      (q) =>
+        (q.branchId === null || q.branchId === input.branchId) &&
+        q.languages.includes(input.language) &&
+        (q.pincodePrefixes.length === 0 ||
+          (input.pincode !== null && q.pincodePrefixes.some((p) => input.pincode!.startsWith(p)))),
+    );
+    const best = fits.sort((a, b) => Number(b.branchId !== null) - Number(a.branchId !== null))[0];
+    return best ? { queueId: best.queueId } : null;
+  }
+
+  async listBranchUsersWithRole(_tx: Tx, branchId: string, roleCode: string): Promise<{ userId: string }[]> {
+    return (this.branchRoleUsers.get(`${branchId}:${roleCode}`) ?? []).map((userId) => ({ userId }));
   }
 }

@@ -406,6 +406,7 @@ export function registerLeadExtraRoutes(
               ? { amount: String(lead.indicative_amount), currency: lead.amount_currency ?? 'INR' }
               : null,
             pincode: lead.pincode,
+            preferredLanguage: lead.preferred_language ?? null,
           } as never);
           const updated = await repo.updateLead(tx, ctx.principal.tenantId, lead.id, lead.lock_version, {
             owner_user_id: routed.ownerUserId,
