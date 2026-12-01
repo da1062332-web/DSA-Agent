@@ -21,6 +21,7 @@ import { redactSecrets, registerDatabaseUrl, registerSecrets } from './http/reda
 import { supabaseAuth } from './http/supabase-auth';
 import { createDb } from './kernel-min/db';
 import { checkDatabase } from './startup-check';
+import { documentScannerBootProblem } from './document-guard';
 import { createTxRunner } from './kernel-min/tx-runner';
 import { OutboxRelay } from './modules/platform/outbox-relay';
 import { createWebhookDeliveryHandler, WEBHOOK_DELIVERY_JOB } from './modules/partner-api/webhooks';
@@ -132,6 +133,12 @@ if (config.NODE_ENV === 'production' && config.DOCUMENT_STORE === 'local') {
   logger.warn(
     'DOCUMENT_STORE is local: document files are on this machine only and are lost on a redeploy. Set DOCUMENT_STORE=s3.',
   );
+}
+// P4-07: in production the malware scanner must answer before the API starts (config.ts has already required it and a bucket).
+const scannerProblem = await documentScannerBootProblem(config);
+if (scannerProblem) {
+  logger.fatal(scannerProblem);
+  process.exit(1);
 }
 // Staff invitations are recorded here and sent by the provisioning worker (tools/provisioning-worker.ts), a separate process.
 const deps = createProductionDeps(txRunner, {

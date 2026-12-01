@@ -69,6 +69,8 @@ export type * from './ports/bureau-port';
 export type * from './ports/whatsapp-port'; // P3-03 (Prathamesh)
 export type * from './ports/channel-provider-port'; // P4-08 (Prathamesh)
 export type * from './ports/template-message-port'; // P4-08 (Prathamesh)
+export type * from './ports/document-ocr-port'; // P4-07 (Prathamesh)
+export type * from './ports/digilocker-port'; // P4-07 (Prathamesh)
 export * from './s3-text';
 export * from './customer-profile';
 export * from './application-collateral'; // P1-03 (Bhushan)

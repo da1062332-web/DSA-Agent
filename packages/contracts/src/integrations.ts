@@ -247,6 +247,27 @@ export const STANDARD_CAPABILITY_DESCRIPTORS: CapabilityDescriptor[] = [
     supportedProviders: ['CRIF', 'MOCK'],
   },
   {
+    // P4-07 (additive, 2026-12-01). Reads the text of a PAN card or a bank statement page; the CRM keeps only a fixed list of masked fields from it
+    // and never the text. An Aadhaar image is never sent to this capability. Optional configuration: apiEndpoint (https only), timeoutMs.
+    capability: 'STORAGE.DOC_OCR',
+    displayName: 'Document Text Reading (OCR)',
+    category: 'STORAGE',
+    description: 'Reads the text of a scanned PAN card or bank statement page so the masked fields can be filled in',
+    requiredConfigFields: [],
+    dataClassification: 'S3',
+    supportedProviders: ['GOOGLE_VISION', 'MOCK'],
+  },
+  {
+    // P4-07 (additive, 2026-12-01). Fetches a document the customer issued to DigiLocker, with the customer's own authorisation and consent.
+    capability: 'VERIFICATION.DIGILOCKER',
+    displayName: 'DigiLocker Document Pull',
+    category: 'VERIFICATION',
+    description: 'Fetches an issued document from DigiLocker for a customer who authorised it; the file then goes through the same scan and storage as an upload',
+    requiredConfigFields: ['apiEndpoint'],
+    dataClassification: 'S3',
+    supportedProviders: ['DIGILOCKER', 'MOCK'],
+  },
+  {
     capability: 'STORAGE.DOC_SCAN',
     displayName: 'Document Malware Scan',
     category: 'STORAGE',

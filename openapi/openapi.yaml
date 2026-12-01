@@ -34366,10 +34366,11 @@ paths:
                     type: string
                   scanStatus:
                     type: string
-                    enum:
+                    enum: &a138
                       - PENDING
                       - CLEAN
                       - QUARANTINED
+                      - INFECTED
                 required:
                   - documentId
                   - versionId
@@ -35122,7 +35123,7 @@ paths:
                     type: string
                   ownerType:
                     type: string
-                    enum: &a138
+                    enum: &a139
                       - APPLICATION
                       - PARTY
                       - CONNECTOR
@@ -35141,7 +35142,7 @@ paths:
                     type: string
                   status:
                     type: string
-                    enum: &a139
+                    enum: &a140
                       - ACTIVE
                       - EXPIRED
                       - PURGED
@@ -35168,10 +35169,7 @@ paths:
                           type: string
                         scanStatus:
                           type: string
-                          enum: &a140
-                            - PENDING
-                            - CLEAN
-                            - QUARANTINED
+                          enum: *a138
                         reviewStatus:
                           type: string
                           enum: &a141
@@ -35180,6 +35178,70 @@ paths:
                             - REJECTED
                             - SUPERSEDED
                             - EXPIRED
+                        extracted:
+                          oneOf:
+                            - type: object
+                              properties:
+                                kind:
+                                  type: string
+                                  enum:
+                                    - PAN_CARD
+                                panMasked:
+                                  type:
+                                    - string
+                                    - "null"
+                                  pattern: ^[A-Z]{5}\*{4}[A-Z]$
+                                holderName:
+                                  type:
+                                    - string
+                                    - "null"
+                                  minLength: 1
+                                  maxLength: 120
+                              required:
+                                - kind
+                                - panMasked
+                                - holderName
+                              additionalProperties: false
+                            - type: object
+                              properties:
+                                kind:
+                                  type: string
+                                  enum:
+                                    - BANK_STATEMENT
+                                bankName:
+                                  type:
+                                    - string
+                                    - "null"
+                                  minLength: 1
+                                  maxLength: 80
+                                holderName:
+                                  type:
+                                    - string
+                                    - "null"
+                                  minLength: 1
+                                  maxLength: 120
+                                periodFrom:
+                                  type:
+                                    - string
+                                    - "null"
+                                  pattern: ^\d{4}-\d{2}-\d{2}$
+                                periodTo:
+                                  type:
+                                    - string
+                                    - "null"
+                                  pattern: ^\d{4}-\d{2}-\d{2}$
+                              required:
+                                - kind
+                                - bankName
+                                - holderName
+                                - periodFrom
+                                - periodTo
+                              additionalProperties: false
+                            - type: "null"
+                        extractedAt:
+                          type:
+                            - string
+                            - "null"
                         validUntil:
                           type:
                             - string
@@ -35273,7 +35335,7 @@ paths:
                     type: string
                   ownerType:
                     type: string
-                    enum: *a138
+                    enum: *a139
                   ownerId:
                     type: string
                   applicationId:
@@ -35288,7 +35350,7 @@ paths:
                     type: string
                   status:
                     type: string
-                    enum: *a139
+                    enum: *a140
                   currentVersionId:
                     type:
                       - string
@@ -35312,10 +35374,74 @@ paths:
                           type: string
                         scanStatus:
                           type: string
-                          enum: *a140
+                          enum: *a138
                         reviewStatus:
                           type: string
                           enum: *a141
+                        extracted:
+                          oneOf:
+                            - type: object
+                              properties:
+                                kind:
+                                  type: string
+                                  enum:
+                                    - PAN_CARD
+                                panMasked:
+                                  type:
+                                    - string
+                                    - "null"
+                                  pattern: ^[A-Z]{5}\*{4}[A-Z]$
+                                holderName:
+                                  type:
+                                    - string
+                                    - "null"
+                                  minLength: 1
+                                  maxLength: 120
+                              required:
+                                - kind
+                                - panMasked
+                                - holderName
+                              additionalProperties: false
+                            - type: object
+                              properties:
+                                kind:
+                                  type: string
+                                  enum:
+                                    - BANK_STATEMENT
+                                bankName:
+                                  type:
+                                    - string
+                                    - "null"
+                                  minLength: 1
+                                  maxLength: 80
+                                holderName:
+                                  type:
+                                    - string
+                                    - "null"
+                                  minLength: 1
+                                  maxLength: 120
+                                periodFrom:
+                                  type:
+                                    - string
+                                    - "null"
+                                  pattern: ^\d{4}-\d{2}-\d{2}$
+                                periodTo:
+                                  type:
+                                    - string
+                                    - "null"
+                                  pattern: ^\d{4}-\d{2}-\d{2}$
+                              required:
+                                - kind
+                                - bankName
+                                - holderName
+                                - periodFrom
+                                - periodTo
+                              additionalProperties: false
+                            - type: "null"
+                        extractedAt:
+                          type:
+                            - string
+                            - "null"
                         validUntil:
                           type:
                             - string
