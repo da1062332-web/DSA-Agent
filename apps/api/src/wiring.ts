@@ -27,7 +27,14 @@ import { createWhatsAppProviderPort } from './modules/integrations/whatsapp-port
 import { createChannelProviderPort } from './modules/integrations/channel-port';
 import { createStageMessageSubscriber } from './modules/crm/messaging/stage-messages';
 import { createDripSubscriber } from './modules/crm/messaging/drip-engine';
+import { createExtractionSubscriber } from './modules/origination/document-jobs/extraction-jobs';
 import { createTemplateMessagePort } from './modules/crm/messaging/template-message-port';
+import {
+  createAadhaarMaskingPort,
+  createTesseractEngine,
+} from './modules/origination/applications/aadhaar-mask';
+import { createDocumentOcrPort } from './modules/integrations/document-ocr-port';
+import { createDigiLockerPort } from './modules/integrations/digilocker-port';
 import { createKycCheckPort } from './modules/integrations/kyc-port';
 import { createBankAnalysisPort } from './modules/integrations/bank-analysis-port';
 import { createBankAnalysisWebhookSubscriber } from './modules/origination/applications/bank-analyses';
@@ -141,6 +148,10 @@ export function createProductionDeps(
     whatsappPort,
     // SMS and email (P4-08) go through this port; without it those channels are "not configured".
     channelPort,
+    // P4-07: text reading, DigiLocker and Aadhaar covering. The covering runs in this process on a local engine; no Aadhaar picture goes to a vendor.
+    documentOcrPort: createDocumentOcrPort({ registry: new IntegrationRegistry() }),
+    digiLockerPort: createDigiLockerPort({ registry: new IntegrationRegistry() }),
+    aadhaarMasker: createAadhaarMaskingPort(createTesseractEngine()),
     // The automation step SEND_TEMPLATE_MESSAGE sends through this port; without it the step fails closed.
     templateMessagePort: createTemplateMessagePort({ txRunner, whatsappPort, channelPort, consentPort }),
     dataSharingPort: new PostgresDataSharingPort(),
@@ -184,5 +195,7 @@ export function createOutboxSubscribers(deps: ApiDeps): OutboxSubscriber[] {
     createStageMessageSubscriber(deps),
     // P4-08: a new lead is enrolled in the active drip campaigns, and a reply, an opt-out or a consent withdrawal stops a running enrolment at once.
     createDripSubscriber(deps),
+    // P4-07: a PAN card or a bank statement that has just been scanned clean is read, and its masked fields kept, by a DOCUMENT_EXTRACT job.
+    createExtractionSubscriber(deps),
   ];
 }

@@ -14,6 +14,8 @@ import type { BaseAdapter } from './adapter';
 import { sanitizeProviderPayload } from './adapter';
 import { TwilioAdapter } from './providers/twilio-adapter';
 import { ResendAdapter } from './providers/resend-adapter';
+import { GoogleVisionAdapter } from './providers/google-vision-adapter';
+import { DigiLockerAdapter } from './providers/digilocker-adapter';
 import { BureauAdapter } from './providers/bureau-adapter';
 import { KarzaAdapter } from './providers/karza-adapter';
 import { MockTestAdapter } from './providers/mock-adapter';
@@ -38,6 +40,8 @@ export class IntegrationRegistry {
     // Register built-in adapters
     this.registerAdapter(new TwilioAdapter({ nodeEnv: this.nodeEnv }));
     this.registerAdapter(new ResendAdapter());
+    this.registerAdapter(new GoogleVisionAdapter()); // P4-07
+    this.registerAdapter(new DigiLockerAdapter()); // P4-07
     this.registerAdapter(new KarzaAdapter());
     this.registerAdapter(new BureauAdapter());
     this.registerAdapter(new MockTestAdapter());

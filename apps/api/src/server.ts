@@ -42,6 +42,10 @@ import { AUTO_REVIEW_JOB } from './modules/origination/applications/auto-review-
 import { globalJobQueue } from './modules/platform/job-queue';
 import { STAGE_MESSAGE_JOB, createStageMessageJobHandler } from './modules/crm/messaging/stage-messages';
 import { DRIP_STEP_JOB, createDripStepJobHandler } from './modules/crm/messaging/drip-engine';
+import {
+  DOCUMENT_EXTRACT_JOB,
+  createExtractionJobHandler,
+} from './modules/origination/document-jobs/extraction-jobs';
 
 // The HTTP API never holds the service-role key (ADR-SB-02, Architecture B): only the provisioning worker does. It is removed from this
 // process before anything else reads the environment.
@@ -155,6 +159,8 @@ globalJobQueue.registerHandler(AUTO_REVIEW_JOB, createAutoReviewHandler(deps));
 globalJobQueue.registerHandler(STAGE_MESSAGE_JOB, createStageMessageJobHandler(deps));
 // P4-08: one step of one drip enrolment; it re-checks every stop condition before it sends.
 globalJobQueue.registerHandler(DRIP_STEP_JOB, createDripStepJobHandler(deps));
+// P4-07: reads one clean PAN card or bank statement and keeps only its masked fields; a tenant with no text-reading connection is skipped.
+globalJobQueue.registerHandler(DOCUMENT_EXTRACT_JOB, createExtractionJobHandler(deps));
 
 const app = createApp({
   deps,

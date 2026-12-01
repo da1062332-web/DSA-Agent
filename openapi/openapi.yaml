@@ -35490,6 +35490,264 @@ paths:
           description: NOT_FOUND
         "409":
           description: INVALID_STATE (already reviewed) or DOCUMENT_QUARANTINED
+  /v1/document-versions/{id}/rescan:
+    post:
+      tags: *a134
+      operationId: API-DOC-010
+      summary: Scan the stored file again; a clean file may become held, and a held file that passes becomes usable (document.upload)
+      parameters: *a126
+      responses:
+        "200":
+          description: The version with its new scan status
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                  versionNo:
+                    type: integer
+                  fileName:
+                    type: string
+                  sha256:
+                    type: string
+                  sizeBytes:
+                    type: integer
+                  detectedMime:
+                    type: string
+                  scanStatus:
+                    type: string
+                    enum: *a138
+                  reviewStatus:
+                    type: string
+                    enum: *a141
+                  extracted:
+                    oneOf:
+                      - type: object
+                        properties:
+                          kind:
+                            type: string
+                            enum:
+                              - PAN_CARD
+                          panMasked:
+                            type:
+                              - string
+                              - "null"
+                            pattern: ^[A-Z]{5}\*{4}[A-Z]$
+                          holderName:
+                            type:
+                              - string
+                              - "null"
+                            minLength: 1
+                            maxLength: 120
+                        required:
+                          - kind
+                          - panMasked
+                          - holderName
+                        additionalProperties: false
+                      - type: object
+                        properties:
+                          kind:
+                            type: string
+                            enum:
+                              - BANK_STATEMENT
+                          bankName:
+                            type:
+                              - string
+                              - "null"
+                            minLength: 1
+                            maxLength: 80
+                          holderName:
+                            type:
+                              - string
+                              - "null"
+                            minLength: 1
+                            maxLength: 120
+                          periodFrom:
+                            type:
+                              - string
+                              - "null"
+                            pattern: ^\d{4}-\d{2}-\d{2}$
+                          periodTo:
+                            type:
+                              - string
+                              - "null"
+                            pattern: ^\d{4}-\d{2}-\d{2}$
+                        required:
+                          - kind
+                          - bankName
+                          - holderName
+                          - periodFrom
+                          - periodTo
+                        additionalProperties: false
+                      - type: "null"
+                  extractedAt:
+                    type:
+                      - string
+                      - "null"
+                  validUntil:
+                    type:
+                      - string
+                      - "null"
+                  uploadedBy:
+                    type: string
+                  uploadedVia:
+                    type: string
+                  createdAt:
+                    type: string
+                required:
+                  - id
+                  - versionNo
+                  - fileName
+                  - sha256
+                  - sizeBytes
+                  - detectedMime
+                  - scanStatus
+                  - reviewStatus
+                  - validUntil
+                  - uploadedBy
+                  - uploadedVia
+                  - createdAt
+        "403":
+          description: FORBIDDEN
+        "404":
+          description: NOT_FOUND (also when outside the caller scope)
+        "409":
+          description: INVALID_STATE (purged, or the stored file does not match its hash)
+        "503":
+          description: DEPENDENCY_UNAVAILABLE (the malware scanner does not answer)
+  /v1/document-versions/{id}/extraction:
+    post:
+      tags: *a134
+      operationId: API-DOC-011
+      summary: Read the masked fields of a CLEAN PAN card or bank statement; only a fixed list is kept (document.upload)
+      parameters: *a126
+      responses:
+        "200":
+          description: The version with its extracted fields
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                  versionNo:
+                    type: integer
+                  fileName:
+                    type: string
+                  sha256:
+                    type: string
+                  sizeBytes:
+                    type: integer
+                  detectedMime:
+                    type: string
+                  scanStatus:
+                    type: string
+                    enum: *a138
+                  reviewStatus:
+                    type: string
+                    enum: *a141
+                  extracted:
+                    oneOf:
+                      - type: object
+                        properties:
+                          kind:
+                            type: string
+                            enum:
+                              - PAN_CARD
+                          panMasked:
+                            type:
+                              - string
+                              - "null"
+                            pattern: ^[A-Z]{5}\*{4}[A-Z]$
+                          holderName:
+                            type:
+                              - string
+                              - "null"
+                            minLength: 1
+                            maxLength: 120
+                        required:
+                          - kind
+                          - panMasked
+                          - holderName
+                        additionalProperties: false
+                      - type: object
+                        properties:
+                          kind:
+                            type: string
+                            enum:
+                              - BANK_STATEMENT
+                          bankName:
+                            type:
+                              - string
+                              - "null"
+                            minLength: 1
+                            maxLength: 80
+                          holderName:
+                            type:
+                              - string
+                              - "null"
+                            minLength: 1
+                            maxLength: 120
+                          periodFrom:
+                            type:
+                              - string
+                              - "null"
+                            pattern: ^\d{4}-\d{2}-\d{2}$
+                          periodTo:
+                            type:
+                              - string
+                              - "null"
+                            pattern: ^\d{4}-\d{2}-\d{2}$
+                        required:
+                          - kind
+                          - bankName
+                          - holderName
+                          - periodFrom
+                          - periodTo
+                        additionalProperties: false
+                      - type: "null"
+                  extractedAt:
+                    type:
+                      - string
+                      - "null"
+                  validUntil:
+                    type:
+                      - string
+                      - "null"
+                  uploadedBy:
+                    type: string
+                  uploadedVia:
+                    type: string
+                  createdAt:
+                    type: string
+                required:
+                  - id
+                  - versionNo
+                  - fileName
+                  - sha256
+                  - sizeBytes
+                  - detectedMime
+                  - scanStatus
+                  - reviewStatus
+                  - validUntil
+                  - uploadedBy
+                  - uploadedVia
+                  - createdAt
+        "403":
+          description: FORBIDDEN
+        "404":
+          description: NOT_FOUND (also when outside the caller scope)
+        "409":
+          description: DOCUMENT_QUARANTINED (not clean) or INVALID_STATE (purged)
+        "422":
+          description: "VALIDATION_ERROR: not a PAN card or bank statement, unreadable, or nothing could be read"
+        "429":
+          description: RATE_LIMITED (the provider is busy)
+        "503":
+          description: DEPENDENCY_UNAVAILABLE (reading is not set up, or the provider did not answer); nothing is stored
   /v1/document-versions/{id}/view-url:
     post:
       tags: *a134
@@ -45473,6 +45731,8 @@ paths:
                         - drip_campaign.paused
                         - lead.call_logged
                         - lead.handed_over
+                        - document.scanned
+                        - document.extracted
                     cronExpression:
                       type: string
                       pattern: ^(\*|([0-9]|1[0-9]|2[0-9]|3[0-9]|4[0-9]|5[0-9])|\*\/([0-9]|1[0-9]|2[0-9]|3[0-9]|4[0-9]|5[0-9])) (\*|([0-9]|1[0-9]|2[0-3])|\*\/([0-9]|1[0-9]|2[0-3])) (\*|([1-9]|1[0-9]|2[0-9]|3[0-1])|\*\/([1-9]|1[0-9]|2[0-9]|3[0-1])) (\*|([1-9]|1[0-2])|\*\/([1-9]|1[0-2])) (\*|([0-6])|\*\/([0-6]))$

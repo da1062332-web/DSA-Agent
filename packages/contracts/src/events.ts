@@ -72,6 +72,10 @@ export const DOMAIN_EVENT_TYPES = [
   // branch relationship manager.
   'lead.call_logged',
   'lead.handed_over',
+  // Added 2026-12-01 (P4-07, Prathamesh; Contracts section 15): a document version was scanned (MOD-DOC has emitted this since 2026-10-19 without
+  // registering it, so no subscriber could name it in a type-safe comparison), and the masked fields of a version were read. IDs and a status only.
+  'document.scanned',
+  'document.extracted',
 ] as const;
 export type DomainEventType = (typeof DOMAIN_EVENT_TYPES)[number];
 

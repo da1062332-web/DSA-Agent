@@ -2,6 +2,7 @@
 import crypto from 'node:crypto';
 import { secretFromEnv } from '../../../secrets';
 import {
+  AADHAAR_DOCUMENT_TYPE,
   AppError,
   type CreateShareInput,
   type CreateUploadLinkInput,
@@ -20,6 +21,7 @@ import { withIdempotency } from '@dsa/kernel';
 import { sql } from 'kysely';
 import { monotonicFactory } from 'ulid';
 import type { ApiDeps } from '../../types';
+import { coverAadhaarUpload } from './aadhaar-upload';
 import {
   LocalDocumentStorage,
   MagicByteFileScanner,
@@ -561,6 +563,21 @@ export class DocumentSharingService {
     });
   }
 
+  /** True for a checklist item that holds an Aadhaar card: by its document type, or by the ids the public form has always used for it. */
+  private async isAadhaarItem(tenantId: string, checklistItemId: string): Promise<boolean> {
+    if (['chk_aadhaar_card', 'chk_aadhaar'].includes(checklistItemId)) return true;
+    const ctx: RequestContext = {
+      principal: { kind: 'SERVICE', id: 'SYSTEM:dsh', tenantId, grants: [], queueIds: [], managedTeamMemberIds: [], primaryBranchId: null, authTime: null },
+      correlationId: `aadhaar_check_${nextUlid()}`,
+      now: new Date(),
+    };
+    return this.deps.txRunner.withTenantTx(ctx, async (tx) => {
+      const r = await sql<{ document_type_code: string }>`
+        SELECT document_type_code FROM app.checklist_item WHERE tenant_id = ${tenantId} AND id = ${checklistItemId}`.execute(tx);
+      return r.rows[0]?.document_type_code === AADHAAR_DOCUMENT_TYPE;
+    });
+  }
+
   /**
    * API-DSH-005: POST /public/v1/upload/{token}/files
    */
@@ -573,6 +590,12 @@ export class DocumentSharingService {
     mimeType: string,
   ): Promise<UploadFileResponse> {
     const { linkId, tenantId } = this.verifySessionToken(sessionToken);
+
+    // P4-07: an Aadhaar card is covered BEFORE it is stored (the same rule as every other upload path). The covered picture replaces the file
+    // from here on, so what is scanned again, saved and hashed below is the covered one.
+    if (await this.isAadhaarItem(tenantId, checklistItemId)) {
+      fileBuffer = await coverAadhaarUpload({ masker: this.deps.aadhaarMasker, scanner: this.scanner, bytes: fileBuffer, mimeType, fileName: filename });
+    }
 
     // 1. Scan file for safety
     const scan = await this.scanner.scan(fileBuffer, filename, mimeType);

@@ -14,16 +14,19 @@
 // Documents belong to an application: every call is scoped through the application (out of scope or another tenant: 404).
 // Audit and outbox events are written in the same transaction as the change.
 import {
+  AADHAAR_DOCUMENT_TYPE,
   AppError,
   CreateUploadIntentSchema,
   DocumentLinkRequestSchema,
   ReviewDocumentVersionSchema,
   UpsertDocumentTypeSchema,
   WaiveChecklistItemSchema,
+  type AadhaarMaskingPort,
   type DocumentResource,
   type CreateUploadIntentInput,
   type DocumentType,
   type DocumentVersion,
+  type ExtractedFields,
   type PermissionCode,
   type RequestContext,
   type Tx,
@@ -35,6 +38,7 @@ import crypto from 'node:crypto';
 import { rateLimit } from '../../../http/rate-limit';
 import { idempotencyKey, requireCtx, sendResource } from '../../../http/request';
 import type { ApiDeps } from '../../types';
+import { coverAadhaarUpload } from '../document-sharing/aadhaar-upload';
 import { MagicByteFileScanner, type FileScannerPort } from '../document-sharing/storage-port';
 import { advanceForChecklistItem, advanceWhenDocumentsComplete, isComplete } from './application-port';
 import { partnerDocumentStatus } from '../../partner-view/partner-progress';
@@ -92,6 +96,8 @@ export interface DocumentDeps {
   signer: FileLinkSigner;
   secret: string;
   scanner: FileScannerPort;
+  /** Paints out an Aadhaar number before the picture is stored (P4-07). Without it an Aadhaar upload is refused. */
+  aadhaarMasker: AadhaarMaskingPort | undefined;
 }
 
 /** The documents dependencies from ApiDeps, or local defaults (development and tests). */
@@ -111,6 +117,7 @@ export function documentDeps(deps: ApiDeps): DocumentDeps {
     signer: new FileLinkSigner(secret),
     secret,
     scanner: (deps.documentScanner as FileScannerPort | undefined) ?? new MagicByteFileScanner(),
+    aadhaarMasker: deps.aadhaarMasker,
   };
 }
 // Without a configured secret (unit tests, local runs) links are valid only for this process.
@@ -132,7 +139,7 @@ const toType = (r: Row): DocumentType => ({
   version: Number(r.lock_version),
 });
 
-const toVersion = (r: Row): DocumentVersion => ({
+export const toVersion = (r: Row): DocumentVersion => ({
   id: String(r.id),
   versionNo: Number(r.version_no),
   fileName: String(r.file_name),
@@ -145,6 +152,9 @@ const toVersion = (r: Row): DocumentVersion => ({
   uploadedBy: String(r.uploaded_by),
   uploadedVia: String(r.uploaded_via),
   createdAt: iso(r.created_at),
+  // P4-07: the masked fields a machine read from the file; absent before migration 0134 and until a file has been read.
+  extracted: (r.extracted as ExtractedFields | null | undefined) ?? null,
+  extractedAt: r.extracted_at ? iso(r.extracted_at) : null,
 });
 
 async function typeFor(tx: Tx, code: string): Promise<Omit<DocumentType, 'custom' | 'version'>> {
@@ -167,7 +177,7 @@ async function scopedApplication(
 }
 
 /** A version and its document, if the caller's `code` scope covers the document's application. */
-async function scopedVersion(tx: Tx, ctx: RequestContext, code: PermissionCode, versionId: string) {
+export async function scopedVersion(tx: Tx, ctx: RequestContext, code: PermissionCode, versionId: string) {
   const r = await sql<Row>`
     select v.*, d.application_id, d.checklist_item_id, d.document_type_code, d.current_version_id, d.id as doc_id
       from document_version v join document d on d.id = v.document_id
@@ -180,7 +190,7 @@ async function scopedVersion(tx: Tx, ctx: RequestContext, code: PermissionCode, 
   return row;
 }
 
-async function emit(
+export async function emit(
   deps: ApiDeps,
   tx: Tx,
   ctx: RequestContext,
@@ -247,6 +257,14 @@ export async function issueUploadIntent(
     throw AppError.of('VALIDATION_ERROR', `${type.name} accepts ${type.allowedMime.join(', ')}.`, [
       { field: 'mimeType', issue: 'NOT_ALLOWED' },
     ]);
+  }
+  // An Aadhaar card is covered by painting over a picture. A PDF cannot be covered that way (the text stays under the box), so it is not taken.
+  if (type.code === AADHAAR_DOCUMENT_TYPE && input.mimeType !== 'image/jpeg' && input.mimeType !== 'image/png') {
+    throw AppError.of(
+      'VALIDATION_ERROR',
+      'An Aadhaar card is accepted only as a JPEG or PNG photo; its first 8 digits are covered automatically. A PDF cannot be covered, so it is not taken.',
+      [{ field: 'mimeType', issue: 'AADHAAR_PDF_NOT_ACCEPTED' }],
+    );
   }
   if (input.sizeBytes > type.maxSizeBytes) {
     throw AppError.of('VALIDATION_ERROR', `${type.name} is limited to ${type.maxSizeBytes} bytes.`, [
@@ -328,7 +346,8 @@ export async function completeUploadIntent(
     ]);
   }
   const scan = await docs.scanner.scan(bytes, String(intent.file_name), String(intent.mime_type));
-  const scanStatus = scan.clean ? 'CLEAN' : 'QUARANTINED';
+  // INFECTED: a malware scanner found something. QUARANTINED: held for any other reason (a type that does not match its bytes, and so on).
+  const scanStatus = scan.clean ? 'CLEAN' : scan.scanStatus === 'INFECTED' ? 'INFECTED' : 'QUARANTINED';
   // Only a clean file leaves quarantine. An infected file stays where no route reads it.
   const objectKey =
     scanStatus === 'CLEAN'
@@ -919,6 +938,17 @@ export function createPartnerUploadRouter(deps: ApiDeps): Router {
   return router;
 }
 
+/** The covered picture of an Aadhaar upload (the one rule is in document-sharing/aadhaar-upload.ts): nothing is stored unless it comes back. */
+function maskedAadhaar(docs: DocumentDeps, intent: Row, bytes: Buffer): Promise<Buffer> {
+  return coverAadhaarUpload({
+    masker: docs.aadhaarMasker,
+    scanner: docs.scanner,
+    bytes,
+    mimeType: String(intent.mime_type),
+    fileName: String(intent.file_name),
+  });
+}
+
 export function createPublicDocumentRouter(deps: ApiDeps): Router {
   const router = express.Router();
   const docs = documentDeps(deps);
@@ -960,10 +990,18 @@ export function createPublicDocumentRouter(deps: ApiDeps): Router {
           }
           // Fail closed: no bytes are stored while nothing can scan them.
           await assertMalwareScannerReady(deps);
+          // An Aadhaar picture is covered BEFORE it is stored, so a readable number never reaches the quarantine or the store. The original
+          // is scanned in memory first: a file that fails the scan is refused outright and kept nowhere, because a held copy would be unmasked.
+          let stored = bytes;
+          if (String(intent.document_type_code) === AADHAAR_DOCUMENT_TYPE) {
+            stored = await maskedAadhaar(docs, intent, bytes);
+          }
+          const storedSha = sha256Hex(stored);
           // The bytes go to quarantine, not to the store that serves files. Completion scans them and only a clean file is promoted.
-          const objectKey = await docs.quarantine.put(found.tenant_id, `${intent.id}-${intent.sha256}`, bytes);
-          await sql`update upload_intent set status = 'UPLOADED', object_key = ${objectKey}, updated_at = now()
-                     where id = ${intent.id}`.execute(tx);
+          const objectKey = await docs.quarantine.put(found.tenant_id, `${intent.id}-${storedSha}`, stored);
+          // What the intent now declares is what was stored (the covered picture, for an Aadhaar card), so completion checks the stored file.
+          await sql`update upload_intent set status = 'UPLOADED', object_key = ${objectKey}, sha256 = ${storedSha},
+                            size_bytes = ${stored.length}, updated_at = now() where id = ${intent.id}`.execute(tx);
         });
         res.status(204).end();
       } catch (err) {

@@ -29,6 +29,10 @@ import { globalJobQueue } from './modules/platform/job-queue';
 import { STAGE_MESSAGE_JOB, createStageMessageJobHandler } from './modules/crm/messaging/stage-messages';
 import { DRIP_STEP_JOB, createDripStepJobHandler } from './modules/crm/messaging/drip-engine';
 import {
+  DOCUMENT_EXTRACT_JOB,
+  createExtractionJobHandler,
+} from './modules/origination/document-jobs/extraction-jobs';
+import {
   LENDER_CASE_STALENESS_JOB,
   createStalenessJobHandler,
 } from './modules/origination/lender-cases/staleness-job';
@@ -86,6 +90,8 @@ globalJobQueue.registerHandler(LENDER_CASE_STALENESS_JOB, createStalenessJobHand
 globalJobQueue.registerHandler(STAGE_MESSAGE_JOB, createStageMessageJobHandler(deps));
 // P4-08: one step of one drip enrolment; it re-checks every stop condition before it sends.
 globalJobQueue.registerHandler(DRIP_STEP_JOB, createDripStepJobHandler(deps));
+// P4-07: reads one clean PAN card or bank statement and keeps only its masked fields; a tenant with no text-reading connection is skipped.
+globalJobQueue.registerHandler(DOCUMENT_EXTRACT_JOB, createExtractionJobHandler(deps));
 
 void checkDatabase(db, config.DATABASE_URL).then((status) => {
   if (!status.connected) {
