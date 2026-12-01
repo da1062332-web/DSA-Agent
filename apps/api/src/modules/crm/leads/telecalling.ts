@@ -6,7 +6,8 @@
 //     CALLBACK_REQUESTED sets the lead's next follow-up and creates one CALL reminder task due at the chosen time (TaskPort).
 //   API-LEAD-016 POST /v1/leads/{id}/handover        lead.update on the lead; If-Match; Idempotency-Key
 //     Assigns the lead to a relationship manager of its branch (the one named, or the one with the fewest open leads), records
-//     a lead_assignment row, and creates exactly one FOLLOW_UP task for the RM due at 10:00 India time the next day. The task's
+//     a lead_assignment row, cancels the previous owner's open tasks on the lead (TaskPort.cancelOpenTasks), and creates exactly
+//     one FOLLOW_UP task for the RM due at 10:00 India time the next day. The task's
 //     idempotency key carries the lead version the handover started from, so a double press creates one task.
 // Every change writes the lead history (when the state moves), an outbox event and an audit event in the same transaction.
 import {
@@ -106,10 +107,17 @@ export function registerTelecallingRoutes(
           const callbackAt = input.callbackAt ? new Date(input.callbackAt) : null;
           if (callbackAt) {
             const ahead = callbackAt.getTime() - ctx.now.getTime();
-            if (ahead <= 0 || ahead > MAX_CALLBACK_DAYS * 86_400_000) {
+            if (ahead <= 0) {
               throw AppError.of(
                 'VALIDATION_ERROR',
-                `The callback must be in the next ${MAX_CALLBACK_DAYS} days.`,
+                'That callback time has already passed. Choose a later time.',
+                [{ field: 'callbackAt', issue: 'IN_PAST' }],
+              );
+            }
+            if (ahead > MAX_CALLBACK_DAYS * 86_400_000) {
+              throw AppError.of(
+                'VALIDATION_ERROR',
+                `The callback must be within the next ${MAX_CALLBACK_DAYS} days.`,
                 [{ field: 'callbackAt', issue: 'OUT_OF_RANGE' }],
               );
             }
@@ -285,6 +293,19 @@ export function registerTelecallingRoutes(
             assigned_at: ctx.now,
           });
 
+          // The previous owner can no longer open the lead, so their open tasks on it (first contact, callback reminders) are
+          // cancelled rather than left on their list pointing at a lead they cannot see. Other people's tasks stay.
+          const cancelled = taskPort.cancelOpenTasks
+            ? await taskPort.cancelOpenTasks(tx, ctx, {
+                linked: { type: 'LEAD', id: lead.id },
+                owners: {
+                  userIds: lead.owner_user_id ? [lead.owner_user_id] : [],
+                  queueIds: lead.owner_queue_id ? [lead.owner_queue_id] : [],
+                },
+                reason: 'Lead handed over to the relationship manager',
+              })
+            : { taskIds: [] };
+
           const task = await taskPort.createTask(tx, ctx, {
             type: 'FOLLOW_UP',
             title: `Handover follow-up: ${lead.full_name}`,
@@ -306,20 +327,31 @@ export function registerTelecallingRoutes(
             fromQueueId: lead.owner_queue_id,
             toUserId,
             taskId: task.taskId,
+            cancelledTaskIds: cancelled.taskIds,
           });
           await deps.audit.record(tx, ctx, {
             action: 'lead.handed_over',
             entityType: 'lead',
             entityId: lead.id,
             before: { ownerUserId: lead.owner_user_id, ownerQueueId: lead.owner_queue_id },
-            after: { ownerUserId: toUserId, ownerQueueId: null, taskId: task.taskId },
+            after: {
+              ownerUserId: toUserId,
+              ownerQueueId: null,
+              taskId: task.taskId,
+              cancelledTaskIds: cancelled.taskIds,
+            },
             reason: input.note,
             permissionUsed: 'lead.update',
           });
 
           const body = {
             ...service.toResource(updated),
-            handover: { toUserId, taskId: task.taskId, taskDueAt: task.dueAt },
+            handover: {
+              toUserId,
+              taskId: task.taskId,
+              taskDueAt: task.dueAt,
+              cancelledTaskIds: cancelled.taskIds,
+            },
           };
           return { status: 200, body, resourceRef: lead.id };
         },

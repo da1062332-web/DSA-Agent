@@ -202,6 +202,8 @@ describe('TEST-LEAD-P301 telecaller flow', () => {
       .set('Idempotency-Key', key('cb-past'))
       .send({ outcomeCode: 'CALLBACK_REQUESTED', callbackAt: '2020-01-01T10:00:00+05:30' });
     expect(past.status).toBe(422);
+    expect(past.body.error.details[0]).toMatchObject({ field: 'callbackAt', issue: 'IN_PAST' });
+    expect(past.body.error.message).toMatch(/already passed/);
   });
 
   it('TEST-LEAD-P301-05 INTERESTED, then Handover: the branch RM with the fewest open leads gets the lead and exactly one task due tomorrow', async () => {
@@ -257,6 +259,17 @@ describe('TEST-LEAD-P301 telecaller flow', () => {
       [lead.id],
     );
     expect(tasks.rows).toEqual([{ owner_user_id: RIYA, ist: '10:00' }]);
+    // Sneha can no longer open the lead, so her open tasks on it (the first-contact task from routing) were cancelled, not left behind.
+    const left = await env.admin.query(
+      `select owner_user_id, status, completion_note from app.task where linked_id = $1 and type = 'CALL'`,
+      [lead.id],
+    );
+    expect(left.rows.length).toBeGreaterThan(0);
+    for (const row of left.rows) {
+      expect(row).toMatchObject({ owner_user_id: SNEHA, status: 'CANCELLED' });
+      expect(row.completion_note).toMatch(/handed over/);
+    }
+    expect(first.body.handover.cancelledTaskIds).toHaveLength(left.rows.length);
     const asg = await env.admin.query(
       `select from_user_id, to_user_id, reason_code from app.lead_assignment where lead_id = $1`,
       [lead.id],
