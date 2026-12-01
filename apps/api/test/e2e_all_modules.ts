@@ -15,11 +15,11 @@ const SUPABASE_ANON_KEY =
       'VITE_SUPABASE_PUBLISHABLE_KEY is not set. This script talks to a real Supabase project: set it explicitly, there is no built-in default.',
     );
   })();
-const SERVICE_ROLE_KEY =
-  process.env.SUPABASE_SERVICE_ROLE_KEY ??
+const SECRET_KEY =
+  process.env.SUPABASE_SECRET_KEY ??
   (() => {
     throw new Error(
-      'SUPABASE_SERVICE_ROLE_KEY is not set. This script talks to a real Supabase project: set it explicitly, there is no built-in default.',
+      'SUPABASE_SECRET_KEY is not set. This script talks to a real Supabase project: set it explicitly, there is no built-in default.',
     );
   })();
 const API_BASE = 'http://localhost:3000';
@@ -44,8 +44,8 @@ async function ensureSecondUserPassword(): Promise<void> {
   try {
     const adminRes = await fetch(`${SUPABASE_URL}/auth/v1/admin/users`, {
       headers: {
-        apikey: SERVICE_ROLE_KEY,
-        Authorization: `Bearer ${SERVICE_ROLE_KEY}`,
+        apikey: SECRET_KEY,
+        Authorization: `Bearer ${SECRET_KEY}`,
       },
     });
     const users = (await adminRes.json()) as any;
@@ -54,8 +54,8 @@ async function ensureSecondUserPassword(): Promise<void> {
       await fetch(`${SUPABASE_URL}/auth/v1/admin/users/${alphaUser.id}`, {
         method: 'PUT',
         headers: {
-          apikey: SERVICE_ROLE_KEY,
-          Authorization: `Bearer ${SERVICE_ROLE_KEY}`,
+          apikey: SECRET_KEY,
+          Authorization: `Bearer ${SECRET_KEY}`,
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({ password: 'admin@123' }),

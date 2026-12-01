@@ -219,7 +219,7 @@ export type ApiConfig = z.infer<typeof EnvSchema>;
  * Secrets the HTTP API never uses (ADR-SB-02, Architecture B). The service-role key belongs to the provisioning worker only. The local
  * apps/api/.env may still hold it for the provisioning tools, so the API removes it from its own process environment at start-up.
  */
-export const PROVISIONING_ONLY_SECRETS = ['SUPABASE_SERVICE_ROLE_KEY'] as const;
+export const PROVISIONING_ONLY_SECRETS = ['SUPABASE_SECRET_KEY'] as const;
 
 /** Deletes the provisioning-only secrets from `env` and returns the names that were present. Never returns values. */
 export function scrubProvisioningSecrets(env: NodeJS.ProcessEnv = process.env): string[] {

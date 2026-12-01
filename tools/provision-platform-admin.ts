@@ -8,7 +8,7 @@
 //   npm run provision:platform-admin -w @dsa/tools -- --email you@company.com --name "Your Name" --project-ref <ref> --apply    # writes
 //
 // Options: --role superadmin|support (default superadmin)   --delivery link|invite (default link)   --new-link (re-issue a link)
-// Needs in the environment (never in the repository): SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, DATABASE_URL (the dsa_api role).
+// Needs in the environment (never in the repository): SUPABASE_URL, SUPABASE_SECRET_KEY, DATABASE_URL (the dsa_api role).
 // The run is safe to repeat: every step checks first, so a run that stopped half way is completed by running it again. An Auth account
 // that this run created is deleted again if the database step fails. An existing Auth account is never changed unless it already
 // belongs to the platform tenant.
@@ -297,8 +297,8 @@ export async function provisionPlatformAdmin(
 // ---------------------------------------------------------------------------------------------------------------------------------
 // Command line
 // ---------------------------------------------------------------------------------------------------------------------------------
-function supabaseAdmin(url: string, serviceRoleKey: string): AuthAdmin {
-  const client = createClient(url, serviceRoleKey, {
+function supabaseAdmin(url: string, secretKey: string): AuthAdmin {
+  const client = createClient(url, secretKey, {
     auth: { autoRefreshToken: false, persistSession: false },
   });
   const admin = client.auth.admin;
@@ -350,16 +350,16 @@ async function main(): Promise<void> {
     },
   });
   const url = process.env.SUPABASE_URL;
-  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const secretKey = process.env.SUPABASE_SECRET_KEY;
   const databaseUrl = process.env.DATABASE_URL;
   if (!values.email || !values.name || !values['project-ref']) {
     throw new ProvisionError(
       'Required: --email, --name and --project-ref. Add --apply to write; without it this is a dry run.',
     );
   }
-  if (!url || !serviceRoleKey || !databaseUrl) {
+  if (!url || !secretKey || !databaseUrl) {
     throw new ProvisionError(
-      'SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY and DATABASE_URL must be set in the environment (apps/api/.env).',
+      'SUPABASE_URL, SUPABASE_SECRET_KEY and DATABASE_URL must be set in the environment (apps/api/.env).',
     );
   }
   if (!(values.role! in ROLE_CODES)) throw new ProvisionError('--role must be superadmin or support.');
@@ -382,7 +382,7 @@ async function main(): Promise<void> {
   const db = new pg.Client({ connectionString: databaseUrl });
   await db.connect();
   try {
-    const result = await provisionPlatformAdmin(supabaseAdmin(url, serviceRoleKey), db, {
+    const result = await provisionPlatformAdmin(supabaseAdmin(url, secretKey), db, {
       email: values.email,
       displayName: values.name,
       role: values.role as PlatformRole,

@@ -6,7 +6,7 @@
 //   npm run provisioning:worker -w @dsa/tools -- --once  # one pass, then exits (for a scheduler)
 //
 // Configuration comes from apps/api/.env.provisioning (never committed): PROVISIONING_WORKER_ENABLED=true, DATABASE_URL (the dsa_api
-// role), SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, INVITE_REDIRECT_URL. It prints invitation ids, tenant ids and short codes only:
+// role), SUPABASE_URL, SUPABASE_SECRET_KEY, INVITE_REDIRECT_URL. It prints invitation ids, tenant ids and short codes only:
 // never an e-mail address, a link, a token or the key.
 import { parseArgs } from 'node:util';
 import {
@@ -38,7 +38,7 @@ export function describeOutcome(o: DeliveryOutcome): string {
 async function main(): Promise<void> {
   const { values } = parseArgs({ options: { once: { type: 'boolean', default: false } } });
   const config = loadProvisioningConfig();
-  const secrets = [config.SUPABASE_SERVICE_ROLE_KEY];
+  const secrets = [config.SUPABASE_SECRET_KEY];
   const log = (line: string) => console.log(`${new Date().toISOString()} ${redact(line, secrets)}`);
   const { deps, close } = createProvisioningRuntime(config);
   deps.onError = (invitationId, err) =>

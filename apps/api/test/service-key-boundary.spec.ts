@@ -21,12 +21,12 @@ const apiFiles = sourceFiles(SRC);
 const rel = (f: string) => path.relative(SRC, f).replace(/\\/g, '/');
 
 describe('the HTTP API holds no service-role key', () => {
-  it('TEST-KEYB-01 no API source outside src/provisioning reads SUPABASE_SERVICE_ROLE_KEY except to remove it', () => {
-    const readers = apiFiles.filter((f) => readFileSync(f, 'utf8').includes('SUPABASE_SERVICE_ROLE_KEY'));
+  it('TEST-KEYB-01 no API source outside src/provisioning reads SUPABASE_SECRET_KEY except to remove it', () => {
+    const readers = apiFiles.filter((f) => readFileSync(f, 'utf8').includes('SUPABASE_SECRET_KEY'));
     // config.ts names it only in PROVISIONING_ONLY_SECRETS, the list the API deletes from its own environment.
     expect(readers.map(rel)).toEqual(['config.ts']);
     expect(readFileSync(path.join(SRC, 'config.ts'), 'utf8')).toMatch(
-      /PROVISIONING_ONLY_SECRETS = \['SUPABASE_SERVICE_ROLE_KEY'\]/,
+      /PROVISIONING_ONLY_SECRETS = \['SUPABASE_SECRET_KEY'\]/,
     );
   });
 
@@ -52,11 +52,11 @@ describe('the HTTP API holds no service-role key', () => {
     const env: NodeJS.ProcessEnv = {
       DATABASE_URL: 'postgres://dsa_api:x@127.0.0.1:5432/postgres',
       SUPABASE_URL: 'http://127.0.0.1:54321',
-      SUPABASE_SERVICE_ROLE_KEY: 'a-service-role-key-the-api-must-drop-0123',
+      SUPABASE_SECRET_KEY: 'a-service-role-key-the-api-must-drop-0123',
     };
-    expect(Object.keys(loadConfig(env))).not.toContain('SUPABASE_SERVICE_ROLE_KEY');
-    expect(scrubProvisioningSecrets(env)).toEqual(['SUPABASE_SERVICE_ROLE_KEY']);
-    expect(env.SUPABASE_SERVICE_ROLE_KEY).toBeUndefined();
+    expect(Object.keys(loadConfig(env))).not.toContain('SUPABASE_SECRET_KEY');
+    expect(scrubProvisioningSecrets(env)).toEqual(['SUPABASE_SECRET_KEY']);
+    expect(env.SUPABASE_SECRET_KEY).toBeUndefined();
     expect(scrubProvisioningSecrets(env)).toEqual([]);
   });
 

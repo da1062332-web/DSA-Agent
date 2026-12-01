@@ -11,7 +11,7 @@
 // without a claim, an account bound to someone else, a binding that points at the wrong account) is reported for a person to resolve.
 // Binding re-checks every row at the moment of writing and refuses if the count differs from --expect.
 //
-// Needs (apps/api/.env.provisioning, never committed): DATABASE_URL (the dsa_api role), SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY.
+// Needs (apps/api/.env.provisioning, never committed): DATABASE_URL (the dsa_api role), SUPABASE_URL, SUPABASE_SECRET_KEY.
 // Prints user ids, tenant ids, categories and masked e-mail addresses: never a full address, a token or the key.
 import { parseArgs } from 'node:util';
 import { PLATFORM_TENANT_ID } from '@dsa/contracts';
@@ -272,10 +272,10 @@ async function main(): Promise<void> {
   const mode = positionals[0];
   if (mode !== 'inventory' && mode !== 'bind')
     throw new Error('Usage: identity-binding.ts inventory | bind [--apply ...]');
-  const { SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, DATABASE_URL } = process.env;
-  if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY || !DATABASE_URL) {
+  const { SUPABASE_URL, SUPABASE_SECRET_KEY, DATABASE_URL } = process.env;
+  if (!SUPABASE_URL || !SUPABASE_SECRET_KEY || !DATABASE_URL) {
     throw new Error(
-      'SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY and DATABASE_URL must be set (apps/api/.env.provisioning).',
+      'SUPABASE_URL, SUPABASE_SECRET_KEY and DATABASE_URL must be set (apps/api/.env.provisioning).',
     );
   }
   if (FORBIDDEN_DB_USERS.test(decodeURIComponent(new URL(DATABASE_URL).username))) {
@@ -292,7 +292,7 @@ async function main(): Promise<void> {
 
   const auth = createSupabaseAuthAdmin({
     supabaseUrl: SUPABASE_URL,
-    serviceRoleKey: SUPABASE_SERVICE_ROLE_KEY,
+    secretKey: SUPABASE_SECRET_KEY,
   });
   const db = new pg.Client({ connectionString: DATABASE_URL });
   await db.connect();

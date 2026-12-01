@@ -27,7 +27,7 @@ const DATABASE_URL =
   process.env.DATABASE_URL;
 
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://mlpkwwhnagxzinaohdxg.supabase.co';
-const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
+const SUPABASE_SECRET_KEY = process.env.SUPABASE_SECRET_KEY;
 
 const sha256Bytes = (val: string): Buffer => crypto.createHash('sha256').update(val).digest();
 
@@ -37,13 +37,13 @@ export async function feedRealData() {
   if (!DATABASE_URL) {
     throw new Error('Missing DATABASE_URL or VERIFY_DATABASE_URL in environment.');
   }
-  if (!SUPABASE_SERVICE_ROLE_KEY) {
-    throw new Error('Missing SUPABASE_SERVICE_ROLE_KEY in environment.');
+  if (!SUPABASE_SECRET_KEY) {
+    throw new Error('Missing SUPABASE_SECRET_KEY in environment.');
   }
 
   // 1. Sync Supabase Auth Passwords for demo-alpha
   console.log('1. Syncing Supabase Auth passwords for demo-alpha users...');
-  const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+  const supabase = createClient(SUPABASE_URL, SUPABASE_SECRET_KEY);
   const demoEmails = [
     'admin@alpha.com',
     'owner@alpha.com',

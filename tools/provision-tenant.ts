@@ -2,7 +2,7 @@
 // Creates the two demo tenants with identical natural keys (Contracts §13 isolation scenario) from
 // seeds/demo/platform.ts: tenant, organisation, branches, users, team, roles, role grants and queues.
 // For each user it creates the Supabase Auth user through the Admin API with app_metadata.tenant_id
-// (SUPABASE_SERVICE_ROLE_KEY, tools only) and the matching app_user row. If anything fails, the Auth users
+// (SUPABASE_SECRET_KEY, tools only) and the matching app_user row. If anything fails, the Auth users
 // created by this run are deleted again and the database transaction rolls back (Migration Plan §0).
 //
 // Runs as a SERVICE principal (SYSTEM:platform) over DATABASE_URL (dsa_api), with app.tenant_id set per
@@ -254,9 +254,9 @@ async function main() {
   const { values } = parseArgs({
     options: { tenant: { type: 'string' }, target: { type: 'string', default: 'local' } },
   });
-  const { SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, DATABASE_URL, DEMO_USER_PASSWORD } = process.env;
-  if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY || !DATABASE_URL) {
-    throw new Error('set SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY and DATABASE_URL in .env');
+  const { SUPABASE_URL, SUPABASE_SECRET_KEY, DATABASE_URL, DEMO_USER_PASSWORD } = process.env;
+  if (!SUPABASE_URL || !SUPABASE_SECRET_KEY || !DATABASE_URL) {
+    throw new Error('set SUPABASE_URL, SUPABASE_SECRET_KEY and DATABASE_URL in .env');
   }
   const host = new URL(SUPABASE_URL).hostname;
   const isLocal = LOCAL_HOSTS.has(host);
@@ -279,7 +279,7 @@ async function main() {
     throw new Error(`unknown tenant ${values.tenant}; use ${TENANTS.map((t) => t.slug).join(' or ')}`);
 
   const password = DEMO_USER_PASSWORD ?? crypto.randomBytes(12).toString('base64url');
-  const admin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
+  const admin = createClient(SUPABASE_URL, SUPABASE_SECRET_KEY, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
   const db = new pg.Client({ connectionString: DATABASE_URL });

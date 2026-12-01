@@ -13,7 +13,7 @@ const Schema = z
     }),
     DATABASE_URL: z.string().url(),
     SUPABASE_URL: z.string().url(),
-    SUPABASE_SERVICE_ROLE_KEY: z.string().min(20, 'is missing or too short'),
+    SUPABASE_SECRET_KEY: z.string().min(20, 'is missing or too short'),
     /** Where the e-mail link returns the invitee: the web app's /accept-invitation, on the Supabase redirect allow-list. */
     INVITE_REDIRECT_URL: z.string().url(),
     PROVISIONING_POLL_MS: z.coerce.number().int().min(1000).max(600_000).default(5000),

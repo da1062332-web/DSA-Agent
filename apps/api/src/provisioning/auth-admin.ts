@@ -36,7 +36,7 @@ export interface AuthAdminPort {
 
 export interface SupabaseAuthAdminOptions {
   supabaseUrl: string;
-  serviceRoleKey: string;
+  secretKey: string;
   fetchImpl?: typeof fetch;
 }
 
@@ -63,15 +63,21 @@ export function providerCode(r: { status: number; json: Json }): string {
   return `${r.status}${code}`;
 }
 
+/**
+ * Request headers for the Supabase Auth admin API. A new-format secret key (`sb_secret_…`) is not a JWT and goes only in `apikey`;
+ * sending it as a Bearer token is refused. A legacy JWT key keeps the Bearer header it has always had. Same rule as supabase-js.
+ */
+export function authHeaders(secretKey: string): Record<string, string> {
+  const headers: Record<string, string> = { apikey: secretKey, 'Content-Type': 'application/json' };
+  if (!secretKey.startsWith('sb_secret_')) headers.Authorization = `Bearer ${secretKey}`;
+  return headers;
+}
+
 /** Errors carry a fixed message: never the key, never a provider response body. */
 export function createSupabaseAuthAdmin(opts: SupabaseAuthAdminOptions): AuthAdminPort {
   const base = opts.supabaseUrl.replace(/\/+$/, '');
   const fetchImpl = opts.fetchImpl ?? fetch;
-  const headers = {
-    apikey: opts.serviceRoleKey,
-    Authorization: `Bearer ${opts.serviceRoleKey}`,
-    'Content-Type': 'application/json',
-  };
+  const headers = authHeaders(opts.secretKey);
 
   async function call(method: string, path: string, body?: unknown): Promise<{ status: number; json: Json }> {
     let res: Response;

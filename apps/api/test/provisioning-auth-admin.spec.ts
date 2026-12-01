@@ -1,7 +1,7 @@
 // The provisioning worker's Supabase Auth port (Architecture B): what each call sends, what it reads back, what it cleans up. fetch is
 // faked, so nothing reaches a Supabase project.
 import { describe, expect, it } from 'vitest';
-import { createSupabaseAuthAdmin, providerCode } from '../src/provisioning/auth-admin';
+import { authHeaders, createSupabaseAuthAdmin, providerCode } from '../src/provisioning/auth-admin';
 
 describe('reading Supabase’s refusal', () => {
   it('TEST-PAUTH-08 the status and the machine code are kept; free text is never', () => {
@@ -60,7 +60,7 @@ function fakeAuth(script: {
     if (method === 'POST' && u.pathname === '/auth/v1/recover') return json({}, script.recoverStatus ?? 200);
     return json({ message: 'unexpected' }, 404);
   }) as unknown as typeof fetch;
-  return { calls, port: createSupabaseAuthAdmin({ supabaseUrl: URL_BASE, serviceRoleKey: KEY, fetchImpl }) };
+  return { calls, port: createSupabaseAuthAdmin({ supabaseUrl: URL_BASE, secretKey: KEY, fetchImpl }) };
 }
 
 const create = (port: ReturnType<typeof createSupabaseAuthAdmin>) =>
@@ -145,5 +145,55 @@ describe('the provisioning Auth port', () => {
       expect(String((err as Error).message)).not.toContain(KEY);
       expect(err).toMatchObject({ code: 'DEPENDENCY_UNAVAILABLE' });
     }
+  });
+});
+
+// The key format decides the headers (P4-13 AUD-003 migration). A new-format secret key is sent only as `apikey`; a legacy JWT key keeps
+// the Bearer header. The keys below are fakes, built at run time so the repository secret scan never sees a key-shaped literal.
+const NEW_KEY = ['sb', 'secret', 'fakekeyfor', 'testsonlyonly'].join('_');
+const LEGACY_KEY = ['eyJhbGciOiJIUzI1NiJ9', 'fake', 'payload'].join('.');
+
+function headersSeenFor(key: string) {
+  const seen: Record<string, string>[] = [];
+  const fetchImpl = (async (_input: string | URL, init?: RequestInit) => {
+    seen.push({ ...(init?.headers as Record<string, string>) });
+    return new Response(JSON.stringify({ users: [] }), {
+      status: 200,
+      headers: { 'content-type': 'application/json' },
+    });
+  }) as unknown as typeof fetch;
+  return { seen, port: createSupabaseAuthAdmin({ supabaseUrl: URL_BASE, secretKey: key, fetchImpl }) };
+}
+
+describe('the Auth admin headers follow the key format', () => {
+  it('TEST-PAUTH-09 a new-format secret key goes only in apikey; no Authorization header is sent', async () => {
+    const { seen, port } = headersSeenFor(NEW_KEY);
+    await port.listAccounts();
+    await port.findAccountByEmail('new.staff@example.test');
+    expect(seen.length).toBeGreaterThan(0);
+    for (const h of seen) {
+      expect(h.apikey).toBe(NEW_KEY);
+      expect(h).not.toHaveProperty('Authorization');
+      expect(h['Content-Type']).toBe('application/json');
+    }
+  });
+
+  it('TEST-PAUTH-10 a legacy JWT key keeps both apikey and the Bearer header', async () => {
+    const { seen, port } = headersSeenFor(LEGACY_KEY);
+    await port.listAccounts();
+    expect(seen.length).toBeGreaterThan(0);
+    for (const h of seen) {
+      expect(h.apikey).toBe(LEGACY_KEY);
+      expect(h.Authorization).toBe(`Bearer ${LEGACY_KEY}`);
+    }
+  });
+
+  it('TEST-PAUTH-11 the header rule itself: sb_secret_ never becomes a Bearer token, anything else keeps the old header', () => {
+    expect(authHeaders(NEW_KEY)).toEqual({ apikey: NEW_KEY, 'Content-Type': 'application/json' });
+    expect(authHeaders(LEGACY_KEY)).toEqual({
+      apikey: LEGACY_KEY,
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${LEGACY_KEY}`,
+    });
   });
 });

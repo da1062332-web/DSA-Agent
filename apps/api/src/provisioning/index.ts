@@ -25,7 +25,7 @@ export function createProvisioningRuntime(config: ProvisioningConfig): {
     audit: createAuditPort(createIdGenerator()),
     authAdmin: createSupabaseAuthAdmin({
       supabaseUrl: config.SUPABASE_URL,
-      serviceRoleKey: config.SUPABASE_SERVICE_ROLE_KEY,
+      secretKey: config.SUPABASE_SECRET_KEY,
     }),
     redirectTo: config.INVITE_REDIRECT_URL,
     workerId: config.PROVISIONING_WORKER_ID ?? `${hostname()}:${process.pid}`.slice(0, 64),

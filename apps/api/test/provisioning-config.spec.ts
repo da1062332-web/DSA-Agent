@@ -7,7 +7,7 @@ const GOOD = {
   PROVISIONING_WORKER_ENABLED: 'true',
   DATABASE_URL: 'postgres://dsa_api:secret-db-password@127.0.0.1:5432/postgres',
   SUPABASE_URL: 'http://127.0.0.1:54321',
-  SUPABASE_SERVICE_ROLE_KEY: KEY,
+  SUPABASE_SECRET_KEY: KEY,
   INVITE_REDIRECT_URL: 'http://localhost:5173/accept-invitation',
 };
 const problem = (env: NodeJS.ProcessEnv) => {
@@ -36,7 +36,7 @@ describe('provisioning worker configuration', () => {
 
   it('TEST-PCFG-03 a missing key, database or redirect is refused', () => {
     for (const name of [
-      'SUPABASE_SERVICE_ROLE_KEY',
+      'SUPABASE_SECRET_KEY',
       'DATABASE_URL',
       'INVITE_REDIRECT_URL',
       'SUPABASE_URL',
