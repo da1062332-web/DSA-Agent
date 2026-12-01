@@ -9,6 +9,7 @@ import { registerBankAnalysisRoutes } from './bank-analyses';
 import { registerChecklistRoutes } from './checklist';
 import { registerCollateralRoutes } from './collateral';
 import { registerDocumentRoutes } from './documents';
+import { registerDocumentIntelligenceRoutes } from './document-intelligence';
 import { registerEligibilityRoutes } from './eligibility';
 import { registerHistoryRoutes } from './history';
 import { registerLenderMatchRoutes } from './lender-matches';
@@ -32,6 +33,7 @@ export function createRouter(deps: ApiDeps): Router {
   registerVariantRoutes(router, deps); // P4-04 (Dipanshu)
   registerChecklistRoutes(router, deps);
   registerDocumentRoutes(router, deps);
+  registerDocumentIntelligenceRoutes(router, deps); // P4-07: re-scan and reading of the masked fields
   registerStatusLinkRoutes(router, deps);
   registerBankAnalysisRoutes(router, deps); // P4-15 (Vaibhav)
   return router;

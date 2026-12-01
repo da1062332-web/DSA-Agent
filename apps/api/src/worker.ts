@@ -29,6 +29,12 @@ import { globalJobQueue } from './modules/platform/job-queue';
 import { STAGE_MESSAGE_JOB, createStageMessageJobHandler } from './modules/crm/messaging/stage-messages';
 import { DRIP_STEP_JOB, createDripStepJobHandler } from './modules/crm/messaging/drip-engine';
 import {
+  DOCUMENT_EXTRACT_JOB,
+  createExtractionJobHandler,
+} from './modules/origination/document-jobs/extraction-jobs';
+import { LENDER_API_PUSH_JOB, createLenderApiPushHandler } from './modules/integrations/lender-api/push';
+import { LENDER_API_SWEEP_JOB, createLenderApiSweepHandler } from './modules/integrations/lender-api/poll';
+import {
   LENDER_CASE_STALENESS_JOB,
   createStalenessJobHandler,
 } from './modules/origination/lender-cases/staleness-job';
@@ -86,6 +92,12 @@ globalJobQueue.registerHandler(LENDER_CASE_STALENESS_JOB, createStalenessJobHand
 globalJobQueue.registerHandler(STAGE_MESSAGE_JOB, createStageMessageJobHandler(deps));
 // P4-08: one step of one drip enrolment; it re-checks every stop condition before it sends.
 globalJobQueue.registerHandler(DRIP_STEP_JOB, createDripStepJobHandler(deps));
+// P4-07: reads one clean PAN card or bank statement and keeps only its masked fields; a tenant with no text-reading connection is skipped.
+globalJobQueue.registerHandler(DOCUMENT_EXTRACT_JOB, createExtractionJobHandler(deps));
+// P4-11: pushes one submitted case to the lender's partner API; a lender that does not answer is tried again, and a job that keeps failing stays FAILED.
+globalJobQueue.registerHandler(LENDER_API_PUSH_JOB, createLenderApiPushHandler(deps));
+// P4-11: asks each active lender about its open cases (the fallback to its webhook), a page at a time, and books its own next run.
+globalJobQueue.registerHandler(LENDER_API_SWEEP_JOB, createLenderApiSweepHandler(deps));
 
 void checkDatabase(db, config.DATABASE_URL).then((status) => {
   if (!status.connected) {

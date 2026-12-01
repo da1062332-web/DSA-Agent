@@ -27,7 +27,14 @@ import { createWhatsAppProviderPort } from './modules/integrations/whatsapp-port
 import { createChannelProviderPort } from './modules/integrations/channel-port';
 import { createStageMessageSubscriber } from './modules/crm/messaging/stage-messages';
 import { createDripSubscriber } from './modules/crm/messaging/drip-engine';
+import { createExtractionSubscriber } from './modules/origination/document-jobs/extraction-jobs';
 import { createTemplateMessagePort } from './modules/crm/messaging/template-message-port';
+import {
+  createAadhaarMaskingPort,
+  createTesseractEngine,
+} from './modules/origination/applications/aadhaar-mask';
+import { createDocumentOcrPort } from './modules/integrations/document-ocr-port';
+import { createDigiLockerPort } from './modules/integrations/digilocker-port';
 import { createKycCheckPort } from './modules/integrations/kyc-port';
 import { createBankAnalysisPort } from './modules/integrations/bank-analysis-port';
 import { createBankAnalysisWebhookSubscriber } from './modules/origination/applications/bank-analyses';
@@ -38,6 +45,11 @@ import { createApplicationSubjectPort } from './modules/origination/applications
 import { createLenderPort } from './modules/origination/catalogue/lender-port';
 import { createLenderPolicyPort } from './modules/origination/catalogue/lender-policy-port';
 import { createLenderCaseStatusPort } from './modules/origination/lender-cases/status-port';
+import { createLenderCaseApiPort } from './modules/origination/lender-cases/api-port';
+import { createLenderPackPort } from './modules/origination/applications/lender-pack';
+import { createLenderApiPort } from './modules/integrations/lender-api-port';
+import { createLenderApiPushSubscriber } from './modules/integrations/lender-api/push';
+import { createLenderApiWebhookSubscriber } from './modules/integrations/lender-api/webhook';
 import { createSanctionTranchePort } from './modules/origination/sanctions/tranche-port';
 import { SanctionService } from './modules/origination/sanctions/service';
 import { SqlSanctionRepository } from './modules/origination/sanctions/repository';
@@ -82,7 +94,7 @@ export function createProductionDeps(
   const channelPort = createChannelProviderPort({ registry: new IntegrationRegistry() });
   const taskPortForCases = taskPort;
 
-  return {
+  const deps: ApiDeps = {
     txRunner,
     authz: createAuthz(),
     audit,
@@ -141,6 +153,18 @@ export function createProductionDeps(
     whatsappPort,
     // SMS and email (P4-08) go through this port; without it those channels are "not configured".
     channelPort,
+    // P4-07: text reading, DigiLocker and Aadhaar covering. The covering runs in this process on a local engine; no Aadhaar picture goes to a vendor.
+    documentOcrPort: createDocumentOcrPort({ registry: new IntegrationRegistry() }),
+    digiLockerPort: createDigiLockerPort({ registry: new IntegrationRegistry() }),
+    aadhaarMasker: createAadhaarMaskingPort(createTesseractEngine()),
+    // P4-11: a submitted case is pushed to a lender's partner API, and its status read back, through these ports; without them the push fails closed.
+    lenderApiPort: createLenderApiPort({ registry: new IntegrationRegistry() }),
+    lenderCaseApiPort: createLenderCaseApiPort({
+      repository: new SqlLenderCaseRepository(),
+      consentPort,
+      applicationPort,
+      taskPort: taskPortForCases,
+    }),
     // The automation step SEND_TEMPLATE_MESSAGE sends through this port; without it the step fails closed.
     templateMessagePort: createTemplateMessagePort({ txRunner, whatsappPort, channelPort, consentPort }),
     dataSharingPort: new PostgresDataSharingPort(),
@@ -151,6 +175,9 @@ export function createProductionDeps(
     documentScanner: options.documentScanner,
     enqueueJob,
   };
+  // The pack builder needs the finished deps (the document store and the scanner), so this port is added once they exist.
+  deps.lenderPackPort = createLenderPackPort(deps);
+  return deps;
 }
 
 /** The outbox relay's subscribers: automation triggers today. Each is idempotent per event id. */
@@ -184,5 +211,11 @@ export function createOutboxSubscribers(deps: ApiDeps): OutboxSubscriber[] {
     createStageMessageSubscriber(deps),
     // P4-08: a new lead is enrolled in the active drip campaigns, and a reply, an opt-out or a consent withdrawal stops a running enrolment at once.
     createDripSubscriber(deps),
+    // P4-07: a PAN card or a bank statement that has just been scanned clean is read, and its masked fields kept, by a DOCUMENT_EXTRACT job.
+    createExtractionSubscriber(deps),
+    // P4-11: a case submitted by the API channel is pushed to the lender's partner API by a LENDER_API_PUSH job.
+    createLenderApiPushSubscriber(deps),
+    // P4-11: a lender's verified, stored status update moves its case through the same service a person's click uses.
+    createLenderApiWebhookSubscriber(deps),
   ];
 }

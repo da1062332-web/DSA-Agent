@@ -9,6 +9,7 @@ import { loadConfig } from '../src/config';
 import { mfaDisabled, mfaMayBeDisabledHere } from '../src/http/mfa-switch';
 import { supabaseAuth } from '../src/http/supabase-auth';
 import { createTestApp, testPrincipal } from './support/fake-auth';
+import { PRODUCTION_DOCUMENT_ENV } from './support/production-documents';
 
 const LOCAL = 'http://127.0.0.1:54321';
 const HOSTED = 'https://abcdefghijklmnop.supabase.co';
@@ -90,7 +91,7 @@ describe('startup refuses a prohibited DISABLE_MFA', () => {
         'c'.repeat(64),
       ]),
     );
-    expect(loadConfig({ ...base, SUPABASE_URL: HOSTED, NODE_ENV: 'production', ...secrets }).DISABLE_MFA).toBe(false);
+    expect(loadConfig({ ...base, SUPABASE_URL: HOSTED, NODE_ENV: 'production', ...secrets, ...PRODUCTION_DOCUMENT_ENV }).DISABLE_MFA).toBe(false);
   });
 
   it('TEST-MFASW-07 the error names the variable and never prints a value', () => {

@@ -247,6 +247,39 @@ export const STANDARD_CAPABILITY_DESCRIPTORS: CapabilityDescriptor[] = [
     supportedProviders: ['CRIF', 'MOCK'],
   },
   {
+    // P4-07 (additive, 2026-12-01). Reads the text of a PAN card or a bank statement page; the CRM keeps only a fixed list of masked fields from it
+    // and never the text. An Aadhaar image is never sent to this capability. Optional configuration: apiEndpoint (https only), timeoutMs.
+    capability: 'STORAGE.DOC_OCR',
+    displayName: 'Document Text Reading (OCR)',
+    category: 'STORAGE',
+    description: 'Reads the text of a scanned PAN card or bank statement page so the masked fields can be filled in',
+    requiredConfigFields: [],
+    dataClassification: 'S3',
+    supportedProviders: ['GOOGLE_VISION', 'MOCK'],
+  },
+  {
+    // P4-07 (additive, 2026-12-01). Fetches a document the customer issued to DigiLocker, with the customer's own authorisation and consent.
+    capability: 'VERIFICATION.DIGILOCKER',
+    displayName: 'DigiLocker Document Pull',
+    category: 'VERIFICATION',
+    description: 'Fetches an issued document from DigiLocker for a customer who authorised it; the file then goes through the same scan and storage as an upload',
+    requiredConfigFields: ['apiEndpoint'],
+    dataClassification: 'S3',
+    supportedProviders: ['DIGILOCKER', 'MOCK'],
+  },
+  {
+    // P4-11 (additive, 2026-12-01). A lender's partner API: the case is pushed on submit and the lender reports status by signed webhook or when
+    // asked. It is configured per lender (the lender_api_connection table, not an integration_connection), because each lender has its own
+    // endpoint, credentials and status words. The package it receives holds identity documents, hence S3.
+    capability: 'LENDER.CASE_STATUS',
+    displayName: 'Lender API Case Status',
+    category: 'LENDER',
+    description: 'Pushes a submitted case to a lender with a partner API and receives its status updates (a signed webhook, with polling as the fallback)',
+    requiredConfigFields: ['apiEndpoint'],
+    dataClassification: 'S3',
+    supportedProviders: ['LENDER_REST', 'MOCK'],
+  },
+  {
     capability: 'STORAGE.DOC_SCAN',
     displayName: 'Document Malware Scan',
     category: 'STORAGE',

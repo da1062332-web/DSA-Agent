@@ -18,7 +18,13 @@ import type {
   DecisionPort,
   IdGenerator,
   BureauPullPort,
+  AadhaarMaskingPort,
+  LenderApiPort,
+  LenderCaseApiPort,
+  LenderPackPort,
   ChannelProviderPort,
+  DigiLockerPort,
+  DocumentOcrPort,
   TemplateMessagePort,
   KycCheckPort,
   OutboxPort,
@@ -79,6 +85,18 @@ export interface ApiDeps {
   whatsappPort?: WhatsAppProviderPort;
   /** Sends SMS and email (P4-08). Provided by integrations. Without it SMS and email are not configured: the send-guard blocks every send. */
   channelPort?: ChannelProviderPort;
+  /** Has the text of a PAN card or a bank statement page read by a vendor (P4-07). Without it extraction is refused (503). */
+  documentOcrPort?: DocumentOcrPort;
+  /** Fetches a document a customer issued to DigiLocker (P4-07). Without it a pull is refused (503). */
+  digiLockerPort?: DigiLockerPort;
+  /** Paints out an Aadhaar number before a picture is stored (P4-07). Without it every Aadhaar upload is refused. */
+  aadhaarMasker?: AadhaarMaskingPort;
+  /** Pushes a submitted case to a lender's partner API and reads its status (P4-11). Without it the push job fails closed. */
+  lenderApiPort?: LenderApiPort;
+  /** Reads and moves a lender case for the lender API connector (P4-11); implemented in lender-cases. */
+  lenderCaseApiPort?: LenderCaseApiPort;
+  /** The ZIP of a lender case's frozen package, for the push (P4-11); implemented beside the pack download. */
+  lenderPackPort?: LenderPackPort;
   /** Sends one tenant template to one customer through the send-guard (P4-08). Used by the automation step SEND_TEMPLATE_MESSAGE, which fails closed without it. */
   templateMessagePort?: TemplateMessagePort;
   taskPort?: TaskPort;

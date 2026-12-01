@@ -1036,6 +1036,9 @@ export class LenderCaseService {
     id: string,
     input: RecordLenderQueryInput,
     ifMatch?: number | null,
+    // P4-11: a query that arrives from a lender's API is recorded by a service principal, so the follow-up task goes to the person it names
+    // (the application's sales owner) and not to the service. Absent, the task is owned by the caller, as before.
+    options?: { taskOwnerUserId?: string | null },
   ): Promise<{ query: LenderQueryResource; case: LenderCaseResource }> {
     const tenantId = ctx.principal.tenantId;
     this.requirePermission(ctx, 'lender_case.update_status');
@@ -1068,7 +1071,7 @@ export class LenderCaseService {
         const taskRes = await this.deps.taskPort.createTask(tx, ctx, {
           type: 'LENDER_QUERY',
           title: `Lender Query for Case ${row.attempt_no}: ${input.text.substring(0, 50)}`,
-          owner: { userId: ctx.principal.id },
+          owner: { userId: options?.taskOwnerUserId ?? ctx.principal.id },
           linked: { type: 'LENDER_CASE', id, branchId: app.branch_id },
           priority: 'HIGH',
           slaClass: 'LENDER_QUERY',

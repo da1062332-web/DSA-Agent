@@ -10,6 +10,7 @@ import {
   fetchSubmissionPackage,
 } from './api';
 import { LenderCasePanel } from './LenderCasePanel';
+import { LenderApiBadge } from './LenderApiBadge'; // P4-11 (Prathamesh)
 import { DownloadPackButton } from '../lenders/DownloadPackButton'; // P2-04 (Dipanshu)
 import { ApplicationName, LenderName, UserName } from '../../shell/display';
 import { AppCard, DataTable, PageHeader, type ColumnDef } from '../../ui';
@@ -210,6 +211,8 @@ export function LenderCaseDetailPage(): React.ReactElement {
                   <Field label="Lender reference">{c.lenderReference || <NotSet />}</Field>
                   <Field label="Submitted">{dateTime(c.submittedAt)}</Field>
                   {c.declineReasonCode && <Field label="Decline reason">{readable(c.declineReasonCode)}</Field>}
+                  {/* P4-11: whether the lender's API feeds this case, and when it last synced */}
+                  <LenderApiBadge caseId={c.id} status={c.status} submissionChannel={c.submissionChannel} lenderReference={c.lenderReference} />
                 </Stack>
               </AppCard>
             </Grid>
