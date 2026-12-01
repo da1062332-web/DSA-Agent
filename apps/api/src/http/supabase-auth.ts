@@ -12,12 +12,9 @@ const BEARER = /^Bearer ([A-Za-z0-9\-_]+\.[A-Za-z0-9\-_]+\.[A-Za-z0-9\-_]+)$/;
 export function supabaseAuth(deps: { verifier: TokenVerifier; resolver: PrincipalResolver }): RequestHandler {
   return async (req, _res, next) => {
     try {
-      const raw =
-        BEARER.exec(req.get('authorization') ?? '')?.[1] ||
-        (typeof req.query.token === 'string' && req.query.token ? req.query.token : undefined) ||
-        (typeof req.query.access_token === 'string' && req.query.access_token
-          ? req.query.access_token
-          : undefined);
+      // AUD-021: the token is read from the Authorization header only. A token in the query string would leak through proxies,
+      // browser history and referrers; file links use their own signed URLs under /public/v1 instead.
+      const raw = BEARER.exec(req.get('authorization') ?? '')?.[1];
       if (!raw) throw AppError.of('UNAUTHENTICATED', 'Missing or invalid access token.');
 
       const now = new Date();

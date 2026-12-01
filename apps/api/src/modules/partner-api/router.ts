@@ -49,6 +49,27 @@ function paramStr(val: string | string[] | undefined): string {
   return val ?? '';
 }
 
+/**
+ * AUD-031: the sandbox echo shows a partner which ordinary headers arrived, never credentials. Only these names are returned;
+ * Authorization, cookies and API keys are left out whatever their case.
+ */
+const ECHOABLE_HEADERS = [
+  'accept',
+  'content-type',
+  'content-length',
+  'user-agent',
+  'x-correlation-id',
+  'idempotency-key',
+] as const;
+export function echoableHeaders(headers: Request['headers']): Record<string, string | string[]> {
+  const out: Record<string, string | string[]> = {};
+  for (const name of ECHOABLE_HEADERS) {
+    const v = headers[name];
+    if (v !== undefined) out[name] = v;
+  }
+  return out;
+}
+
 export function createRouter(
   deps: ApiDeps,
   overrides?: {
@@ -242,7 +263,7 @@ export function createRouter(
         timestamp: ctx.now.toISOString(),
         partnerId: ctx.principal.id,
         tenantId: ctx.principal.tenantId,
-        receivedHeaders: req.headers,
+        receivedHeaders: echoableHeaders(req.headers),
         echo: body.payload ?? { message: body.message },
       });
     } catch (err) {
