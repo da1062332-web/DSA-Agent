@@ -9,6 +9,12 @@ import type { ResolvedCredentials } from '../vault-port';
 export interface MockConfig {
   simulateError?: 'TIMEOUT' | 'RATE_LIMIT' | 'AUTH_FAILURE' | 'NONE';
   simulatedLatencyMs?: number;
+  /** STORAGE.DOC_OCR: the text the simulated reader returns. Invented; defaults to a synthetic PAN card. */
+  simulatedOcrText?: string;
+  /** LENDER.CASE_STATUS: the lender's own word for the status a simulated status read returns. Invented; defaults to "In Process". */
+  simulatedLenderStatus?: string;
+  /** LENDER.CASE_STATUS: when set, a simulated status read carries this question from the lender. */
+  simulatedLenderQuery?: string;
 }
 
 export class MockTestAdapter implements BaseAdapter<MockConfig> {
@@ -23,6 +29,9 @@ export class MockTestAdapter implements BaseAdapter<MockConfig> {
     'VERIFICATION.BANK',
     'BUREAU.SOFT_PULL',
     'STORAGE.DOC_SCAN',
+    'STORAGE.DOC_OCR',
+    'VERIFICATION.DIGILOCKER',
+    'LENDER.CASE_STATUS',
   ] as const;
   readonly supportedEnvironments: readonly IntegrationEnvironment[] = ['SANDBOX', 'PRODUCTION'];
 
@@ -97,6 +106,75 @@ export class MockTestAdapter implements BaseAdapter<MockConfig> {
       };
     }
 
+    // A simulated text reading (P4-07). It never echoes the input: the input of this capability is a file.
+    if (capability === 'STORAGE.DOC_OCR') {
+      const text =
+        config?.simulatedOcrText ??
+        ['INCOME TAX DEPARTMENT', 'Permanent Account Number Card', 'ABCDE1234F', 'Name', 'ASHA RAO'].join(
+          String.fromCharCode(10),
+        );
+      return {
+        success: true,
+        data: { text } as TOutput,
+        metadata: {
+          provider: this.providerId,
+          capability,
+          environment: 'SANDBOX',
+          durationMs: latency,
+          httpStatus: 200,
+          externalTransactionId: `MOCK_TX_${Date.now()}`,
+        },
+      };
+    }
+    // A simulated DigiLocker document (P4-07): a tiny synthetic PDF. It never echoes the customer's authorisation.
+    if (capability === 'VERIFICATION.DIGILOCKER') {
+      const pdf = ['%PDF-1.4', '1 0 obj<</Type/Catalog>>endobj', 'trailer<</Root 1 0 R>>', '%%EOF', ''].join(
+        String.fromCharCode(10),
+      );
+      return {
+        success: true,
+        data: { contentBase64: Buffer.from(pdf).toString('base64'), mimeType: 'application/pdf' } as TOutput,
+        metadata: {
+          provider: this.providerId,
+          capability,
+          environment: 'SANDBOX',
+          durationMs: latency,
+          httpStatus: 200,
+          externalTransactionId: `MOCK_TX_${Date.now()}`,
+        },
+      };
+    }
+    // A simulated lender API (P4-11): the case is "accepted" under an invented reference, and a status read answers with what the config says. It
+    // never echoes the input: the input of this capability is a submission package.
+    if (capability === 'LENDER.CASE_STATUS') {
+      const kind = (input as { kind?: unknown } | null)?.kind;
+      const caseReference = String((input as { caseReference?: unknown } | null)?.caseReference ?? '');
+      const data =
+        kind === 'PUSH_CASE'
+          ? {
+              reference: `MOCK-${caseReference.replace(/[^A-Za-z0-9]/g, '').slice(-12) || 'CASE'}`,
+              lenderStatus: 'Received',
+            }
+          : {
+              lenderStatus: config?.simulatedLenderStatus ?? 'In Process',
+              reasonText: null,
+              query: config?.simulatedLenderQuery
+                ? { text: config.simulatedLenderQuery, dueDate: null }
+                : null,
+            };
+      return {
+        success: true,
+        data: data as TOutput,
+        metadata: {
+          provider: this.providerId,
+          capability,
+          environment: 'SANDBOX',
+          durationMs: latency,
+          httpStatus: 200,
+          externalTransactionId: `MOCK_TX_${Date.now()}`,
+        },
+      };
+    }
     // A simulated bureau report. It never echoes the input: the input of this capability is a PAN and a date of birth.
     if (capability === 'BUREAU.SOFT_PULL') {
       const simulated: BureauPullOutput = {

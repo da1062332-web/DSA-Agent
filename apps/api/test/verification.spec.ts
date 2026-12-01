@@ -117,12 +117,13 @@ describe('Module 19: Verification API & Integration Tests', () => {
       deps: { txRunner: store.runner },
     });
 
+    // P0-04: EMPLOYMENT is a historic field check and can no longer be created; a bank statement analysis still can.
     const payload = {
       applicationId: 'app_01JTESTAPP0000000000000003',
-      verificationType: 'EMPLOYMENT',
+      verificationType: 'BANK_STATEMENT',
       branchId: 'br_mumbai',
       priority: 'HIGH',
-      findingsSummary: 'Verify salary credit in bank statement and HR confirmation',
+      findingsSummary: 'Verify salary credit in the uploaded bank statement',
       checklistItmIds: ['chk_salary_slip'],
     };
 
@@ -130,7 +131,7 @@ describe('Module 19: Verification API & Integration Tests', () => {
     expect(res.status).toBe(201);
     expect(res.body.id).toMatch(/^vrf_[0-9A-HJKMNP-TV-Z]{26}$/);
     expect(res.body.status).toBe('INITIATED');
-    expect(res.body.verificationType).toBe('EMPLOYMENT');
+    expect(res.body.verificationType).toBe('BANK_STATEMENT');
     expect(res.header['etag']).toBe('"0"');
   });
 
@@ -596,5 +597,137 @@ describe('Module 19: Verification API & Integration Tests', () => {
     // Crucial security check: Error response must NOT leak database host or password
     expect(JSON.stringify(res.body)).not.toContain('secretpass');
     expect(JSON.stringify(res.body)).not.toContain('postgresql://');
+  });
+
+  // P0-04: a DSA does not run field checks (the lender's agency does). The three field-check types cannot be created any
+  // more; old records of those types are still read, listed, updated and completed.
+  describe('P0-04 field-check types can no longer be created', () => {
+    const base = { applicationId: 'app_01JTESTAPP0000000000000003', branchId: 'br_mumbai', priority: 'MEDIUM' };
+
+    function appWith(principal: ReturnType<typeof testPrincipal>, store = createMockVerificationStore()) {
+      return { store, app: createTestApp({ auth: fakeAuth(principal), deps: { txRunner: store.runner } }) };
+    }
+
+    it.each(['RESIDENCE_FI', 'OFFICE_FI', 'EMPLOYMENT'])(
+      'TEST-VRF-029 refuses to create %s with a 422 that names the type, and stores nothing',
+      async (verificationType) => {
+        const { store, app } = appWith(verifierPrincipal);
+        const before = store.verifications.length;
+
+        const res = await request(app).post('/v1/verification-requests').send({ ...base, verificationType });
+
+        expect(res.status, JSON.stringify(res.body)).toBe(422);
+        expect(res.body.error.code).toBe('VALIDATION_ERROR');
+        expect(res.body.error.httpStatus).toBe(422);
+        expect(res.body.error.message).toContain(verificationType);
+        expect(res.body.error.message).toContain('DOCUMENT_REVIEW, IDENTITY_KYC, BANK_STATEMENT');
+        expect(res.body.error.details).toEqual([{ field: 'verificationType', issue: 'NOT_CREATABLE' }]);
+        expect(store.verifications.length).toBe(before);
+      },
+    );
+
+    it.each(['DOCUMENT_REVIEW', 'IDENTITY_KYC', 'BANK_STATEMENT'])(
+      'TEST-VRF-030 still creates a %s case with 201',
+      async (verificationType) => {
+        const { app } = appWith(verifierPrincipal);
+
+        const res = await request(app).post('/v1/verification-requests').send({ ...base, verificationType });
+
+        expect(res.status, JSON.stringify(res.body)).toBe(201);
+        expect(res.body.verificationType).toBe(verificationType);
+        expect(res.body.status).toBe('INITIATED');
+      },
+    );
+
+    it('TEST-VRF-031 the permission check stays first: no verification.create gives 403 even for a removed type', async () => {
+      const readOnly = testPrincipal({
+        id: 'usr_readonly',
+        tenantId: 'ten_01JTESTTENANT00000000000000',
+        grants: [{ code: 'verification.read', scope: 'TENANT', branchIds: [] }],
+      });
+      const { app } = appWith(readOnly);
+
+      const res = await request(app)
+        .post('/v1/verification-requests')
+        .send({ ...base, verificationType: 'RESIDENCE_FI' });
+
+      expect(res.status).toBe(403);
+      expect(res.body.error.code).toBe('FORBIDDEN');
+      expect(res.body.error.message).not.toContain('RESIDENCE_FI');
+    });
+
+    it('TEST-VRF-032 a value that is not a verification type at all keeps the usual validation answer', async () => {
+      const { store, app } = appWith(verifierPrincipal);
+      const before = store.verifications.length;
+
+      for (const verificationType of ['INVALID_TYPE', 'residence_fi', '', 7, null]) {
+        const res = await request(app).post('/v1/verification-requests').send({ ...base, verificationType });
+        expect(res.status).toBe(422);
+        expect(res.body.error.code).toBe('VALIDATION_ERROR');
+        expect(res.body.error.message).toBe('Request validation failed.');
+        expect(JSON.stringify(res.body.error.details)).not.toContain('NOT_CREATABLE');
+      }
+      expect(store.verifications.length).toBe(before);
+    });
+
+    it('TEST-VRF-033 an old residence field check can still be read, updated and completed', async () => {
+      const { app } = appWith(verifierPrincipal);
+      const id = 'vrf_01JTESTVRF0000000000000002'; // seeded RESIDENCE_FI, lock version 1
+
+      const read = await request(app).get(`/v1/verification-requests/${id}`);
+      expect(read.status).toBe(200);
+      expect(read.body.verificationType).toBe('RESIDENCE_FI');
+      expect(read.header['etag']).toBe('"1"');
+
+      const patched = await request(app)
+        .patch(`/v1/verification-requests/${id}`)
+        .set('If-Match', '"1"')
+        .send({ status: 'IN_PROGRESS', findingsSummary: 'Agency visit under way' });
+      expect(patched.status, JSON.stringify(patched.body)).toBe(200);
+      expect(patched.body.verificationType).toBe('RESIDENCE_FI');
+      expect(patched.body.status).toBe('IN_PROGRESS');
+
+      const completed = await request(app)
+        .post(`/v1/verification-requests/${id}/complete`)
+        .send({ outcome: 'POSITIVE', findingsSummary: 'Agency confirmed the residence address.', markStatus: 'VERIFIED' });
+      expect(completed.status, JSON.stringify(completed.body)).toBe(200);
+      expect(completed.body.status).toBe('VERIFIED');
+      expect(completed.body.verificationType).toBe('RESIDENCE_FI');
+    });
+
+    it('TEST-VRF-034 old office and employment records are still found by the type filter and can be completed', async () => {
+      const store = createMockVerificationStore();
+      const seeded = store.verifications.find((v) => v.id === 'vrf_01JTESTVRF0000000000000002');
+      if (!seeded) throw new Error('the seeded residence record is missing from the mock store');
+      store.verifications.push({
+        ...seeded,
+        id: 'vrf_01JTESTOFFICEFI00000000001',
+        verification_type: 'OFFICE_FI',
+        branch_id: 'br_mumbai',
+        status: 'ASSIGNED',
+        lock_version: 0,
+      });
+      const { app } = appWith(verifierPrincipal, store);
+
+      // All three historic values are still accepted by the list filter.
+      for (const type of ['RESIDENCE_FI', 'OFFICE_FI', 'EMPLOYMENT']) {
+        const res = await request(app).get(`/v1/verification-requests?verificationType=${type}`);
+        expect(res.status, type).toBe(200);
+      }
+      const office = await request(app).get('/v1/verification-requests?verificationType=OFFICE_FI');
+      expect(office.body.data.map((v: { id: string }) => v.id)).toEqual(['vrf_01JTESTOFFICEFI00000000001']);
+
+      const completed = await request(app)
+        .post('/v1/verification-requests/vrf_01JTESTOFFICEFI00000000001/complete')
+        .send({ outcome: 'POSITIVE', findingsSummary: 'Agency confirmed the office premises.', markStatus: 'VERIFIED' });
+      expect(completed.status, JSON.stringify(completed.body)).toBe(200);
+      expect(completed.body.verificationType).toBe('OFFICE_FI');
+
+      // The seeded EMPLOYMENT record belongs to the other tenant: its own tenant still reads it.
+      const { app: otherApp } = appWith(otherTenantVerifier, store);
+      const employment = await request(otherApp).get('/v1/verification-requests/vrf_01JOTHERTENANT0000000000000');
+      expect(employment.status).toBe(200);
+      expect(employment.body.verificationType).toBe('EMPLOYMENT');
+    });
   });
 });

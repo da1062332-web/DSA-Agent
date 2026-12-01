@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { mfaMayBeDisabledHere } from './http/mfa-switch';
 import { testAuthProblems } from './test-auth';
 import { PRODUCTION_SECRET_VARIABLES, SECRET_MIN_LENGTH } from './secrets';
+import { documentBackendProblems } from './document-guard';
 
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]', '::1']);
 const isLocalHost = (url: string) => {
@@ -182,6 +183,10 @@ const EnvSchema = z
           ctx.addIssue({ code: z.ZodIssueCode.custom, path: [name], message: 'is required when DOCUMENT_STORE is s3' });
         }
       }
+    }
+    // P4-07: production keeps documents in a bucket and scans every upload; it does not start otherwise (document-guard.ts).
+    for (const problem of documentBackendProblems(env)) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: [problem.name], message: problem.message });
     }
     if (env.TEST_AUTH_ENABLED) {
       for (const message of testAuthProblems(env)) {

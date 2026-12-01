@@ -28,7 +28,9 @@ import {
   uploadChecklistDocument,
   waiveChecklistItem,
 } from './api';
+import { DocumentVersionPanel, FileDetailsDialog } from './DocumentVersionPanel';
 import { itemActions, readable, type ChecklistItem } from './model';
+import { uploadScanProblem } from './scan-status';
 import { CameraCaptureButton } from '../../pwa/CameraCaptureButton'; // P3-02 (Dipanshu)
 
 export function ChecklistItemActions({ item }: { item: ChecklistItem }) {
@@ -38,6 +40,7 @@ export function ChecklistItemActions({ item }: { item: ChecklistItem }) {
   const fileInput = useRef<HTMLInputElement>(null);
   const [reviewOpen, setReviewOpen] = useState(false);
   const [waiveOpen, setWaiveOpen] = useState(false);
+  const [detailsOpen, setDetailsOpen] = useState(false);
   const refresh = () => {
     qc.invalidateQueries({ queryKey: ['application-checklist', item.applicationId] });
     // A review or waiver can complete the checklist, and the API then moves the application to Under review by itself: reload it too.
@@ -49,12 +52,9 @@ export function ChecklistItemActions({ item }: { item: ChecklistItem }) {
     meta: { successMessage: 'Document uploaded. It now waits for review.' },
     mutationFn: async (file: File) => {
       const r = await uploadChecklistDocument(item.id, file);
-      // A file that fails the scan is kept as a quarantined version and the item stays where it was: report it as an error.
-      if (r.scanStatus === 'QUARANTINED') {
-        throw new Error(
-          'The file did not pass the scan and was quarantined. Upload a clean PDF, JPEG or PNG.',
-        );
-      }
+      // A file that fails the scan (held, or found infected) is kept apart and the item stays where it was: report it as an error.
+      const problem = uploadScanProblem(r.scanStatus);
+      if (problem) throw new Error(problem);
       return r;
     },
     onSettled: refresh,
@@ -134,6 +134,15 @@ export function ChecklistItemActions({ item }: { item: ChecklistItem }) {
           View
         </Button>
       )}
+      {actions.view && (
+        <Button
+          size="small"
+          onClick={() => setDetailsOpen(true)}
+          data-testid={`documents.details.${item.id}`}
+        >
+          Details
+        </Button>
+      )}
       {actions.download && (
         <Button
           size="small"
@@ -168,6 +177,14 @@ export function ChecklistItemActions({ item }: { item: ChecklistItem }) {
         <Typography variant="caption" color="error">
           {errorText(view.error)}
         </Typography>
+      )}
+      {detailsOpen && item.documentId && (
+        <FileDetailsDialog
+          documentId={item.documentId}
+          applicationId={item.applicationId}
+          title={item.documentTypeCode}
+          onClose={() => setDetailsOpen(false)}
+        />
       )}
       {reviewOpen && <ReviewDialog item={item} onClose={() => setReviewOpen(false)} onDone={refresh} />}
       {waiveOpen && <WaiveDialog item={item} onClose={() => setWaiveOpen(false)} onDone={refresh} />}
@@ -223,10 +240,9 @@ function ReviewDialog({
         {version && (
           <Stack spacing={2} sx={{ mt: 1 }}>
             <DialogContentText>
-              Version {version.versionNo}: {version.fileName} ({Math.ceil(version.sizeBytes / 1024)} KB, scan{' '}
-              {version.scanStatus.toLowerCase()}). Open it, check it against the checklist, then accept or
-              reject it.
+              Open it, check it against the checklist, then accept or reject it.
             </DialogContentText>
+            <DocumentVersionPanel documentId={item.documentId!} applicationId={item.applicationId} />
             <Button
               variant="outlined"
               onClick={() => open.mutate()}

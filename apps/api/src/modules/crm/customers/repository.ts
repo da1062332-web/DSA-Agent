@@ -143,6 +143,15 @@ export interface CustomerRepository {
     subjectType: 'CUSTOMER' | 'LEAD',
     subjectId: string,
   ): Promise<ConsentRecordRow[]>;
+  /**
+   * P3-03: the ACTIVE consents of the given purposes held by the customer (and customers merged into it), by every lead that converted into
+   * the customer, or by the named lead. For a customer who replied STOP; nothing else reads it.
+   */
+  listActiveConsentsForHolders(
+    tx: Tx,
+    tenantId: string,
+    holders: { customerId?: string; leadId?: string; purposes: readonly ConsentPurpose[] },
+  ): Promise<ConsentRecordRow[]>;
   withdrawConsent(
     tx: Tx,
     tenantId: string,
@@ -427,6 +436,35 @@ export class SqlCustomerRepository implements CustomerRepository {
         AND subject_type = ${subjectType}
         AND subject_id = ${subjectId}
       ORDER BY created_at DESC, id DESC
+    `.execute(tx);
+    return result.rows;
+  }
+
+  async listActiveConsentsForHolders(
+    tx: Tx,
+    tenantId: string,
+    holders: { customerId?: string; leadId?: string; purposes: readonly ConsentPurpose[] },
+  ): Promise<ConsentRecordRow[]> {
+    if (!tenantId || tenantId.trim() === '') {
+      throw AppError.of('TENANT_CONTEXT_MISSING', 'Tenant context is missing or invalid');
+    }
+    if (holders.purposes.length === 0 || (!holders.customerId && !holders.leadId)) return [];
+    const customerId = holders.customerId ?? null;
+    const leadId = holders.leadId ?? null;
+    const result = await sql<ConsentRecordRow>`
+      SELECT c.* FROM consent_record c
+      WHERE c.tenant_id = ${tenantId}
+        AND c.status = 'ACTIVE'
+        AND c.purpose IN (${sql.join(holders.purposes.map((p) => sql`${p}`))})
+        AND (
+          (${customerId}::text IS NOT NULL AND c.subject_type = 'CUSTOMER'
+             AND (c.subject_id = ${customerId}
+                  OR c.subject_id IN (SELECT id FROM customer WHERE tenant_id = ${tenantId} AND merged_into_id = ${customerId})))
+          OR (${customerId}::text IS NOT NULL AND c.subject_type = 'LEAD'
+             AND c.subject_id IN (SELECT id FROM lead WHERE tenant_id = ${tenantId} AND customer_id = ${customerId}))
+          OR (${leadId}::text IS NOT NULL AND c.subject_type = 'LEAD' AND c.subject_id = ${leadId})
+        )
+      ORDER BY c.captured_at, c.id
     `.execute(tx);
     return result.rows;
   }
@@ -740,6 +778,27 @@ export class InMemoryCustomerRepository implements CustomerRepository {
     return Array.from(this.consentRecords.values())
       .filter((c) => c.tenant_id === tenantId && c.subject_type === subjectType && c.subject_id === subjectId)
       .sort((a, b) => b.captured_at.getTime() - a.captured_at.getTime());
+  }
+
+  async listActiveConsentsForHolders(
+    _tx: Tx,
+    tenantId: string,
+    holders: { customerId?: string; leadId?: string; purposes: readonly ConsentPurpose[] },
+  ): Promise<ConsentRecordRow[]> {
+    if (!tenantId || tenantId.trim() === '') {
+      return [];
+    }
+    // The in-memory store has no lead-to-customer link, so it matches the customer and the named lead only.
+    return Array.from(this.consentRecords.values()).filter(
+      (c) =>
+        c.tenant_id === tenantId &&
+        c.status === 'ACTIVE' &&
+        holders.purposes.includes(c.purpose) &&
+        ((holders.customerId !== undefined &&
+          c.subject_type === 'CUSTOMER' &&
+          c.subject_id === holders.customerId) ||
+          (holders.leadId !== undefined && c.subject_type === 'LEAD' && c.subject_id === holders.leadId)),
+    );
   }
 
   async withdrawConsent(

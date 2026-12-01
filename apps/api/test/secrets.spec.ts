@@ -2,6 +2,7 @@
 // Each test restores the environment it changes. Error messages must name a variable and never echo its value.
 import { afterEach, describe, expect, it } from 'vitest';
 import { loadConfig } from '../src/config';
+import { PRODUCTION_DOCUMENT_ENV } from './support/production-documents';
 import {
   PRODUCTION_SECRET_VARIABLES,
   blindIndexKeys,
@@ -39,6 +40,7 @@ const productionEnv = (extra: Record<string, string> = {}): NodeJS.ProcessEnv =>
   MOBILE_HMAC_SECRET: STRONG,
   REC_HMAC_SALT: STRONG,
   DOCUMENT_UPLOAD_SESSION_SECRET: STRONG,
+  ...PRODUCTION_DOCUMENT_ENV,
   ...extra,
 });
 

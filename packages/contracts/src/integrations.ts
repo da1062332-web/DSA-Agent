@@ -76,6 +76,10 @@ export const IntegrationConnectionSchema = z.object({
   config: z.record(z.unknown()),
   status: IntegrationStatusSchema,
   health: HealthCheckResultSchema.nullable().optional(),
+  // P3-03 (additive): the path a provider calls back on for a WhatsApp connection, for example
+  // /public/v1/webhooks/messaging/twilio/wa_<random>. Null for every other connection. It is not a secret on its own (the callback is also
+  // signed) but it is only shown to people who can read integrations.
+  webhookPath: z.string().nullable().optional(),
   lockVersion: z.number().int().nonnegative(),
   createdAt: z.string().datetime(),
   createdBy: z.string(),
@@ -167,16 +171,26 @@ export const STANDARD_CAPABILITY_DESCRIPTORS: CapabilityDescriptor[] = [
     displayName: 'Transactional SMS Dispatch',
     category: 'MESSAGING',
     description: 'Outbound SMS messaging with DLT template compliance and delivery tracking',
+    // P4-08: in production a connection also needs dltEntityId (the DLT principal entity); each template carries its own DLT template id.
     requiredConfigFields: ['senderId'],
     dataClassification: 'S2',
     supportedProviders: ['TWILIO', 'MOCK'],
+  },
+  {
+    capability: 'MESSAGING.EMAIL',
+    displayName: 'Transactional Email Dispatch',
+    category: 'MESSAGING',
+    description: 'Outbound plain-text email from a domain-authenticated sender, one message per event',
+    requiredConfigFields: ['fromAddress'],
+    dataClassification: 'S2',
+    supportedProviders: ['RESEND', 'MOCK'],
   },
   {
     capability: 'MESSAGING.WHATSAPP',
     displayName: 'WhatsApp Business Messaging',
     category: 'MESSAGING',
     description: 'WhatsApp Business API interactive and template notifications',
-    requiredConfigFields: ['businessAccountId', 'phoneNumberId'],
+    requiredConfigFields: ['whatsappFrom', 'statusCallbackUrl'],
     dataClassification: 'S2',
     supportedProviders: ['TWILIO', 'MOCK'],
   },
@@ -231,6 +245,39 @@ export const STANDARD_CAPABILITY_DESCRIPTORS: CapabilityDescriptor[] = [
     requiredConfigFields: ['apiEndpoint'],
     dataClassification: 'S3',
     supportedProviders: ['CRIF', 'MOCK'],
+  },
+  {
+    // P4-07 (additive, 2026-12-01). Reads the text of a PAN card or a bank statement page; the CRM keeps only a fixed list of masked fields from it
+    // and never the text. An Aadhaar image is never sent to this capability. Optional configuration: apiEndpoint (https only), timeoutMs.
+    capability: 'STORAGE.DOC_OCR',
+    displayName: 'Document Text Reading (OCR)',
+    category: 'STORAGE',
+    description: 'Reads the text of a scanned PAN card or bank statement page so the masked fields can be filled in',
+    requiredConfigFields: [],
+    dataClassification: 'S3',
+    supportedProviders: ['GOOGLE_VISION', 'MOCK'],
+  },
+  {
+    // P4-07 (additive, 2026-12-01). Fetches a document the customer issued to DigiLocker, with the customer's own authorisation and consent.
+    capability: 'VERIFICATION.DIGILOCKER',
+    displayName: 'DigiLocker Document Pull',
+    category: 'VERIFICATION',
+    description: 'Fetches an issued document from DigiLocker for a customer who authorised it; the file then goes through the same scan and storage as an upload',
+    requiredConfigFields: ['apiEndpoint'],
+    dataClassification: 'S3',
+    supportedProviders: ['DIGILOCKER', 'MOCK'],
+  },
+  {
+    // P4-11 (additive, 2026-12-01). A lender's partner API: the case is pushed on submit and the lender reports status by signed webhook or when
+    // asked. It is configured per lender (the lender_api_connection table, not an integration_connection), because each lender has its own
+    // endpoint, credentials and status words. The package it receives holds identity documents, hence S3.
+    capability: 'LENDER.CASE_STATUS',
+    displayName: 'Lender API Case Status',
+    category: 'LENDER',
+    description: 'Pushes a submitted case to a lender with a partner API and receives its status updates (a signed webhook, with polling as the fallback)',
+    requiredConfigFields: ['apiEndpoint'],
+    dataClassification: 'S3',
+    supportedProviders: ['LENDER_REST', 'MOCK'],
   },
   {
     capability: 'STORAGE.DOC_SCAN',

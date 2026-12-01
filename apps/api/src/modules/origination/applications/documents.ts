@@ -14,16 +14,19 @@
 // Documents belong to an application: every call is scoped through the application (out of scope or another tenant: 404).
 // Audit and outbox events are written in the same transaction as the change.
 import {
+  AADHAAR_DOCUMENT_TYPE,
   AppError,
   CreateUploadIntentSchema,
   DocumentLinkRequestSchema,
   ReviewDocumentVersionSchema,
   UpsertDocumentTypeSchema,
   WaiveChecklistItemSchema,
+  type AadhaarMaskingPort,
   type DocumentResource,
   type CreateUploadIntentInput,
   type DocumentType,
   type DocumentVersion,
+  type ExtractedFields,
   type PermissionCode,
   type RequestContext,
   type Tx,
@@ -35,6 +38,7 @@ import crypto from 'node:crypto';
 import { rateLimit } from '../../../http/rate-limit';
 import { idempotencyKey, requireCtx, sendResource } from '../../../http/request';
 import type { ApiDeps } from '../../types';
+import { coverAadhaarUpload } from '../document-sharing/aadhaar-upload';
 import { MagicByteFileScanner, type FileScannerPort } from '../document-sharing/storage-port';
 import { advanceForChecklistItem, advanceWhenDocumentsComplete, isComplete } from './application-port';
 import { partnerDocumentStatus } from '../../partner-view/partner-progress';
@@ -92,6 +96,8 @@ export interface DocumentDeps {
   signer: FileLinkSigner;
   secret: string;
   scanner: FileScannerPort;
+  /** Paints out an Aadhaar number before the picture is stored (P4-07). Without it an Aadhaar upload is refused. */
+  aadhaarMasker: AadhaarMaskingPort | undefined;
 }
 
 /** The documents dependencies from ApiDeps, or local defaults (development and tests). */
@@ -111,6 +117,7 @@ export function documentDeps(deps: ApiDeps): DocumentDeps {
     signer: new FileLinkSigner(secret),
     secret,
     scanner: (deps.documentScanner as FileScannerPort | undefined) ?? new MagicByteFileScanner(),
+    aadhaarMasker: deps.aadhaarMasker,
   };
 }
 // Without a configured secret (unit tests, local runs) links are valid only for this process.
@@ -132,7 +139,7 @@ const toType = (r: Row): DocumentType => ({
   version: Number(r.lock_version),
 });
 
-const toVersion = (r: Row): DocumentVersion => ({
+export const toVersion = (r: Row): DocumentVersion => ({
   id: String(r.id),
   versionNo: Number(r.version_no),
   fileName: String(r.file_name),
@@ -145,16 +152,19 @@ const toVersion = (r: Row): DocumentVersion => ({
   uploadedBy: String(r.uploaded_by),
   uploadedVia: String(r.uploaded_via),
   createdAt: iso(r.created_at),
+  // P4-07: the masked fields a machine read from the file; absent before migration 0134 and until a file has been read.
+  extracted: (r.extracted as ExtractedFields | null | undefined) ?? null,
+  extractedAt: r.extracted_at ? iso(r.extracted_at) : null,
 });
 
-async function typeFor(tx: Tx, code: string): Promise<Omit<DocumentType, 'custom' | 'version'>> {
+export async function typeFor(tx: Tx, code: string): Promise<Omit<DocumentType, 'custom' | 'version'>> {
   const r = await sql<Row>`select * from document_type where code = ${code}`.execute(tx);
   if (r.rows[0]) return toType(r.rows[0]);
   return DEFAULT_TYPES.find((t) => t.code === code) ?? DEFAULT_TYPES.find((t) => t.code === 'OTHER')!;
 }
 
 /** The application the caller may act on with `code`; 404 otherwise (never reveals other tenants or scopes). */
-async function scopedApplication(
+export async function scopedApplication(
   tx: Tx,
   ctx: RequestContext,
   code: PermissionCode,
@@ -167,7 +177,7 @@ async function scopedApplication(
 }
 
 /** A version and its document, if the caller's `code` scope covers the document's application. */
-async function scopedVersion(tx: Tx, ctx: RequestContext, code: PermissionCode, versionId: string) {
+export async function scopedVersion(tx: Tx, ctx: RequestContext, code: PermissionCode, versionId: string) {
   const r = await sql<Row>`
     select v.*, d.application_id, d.checklist_item_id, d.document_type_code, d.current_version_id, d.id as doc_id
       from document_version v join document d on d.id = v.document_id
@@ -180,7 +190,7 @@ async function scopedVersion(tx: Tx, ctx: RequestContext, code: PermissionCode, 
   return row;
 }
 
-async function emit(
+export async function emit(
   deps: ApiDeps,
   tx: Tx,
   ctx: RequestContext,
@@ -222,6 +232,16 @@ export async function assertMalwareScannerReady(deps: ApiDeps): Promise<void> {
   }
 }
 
+/** A file may be added only while the application is open and the checklist item is still waiting for one. */
+export function assertAcceptsDocuments(app: Row, item: Row): void {
+  if (['CANCELLED', 'CLOSED', 'REJECTED', 'WITHDRAWN', 'DISBURSED'].includes(String(app.status))) {
+    throw AppError.of('INVALID_STATE', `Documents cannot be added while the application is ${app.status}.`);
+  }
+  if (['ACCEPTED', 'WAIVED', 'NOT_APPLICABLE'].includes(String(item.status))) {
+    throw AppError.of('INVALID_STATE', `The checklist item is already ${item.status}.`);
+  }
+}
+
 /**
  * API-DOC-001 for a checklist item the caller may upload to: checks the application and the item, then the type's rules, then records
  * the intent and returns the signed PUT. Shared by staff (/v1) and the connector portal, so both follow the same rules.
@@ -236,17 +256,20 @@ export async function issueUploadIntent(
   via: 'STAFF' | 'CONNECTOR',
 ) {
   const token = crypto.randomBytes(32).toString('base64url');
-  if (['CANCELLED', 'CLOSED', 'REJECTED', 'WITHDRAWN', 'DISBURSED'].includes(String(app.status))) {
-    throw AppError.of('INVALID_STATE', `Documents cannot be added while the application is ${app.status}.`);
-  }
-  if (['ACCEPTED', 'WAIVED', 'NOT_APPLICABLE'].includes(String(item.status))) {
-    throw AppError.of('INVALID_STATE', `The checklist item is already ${item.status}.`);
-  }
+  assertAcceptsDocuments(app, item);
   const type = await typeFor(tx, String(item.document_type_code));
   if (!type.allowedMime.includes(input.mimeType)) {
     throw AppError.of('VALIDATION_ERROR', `${type.name} accepts ${type.allowedMime.join(', ')}.`, [
       { field: 'mimeType', issue: 'NOT_ALLOWED' },
     ]);
+  }
+  // An Aadhaar card is covered by painting over a picture. A PDF cannot be covered that way (the text stays under the box), so it is not taken.
+  if (type.code === AADHAAR_DOCUMENT_TYPE && input.mimeType !== 'image/jpeg' && input.mimeType !== 'image/png') {
+    throw AppError.of(
+      'VALIDATION_ERROR',
+      'An Aadhaar card is accepted only as a JPEG or PNG photo; its first 8 digits are covered automatically. A PDF cannot be covered, so it is not taken.',
+      [{ field: 'mimeType', issue: 'AADHAAR_PDF_NOT_ACCEPTED' }],
+    );
   }
   if (input.sizeBytes > type.maxSizeBytes) {
     throw AppError.of('VALIDATION_ERROR', `${type.name} is limited to ${type.maxSizeBytes} bytes.`, [
@@ -328,30 +351,77 @@ export async function completeUploadIntent(
     ]);
   }
   const scan = await docs.scanner.scan(bytes, String(intent.file_name), String(intent.mime_type));
-  const scanStatus = scan.clean ? 'CLEAN' : 'QUARANTINED';
+  // INFECTED: a malware scanner found something. QUARANTINED: held for any other reason (a type that does not match its bytes, and so on).
+  const scanStatus = scan.clean ? 'CLEAN' : scan.scanStatus === 'INFECTED' ? 'INFECTED' : 'QUARANTINED';
   // Only a clean file leaves quarantine. An infected file stays where no route reads it.
   const objectKey =
     scanStatus === 'CLEAN'
       ? await docs.store.put(ctx.principal.tenantId, `${intent.id}-${intent.sha256}`, bytes)
       : String(intent.object_key);
 
+  const registered = await registerVersion(deps, tx, ctx, {
+    checklistItemId: String(intent.checklist_item_id),
+    applicationId: String(intent.application_id),
+    documentTypeCode: String(intent.document_type_code),
+    fileName: String(intent.file_name),
+    sha256: String(intent.sha256),
+    sizeBytes: bytes.length,
+    mimeType: String(intent.mime_type),
+    scanStatus,
+    objectKey,
+    via,
+    origin: via,
+  });
+  await sql`
+    update upload_intent set status = 'COMPLETED', document_id = ${registered.documentId}, version_id = ${registered.versionId},
+           updated_at = now()
+     where id = ${intent.id}`.execute(tx);
+  return { documentId: registered.documentId, versionId: registered.versionId, scanStatus };
+}
+
+/** A scanned file that becomes the next version of the document of a checklist item. */
+export interface VersionToRegister {
+  checklistItemId: string;
+  applicationId: string;
+  documentTypeCode: string;
+  fileName: string;
+  sha256: string;
+  sizeBytes: number;
+  mimeType: string;
+  scanStatus: 'CLEAN' | 'INFECTED' | 'QUARANTINED';
+  objectKey: string;
+  /** What `document_version.uploaded_via` records. */
+  via: 'STAFF' | 'CONNECTOR';
+  /** Where the file came from, as the audit trail says it (an upload, the connector portal, DigiLocker). */
+  origin: string;
+}
+
+/**
+ * The one place a scanned file becomes a document version, whatever way it arrived (an upload completed by staff, by the connector portal, or
+ * a DigiLocker pull): one document per checklist item, the new version supersedes the pending one, only a CLEAN file submits the item. Audit
+ * and outbox events are written in the same transaction.
+ */
+export async function registerVersion(
+  deps: ApiDeps,
+  tx: Tx,
+  ctx: RequestContext,
+  v: VersionToRegister,
+): Promise<{ documentId: string; versionId: string; versionNo: number }> {
   // One document per checklist item; a new upload becomes its next version and supersedes the previous one.
   let doc = (
-    await sql<Row>`select * from document where checklist_item_id = ${intent.checklist_item_id} for update`.execute(
-      tx,
-    )
+    await sql<Row>`select * from document where checklist_item_id = ${v.checklistItemId} for update`.execute(tx)
   ).rows[0];
   if (!doc) {
     const item = (
-      await sql<Row>`select party_id from checklist_item where id = ${intent.checklist_item_id}`.execute(tx)
+      await sql<Row>`select party_id from checklist_item where id = ${v.checklistItemId}`.execute(tx)
     ).rows[0]!;
     doc = (
       await sql<Row>`
         insert into document (id, tenant_id, owner_type, owner_id, application_id, checklist_item_id, document_type_code,
                               created_by, updated_by)
         values (${deps.ids.next('doc')}, ${ctx.principal.tenantId}, 'PARTY', ${String(item.party_id)},
-                ${String(intent.application_id)}, ${String(intent.checklist_item_id)},
-                ${String(intent.document_type_code)}, ${ctx.principal.id}, ${ctx.principal.id})
+                ${v.applicationId}, ${v.checklistItemId},
+                ${v.documentTypeCode}, ${ctx.principal.id}, ${ctx.principal.id})
         returning *`.execute(tx)
     ).rows[0]!;
   }
@@ -369,22 +439,18 @@ export async function completeUploadIntent(
   await sql`
     insert into document_version (id, tenant_id, document_id, version_no, object_key, file_name, sha256, size_bytes,
                                   detected_mime, scan_status, uploaded_by, uploaded_via)
-    values (${versionId}, ${ctx.principal.tenantId}, ${String(doc.id)}, ${Number(next)}, ${objectKey},
-            ${String(intent.file_name)}, ${String(intent.sha256)}, ${bytes.length}, ${String(intent.mime_type)},
-            ${scanStatus}, ${ctx.principal.id}, ${via})`.execute(tx);
+    values (${versionId}, ${ctx.principal.tenantId}, ${String(doc.id)}, ${Number(next)}, ${v.objectKey},
+            ${v.fileName}, ${v.sha256}, ${v.sizeBytes}, ${v.mimeType},
+            ${v.scanStatus}, ${ctx.principal.id}, ${v.via})`.execute(tx);
   await sql`update document set current_version_id = ${versionId}, updated_by = ${ctx.principal.id} where id = ${doc.id}`.execute(
     tx,
   );
-  if (scanStatus === 'CLEAN') {
+  if (v.scanStatus === 'CLEAN') {
     await sql`
       update checklist_item set status = 'SUBMITTED', document_id = ${String(doc.id)}, reviewed_by = null,
              reviewed_at = null, reject_reason = null, updated_by = ${ctx.principal.id}
-       where id = ${intent.checklist_item_id}`.execute(tx);
+       where id = ${v.checklistItemId}`.execute(tx);
   }
-  await sql`
-    update upload_intent set status = 'COMPLETED', document_id = ${String(doc.id)}, version_id = ${versionId},
-           updated_at = now()
-     where id = ${intent.id}`.execute(tx);
   await deps.audit.record(tx, ctx, {
     action: 'document.uploaded',
     entityType: 'DOCUMENT',
@@ -392,9 +458,9 @@ export async function completeUploadIntent(
     after: {
       versionId,
       versionNo: Number(next),
-      scanStatus,
-      documentTypeCode: intent.document_type_code,
-      origin: via,
+      scanStatus: v.scanStatus,
+      documentTypeCode: v.documentTypeCode,
+      origin: v.origin,
     },
     permissionUsed: 'document.upload',
   });
@@ -402,9 +468,9 @@ export async function completeUploadIntent(
   await emit(deps, tx, ctx, 'document.scanned', String(doc.id), {
     documentId: doc.id,
     versionId,
-    scanStatus,
+    scanStatus: v.scanStatus,
   });
-  return { documentId: String(doc.id), versionId, scanStatus };
+  return { documentId: String(doc.id), versionId, versionNo: Number(next) };
 }
 
 export function registerDocumentRoutes(router: Router, deps: ApiDeps): void {
@@ -919,6 +985,17 @@ export function createPartnerUploadRouter(deps: ApiDeps): Router {
   return router;
 }
 
+/** The covered picture of an Aadhaar upload (the one rule is in document-sharing/aadhaar-upload.ts): nothing is stored unless it comes back. */
+function maskedAadhaar(docs: DocumentDeps, intent: Row, bytes: Buffer): Promise<Buffer> {
+  return coverAadhaarUpload({
+    masker: docs.aadhaarMasker,
+    scanner: docs.scanner,
+    bytes,
+    mimeType: String(intent.mime_type),
+    fileName: String(intent.file_name),
+  });
+}
+
 export function createPublicDocumentRouter(deps: ApiDeps): Router {
   const router = express.Router();
   const docs = documentDeps(deps);
@@ -960,10 +1037,18 @@ export function createPublicDocumentRouter(deps: ApiDeps): Router {
           }
           // Fail closed: no bytes are stored while nothing can scan them.
           await assertMalwareScannerReady(deps);
+          // An Aadhaar picture is covered BEFORE it is stored, so a readable number never reaches the quarantine or the store. The original
+          // is scanned in memory first: a file that fails the scan is refused outright and kept nowhere, because a held copy would be unmasked.
+          let stored = bytes;
+          if (String(intent.document_type_code) === AADHAAR_DOCUMENT_TYPE) {
+            stored = await maskedAadhaar(docs, intent, bytes);
+          }
+          const storedSha = sha256Hex(stored);
           // The bytes go to quarantine, not to the store that serves files. Completion scans them and only a clean file is promoted.
-          const objectKey = await docs.quarantine.put(found.tenant_id, `${intent.id}-${intent.sha256}`, bytes);
-          await sql`update upload_intent set status = 'UPLOADED', object_key = ${objectKey}, updated_at = now()
-                     where id = ${intent.id}`.execute(tx);
+          const objectKey = await docs.quarantine.put(found.tenant_id, `${intent.id}-${storedSha}`, stored);
+          // What the intent now declares is what was stored (the covered picture, for an Aadhaar card), so completion checks the stored file.
+          await sql`update upload_intent set status = 'UPLOADED', object_key = ${objectKey}, sha256 = ${storedSha},
+                            size_bytes = ${stored.length}, updated_at = now() where id = ${intent.id}`.execute(tx);
         });
         res.status(204).end();
       } catch (err) {

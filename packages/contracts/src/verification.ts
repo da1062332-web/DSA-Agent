@@ -20,6 +20,19 @@ export const VERIFICATION_TYPES = [
 ] as const;
 export type VerificationType = (typeof VERIFICATION_TYPES)[number];
 
+/**
+ * The types a user can still create (P0-04). RESIDENCE_FI, OFFICE_FI and EMPLOYMENT are field checks: a DSA does not run
+ * them, the lender's agency does. Old records of those three types stay readable, listable, updatable and completable, so
+ * VERIFICATION_TYPES (the list filter and the response) keeps all six and the table CHECK is unchanged. Only the create
+ * request uses this list. It is written out, not filtered, so a future historic type never becomes creatable by accident.
+ */
+export const CREATABLE_VERIFICATION_TYPES = [
+  'DOCUMENT_REVIEW',
+  'IDENTITY_KYC',
+  'BANK_STATEMENT',
+] as const satisfies readonly VerificationType[]; // compile-time check: every creatable type is a member of VERIFICATION_TYPES
+export type CreatableVerificationType = (typeof CREATABLE_VERIFICATION_TYPES)[number];
+
 export const VERIFICATION_STATUSES = [
   'INITIATED',
   'ASSIGNED',
@@ -67,7 +80,8 @@ export const CreateVerificationRequestSchema = z.object({
   applicationId: z.string().min(1, 'Application ID is required'),
   partyId: z.string().nullable().optional(),
   customerId: z.string().nullable().optional(),
-  verificationType: z.enum(VERIFICATION_TYPES),
+  // P0-04: only the creatable types; the three historic field checks are refused (the route names the type in the 422).
+  verificationType: z.enum(CREATABLE_VERIFICATION_TYPES),
   assignedToUserId: z.string().nullable().optional(),
   assignedToQueueId: z.string().nullable().optional(),
   branchId: z.string().min(1, 'Branch ID is required'),

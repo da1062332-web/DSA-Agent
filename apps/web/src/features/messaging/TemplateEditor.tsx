@@ -13,7 +13,6 @@ import {
   Grid,
   InputLabel,
   MenuItem,
-  Paper,
   Select,
   TextField,
   Typography,
@@ -27,6 +26,9 @@ import {
   type MessageTemplate,
   type TemplateVariableDeclaration,
 } from '@dsa/contracts';
+import { TemplateChannelFields } from './TemplateChannelFields';
+import { TemplatePreview } from './TemplatePreview';
+import { channelFieldProblems, channelFieldsPayload } from './template-fields';
 
 export interface TemplateEditorProps {
   open: boolean;
@@ -71,6 +73,10 @@ export function TemplateEditor({ open, onClose, onSuccess }: TemplateEditorProps
   const [channel, setChannel] = useState<MessageChannel>('EMAIL');
   const [category, setCategory] = useState<TemplateCategory>('TRANSACTIONAL');
   const [language, setLanguage] = useState('en');
+  // P4-08: what a channel adds: the subject of an email, the DLT registration of an SMS.
+  const [subject, setSubject] = useState('');
+  const [dltTemplateId, setDltTemplateId] = useState('');
+  const [dltEntityId, setDltEntityId] = useState('');
   const [body, setBody] = useState('Hello {{applicantName}}, your loan application status is {{status}}.');
   const [variables, setVariables] = useState<TemplateVariableDeclaration[]>([
     { name: 'applicantName', required: true, description: 'Applicant full name' },
@@ -137,15 +143,8 @@ export function TemplateEditor({ open, onClose, onSuccess }: TemplateEditorProps
     return { undeclared };
   }, [body, variables]);
 
-  // Preview synthetic rendering
-  const renderPreview = () => {
-    let preview = body;
-    for (const v of variables) {
-      const syntheticVal = `[${v.name.toUpperCase()}]`;
-      preview = preview.replaceAll(`{{${v.name}}}`, syntheticVal);
-    }
-    return preview;
-  };
+  const channelValues = { channel, subject, dltTemplateId, dltEntityId };
+  const fieldProblems = channelFieldProblems(channelValues);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -153,6 +152,11 @@ export function TemplateEditor({ open, onClose, onSuccess }: TemplateEditorProps
 
     if (bodyVariables.undeclared.length > 0) {
       setError(`Template body uses undeclared variable(s): {{${bodyVariables.undeclared.join('}}, {{')}}}. Declare them below before approving.`);
+      return;
+    }
+
+    if (Object.keys(fieldProblems).length > 0) {
+      setError('Correct the fields marked in red before saving.');
       return;
     }
 
@@ -168,6 +172,7 @@ export function TemplateEditor({ open, onClose, onSuccess }: TemplateEditorProps
           language: language.trim() || 'en',
           body: body.trim(),
           variables,
+          ...channelFieldsPayload(channelValues),
         },
       });
 
@@ -259,6 +264,16 @@ export function TemplateEditor({ open, onClose, onSuccess }: TemplateEditorProps
               </FormControl>
             </Grid>
 
+            <TemplateChannelFields
+              values={channelValues}
+              problems={fieldProblems}
+              onChange={(patch) => {
+                if (patch.subject !== undefined) setSubject(patch.subject);
+                if (patch.dltTemplateId !== undefined) setDltTemplateId(patch.dltTemplateId);
+                if (patch.dltEntityId !== undefined) setDltEntityId(patch.dltEntityId);
+              }}
+            />
+
             <Grid item xs={12}>
               <TextField
                 label="Template Body"
@@ -332,21 +347,14 @@ export function TemplateEditor({ open, onClose, onSuccess }: TemplateEditorProps
               </Box>
             </Grid>
 
-            {/* Live Synthetic Preview */}
+            {/* Live preview with sample data (P4-08) */}
             <Grid item xs={12}>
-              <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1 }}>
-                Live Message Preview:
-              </Typography>
               {bodyVariables.undeclared.length > 0 && (
                 <Alert severity="warning" sx={{ mb: 1.5 }}>
                   Undeclared variable(s) found in body: <strong>{bodyVariables.undeclared.map(v => `{{${v}}}`).join(', ')}</strong>. Please declare them above or remove them from the message body.
                 </Alert>
               )}
-              <Paper variant="outlined" sx={{ p: 2, bgcolor: '#f8fafc', borderRadius: 1.5 }}>
-                <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap', fontFamily: 'monospace' }}>
-                  {renderPreview()}
-                </Typography>
-              </Paper>
+              <TemplatePreview channel={channel} code={code} body={body} subject={subject} />
             </Grid>
           </Grid>
         </DialogContent>

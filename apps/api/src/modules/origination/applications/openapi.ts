@@ -12,6 +12,8 @@ import {
   DocumentLinkResponseSchema,
   DocumentResourceSchema,
   DocumentTypeSchema,
+  DigiLockerPullSchema,
+  DocumentVersionSchema,
   ReviewDocumentVersionSchema,
   UploadIntentResponseSchema,
   UpsertDocumentTypeSchema,
@@ -687,6 +689,61 @@ function registerPartyAndDocumentPaths(registry: OpenAPIRegistry, tag: string[])
       403: { description: 'FORBIDDEN' },
       404: { description: 'NOT_FOUND' },
       409: { description: 'INVALID_STATE (already reviewed) or DOCUMENT_QUARANTINED' },
+    },
+  });
+
+  // P4-07: scan a stored file again, and read the masked fields of a clean PAN card or bank statement.
+  registry.registerPath({
+    method: 'post',
+    path: '/v1/document-versions/{id}/rescan',
+    tags: doc,
+    operationId: 'API-DOC-010',
+    summary: 'Scan the stored file again; a clean file may become held, and a held file that passes becomes usable (document.upload)',
+    parameters: idem,
+    responses: {
+      200: { description: 'The version with its new scan status', content: json(DocumentVersionSchema) },
+      403: { description: 'FORBIDDEN' },
+      404: { description: 'NOT_FOUND (also when outside the caller scope)' },
+      409: { description: 'INVALID_STATE (purged, or the stored file does not match its hash)' },
+      503: { description: 'DEPENDENCY_UNAVAILABLE (the malware scanner does not answer)' },
+    },
+  });
+
+  registry.registerPath({
+    method: 'post',
+    path: '/v1/applications/{id}/documents/digilocker-pulls',
+    tags: doc,
+    operationId: 'API-DOC-012',
+    summary:
+      'Fetch one document the customer issued to DigiLocker (not an Aadhaar card) and store it like an upload: scanned, then submitted when clean (document.upload)',
+    parameters: idem,
+    request: { body: { required: true, content: json(DigiLockerPullSchema) } },
+    responses: {
+      201: { description: 'The new document version (scanStatus says whether it was clean)', content: json(DocumentVersionSchema) },
+      403: { description: 'FORBIDDEN, or CONSENT_REQUIRED (no live DigiLocker consent)' },
+      404: { description: 'NOT_FOUND (also when outside the caller scope)' },
+      409: { description: 'INVALID_STATE (the application is closed or the checklist item no longer waits for a file)' },
+      422: { description: 'VALIDATION_ERROR: an Aadhaar card, a type that does not match the item, an authorisation DigiLocker refused, or a file the type does not accept' },
+      429: { description: 'RATE_LIMITED (DigiLocker is busy)' },
+      503: { description: 'DEPENDENCY_UNAVAILABLE (no DigiLocker connection, no malware scanner, or no answer); nothing is stored' },
+    },
+  });
+
+  registry.registerPath({
+    method: 'post',
+    path: '/v1/document-versions/{id}/extraction',
+    tags: doc,
+    operationId: 'API-DOC-011',
+    summary: 'Read the masked fields of a CLEAN PAN card or bank statement; only a fixed list is kept (document.upload)',
+    parameters: idem,
+    responses: {
+      200: { description: 'The version with its extracted fields', content: json(DocumentVersionSchema) },
+      403: { description: 'FORBIDDEN' },
+      404: { description: 'NOT_FOUND (also when outside the caller scope)' },
+      409: { description: 'DOCUMENT_QUARANTINED (not clean) or INVALID_STATE (purged)' },
+      422: { description: 'VALIDATION_ERROR: not a PAN card or bank statement, unreadable, or nothing could be read' },
+      429: { description: 'RATE_LIMITED (the provider is busy)' },
+      503: { description: 'DEPENDENCY_UNAVAILABLE (reading is not set up, or the provider did not answer); nothing is stored' },
     },
   });
 
