@@ -61,6 +61,7 @@ export type * from './ports/lender-policy-port'; // P1-04 (Dipanshu)
 export type * from './ports/lender-case-package-port'; // P2-04 (Dipanshu)
 export type * from './ports/commission-port';
 export type * from './ports/connector-share-port'; // P2-03 (Bhushan)
+export type * from './ports/activity-port'; // P3-01 (Bhushan)
 export type * from './ports/kyc-port';
 export type * from './ports/bank-analysis-port'; // P4-15 (Vaibhav)
 export type * from './ports/bureau-port';
@@ -68,6 +69,7 @@ export * from './s3-text';
 export * from './customer-profile';
 export * from './application-collateral'; // P1-03 (Bhushan)
 export * from './push'; // P3-02 (Dipanshu)
+export * from './telecalling'; // P3-01 (Bhushan)
 export * from './date-only'; // P4-10 (Devyani) — calendar-day helpers for every `date` column
 export * from './post-sanction'; // P4-10 (Devyani)
 export type * from './ports/post-sanction-port'; // P4-10 (Devyani)

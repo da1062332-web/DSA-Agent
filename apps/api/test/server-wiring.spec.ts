@@ -32,6 +32,7 @@ describe('the production wiring provides what the routes require', () => {
     ['consentPort', 'lender packages and submissions (503 without it: nothing is shared without consent)'],
     ['partyPort', 'applications created from a customer and added parties (503 without it)'],
     ['outboxPort', 'domain events from finance, reconciliation and automation'],
+    ['activityPort', 'telecaller call outcomes on a lead (P3-01; 503 without it)'],
   ])('TEST-WIRING-%# createProductionDeps provides %s (%s)', (key) => {
     expect(depsBlock).toMatch(new RegExp(String.raw`\b${key}\b`));
   });

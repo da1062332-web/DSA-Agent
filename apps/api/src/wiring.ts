@@ -20,6 +20,7 @@ import { createConsentPort, createPartyPort } from './modules/crm/customers/cons
 import { createBorrowerFinancialsPort } from './modules/crm/customers/borrower-financials-port';
 import { createCompositeComplaintSubjectPort } from './modules/crm/leads/subject-port';
 import { createTaskPort } from './modules/crm/tasks/task-port';
+import { createActivityPort } from './modules/crm/activities/activity-port';
 import { IntegrationRegistry } from './modules/integrations/integration-registry';
 import { createBureauPullPort } from './modules/integrations/bureau-port';
 import { createKycCheckPort } from './modules/integrations/kyc-port';
@@ -83,6 +84,8 @@ export function createProductionDeps(
     outboxPort,
     decisionPort,
     taskPort,
+    // P3-01: a telecaller's call outcome on a lead is recorded as a CALL activity through this port, in the lead's transaction.
+    activityPort: createActivityPort({ audit }),
     // Lead conversion creates applications through this port; lender cases read the document checklist through it.
     applicationPort,
     commissionPort: createCommissionPort(),
