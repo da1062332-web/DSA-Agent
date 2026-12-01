@@ -69,7 +69,16 @@ describe('startup configuration guards', () => {
         'b'.repeat(64),
       ]),
     );
-    expect(message({ NODE_ENV: 'production', APP_SIGNING_SECRET: 'a'.repeat(64), ...withSecrets })).toBe('');
+    // Production also keeps documents in a bucket and scans every upload (src/document-guard.ts; TEST-DOC-010 to 013 cover each rule).
+    const withDocuments = {
+      DOCUMENT_STORE: 's3',
+      DOCUMENT_S3_ENDPOINT: 'https://s3.example.test',
+      DOCUMENT_S3_BUCKET: 'documents-synthetic',
+      DOCUMENT_S3_ACCESS_KEY_ID: 'access-synthetic',
+      DOCUMENT_S3_SECRET_ACCESS_KEY: 'secret-access-synthetic-value',
+      CLAMAV_ADDRESS: 'clamd.internal:3310',
+    };
+    expect(message({ NODE_ENV: 'production', APP_SIGNING_SECRET: 'a'.repeat(64), ...withSecrets, ...withDocuments })).toBe('');
     expect(message({ APP_SIGNING_SECRET: 'a'.repeat(64) })).not.toContain('a'.repeat(64));
   });
 

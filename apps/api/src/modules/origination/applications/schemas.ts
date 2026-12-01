@@ -1,6 +1,13 @@
 // Request and response schemas for MOD-APP Loan Applications (owner: Dev 3; DSA Notion MODULE 16). Money is a decimal
 // string (Contracts §5). Scope is applied by the handlers, not here.
-import { IdSchema, PARTY_RELATIONSHIPS, freeTextNoS3 } from '@dsa/contracts';
+import {
+  BalanceTransferInputSchema,
+  BalanceTransferSchema,
+  IdSchema,
+  PARTY_RELATIONSHIPS,
+  PRODUCT_VARIANTS,
+  freeTextNoS3,
+} from '@dsa/contracts';
 import { z } from 'zod';
 
 // Free text rejects PAN, Aadhaar and 9–18-digit account-like numbers (Contracts §12, S3 out of MVP).
@@ -82,6 +89,10 @@ export const Application = z.object({
   /** Why the file was sent back for rework (T-APP-03); cleared when it goes back to review (T-APP-02). */
   reworkReason: z.string().nullable(),
   salesOwnerId: z.string(),
+  // P4-04 (Dipanshu): the product variant. balanceTransfer is on the single-resource reads and writes (not on list rows).
+  productVariant: z.enum(PRODUCT_VARIANTS),
+  topUpOfApplicationId: z.string().nullable(),
+  balanceTransfer: BalanceTransferSchema.nullable().optional(),
   opsOwnerId: z.string().nullable(),
   opsQueueId: z.string().nullable(),
   version: z.number().int(),
@@ -107,6 +118,10 @@ export const ApplicationPatch = z
     tenureMonths: z.number().int().min(1).max(480).optional(),
     purposeCode: PurposeCode.nullable().optional(),
     applicantType: ApplicantType.optional(),
+    // P4-04 (Dipanshu): variant fields; checked against the file by validateVariant (variants.ts).
+    productVariant: z.enum(PRODUCT_VARIANTS).optional(),
+    balanceTransfer: BalanceTransferInputSchema.nullable().optional(),
+    topUpOfApplicationId: z.string().trim().min(3).max(64).nullable().optional(),
   })
   .strict()
   .refine((p) => Object.values(p).some((v) => v !== undefined), {
@@ -205,6 +220,10 @@ export const ApplicationCreate = z
     purposeCode: PurposeCode.optional(),
     applicantType: ApplicantType,
     salesOwnerUserId: z.string().trim().min(3).max(64).optional(),
+    // P4-04 (Dipanshu): FRESH when left out.
+    productVariant: z.enum(PRODUCT_VARIANTS).optional(),
+    balanceTransfer: BalanceTransferInputSchema.nullable().optional(),
+    topUpOfApplicationId: z.string().trim().min(3).max(64).nullable().optional(),
   })
   .strict();
 

@@ -202,6 +202,8 @@ describe('TEST-LEAD-P301 telecaller flow', () => {
       .set('Idempotency-Key', key('cb-past'))
       .send({ outcomeCode: 'CALLBACK_REQUESTED', callbackAt: '2020-01-01T10:00:00+05:30' });
     expect(past.status).toBe(422);
+    expect(past.body.error.details[0]).toMatchObject({ field: 'callbackAt', issue: 'IN_PAST' });
+    expect(past.body.error.message).toMatch(/already passed/);
   });
 
   it('TEST-LEAD-P301-05 INTERESTED, then Handover: the branch RM with the fewest open leads gets the lead and exactly one task due tomorrow', async () => {
@@ -257,6 +259,17 @@ describe('TEST-LEAD-P301 telecaller flow', () => {
       [lead.id],
     );
     expect(tasks.rows).toEqual([{ owner_user_id: RIYA, ist: '10:00' }]);
+    // Sneha can no longer open the lead, so her open tasks on it (the first-contact task from routing) were cancelled, not left behind.
+    const left = await env.admin.query(
+      `select owner_user_id, status, completion_note from app.task where linked_id = $1 and type = 'CALL'`,
+      [lead.id],
+    );
+    expect(left.rows.length).toBeGreaterThan(0);
+    for (const row of left.rows) {
+      expect(row).toMatchObject({ owner_user_id: SNEHA, status: 'CANCELLED' });
+      expect(row.completion_note).toMatch(/handed over/);
+    }
+    expect(first.body.handover.cancelledTaskIds).toHaveLength(left.rows.length);
     const asg = await env.admin.query(
       `select from_user_id, to_user_id, reason_code from app.lead_assignment where lead_id = $1`,
       [lead.id],
@@ -281,5 +294,105 @@ describe('TEST-LEAD-P301 telecaller flow', () => {
       .send({ toUserId: AMIT });
     expect(res.status).toBe(422);
     expect(res.body.error.code).toBe('INVALID_ASSIGNEE');
+  });
+
+  it('TEST-LEAD-P301-07 an admin sets up a telecaller queue through the work-queue API, and new leads route to its member', async () => {
+    const admin = env.appAs(env.A, ['config.manage', 'user.manage']);
+    const created = await request(admin)
+      .post('/v1/work-queues')
+      .set('Idempotency-Key', key('wq'))
+      .send({
+        code: 'TC-KN-BLR',
+        name: 'Kannada telecallers, Bengaluru',
+        kind: 'FUNCTIONAL',
+        recordTypes: ['LEAD', 'TASK'],
+        languages: ['KN', 'KN'],
+        pincodePrefixes: ['560'],
+      });
+    expect(created.status, JSON.stringify(created.body)).toBe(201);
+    expect(created.body).toMatchObject({ languages: ['KN'], pincodePrefixes: ['560'] });
+
+    const members = await request(admin)
+      .put(`/v1/work-queues/${created.body.id}/members`)
+      .set('If-Match', `"${created.body.version}"`)
+      .send({ members: [{ userId: AMIT, canPick: true, canAssign: false }] });
+    expect(members.status, JSON.stringify(members.body)).toBe(200);
+
+    const lead = await createLead({ preferredLanguage: 'KN', pincode: '560034' });
+    expect(lead.ownerUserId).toBe(AMIT);
+
+    // Routing a lead advances the queue's round-robin cursor, which moves its version: read the current one.
+    const current = await request(admin).get(`/v1/work-queues/${created.body.id}`);
+    const v = `"${current.body.version}"`;
+    // Prefixes without a language, a bad prefix and an unknown language are refused; the queue keeps its set-up.
+    const noLang = await request(admin)
+      .patch(`/v1/work-queues/${created.body.id}`)
+      .set('If-Match', v)
+      .send({ languages: [] });
+    expect(noLang.status).toBe(422);
+    const badPrefix = await request(admin)
+      .patch(`/v1/work-queues/${created.body.id}`)
+      .set('If-Match', v)
+      .send({ pincodePrefixes: ['0560'] });
+    expect(badPrefix.status).toBe(422);
+    const badLang = await request(admin)
+      .patch(`/v1/work-queues/${created.body.id}`)
+      .set('If-Match', v)
+      .send({ languages: ['XX'] });
+    expect(badLang.status).toBe(422);
+
+    // Clearing both turns it back into an ordinary queue, and the next Kannada lead falls back to the branch routing.
+    const cleared = await request(admin)
+      .patch(`/v1/work-queues/${created.body.id}`)
+      .set('If-Match', v)
+      .send({ languages: [], pincodePrefixes: [] });
+    expect(cleared.status, JSON.stringify(cleared.body)).toBe(200);
+    expect(cleared.body).toMatchObject({ languages: [], pincodePrefixes: [] });
+    const after = await createLead({ preferredLanguage: 'KN', pincode: '560034' });
+    expect(after.ownerUserId).not.toBe(AMIT);
+    const audit = await env.admin.query(
+      `select after->'languages' as langs from app.audit_event where entity_id = $1 and action = 'work_queue.created'`,
+      [created.body.id],
+    );
+    expect(audit.rows[0].langs).toEqual(['KN']);
+  });
+
+  it('TEST-LEAD-P301-08 API-LEAD-017 the caller sees the full number to dial; others, closed leads and withdrawn consent do not', async () => {
+    const lead = await createLead({ preferredLanguage: 'MR', pincode: '411045' });
+    expect(lead.ownerUserId).toBe(SNEHA);
+    const sneha = telecallerApp(SNEHA, [MARATHI_QUEUE]);
+
+    const shown = await request(sneha).post(`/v1/leads/${lead.id}/phone-reveal`).send({});
+    expect(shown.status, JSON.stringify(shown.body)).toBe(200);
+    expect(shown.headers['cache-control']).toBe('no-store');
+    expect(shown.body.mobile).toMatch(/^\+91\d{10}$/);
+    expect(shown.body.telUri).toBe(`tel:${shown.body.mobile}`);
+    // The lead resource and lists stay masked.
+    const detail = await request(sneha).get(`/v1/leads/${lead.id}`);
+    expect(JSON.stringify(detail.body)).not.toContain(shown.body.mobile.slice(3));
+
+    // Audited, and the audit never holds the number.
+    const audit = await env.admin.query(
+      `select actor_id, after::text as after from app.audit_event where entity_id = $1 and action = 'lead.phone_revealed'`,
+      [lead.id],
+    );
+    expect(audit.rows).toHaveLength(1);
+    expect(audit.rows[0].actor_id).toBe(SNEHA);
+    expect(audit.rows[0].after).not.toContain(shown.body.mobile.slice(3));
+
+    // Another telecaller does not learn the lead exists.
+    expect(
+      (await request(telecallerApp(AMIT)).post(`/v1/leads/${lead.id}/phone-reveal`).send({})).status,
+    ).toBe(404);
+
+    // No active contact consent: refused.
+    await env.admin.query(
+      `update app.consent_record set status = 'WITHDRAWN', withdrawn_at = now(), withdrawn_by = 'iso', withdrawal_reason = 'Test'
+        where subject_type = 'LEAD' and subject_id = $1 and status = 'ACTIVE'`,
+      [lead.id],
+    );
+    const noConsent = await request(sneha).post(`/v1/leads/${lead.id}/phone-reveal`).send({});
+    expect(noConsent.status).toBe(422);
+    expect(noConsent.body.error.code).toBe('CONSENT_REQUIRED');
   });
 });

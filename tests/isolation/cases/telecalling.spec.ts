@@ -74,6 +74,17 @@ describe('TEST-SEC-001 telecaller flow: tenants never cross', () => {
     await unchanged();
   });
 
+  it('API-LEAD-017: tenant B cannot see the number of a tenant A lead (404, nothing audited)', async () => {
+    const res = await request(env.appAs(env.B, codes)).post(`/v1/leads/${LEAD_A}/phone-reveal`).send({});
+    expect(res.status).toBe(404);
+    expect(JSON.stringify(res.body)).not.toContain('98765011');
+    const audit = await env.admin.query(
+      `select count(*)::int as n from app.audit_event where entity_id = $1 and action = 'lead.phone_revealed'`,
+      [LEAD_A],
+    );
+    expect(audit.rows[0].n).toBe(0);
+  });
+
   it('API-LEAD-015: tenant B logs a call on its own lead, and tenant A sees no activity of it', async () => {
     const res = await request(env.appAs(env.B, codes))
       .post(`/v1/leads/${LEAD_B}/call-outcomes`)

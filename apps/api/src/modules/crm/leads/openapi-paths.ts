@@ -114,4 +114,12 @@ export function registerPaths(registry: OpenAPIRegistry): void {
     idempotent: true,
     ifMatch: true,
   });
+  registerOperation(registry, {
+    method: 'post',
+    path: '/v1/leads/:id/phone-reveal',
+    operationId: 'API-LEAD-017',
+    summary:
+      'Show the full mobile number of an open lead to the person about to call it; audited, no-store (lead.update, contact consent)',
+    tag,
+  });
 }

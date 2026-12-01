@@ -53,11 +53,16 @@ export class LeadPage extends BasePage {
     await this.click(this.submitLeadBtn, delayMs);
   }
 
+  // P3-01: these status-only changes moved into the lead page's "More" menu (Log call moves the state by itself).
+  readonly moreBtn = this.page.locator('[data-testid="lead.action.more"]');
+
   async attemptContact(delayMs = 1500): Promise<void> {
+    if (!(await this.attemptContactBtn.isVisible())) await this.moreBtn.click();
     await this.click(this.attemptContactBtn, delayMs);
   }
 
   async markInProgress(delayMs = 1500): Promise<void> {
+    if (!(await this.inProgressBtn.isVisible())) await this.moreBtn.click();
     await this.click(this.inProgressBtn, delayMs);
   }
 

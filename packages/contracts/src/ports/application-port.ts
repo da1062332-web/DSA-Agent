@@ -152,4 +152,13 @@ export interface ApplicationPort {
    *  application moves to UNDER_REVIEW as T-APP-02, with status history, outbox event and audit event; otherwise nothing happens.
    *  Added 2026-10-28 (additive, Contracts §15). */
   onChecklistItemChanged(tx: Tx, ctx: RequestContext, checklistItemId: string): Promise<{ advanced: boolean }>;
+
+  /** Inside caller tx. The live insurance lines sold with an application (P4-04, migration 0123), each with the commission category
+   *  the commission engine pays it under (INS_CREDIT_LIFE, INS_HEALTH, INS_PROPERTY). Empty for an application not in the tenant.
+   *  Added 2026-12-01 (additive and optional, Contracts §15). */
+  getInsuranceLines?(
+    tx: Tx,
+    ctx: RequestContext,
+    applicationId: string,
+  ): Promise<{ id: string; commissionCategory: string; premium: Money; provider: string }[]>;
 }

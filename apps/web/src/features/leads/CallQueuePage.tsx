@@ -1,6 +1,6 @@
 // /leads/calls — the telecaller's call queue (owner: Bhushan; task P3-01). Lists the open leads the telecaller owns and those waiting in
 // their telecaller queues (GET /v1/leads, API-LEAD-002, already limited to the caller's scope), in calling order: callbacks that are
-// due, then new leads by priority and age, then the rest by their next follow-up. "Next lead" opens the first one; "Log call" opens
+// due, then new leads by priority and age, then the rest by their next follow-up. "Next lead" opens the first one; "Call" shows the number to dial (no integrated dialler) and "Log call" opens
 // the call outcome dialog (API-LEAD-015) in place.
 import {
   Alert,
@@ -13,6 +13,7 @@ import {
   Table,
   TableBody,
   TableCell,
+  TableContainer,
   TableHead,
   TableRow,
   Typography,
@@ -25,11 +26,25 @@ import { useMe } from '../../api/useMe';
 import { displayMobile } from '../../shell/display';
 import { PageHeader } from '../../ui';
 import { fetchLeads } from './api';
-import { CallOutcomeDialog } from './TelecallerActions';
+import { CallLeadDialog, CallOutcomeDialog } from './TelecallerActions';
 import type { LeadResource } from './types';
 
 const OPEN_STATES = ['NEW', 'CONTACT_ATTEMPTED', 'IN_PROGRESS', 'QUALIFIED'];
 const PRIORITY_RANK: Record<string, number> = { HIGH: 0, MEDIUM: 1, LOW: 2 };
+const HIDE_SMALL = { display: { xs: 'none', md: 'table-cell' } } as const;
+/** The action column stays pinned at the right edge while the other columns scroll under it on narrow screens. */
+const PINNED_RIGHT = {
+  position: 'sticky',
+  right: 0,
+  zIndex: 1,
+  backgroundColor: 'background.paper',
+  boxShadow: 'inset 1px 0 0 rgba(15, 23, 42, 0.08)',
+} as const;
+/** CONTACT_ATTEMPTED -> "Contact attempted". */
+const stateLabel = (state: string) => {
+  const words = state.toLowerCase().replace(/_/g, ' ');
+  return words.charAt(0).toUpperCase() + words.slice(1);
+};
 
 /**
  * Calling order. Bucket 0: a callback that is due now or overdue (earliest first). Bucket 1: a NEW lead never called (HIGH priority
@@ -79,6 +94,8 @@ export function CallQueuePage() {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const [calling, setCalling] = useState<LeadResource | null>(null);
+  // The lead whose number is on screen (Call); "Log outcome" there moves it to `calling`.
+  const [dialling, setDialling] = useState<LeadResource | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
   const leads = useQuery({
@@ -121,74 +138,119 @@ export function CallQueuePage() {
       )}
       {rows.length > 0 && (
         <Card>
-          <Table size="small" data-testid="leads.call-queue.table">
-            <TableHead>
-              <TableRow>
-                <TableCell>Lead</TableCell>
-                <TableCell>Mobile</TableCell>
-                <TableCell>Language</TableCell>
-                <TableCell>Pincode</TableCell>
-                <TableCell>State</TableCell>
-                <TableCell align="right">Attempts</TableCell>
-                <TableCell>Callback</TableCell>
-                <TableCell />
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {rows.map((l) => {
-                const due = l.nextFollowUpAt && Date.parse(l.nextFollowUpAt) <= now.getTime();
-                return (
-                  <TableRow key={l.id} hover data-testid={`leads.call-queue.row.${l.id}`}>
-                    <TableCell>
-                      <Stack direction="row" spacing={1} alignItems="center">
-                        <Typography
-                          component={RouterLink}
-                          to={`/leads/${l.id}`}
-                          variant="body2"
-                          fontWeight={600}
-                        >
-                          {l.fullName}
-                        </Typography>
-                        {l.priority === 'HIGH' && <Chip size="small" color="warning" label="High" />}
-                        {l.ownerQueueId && !l.ownerUserId && (
-                          <Chip size="small" variant="outlined" label="In queue" />
+          {/* Scrolls inside the card on narrow screens instead of cutting off the last column; pincode and attempts are hidden
+              below 900px so the columns a telecaller needs (who, number, language, callback, action) keep their room. */}
+          <TableContainer sx={{ overflowX: 'auto' }}>
+            <Table
+              size="small"
+              data-testid="leads.call-queue.table"
+              sx={{ '& td, & th': { whiteSpace: 'nowrap', px: { xs: 1.25, md: 2 } } }}
+            >
+              <TableHead>
+                <TableRow>
+                  <TableCell>Lead</TableCell>
+                  <TableCell>Mobile</TableCell>
+                  <TableCell>Language</TableCell>
+                  <TableCell sx={HIDE_SMALL}>Pincode</TableCell>
+                  <TableCell>State</TableCell>
+                  <TableCell align="right" sx={HIDE_SMALL}>
+                    Attempts
+                  </TableCell>
+                  <TableCell>Callback</TableCell>
+                  <TableCell align="right" sx={{ ...PINNED_RIGHT, backgroundColor: '#F8FAFC' }}>
+                    Action
+                  </TableCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {rows.map((l) => {
+                  const due = l.nextFollowUpAt && Date.parse(l.nextFollowUpAt) <= now.getTime();
+                  return (
+                    <TableRow key={l.id} hover data-testid={`leads.call-queue.row.${l.id}`}>
+                      <TableCell>
+                        <Stack direction="row" spacing={1} useFlexGap alignItems="center">
+                          <Typography
+                            component={RouterLink}
+                            to={`/leads/${l.id}`}
+                            variant="body2"
+                            fontWeight={600}
+                            sx={{
+                              color: 'primary.main',
+                              textDecoration: 'none',
+                              '&:hover': { textDecoration: 'underline' },
+                            }}
+                          >
+                            {l.fullName}
+                          </Typography>
+                          {l.priority === 'HIGH' && <Chip size="small" color="warning" label="High" />}
+                          {l.ownerQueueId && !l.ownerUserId && (
+                            <Chip size="small" variant="outlined" label="In queue" />
+                          )}
+                        </Stack>
+                      </TableCell>
+                      <TableCell sx={{ fontVariantNumeric: 'tabular-nums' }}>
+                        {displayMobile(l.mobileMasked)}
+                      </TableCell>
+                      <TableCell>
+                        {l.preferredLanguage
+                          ? (PREFERRED_LANGUAGE_LABELS[l.preferredLanguage as PreferredLanguage] ??
+                            l.preferredLanguage)
+                          : '—'}
+                      </TableCell>
+                      <TableCell sx={HIDE_SMALL}>{l.pincode ?? '—'}</TableCell>
+                      <TableCell>
+                        <Chip size="small" variant="outlined" label={stateLabel(l.state)} />
+                      </TableCell>
+                      <TableCell align="right" sx={HIDE_SMALL}>
+                        {l.contactAttempts}
+                      </TableCell>
+                      <TableCell>
+                        {l.nextFollowUpAt ? (
+                          <Typography variant="body2" color={due ? 'error.main' : 'text.primary'}>
+                            {ist(l.nextFollowUpAt)}
+                          </Typography>
+                        ) : (
+                          '—'
                         )}
-                      </Stack>
-                    </TableCell>
-                    <TableCell>{displayMobile(l.mobileMasked)}</TableCell>
-                    <TableCell>
-                      {l.preferredLanguage
-                        ? (PREFERRED_LANGUAGE_LABELS[l.preferredLanguage as PreferredLanguage] ??
-                          l.preferredLanguage)
-                        : '—'}
-                    </TableCell>
-                    <TableCell>{l.pincode ?? '—'}</TableCell>
-                    <TableCell>{l.state.replace(/_/g, ' ').toLowerCase()}</TableCell>
-                    <TableCell align="right">{l.contactAttempts}</TableCell>
-                    <TableCell>
-                      {l.nextFollowUpAt ? (
-                        <Typography variant="body2" color={due ? 'error.main' : 'text.primary'}>
-                          {ist(l.nextFollowUpAt)}
-                        </Typography>
-                      ) : (
-                        '—'
-                      )}
-                    </TableCell>
-                    <TableCell align="right">
-                      <Button
-                        size="small"
-                        onClick={() => setCalling(l)}
-                        data-testid={`leads.call-queue.log.${l.id}`}
-                      >
-                        Log call
-                      </Button>
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
+                      </TableCell>
+                      <TableCell align="right" sx={PINNED_RIGHT}>
+                        <Stack direction="row" spacing={1} useFlexGap justifyContent="flex-end">
+                          <Button
+                            size="small"
+                            variant="contained"
+                            onClick={() => setDialling(l)}
+                            data-testid={`leads.call-queue.call.${l.id}`}
+                          >
+                            Call
+                          </Button>
+                          <Button
+                            size="small"
+                            variant="outlined"
+                            onClick={() => setCalling(l)}
+                            data-testid={`leads.call-queue.log.${l.id}`}
+                          >
+                            Log call
+                          </Button>
+                        </Stack>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          </TableContainer>
         </Card>
+      )}
+      {dialling && (
+        <CallLeadDialog
+          lead={dialling}
+          open
+          onClose={() => setDialling(null)}
+          onLogOutcome={() => {
+            setCalling(dialling);
+            setDialling(null);
+          }}
+        />
       )}
       {calling && (
         <CallOutcomeDialog
@@ -202,6 +264,16 @@ export function CallQueuePage() {
               result.callOutcome.callbackDueAt
                 ? `Call logged for ${result.fullName}. Callback at ${ist(result.callOutcome.callbackDueAt)}.`
                 : `Call logged for ${result.fullName}.`,
+            );
+            // Show the lead as the server now has it straight away, then refresh the rest in the background.
+            const { callOutcome: _logged, ...updated } = result;
+            qc.setQueryData<{ data: LeadResource[]; meta: { nextCursor: string | null; limit: number } }>(
+              ['leads', 'call-queue'],
+              (old) =>
+                old && {
+                  ...old,
+                  data: old.data.map((l) => (l.id === updated.id ? { ...l, ...updated } : l)),
+                },
             );
             void qc.invalidateQueries({ queryKey: ['leads'] });
           }}

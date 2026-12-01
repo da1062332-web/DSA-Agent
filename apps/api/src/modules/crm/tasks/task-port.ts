@@ -10,5 +10,9 @@ export function createTaskPort(
   deps: Omit<TaskServiceDeps, 'repository'> & { repository?: TaskRepository },
 ): TaskPort {
   const service = new TaskService({ ...deps, repository: deps.repository ?? new SqlTaskRepository() });
-  return { createTask: (tx, ctx, cmd) => service.createTaskPort(tx, ctx, cmd) };
+  return {
+    createTask: (tx, ctx, cmd) => service.createTaskPort(tx, ctx, cmd),
+    // P3-01: a lead handover cancels the previous owner's open tasks on the lead.
+    cancelOpenTasks: (tx, ctx, cmd) => service.cancelOpenTasksPort(tx, ctx, cmd),
+  };
 }

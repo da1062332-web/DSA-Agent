@@ -22,7 +22,21 @@ export interface CreatedTask {
   replayed: boolean;
 }
 
+/** P3-01 (added 2026-12-01, Contracts §15): the open tasks on a record that a workflow step makes pointless, e.g. a handover. */
+export interface CancelOpenTasksCommand {
+  linked: { type: 'LEAD' | 'LOAN_APPLICATION' | 'LENDER_CASE'; id: string };
+  /** Only tasks owned by one of these users or queues are cancelled; tasks of anyone else on the record are left alone. */
+  owners: { userIds?: string[]; queueIds?: string[] };
+  /** Kept as the task's completion note: 3–200 chars, never personal data. */
+  reason: string;
+}
+
 export interface TaskPort {
   /** Inside caller tx. Validates owner (ACTIVE user or active queue whose record_types include TASK). Emits task.created + audit. */
   createTask(tx: Tx, ctx: RequestContext, cmd: CreateTaskCommand): Promise<CreatedTask>;
+  /**
+   * P3-01. Inside caller tx. Moves the OPEN, IN_PROGRESS and SNOOZED tasks matching `cmd` to CANCELLED with the reason, one audit
+   * event each. Optional, so older ports and fakes still satisfy the interface.
+   */
+  cancelOpenTasks?(tx: Tx, ctx: RequestContext, cmd: CancelOpenTasksCommand): Promise<{ taskIds: string[] }>;
 }

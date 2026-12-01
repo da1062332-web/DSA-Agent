@@ -47,6 +47,7 @@ export class AutomationEngine {
         taskPort: deps.taskPort,
         userDirectoryPort: deps.userDirectoryPort,
         auditPort: deps.auditPort,
+        templateMessagePort: deps.templateMessagePort,
       }),
       ...(deps.handlers as Record<StepType, StepHandler>),
     };

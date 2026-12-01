@@ -37,6 +37,7 @@ import type {
   VoidTrancheInput,
 } from './types';
 import { NotSet } from '../../ui/NotSet';
+import { PostSanctionTab } from './PostSanctionTab';
 import { RowAction } from '../../shell/RowAction';
 
 interface SanctionsPanelProps {
@@ -574,6 +575,13 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
           )}
         </CardContent>
       </Card>
+
+      {/* P4-10: everything between the letter and the money — conditions, documents due, mandate, e-signature. */}
+      {activeSanction && (
+        <Can action="sanction.record" fallback={<PostSanctionTab sanctionId={activeSanction.id} canEdit={false} />}>
+          <PostSanctionTab sanctionId={activeSanction.id} canEdit />
+        </Can>
+      )}
 
       {/* Disbursement Tranches Section */}
       {activeSanction && (

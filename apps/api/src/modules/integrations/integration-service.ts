@@ -14,6 +14,7 @@ import {
   type RequestContext,
   type Tx,
 } from '@dsa/contracts';
+import crypto from 'node:crypto';
 import { sql } from 'kysely';
 import type { ApiDeps } from '../types';
 import { monotonicFactory } from 'ulid';
@@ -40,6 +41,56 @@ export const toConnection = (r: Row): IntegrationConnection => ({
   updatedAt: iso(r.updated_at),
   updatedBy: String(r.updated_by),
 });
+
+const WHATSAPP_CAPABILITY = 'MESSAGING.WHATSAPP';
+
+/** The path a provider calls back on, under /public/v1, for a messaging connection: provider and the unguessable connection path id. */
+const callbackPathOf = (provider: string, connectionPathId: string): string =>
+  `/public/v1/webhooks/messaging/${provider.toLowerCase()}/${connectionPathId}`;
+
+/**
+ * P3-03: a WhatsApp connection gets one public callback entry (public_entry_index, kind WEBHOOK) so a provider can reach this API without a
+ * user token. It is created with the connection, follows the connection's status (an inactive connection's path stops resolving), and has no
+ * signing secret of its own: Twilio signs with the account auth token, which is resolved from the vault when a callback arrives.
+ */
+async function syncCallbackEntry(tx: Tx, tenantId: string, connection: IntegrationConnection): Promise<void> {
+  const status = connection.status === 'ACTIVE' ? 'ACTIVE' : 'INACTIVE';
+  const existing = await sql<{ connection_path_id: string }>`
+    SELECT connection_path_id FROM app.public_entry_index
+     WHERE tenant_id = ${tenantId} AND connection_id = ${connection.id} AND kind = 'WEBHOOK' LIMIT 1`.execute(
+    tx,
+  );
+  if (existing.rows[0]) {
+    await sql`
+      UPDATE app.public_entry_index SET status = ${status}, provider = ${connection.provider.toLowerCase()}
+       WHERE connection_path_id = ${existing.rows[0].connection_path_id} AND tenant_id = ${tenantId}`.execute(
+      tx,
+    );
+    return;
+  }
+  await sql`
+    INSERT INTO app.public_entry_index (connection_path_id, tenant_id, provider, connection_id, status, kind)
+    VALUES (${`wa_${crypto.randomBytes(18).toString('base64url')}`}, ${tenantId}, ${connection.provider.toLowerCase()},
+            ${connection.id}, ${status}, 'WEBHOOK')`.execute(tx);
+}
+
+/** Adds webhookPath to the WhatsApp connections in `list` (null for the rest, and for one whose entry is inactive or missing). */
+async function attachCallbackPaths(
+  tx: Tx,
+  tenantId: string,
+  list: IntegrationConnection[],
+): Promise<IntegrationConnection[]> {
+  const ids = list.filter((c) => c.capability.toUpperCase() === WHATSAPP_CAPABILITY).map((c) => c.id);
+  const paths = new Map<string, string>();
+  if (ids.length > 0) {
+    const rows = await sql<{ connection_id: string; connection_path_id: string; provider: string }>`
+      SELECT connection_id, connection_path_id, provider FROM app.public_entry_index
+       WHERE tenant_id = ${tenantId} AND kind = 'WEBHOOK' AND status = 'ACTIVE'
+         AND connection_id IN (${sql.join(ids.map((id) => sql`${id}`))})`.execute(tx);
+    for (const r of rows.rows) paths.set(r.connection_id, callbackPathOf(r.provider, r.connection_path_id));
+  }
+  return list.map((c) => ({ ...c, webhookPath: paths.get(c.id) ?? null }));
+}
 
 export class IntegrationService {
   private registry: IntegrationRegistry;
@@ -164,7 +215,7 @@ export class IntegrationService {
            ${query?.provider ? sql`AND upper(provider) = ${query.provider.toUpperCase()}` : sql``}
            ${query?.status ? sql`AND status = ${query.status}` : sql``}
          ORDER BY updated_at DESC, id DESC`.execute(tx);
-      const all = r.rows.map(toConnection);
+      const all = await attachCallbackPaths(tx, tenantId, r.rows.map(toConnection));
       return { data: all.slice(0, limit), meta: { total: all.length } };
     });
     if (fromDb !== NO_DB) return fromDb;
@@ -202,7 +253,10 @@ export class IntegrationService {
     provider: string,
     capability: string,
   ): Promise<IntegrationConnection> {
-    const fromDb = await this.inTx(ctx, (tx) => this.findConnection(tx, provider, capability));
+    const fromDb = await this.inTx(ctx, async (tx) => {
+      const found = await this.findConnection(tx, provider, capability);
+      return found ? (await attachCallbackPaths(tx, ctx.principal.tenantId, [found]))[0]! : null;
+    });
     const conn =
       fromDb !== NO_DB
         ? fromDb
@@ -339,6 +393,11 @@ export class IntegrationService {
           },
           permissionUsed: 'integration.manage',
         });
+        // P3-03: a WhatsApp connection gets (or keeps) its callback entry in the same transaction, and reports the path.
+        if (capabilityUpper === WHATSAPP_CAPABILITY) {
+          await syncCallbackEntry(tx, tenantId, updated);
+          return (await attachCallbackPaths(tx, tenantId, [updated]))[0]!;
+        }
       } else {
         this.connections.set(key, updated);
       }

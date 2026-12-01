@@ -1,4 +1,5 @@
 // apps/web/src/features/verification/types.ts — owner: Developer 2 (Module 19: Verification)
+import type { CreatableVerificationType } from '@dsa/contracts';
 
 export type VerificationType =
   'DOCUMENT_REVIEW' | 'IDENTITY_KYC' | 'RESIDENCE_FI' | 'OFFICE_FI' | 'EMPLOYMENT' | 'BANK_STATEMENT';
@@ -50,7 +51,8 @@ export interface CreateVerificationInput {
   applicationId: string;
   partyId?: string;
   customerId?: string;
-  verificationType: VerificationType;
+  // P0-04: only the creatable types; the three old field-check types can be read and filtered, not created.
+  verificationType: CreatableVerificationType;
   branchId: string;
   priority?: VerificationPriority;
   assignedToUserId?: string;

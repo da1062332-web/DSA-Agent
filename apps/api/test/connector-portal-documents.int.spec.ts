@@ -382,7 +382,8 @@ describe('partner document upload (TEST-CPT-DOC)', () => {
         where d.checklist_item_id = $1`,
       [ADDR],
     );
-    expect(version.rows[0].scan_status).toBe('QUARANTINED');
+    // P4-07: a file the scanner found infected is INFECTED, not merely held.
+    expect(version.rows[0].scan_status).toBe('INFECTED');
   });
 
   it('TEST-CPT-DOC-08 a scanner that stops answering blocks completion, the upload stays pending, and a retry after recovery is accepted', async () => {

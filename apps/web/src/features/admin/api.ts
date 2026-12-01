@@ -64,6 +64,10 @@ export interface WorkQueue {
   branchId: string | null;
   teamId: string | null;
   recordTypes: RecordType[];
+  /** P3-01: languages a telecaller queue serves (empty for other queues). */
+  languages: string[];
+  /** P3-01: pincode prefixes it covers (empty: every pincode). */
+  pincodePrefixes: string[];
   active: boolean;
   memberCount: number;
   version: number;

@@ -263,7 +263,7 @@ export async function logCallOutcome(
 }
 
 export type HandoverResponse = LeadResource & {
-  handover: { toUserId: string; taskId: string; taskDueAt: string };
+  handover: { toUserId: string; taskId: string; taskDueAt: string; cancelledTaskIds?: string[] };
 };
 
 /** P3-01 API-LEAD-016: hand the lead to a relationship manager of its branch, with one follow-up task (lead.update). */
@@ -279,6 +279,24 @@ export async function handoverLead(
       body: JSON.stringify(body),
       ifMatch,
       idempotencyKey,
+    })
+  ).data;
+}
+
+export interface LeadPhone {
+  leadId: string;
+  /** E.164, e.g. +919876530104. Shown only on screen for the call; never cached. */
+  mobile: string;
+  telUri: string;
+  revealedAt: string;
+}
+
+/** P3-01 API-LEAD-017: the full number of an open lead, for the person about to dial it (lead.update; audited). */
+export async function revealLeadPhone(id: string): Promise<LeadPhone> {
+  return (
+    await request<LeadPhone>(`/v1/leads/${encodeURIComponent(id)}/phone-reveal`, {
+      method: 'POST',
+      body: JSON.stringify({}),
     })
   ).data;
 }

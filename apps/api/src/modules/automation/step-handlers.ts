@@ -3,6 +3,7 @@ import {
   ALLOWED_UPDATE_FIELDS,
   PROHIBITED_UPDATE_FIELDS,
   type DecisionKey,
+  MESSAGE_CHANNELS,
   containsPan,
   type DecisionPort,
   type RequestContext,
@@ -18,6 +19,9 @@ import type {
   StepHandler,
   StepHandlerDependencies,
 } from './types';
+
+/** The subjects a message can be sent for: the messaging module reads a contact from these only. */
+const AUTOMATION_MESSAGE_SUBJECTS = ['LEAD', 'CUSTOMER', 'LOAN_APPLICATION'] as const;
 
 // Sensitive PII regexes to safeguard task titles from leaking customer data
 const RE_MOBILE = /(?:\+91|91)?[6-9]\d{9}\b/;
@@ -702,15 +706,115 @@ export function createDefaultStepHandlers(
           };
         }
 
-        return {
-          status: 'SUCCEEDED',
-          outputSnapshot: {
-            dispatched: true,
-            templateCode,
-            channel,
-            messageId: `msg_${ctx.executionId.slice(-8)}`,
-          },
+        // P4-08: a live step sends for real, through the messaging guard, or it fails. It never reports a send that did not happen.
+        if (!(MESSAGE_CHANNELS as readonly string[]).includes(channel)) {
+          return {
+            status: 'FAILED',
+            error: {
+              code: 'TEMPLATE_CONFIG_INVALID',
+              message: 'channel must be SMS, EMAIL or WHATSAPP',
+              classification: 'PERMANENT',
+            },
+          };
+        }
+        if (!(AUTOMATION_MESSAGE_SUBJECTS as readonly string[]).includes(ctx.subjectType)) {
+          return {
+            status: 'FAILED',
+            error: {
+              code: 'MESSAGE_SUBJECT_UNSUPPORTED',
+              message: 'A message can be sent for a lead, a customer or a loan application only',
+              classification: 'PERMANENT',
+            },
+          };
+        }
+        const requestCtx = ctx.requestCtx;
+        if (!deps.templateMessagePort || !requestCtx || (!ctx.tx && !deps.txRunner)) {
+          return {
+            status: 'FAILED',
+            error: {
+              code: 'MESSAGING_NOT_AVAILABLE',
+              message: 'Messages cannot be sent from this workflow: the messaging service is not connected',
+              classification: 'PERMANENT',
+            },
+          };
+        }
+        const port = deps.templateMessagePort;
+        const request = {
+          subjectType: ctx.subjectType as 'LEAD' | 'CUSTOMER' | 'LOAN_APPLICATION',
+          subjectId: ctx.subjectId,
+          channel: channel as 'SMS' | 'EMAIL' | 'WHATSAPP',
+          templateCode,
+          // One key per execution, step and channel: a retried step returns the message already sent instead of sending another.
+          idempotencyKey: `auto_${ctx.executionId}_${ctx.stepIndex}_${channel}`
+            .replace(/[^A-Za-z0-9_-]/g, '_')
+            .slice(0, 128),
+          correlationId: ctx.correlationId,
         };
+        try {
+          const outcome = ctx.tx
+            ? await port.sendTemplate(ctx.tx, requestCtx, request)
+            : await deps.txRunner!.withTenantTx(requestCtx, (tx) =>
+                port.sendTemplate(tx, requestCtx, request),
+              );
+          if (outcome.kind === 'SENT') {
+            if (outcome.status === 'FAILED') {
+              // The message is recorded as failed. A timeout may or may not have sent it: that is never repeated and goes to a person.
+              const unknown = outcome.failureReason === 'OUTCOME_UNKNOWN';
+              return {
+                status: 'FAILED',
+                error: {
+                  code: unknown ? 'MESSAGE_OUTCOME_UNKNOWN' : 'MESSAGE_NOT_SENT',
+                  message: unknown
+                    ? 'The provider did not answer in time, so it is not known whether the message was sent'
+                    : `The provider did not send the message (${outcome.failureReason ?? 'no reason given'})`,
+                  classification: unknown ? 'AMBIGUOUS' : 'PERMANENT',
+                },
+              };
+            }
+            return {
+              status: 'SUCCEEDED',
+              outputSnapshot: {
+                dispatched: true,
+                templateCode,
+                channel,
+                messageId: outcome.messageId,
+                messageStatus: outcome.status,
+              },
+            };
+          }
+          if (outcome.kind === 'RESCHEDULE') {
+            // Quiet hours or the hourly cap: try the same step again once it is over.
+            return {
+              status: 'FAILED',
+              error: {
+                code: outcome.reason === 'QUIET_HOURS' ? 'MESSAGE_QUIET_HOURS' : 'MESSAGE_FREQUENCY_CAPPED',
+                message: 'The message cannot be sent now and will be tried again later',
+                classification: 'RETRYABLE',
+                retryAfterMs: Math.max(60_000, outcome.runAt.getTime() - Date.now()),
+              },
+            };
+          }
+          // Skipped: no consent, opted out, no approved template, no number. Nothing was sent, and the step says so.
+          return {
+            status: 'SUCCEEDED',
+            outputSnapshot: {
+              dispatched: false,
+              skipped: true,
+              skippedReason: outcome.reason,
+              templateCode,
+              channel,
+            },
+          };
+        } catch {
+          return {
+            status: 'FAILED',
+            error: {
+              code: 'MESSAGE_DISPATCH_FAILED',
+              message: 'The message could not be handed to the messaging service',
+              classification: 'RETRYABLE',
+            },
+          };
+        }
       },
     },
 

@@ -17,6 +17,7 @@ import type {
   VerificationRequest,
 } from './types';
 import { VerificationCreateDialog } from './VerificationCreateDialog';
+import { FILTER_TYPE_OPTIONS } from './verification-types';
 import { Can } from '../../shell/Can';
 import { ApplicationName, BranchName, CustomerName, UserName } from '../../shell/display';
 import {
@@ -160,7 +161,7 @@ export function VerificationListPage() {
       {/* Header */}
       <PageHeader
         title="Verification Cases"
-        subtitle="Manage document attestation, identity KYC, and field investigation workflows"
+        subtitle="Manage document attestation, identity KYC and bank statement verification workflows"
         actions={
           <Stack direction="row" spacing={1.5}>
             <Button
@@ -249,12 +250,11 @@ export function VerificationListPage() {
                 sx={{ borderRadius: 2 }}
               >
                 <MenuItem value="ALL">All Types</MenuItem>
-                <MenuItem value="DOCUMENT_REVIEW">Document Review</MenuItem>
-                <MenuItem value="IDENTITY_KYC">Identity & KYC</MenuItem>
-                <MenuItem value="RESIDENCE_FI">Residence FI</MenuItem>
-                <MenuItem value="OFFICE_FI">Office FI</MenuItem>
-                <MenuItem value="EMPLOYMENT">Employment Check</MenuItem>
-                <MenuItem value="BANK_STATEMENT">Bank Statement</MenuItem>
+                {FILTER_TYPE_OPTIONS.map((option) => (
+                  <MenuItem key={option.value} value={option.value}>
+                    {option.label}
+                  </MenuItem>
+                ))}
               </Select>
             </FormControl>
 

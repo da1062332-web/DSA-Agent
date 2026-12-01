@@ -54,14 +54,32 @@ export const DOMAIN_EVENT_TYPES = [
   'application.collateral_added',
   'application.collateral_updated',
   'application.collateral_removed',
+  // Added 2026-12-01 (P4-04, Dipanshu; Contracts §15): an application's product variant changed, and insurance sold with it.
+  'application.variant_changed',
+  'application.insurance_added',
+  'application.insurance_removed',
   // Added 2026-11-28 (P4-15, Vaibhav; Contracts §15): a bank-statement analysis sent to the provider, and its result.
   'bank_analysis.submitted',
   'bank_analysis.completed',
   'bank_analysis.failed',
+  // Added 2026-11-30 (P3-03, Prathamesh; Contracts §15): a provider receipt moved a message forward, a customer replied, and a customer
+  // opted out (STOP). IDs and the new status only: never a mobile number or any text of a reply.
+  'message.status_changed',
+  'message.reply_received',
+  'message.opted_out',
+  // Added 2026-11-30 (P4-08, Prathamesh; Contracts section 15): a drip campaign was created, changed, activated or paused. IDs and the status only.
+  'drip_campaign.created',
+  'drip_campaign.updated',
+  'drip_campaign.activated',
+  'drip_campaign.paused',
   // Added 2026-12-01 (P3-01, Bhushan; Contracts §15): a telecaller logged a call outcome on a lead, and handed a lead to the
   // branch relationship manager.
   'lead.call_logged',
   'lead.handed_over',
+  // Added 2026-12-01 (P4-07, Prathamesh; Contracts section 15): a document version was scanned (MOD-DOC has emitted this since 2026-10-19 without
+  // registering it, so no subscriber could name it in a type-safe comparison), and the masked fields of a version were read. IDs and a status only.
+  'document.scanned',
+  'document.extracted',
 ] as const;
 export type DomainEventType = (typeof DOMAIN_EVENT_TYPES)[number];
 

@@ -11,6 +11,7 @@ import { AppError, type RequestContext } from '@dsa/contracts';
 import express, { type Router } from 'express';
 import { sql } from 'kysely';
 import type { ApiDeps } from '../types';
+import { receiveLenderWebhook } from './lender-api/webhook';
 
 const MAX_SKEW_SECONDS = 300;
 
@@ -93,6 +94,20 @@ export function createPublicIntegrationWebhookRouter(deps: ApiDeps): Router {
       return { duplicate: false };
     });
     res.status(200).json({ received: true, ...result });
+  });
+  // P4-11: a lender's signed status update. Its own path and its own signature header, because the secret is the connection's, read from the vault
+  // when the call arrives (see lender-api/webhook.ts); a lender whose API differs only in these names gets its own route like this one.
+  router.post('/lender-api/webhooks/:pathId', async (req, res) => {
+    const result = await receiveLenderWebhook(deps, {
+      pathId: String(req.params.pathId),
+      timestamp: req.get('x-lender-timestamp') ?? '',
+      signature: req.get('x-lender-signature') ?? '',
+      eventId: req.get('x-lender-event-id') ?? '',
+      rawBody:
+        (req as unknown as { rawBody?: Buffer }).rawBody ?? Buffer.from(JSON.stringify(req.body ?? {})),
+      body: req.body,
+    });
+    res.status(200).json(result);
   });
   return router;
 }

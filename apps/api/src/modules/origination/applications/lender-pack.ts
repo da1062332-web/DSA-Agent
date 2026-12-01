@@ -13,6 +13,7 @@ import {
   packFileName,
   type ErrorDetail,
   type FrozenPackageDocument,
+  type LenderPackPort,
   type PackParty,
   type RequestContext,
   type Tx,
@@ -238,6 +239,24 @@ export async function buildLenderPack(
     permissionUsed: 'lender_case.submit',
   });
   return { packageId: view.packageId, manifestSha256: view.manifestSha256, zip, names };
+}
+
+/**
+ * LenderPackPort (P4-11): the ZIP of the documents a case's FROZEN package lists, for the lender API connector. The same builder as the download, so
+ * the same checks (frozen, manifest intact, every file present and matching its hash) and the same audit and access-log rows apply.
+ */
+export function createLenderPackPort(deps: ApiDeps): LenderPackPort {
+  return {
+    async buildPack(tx, ctx, lenderCaseId) {
+      const built = await buildLenderPack(tx, ctx, deps, lenderCaseId);
+      return {
+        packageId: built.packageId,
+        manifestSha256: built.manifestSha256,
+        zip: built.zip,
+        names: built.names,
+      };
+    },
+  };
 }
 
 export function registerLenderPackRoutes(router: Router, deps: ApiDeps): void {
