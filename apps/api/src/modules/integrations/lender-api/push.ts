@@ -16,7 +16,10 @@ import { globalJobQueue, type JobHandler } from '../../platform/job-queue';
 import type { OutboxSubscriber } from '../../platform/outbox-relay';
 import { lenderApiContext, safeLenderText } from './apply-update';
 
-export const LENDER_API_PUSH_JOB = 'LENDER_API_PUSH';
+import { LENDER_API_PUSH_JOB } from './job-types';
+import { ensurePollScheduled } from './poll';
+
+export { LENDER_API_PUSH_JOB };
 
 /** One job per case attempt: a push booked twice (the outbox is at-least-once) is one push. */
 export const lenderApiPushJobId = (caseId: string, nonce = ''): string =>
@@ -143,5 +146,7 @@ export function createLenderApiPushHandler(deps: ApiDeps): JobHandler {
       lenderReference: outcome.reference,
       lockVersion: moved.lockVersion,
     });
+    // The lender's later statuses come by webhook, with polling as the fallback: make sure the tenant's sweep is running.
+    await ensurePollScheduled(deps, tx, tenantId);
   };
 }

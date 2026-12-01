@@ -23,6 +23,39 @@ describe('P4-11 wiring', () => {
     expect(read('src/wiring.ts')).toMatch(/createLenderApiPushSubscriber\(deps\)/);
   });
 
+  it('TEST-LAC-046 the sweep job is registered in both processes, the relay hands a stored lender call to the connector, and the routes and the public webhook are mounted', () => {
+    for (const file of ['src/server.ts', 'src/worker.ts']) {
+      expect(read(file), file).toContain(
+        'registerHandler(LENDER_API_SWEEP_JOB, createLenderApiSweepHandler(deps))',
+      );
+    }
+    expect(read('src/wiring.ts')).toContain('createLenderApiWebhookSubscriber(deps)');
+    expect(read('src/modules/integrations/router.ts')).toContain('registerLenderApiRoutes(router, deps)');
+    expect(read('src/modules/integrations/inbound-webhooks.ts')).toContain(
+      "router.post('/lender-api/webhooks/:pathId'",
+    );
+  });
+
+  it('TEST-LAC-047 the webhook secret is read from the vault when a call arrives and from nowhere else: no column, no setting, no log', () => {
+    const port = code(read('src/modules/integrations/lender-api-port.ts'));
+    expect(port).toContain('registry.resolveCredentialsFor(');
+    expect(port).toContain('credentials.apiSecret');
+    // The secret never leaves the port: it is not returned, not stored, not passed on.
+    expect(port.match(/apiSecret/g)).toHaveLength(2);
+    for (const file of [
+      'webhook.ts',
+      'routes.ts',
+      'poll.ts',
+      'push.ts',
+      'apply-update.ts',
+      'connection-store.ts',
+    ]) {
+      expect(code(read(`src/modules/integrations/lender-api/${file}`)), file).not.toMatch(
+        /apiSecret|apiKey|resolveSecret|console\./,
+      );
+    }
+  });
+
   it('TEST-LAC-041 production wiring supplies the lender API port, the lender case port and the pack port', () => {
     const wiring = read('src/wiring.ts');
     expect(wiring).toMatch(/lenderApiPort: createLenderApiPort\(/);

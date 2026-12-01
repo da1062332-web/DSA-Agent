@@ -78,6 +78,13 @@ export function createLenderCaseApiPort(deps: LenderCaseServiceDeps): LenderCase
       return r.rows[0] ? toSnapshot(r.rows[0]) : null;
     },
 
+    async getInScope(tx: Tx, ctx, caseId: string) {
+      // The case service enforces the permission and the branch scope, and answers NOT_FOUND for an unknown case.
+      await service.getCase(tx, ctx, caseId);
+      const r = await sql<CaseRow>`SELECT ${COLUMNS} FROM lender_case WHERE id = ${caseId}`.execute(tx);
+      return toSnapshot(r.rows[0]!);
+    },
+
     async findByReference(tx: Tx, lenderId: string, lenderReference: string) {
       // Scoped to the lender as well as the reference: two banks issue reference numbers in their own sequences. Row-level security keeps this
       // inside the caller's tenant.

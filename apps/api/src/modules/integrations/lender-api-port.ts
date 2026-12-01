@@ -20,6 +20,7 @@ import {
   findActiveLenderConnection,
   findLenderConnection,
   findLenderConnectionById,
+  listActiveLenderConnections,
   recordSync,
   toIntegrationConnection,
   type LenderApiConnectionRow,
@@ -62,6 +63,17 @@ export function createLenderApiPort(options: LenderApiPortOptions): LenderApiPor
   }
 
   return {
+    async listActive(tx, ctx) {
+      const rows = await listActiveLenderConnections(tx, ctx.principal.tenantId, environment());
+      return rows
+        .filter((r) => credentialsAreOwn(r) && registry.unusableReason(toIntegrationConnection(r)) === null)
+        .map((r) => ({
+          connectionId: r.id,
+          lenderId: r.lender_id,
+          pollIntervalMinutes: typeof r.config.pollIntervalMinutes === 'number' ? r.config.pollIntervalMinutes : 60,
+        }));
+    },
+
     async isConfigured(tx, ctx, lenderId) {
       return (await usable(tx, ctx.principal.tenantId, lenderId)).ok;
     },

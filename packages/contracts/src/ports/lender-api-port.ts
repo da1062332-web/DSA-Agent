@@ -58,7 +58,17 @@ export interface LenderApiWebhookCheck {
   signature: string;
 }
 
+/** A lender whose connection may serve this runtime right now, for the polling sweep. */
+export interface LenderApiActiveConnection {
+  connectionId: string;
+  lenderId: string;
+  /** How often the lender's open cases are asked about, in minutes. */
+  pollIntervalMinutes: number;
+}
+
 export interface LenderApiPort {
+  /** The tenant's connections that are ACTIVE for this runtime's environment and may serve it (a refused provider or foreign credential is left out). */
+  listActive(tx: Tx, ctx: RequestContext): Promise<LenderApiActiveConnection[]>;
   /** True when the lender has an ACTIVE connection that may serve this runtime. No vendor is called. */
   isConfigured(tx: Tx, ctx: RequestContext, lenderId: string): Promise<boolean>;
   pushCase(

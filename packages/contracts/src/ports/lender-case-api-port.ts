@@ -22,6 +22,11 @@ export interface LenderCaseSnapshot {
 
 export interface LenderCaseApiPort {
   findById(tx: Tx, caseId: string): Promise<LenderCaseSnapshot | null>;
+  /**
+   * The case as the caller may see it: the same permission (lender_case.read) and branch rules as GET /v1/lender-cases/{id}, so an unknown case is
+   * NOT_FOUND and one outside the caller's branches is FORBIDDEN, exactly as that endpoint answers. For the endpoints a person calls.
+   */
+  getInScope(tx: Tx, ctx: RequestContext, caseId: string): Promise<LenderCaseSnapshot>;
   /** Scoped to the lender: two banks issue reference numbers in their own sequences. */
   findByReference(tx: Tx, lenderId: string, lenderReference: string): Promise<LenderCaseSnapshot | null>;
   /**

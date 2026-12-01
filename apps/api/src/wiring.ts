@@ -49,6 +49,7 @@ import { createLenderCaseApiPort } from './modules/origination/lender-cases/api-
 import { createLenderPackPort } from './modules/origination/applications/lender-pack';
 import { createLenderApiPort } from './modules/integrations/lender-api-port';
 import { createLenderApiPushSubscriber } from './modules/integrations/lender-api/push';
+import { createLenderApiWebhookSubscriber } from './modules/integrations/lender-api/webhook';
 import { createSanctionTranchePort } from './modules/origination/sanctions/tranche-port';
 import { SanctionService } from './modules/origination/sanctions/service';
 import { SqlSanctionRepository } from './modules/origination/sanctions/repository';
@@ -214,5 +215,7 @@ export function createOutboxSubscribers(deps: ApiDeps): OutboxSubscriber[] {
     createExtractionSubscriber(deps),
     // P4-11: a case submitted by the API channel is pushed to the lender's partner API by a LENDER_API_PUSH job.
     createLenderApiPushSubscriber(deps),
+    // P4-11: a lender's verified, stored status update moves its case through the same service a person's click uses.
+    createLenderApiWebhookSubscriber(deps),
   ];
 }

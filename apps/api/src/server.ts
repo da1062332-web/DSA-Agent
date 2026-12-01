@@ -47,6 +47,7 @@ import {
   createExtractionJobHandler,
 } from './modules/origination/document-jobs/extraction-jobs';
 import { LENDER_API_PUSH_JOB, createLenderApiPushHandler } from './modules/integrations/lender-api/push';
+import { LENDER_API_SWEEP_JOB, createLenderApiSweepHandler } from './modules/integrations/lender-api/poll';
 
 // The HTTP API never holds the service-role key (ADR-SB-02, Architecture B): only the provisioning worker does. It is removed from this
 // process before anything else reads the environment.
@@ -164,6 +165,8 @@ globalJobQueue.registerHandler(DRIP_STEP_JOB, createDripStepJobHandler(deps));
 globalJobQueue.registerHandler(DOCUMENT_EXTRACT_JOB, createExtractionJobHandler(deps));
 // P4-11: pushes one submitted case to the lender's partner API; a lender that does not answer is tried again, and a job that keeps failing stays FAILED.
 globalJobQueue.registerHandler(LENDER_API_PUSH_JOB, createLenderApiPushHandler(deps));
+// P4-11: asks each active lender about its open cases (the fallback to its webhook), a page at a time, and books its own next run.
+globalJobQueue.registerHandler(LENDER_API_SWEEP_JOB, createLenderApiSweepHandler(deps));
 
 const app = createApp({
   deps,
