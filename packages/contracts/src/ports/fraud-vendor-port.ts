@@ -32,5 +32,7 @@ export type FraudVendorOutcome =
   | { kind: 'ERROR'; provider: string | null; reason: FraudVendorError; retryable: boolean };
 
 export interface FraudVendorPort {
+  /** Whether the tenant has an active fraud vendor connection for this runtime's environment. Reads no credential and calls no vendor. */
+  isConfigured(tx: Tx, ctx: RequestContext): Promise<boolean>;
   check(tx: Tx, ctx: RequestContext, request: FraudVendorRequest): Promise<FraudVendorOutcome>;
 }

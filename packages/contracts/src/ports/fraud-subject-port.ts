@@ -58,15 +58,15 @@ export interface FraudVendorContact {
 
 export interface FraudSubjectPort {
   /**
-   * The application, when it exists in the caller's tenant and in the record scope of `code`. Null reads as 404: another tenant's application and
-   * one out of scope are indistinguishable from one that does not exist.
+   * The application, when it exists in the caller's tenant and in the record scope of `code`. Throws NOT_FOUND (404) for another tenant's application
+   * and for one out of scope (indistinguishable from one that does not exist), and FORBIDDEN (403) when it is in scope but `code` is not held.
    */
   getSubject(
     tx: Tx,
     ctx: RequestContext,
     applicationId: string,
     code: Extract<PermissionCode, 'fraud.read' | 'fraud.override'>,
-  ): Promise<FraudSubject | null>;
+  ): Promise<FraudSubject>;
   identityKeys(tx: Tx, ctx: RequestContext, subject: FraudSubject): Promise<FraudIdentityKeys>;
   /** Shared keys with other applications since `since`. Only kinds that have at least one other application are returned. */
   sharedKeyMatches(tx: Tx, ctx: RequestContext, subject: FraudSubject, since: Date): Promise<FraudKeyMatch[]>;

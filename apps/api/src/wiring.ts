@@ -50,6 +50,10 @@ import { createLenderPackPort } from './modules/origination/applications/lender-
 import { createLenderApiPort } from './modules/integrations/lender-api-port';
 import { createLenderApiPushSubscriber } from './modules/integrations/lender-api/push';
 import { createLenderApiWebhookSubscriber } from './modules/integrations/lender-api/webhook';
+import { createFraudStageSubscriber } from './modules/integrations/fraud/jobs';
+import { createFraudVendorPort } from './modules/integrations/fraud-vendor-port';
+import { createFraudSubjectPort } from './modules/origination/verifications/fraud-subject';
+import { createApplicationHoldPort } from './modules/origination/applications/application-hold-port';
 import { createSanctionTranchePort } from './modules/origination/sanctions/tranche-port';
 import { SanctionService } from './modules/origination/sanctions/service';
 import { SqlSanctionRepository } from './modules/origination/sanctions/repository';
@@ -94,9 +98,10 @@ export function createProductionDeps(
   const channelPort = createChannelProviderPort({ registry: new IntegrationRegistry() });
   const taskPortForCases = taskPort;
 
+  const authz = createAuthz();
   const deps: ApiDeps = {
     txRunner,
-    authz: createAuthz(),
+    authz,
     audit,
     ids,
     userDirectory,
@@ -165,6 +170,11 @@ export function createProductionDeps(
       applicationPort,
       taskPort: taskPortForCases,
     }),
+    // P4-16: the fraud and risk check reads the application and its customer, asks a connected fraud vendor, and holds the application through these ports;
+    // without the first and the last the check is refused (503), and without the vendor only the internal checks run.
+    fraudSubjectPort: createFraudSubjectPort({ authz }),
+    fraudVendorPort: createFraudVendorPort({ registry: new IntegrationRegistry() }),
+    applicationHoldPort: createApplicationHoldPort({ audit }),
     // The automation step SEND_TEMPLATE_MESSAGE sends through this port; without it the step fails closed.
     templateMessagePort: createTemplateMessagePort({ txRunner, whatsappPort, channelPort, consentPort }),
     dataSharingPort: new PostgresDataSharingPort(),
@@ -217,5 +227,7 @@ export function createOutboxSubscribers(deps: ApiDeps): OutboxSubscriber[] {
     createLenderApiPushSubscriber(deps),
     // P4-11: a lender's verified, stored status update moves its case through the same service a person's click uses.
     createLenderApiWebhookSubscriber(deps),
+    // P4-16: an application that reaches review, or is ready for a lender, is checked for fraud and risk by a FRAUD_CHECK job.
+    createFraudStageSubscriber(deps),
   ];
 }

@@ -57,6 +57,17 @@ describe('P4-16 fraud vendor production guards', () => {
     }
   });
 
+  it('TEST-FRD-011 the development vault never serves a production fraud vendor either, whatever the provider (the real adapter is registered)', async () => {
+    const registry = new IntegrationRegistry(undefined, { nodeEnv: () => 'production' });
+    expect(
+      registry.unusableReason(connection({ provider: 'FRAUD_REST', environment: 'PRODUCTION' })),
+    ).toMatch(/development vault/);
+    expect(registry.unusableReason(connection({ provider: 'FRAUD_REST', environment: 'SANDBOX' }))).toMatch(
+      /development vault/,
+    );
+    expect(registry.getAdapter('FRAUD_REST')?.supportedCapabilities).toEqual(['FRAUD.CHECK']);
+  });
+
   it('TEST-FRD-012 outside production the simulated vendor answers the band it was configured with (LOW by default) and a count of signals, never text', async () => {
     const registry = new IntegrationRegistry(realVault, { nodeEnv: () => 'test' });
     const run = async (config: Record<string, unknown>) =>
