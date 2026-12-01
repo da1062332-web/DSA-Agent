@@ -1,6 +1,6 @@
 // /leads/calls — the telecaller's call queue (owner: Bhushan; task P3-01). Lists the open leads the telecaller owns and those waiting in
 // their telecaller queues (GET /v1/leads, API-LEAD-002, already limited to the caller's scope), in calling order: callbacks that are
-// due, then new leads by priority and age, then the rest by their next follow-up. "Next lead" opens the first one; "Log call" opens
+// due, then new leads by priority and age, then the rest by their next follow-up. "Next lead" opens the first one; "Call" shows the number to dial (no integrated dialler) and "Log call" opens
 // the call outcome dialog (API-LEAD-015) in place.
 import {
   Alert,
@@ -26,12 +26,20 @@ import { useMe } from '../../api/useMe';
 import { displayMobile } from '../../shell/display';
 import { PageHeader } from '../../ui';
 import { fetchLeads } from './api';
-import { CallOutcomeDialog } from './TelecallerActions';
+import { CallLeadDialog, CallOutcomeDialog } from './TelecallerActions';
 import type { LeadResource } from './types';
 
 const OPEN_STATES = ['NEW', 'CONTACT_ATTEMPTED', 'IN_PROGRESS', 'QUALIFIED'];
 const PRIORITY_RANK: Record<string, number> = { HIGH: 0, MEDIUM: 1, LOW: 2 };
 const HIDE_SMALL = { display: { xs: 'none', md: 'table-cell' } } as const;
+/** The action column stays pinned at the right edge while the other columns scroll under it on narrow screens. */
+const PINNED_RIGHT = {
+  position: 'sticky',
+  right: 0,
+  zIndex: 1,
+  backgroundColor: 'background.paper',
+  boxShadow: 'inset 1px 0 0 rgba(15, 23, 42, 0.08)',
+} as const;
 /** CONTACT_ATTEMPTED -> "Contact attempted". */
 const stateLabel = (state: string) => {
   const words = state.toLowerCase().replace(/_/g, ' ');
@@ -86,6 +94,8 @@ export function CallQueuePage() {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const [calling, setCalling] = useState<LeadResource | null>(null);
+  // The lead whose number is on screen (Call); "Log outcome" there moves it to `calling`.
+  const [dialling, setDialling] = useState<LeadResource | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
   const leads = useQuery({
@@ -147,7 +157,9 @@ export function CallQueuePage() {
                     Attempts
                   </TableCell>
                   <TableCell>Callback</TableCell>
-                  <TableCell align="right">Action</TableCell>
+                  <TableCell align="right" sx={{ ...PINNED_RIGHT, backgroundColor: '#F8FAFC' }}>
+                    Action
+                  </TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -201,15 +213,25 @@ export function CallQueuePage() {
                           '—'
                         )}
                       </TableCell>
-                      <TableCell align="right">
-                        <Button
-                          size="small"
-                          variant="outlined"
-                          onClick={() => setCalling(l)}
-                          data-testid={`leads.call-queue.log.${l.id}`}
-                        >
-                          Log call
-                        </Button>
+                      <TableCell align="right" sx={PINNED_RIGHT}>
+                        <Stack direction="row" spacing={1} useFlexGap justifyContent="flex-end">
+                          <Button
+                            size="small"
+                            variant="contained"
+                            onClick={() => setDialling(l)}
+                            data-testid={`leads.call-queue.call.${l.id}`}
+                          >
+                            Call
+                          </Button>
+                          <Button
+                            size="small"
+                            variant="outlined"
+                            onClick={() => setCalling(l)}
+                            data-testid={`leads.call-queue.log.${l.id}`}
+                          >
+                            Log call
+                          </Button>
+                        </Stack>
                       </TableCell>
                     </TableRow>
                   );
@@ -218,6 +240,17 @@ export function CallQueuePage() {
             </Table>
           </TableContainer>
         </Card>
+      )}
+      {dialling && (
+        <CallLeadDialog
+          lead={dialling}
+          open
+          onClose={() => setDialling(null)}
+          onLogOutcome={() => {
+            setCalling(dialling);
+            setDialling(null);
+          }}
+        />
       )}
       {calling && (
         <CallOutcomeDialog
@@ -231,6 +264,16 @@ export function CallQueuePage() {
               result.callOutcome.callbackDueAt
                 ? `Call logged for ${result.fullName}. Callback at ${ist(result.callOutcome.callbackDueAt)}.`
                 : `Call logged for ${result.fullName}.`,
+            );
+            // Show the lead as the server now has it straight away, then refresh the rest in the background.
+            const { callOutcome: _logged, ...updated } = result;
+            qc.setQueryData<{ data: LeadResource[]; meta: { nextCursor: string | null; limit: number } }>(
+              ['leads', 'call-queue'],
+              (old) =>
+                old && {
+                  ...old,
+                  data: old.data.map((l) => (l.id === updated.id ? { ...l, ...updated } : l)),
+                },
             );
             void qc.invalidateQueries({ queryKey: ['leads'] });
           }}

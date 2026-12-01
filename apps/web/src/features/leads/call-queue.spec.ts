@@ -1,7 +1,7 @@
 // TEST-LEAD-P301-W: the call queue's order and filter, and the callback dialog's India-time default (task P3-01).
 import { describe, expect, it } from 'vitest';
 import { myCallLeads, orderCallQueue } from './CallQueuePage';
-import { callbackInPast, defaultCallback, istToday } from './TelecallerActions';
+import { callbackInPast, defaultCallback, formatIndianMobile, istToday } from './TelecallerActions';
 import type { LeadResource } from './types';
 
 const lead = (id: string, over: Partial<LeadResource> = {}): LeadResource =>
@@ -74,5 +74,10 @@ describe('TEST-LEAD-P301-W call queue', () => {
   it('TEST-LEAD-P301-W03 "today" for the callback date is the India date', () => {
     expect(istToday(new Date('2026-12-01T20:00:00Z'))).toBe('2026-12-02');
     expect(istToday(new Date('2026-12-01T10:00:00Z'))).toBe('2026-12-01');
+  });
+
+  it('TEST-LEAD-P301-W06 a revealed Indian mobile is shown in 5-5 groups; anything else as stored', () => {
+    expect(formatIndianMobile('+919876530104')).toBe('+91 98765 30104');
+    expect(formatIndianMobile('+14155550100')).toBe('+14155550100');
   });
 });

@@ -356,4 +356,43 @@ describe('TEST-LEAD-P301 telecaller flow', () => {
     );
     expect(audit.rows[0].langs).toEqual(['KN']);
   });
+
+  it('TEST-LEAD-P301-08 API-LEAD-017 the caller sees the full number to dial; others, closed leads and withdrawn consent do not', async () => {
+    const lead = await createLead({ preferredLanguage: 'MR', pincode: '411045' });
+    expect(lead.ownerUserId).toBe(SNEHA);
+    const sneha = telecallerApp(SNEHA, [MARATHI_QUEUE]);
+
+    const shown = await request(sneha).post(`/v1/leads/${lead.id}/phone-reveal`).send({});
+    expect(shown.status, JSON.stringify(shown.body)).toBe(200);
+    expect(shown.headers['cache-control']).toBe('no-store');
+    expect(shown.body.mobile).toMatch(/^\+91\d{10}$/);
+    expect(shown.body.telUri).toBe(`tel:${shown.body.mobile}`);
+    // The lead resource and lists stay masked.
+    const detail = await request(sneha).get(`/v1/leads/${lead.id}`);
+    expect(JSON.stringify(detail.body)).not.toContain(shown.body.mobile.slice(3));
+
+    // Audited, and the audit never holds the number.
+    const audit = await env.admin.query(
+      `select actor_id, after::text as after from app.audit_event where entity_id = $1 and action = 'lead.phone_revealed'`,
+      [lead.id],
+    );
+    expect(audit.rows).toHaveLength(1);
+    expect(audit.rows[0].actor_id).toBe(SNEHA);
+    expect(audit.rows[0].after).not.toContain(shown.body.mobile.slice(3));
+
+    // Another telecaller does not learn the lead exists.
+    expect(
+      (await request(telecallerApp(AMIT)).post(`/v1/leads/${lead.id}/phone-reveal`).send({})).status,
+    ).toBe(404);
+
+    // No active contact consent: refused.
+    await env.admin.query(
+      `update app.consent_record set status = 'WITHDRAWN', withdrawn_at = now(), withdrawn_by = 'iso', withdrawal_reason = 'Test'
+        where subject_type = 'LEAD' and subject_id = $1 and status = 'ACTIVE'`,
+      [lead.id],
+    );
+    const noConsent = await request(sneha).post(`/v1/leads/${lead.id}/phone-reveal`).send({});
+    expect(noConsent.status).toBe(422);
+    expect(noConsent.body.error.code).toBe('CONSENT_REQUIRED');
+  });
 });
