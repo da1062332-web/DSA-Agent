@@ -1,5 +1,5 @@
 // apps/api/src/modules/crm/leads/types.ts — owner: Dev 5 (MOD-04 Leads)
-import { CursorQuery, MoneySchema, type Money } from '@dsa/contracts';
+import { CursorQuery, MoneySchema, PreferredLanguageSchema, type Money } from '@dsa/contracts';
 import { z } from 'zod';
 
 export const PRODUCT_CATEGORIES = ['PL', 'BL', 'MSME', 'LAP', 'HL', 'VL', 'GL', 'EL', 'OTHER'] as const;
@@ -95,6 +95,8 @@ export const CreateLeadInputSchema = z.object({
   connectorId: z.string().nullable().optional(),
   priority: LeadPrioritySchema.optional().default('MEDIUM'),
   tags: z.array(z.string()).optional().default([]),
+  /** P3-01: routes the lead to a telecaller queue serving this language (migration 0116). */
+  preferredLanguage: PreferredLanguageSchema.nullable().optional(),
   consent: LeadConsentInputSchema,
 });
 export type CreateLeadInput = z.infer<typeof CreateLeadInputSchema>;
@@ -115,6 +117,7 @@ export const UpdateLeadInputSchema = z.object({
   qualRequestedAmount: MoneySchema.nullable().optional(),
   qualTenureMonths: z.number().int().min(1).max(480).nullable().optional(),
   qualPurposeCode: z.string().nullable().optional(),
+  preferredLanguage: PreferredLanguageSchema.nullable().optional(),
 });
 export type UpdateLeadInput = z.infer<typeof UpdateLeadInputSchema>;
 
@@ -176,6 +179,8 @@ export interface MaskedLeadResource {
   productCategory: ProductCategory;
   indicativeAmount: Money | null;
   pincode: string | null;
+  /** P3-01: ISO 639-1 upper case (EN, HI, MR, …), or null when not asked. */
+  preferredLanguage: string | null;
   source: string;
   subSource: string | null;
   campaign: string | null;

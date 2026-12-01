@@ -20,6 +20,8 @@ export interface LeadRow {
   indicative_amount: string | null;
   amount_currency: string;
   pincode: string | null;
+  /** M-116 (P3-01): the customer's preferred language; absent on rows read before the column existed. */
+  preferred_language?: string | null;
   source: string;
   sub_source: string | null;
   campaign: string | null;
@@ -248,7 +250,7 @@ export class SqlLeadRepository implements LeadRepository {
         product_category, indicative_amount, amount_currency, pincode, source, sub_source,
         campaign, utm, connector_id, state, owner_user_id, owner_queue_id, priority,
         duplicate_flag, duplicate_candidate_ids, last_duplicate_decision_id, last_routing_decision_id,
-        contact_attempts, tags, lock_version, created_at, created_by, updated_at, updated_by
+        contact_attempts, tags, lock_version, created_at, created_by, updated_at, updated_by, preferred_language
       ) VALUES (
         ${lead.id}, ${lead.tenant_id}, ${lead.branch_id}, ${lead.full_name}, ${lead.mobile_e164},
         ${lead.mobile_hash}, ${lead.email}, ${lead.email_hash}, ${lead.product_category},
@@ -258,7 +260,7 @@ export class SqlLeadRepository implements LeadRepository {
         ${lead.priority}, ${lead.duplicate_flag}, ${lead.duplicate_candidate_ids},
         ${lead.last_duplicate_decision_id}, ${lead.last_routing_decision_id},
         ${lead.contact_attempts}, ${lead.tags}, ${lead.lock_version}, ${lead.created_at},
-        ${lead.created_by}, ${lead.updated_at}, ${lead.updated_by}
+        ${lead.created_by}, ${lead.updated_at}, ${lead.updated_by}, ${lead.preferred_language ?? null}
       )
     `.execute(tx);
   }
@@ -378,6 +380,7 @@ export class SqlLeadRepository implements LeadRepository {
         email_hash = ${updates.email_hash !== undefined ? updates.email_hash : existing.email_hash},
         indicative_amount = ${updates.indicative_amount !== undefined ? updates.indicative_amount : existing.indicative_amount},
         pincode = ${updates.pincode !== undefined ? updates.pincode : existing.pincode},
+        preferred_language = ${updates.preferred_language !== undefined ? updates.preferred_language : (existing.preferred_language ?? null)},
         priority = ${updates.priority !== undefined ? updates.priority : existing.priority},
         state = ${updates.state !== undefined ? updates.state : existing.state},
         disqualification_reason = ${updates.disqualification_reason !== undefined ? updates.disqualification_reason : existing.disqualification_reason},
