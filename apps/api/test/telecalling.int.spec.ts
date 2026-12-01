@@ -282,4 +282,65 @@ describe('TEST-LEAD-P301 telecaller flow', () => {
     expect(res.status).toBe(422);
     expect(res.body.error.code).toBe('INVALID_ASSIGNEE');
   });
+
+  it('TEST-LEAD-P301-07 an admin sets up a telecaller queue through the work-queue API, and new leads route to its member', async () => {
+    const admin = env.appAs(env.A, ['config.manage', 'user.manage']);
+    const created = await request(admin)
+      .post('/v1/work-queues')
+      .set('Idempotency-Key', key('wq'))
+      .send({
+        code: 'TC-KN-BLR',
+        name: 'Kannada telecallers, Bengaluru',
+        kind: 'FUNCTIONAL',
+        recordTypes: ['LEAD', 'TASK'],
+        languages: ['KN', 'KN'],
+        pincodePrefixes: ['560'],
+      });
+    expect(created.status, JSON.stringify(created.body)).toBe(201);
+    expect(created.body).toMatchObject({ languages: ['KN'], pincodePrefixes: ['560'] });
+
+    const members = await request(admin)
+      .put(`/v1/work-queues/${created.body.id}/members`)
+      .set('If-Match', `"${created.body.version}"`)
+      .send({ members: [{ userId: AMIT, canPick: true, canAssign: false }] });
+    expect(members.status, JSON.stringify(members.body)).toBe(200);
+
+    const lead = await createLead({ preferredLanguage: 'KN', pincode: '560034' });
+    expect(lead.ownerUserId).toBe(AMIT);
+
+    // Routing a lead advances the queue's round-robin cursor, which moves its version: read the current one.
+    const current = await request(admin).get(`/v1/work-queues/${created.body.id}`);
+    const v = `"${current.body.version}"`;
+    // Prefixes without a language, a bad prefix and an unknown language are refused; the queue keeps its set-up.
+    const noLang = await request(admin)
+      .patch(`/v1/work-queues/${created.body.id}`)
+      .set('If-Match', v)
+      .send({ languages: [] });
+    expect(noLang.status).toBe(422);
+    const badPrefix = await request(admin)
+      .patch(`/v1/work-queues/${created.body.id}`)
+      .set('If-Match', v)
+      .send({ pincodePrefixes: ['0560'] });
+    expect(badPrefix.status).toBe(422);
+    const badLang = await request(admin)
+      .patch(`/v1/work-queues/${created.body.id}`)
+      .set('If-Match', v)
+      .send({ languages: ['XX'] });
+    expect(badLang.status).toBe(422);
+
+    // Clearing both turns it back into an ordinary queue, and the next Kannada lead falls back to the branch routing.
+    const cleared = await request(admin)
+      .patch(`/v1/work-queues/${created.body.id}`)
+      .set('If-Match', v)
+      .send({ languages: [], pincodePrefixes: [] });
+    expect(cleared.status, JSON.stringify(cleared.body)).toBe(200);
+    expect(cleared.body).toMatchObject({ languages: [], pincodePrefixes: [] });
+    const after = await createLead({ preferredLanguage: 'KN', pincode: '560034' });
+    expect(after.ownerUserId).not.toBe(AMIT);
+    const audit = await env.admin.query(
+      `select after->'languages' as langs from app.audit_event where entity_id = $1 and action = 'work_queue.created'`,
+      [created.body.id],
+    );
+    expect(audit.rows[0].langs).toEqual(['KN']);
+  });
 });

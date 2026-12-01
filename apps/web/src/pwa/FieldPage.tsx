@@ -42,7 +42,14 @@ import {
 } from './field-forms';
 
 const label = (code: string) => code.charAt(0) + code.slice(1).toLowerCase().replace(/_/g, ' ');
-const EMPTY_LEAD: FieldLeadForm = { fullName: '', mobile: '', productCategory: 'PL', amount: '', pincode: '', consent: false };
+const EMPTY_LEAD: FieldLeadForm = {
+  fullName: '',
+  mobile: '',
+  productCategory: 'PL',
+  amount: '',
+  pincode: '',
+  consent: false,
+};
 const emptyActivity = (): FieldActivityForm => ({
   subject: '',
   kind: 'VISIT',
@@ -54,7 +61,12 @@ const emptyActivity = (): FieldActivityForm => ({
 
 function useSaved() {
   const [saved, setSaved] = useState<string | null>(null);
-  return { saved, show: (online: boolean) => setSaved(online ? 'Saved. Sending now.' : 'Saved on this phone. It will be sent when signal returns.'), clear: () => setSaved(null) };
+  return {
+    saved,
+    show: (online: boolean) =>
+      setSaved(online ? 'Saved. Sending now.' : 'Saved on this phone. It will be sent when signal returns.'),
+    clear: () => setSaved(null),
+  };
 }
 
 function LeadForm({ online }: { online: boolean }) {
@@ -82,26 +94,73 @@ function LeadForm({ online }: { online: boolean }) {
   };
 
   return (
-    <Stack spacing={2} component="form" onSubmit={(e) => (e.preventDefault(), void save())} data-testid="field.lead">
+    <Stack
+      spacing={2}
+      component="form"
+      onSubmit={(e) => (e.preventDefault(), void save())}
+      data-testid="field.lead"
+    >
       {saved.saved && (
         <Alert severity="success" onClose={saved.clear} data-testid="field.lead.saved">
           {saved.saved}
         </Alert>
       )}
-      <TextField label="Customer name" value={f.fullName} onChange={set('fullName')} error={!!errors.fullName} helperText={errors.fullName} inputProps={{ 'data-testid': 'field.lead.fullName' }} required />
-      <TextField label="Mobile" value={f.mobile} onChange={set('mobile')} error={!!errors.mobile} helperText={errors.mobile} inputProps={{ inputMode: 'tel', 'data-testid': 'field.lead.mobile' }} required />
-      <TextField select label="Loan type" value={f.productCategory} onChange={set('productCategory')} inputProps={{ 'data-testid': 'field.lead.productCategory' }}>
+      <TextField
+        label="Customer name"
+        value={f.fullName}
+        onChange={set('fullName')}
+        error={!!errors.fullName}
+        helperText={errors.fullName}
+        inputProps={{ 'data-testid': 'field.lead.fullName' }}
+        required
+      />
+      <TextField
+        label="Mobile"
+        value={f.mobile}
+        onChange={set('mobile')}
+        error={!!errors.mobile}
+        helperText={errors.mobile}
+        inputProps={{ inputMode: 'tel', 'data-testid': 'field.lead.mobile' }}
+        required
+      />
+      <TextField
+        select
+        label="Loan type"
+        value={f.productCategory}
+        onChange={set('productCategory')}
+        inputProps={{ 'data-testid': 'field.lead.productCategory' }}
+      >
         {PRODUCT_CATEGORIES.map((c) => (
           <MenuItem key={c.value} value={c.value}>
             {c.label}
           </MenuItem>
         ))}
       </TextField>
-      <TextField label="Amount needed (₹, optional)" value={f.amount} onChange={set('amount')} error={!!errors.amount} helperText={errors.amount} inputProps={{ inputMode: 'numeric', 'data-testid': 'field.lead.amount' }} />
-      <TextField label="Pincode (optional)" value={f.pincode} onChange={set('pincode')} error={!!errors.pincode} helperText={errors.pincode} inputProps={{ inputMode: 'numeric', 'data-testid': 'field.lead.pincode' }} />
+      <TextField
+        label="Amount needed (₹, optional)"
+        value={f.amount}
+        onChange={set('amount')}
+        error={!!errors.amount}
+        helperText={errors.amount}
+        inputProps={{ inputMode: 'numeric', 'data-testid': 'field.lead.amount' }}
+      />
+      <TextField
+        label="Pincode (optional)"
+        value={f.pincode}
+        onChange={set('pincode')}
+        error={!!errors.pincode}
+        helperText={errors.pincode}
+        inputProps={{ inputMode: 'numeric', 'data-testid': 'field.lead.pincode' }}
+      />
       <Box>
         <FormControlLabel
-          control={<Checkbox checked={f.consent} onChange={set('consent')} inputProps={{ 'data-testid': 'field.lead.consent' } as never} />}
+          control={
+            <Checkbox
+              checked={f.consent}
+              onChange={set('consent')}
+              inputProps={{ 'data-testid': 'field.lead.consent' } as never}
+            />
+          }
           label="The customer agreed, in person, to be contacted about this loan"
         />
         {errors.consent && <FormHelperText error>{errors.consent}</FormHelperText>}
@@ -121,7 +180,8 @@ function ActivityForm({ online }: { online: boolean }) {
   const saved = useSaved();
   const queuedLeads = q.items.filter((i) => i.kind === 'LEAD');
   const [manual, setManual] = useState(queuedLeads.length === 0);
-  const set = (k: keyof FieldActivityForm) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value });
+  const set = (k: keyof FieldActivityForm) => (e: React.ChangeEvent<HTMLInputElement>) =>
+    setF({ ...f, [k]: e.target.value });
 
   const save = async () => {
     const found = checkActivity(f);
@@ -143,14 +203,27 @@ function ActivityForm({ online }: { online: boolean }) {
   };
 
   return (
-    <Stack spacing={2} component="form" onSubmit={(e) => (e.preventDefault(), void save())} data-testid="field.activity">
+    <Stack
+      spacing={2}
+      component="form"
+      onSubmit={(e) => (e.preventDefault(), void save())}
+      data-testid="field.activity"
+    >
       {saved.saved && (
         <Alert severity="success" onClose={saved.clear} data-testid="field.activity.saved">
           {saved.saved}
         </Alert>
       )}
       {!manual ? (
-        <TextField select label="About" value={f.subject} onChange={set('subject')} error={!!errors.subject} helperText={errors.subject} inputProps={{ 'data-testid': 'field.activity.subject' }}>
+        <TextField
+          select
+          label="About"
+          value={f.subject}
+          onChange={set('subject')}
+          error={!!errors.subject}
+          helperText={errors.subject}
+          inputProps={{ 'data-testid': 'field.activity.subject' }}
+        >
           {queuedLeads.map((i) => (
             <MenuItem key={i.id} value={`queued:${i.id}`}>
               {i.label.replace(/^Lead: /, '')} (saved on this phone)
@@ -169,11 +242,22 @@ function ActivityForm({ online }: { online: boolean }) {
         />
       )}
       {queuedLeads.length > 0 && (
-        <Button size="small" onClick={() => (setManual(!manual), setF({ ...f, subject: '' }))} sx={{ alignSelf: 'flex-start' }} data-testid="field.activity.subjectMode">
+        <Button
+          size="small"
+          onClick={() => (setManual(!manual), setF({ ...f, subject: '' }))}
+          sx={{ alignSelf: 'flex-start' }}
+          data-testid="field.activity.subjectMode"
+        >
           {manual ? 'Pick a lead saved on this phone' : 'Enter an ID instead'}
         </Button>
       )}
-      <TextField select label="What" value={f.kind} onChange={set('kind')} inputProps={{ 'data-testid': 'field.activity.kind' }}>
+      <TextField
+        select
+        label="What"
+        value={f.kind}
+        onChange={set('kind')}
+        inputProps={{ 'data-testid': 'field.activity.kind' }}
+      >
         {ACTIVITY_KINDS.map((k) => (
           <MenuItem key={k} value={k}>
             {label(k)}
@@ -181,7 +265,15 @@ function ActivityForm({ online }: { online: boolean }) {
         ))}
       </TextField>
       {f.kind === 'CALL' && (
-        <TextField select label="Outcome" value={f.outcome} onChange={set('outcome')} error={!!errors.outcome} helperText={errors.outcome} inputProps={{ 'data-testid': 'field.activity.outcome' }}>
+        <TextField
+          select
+          label="Outcome"
+          value={f.outcome}
+          onChange={set('outcome')}
+          error={!!errors.outcome}
+          helperText={errors.outcome}
+          inputProps={{ 'data-testid': 'field.activity.outcome' }}
+        >
           {ACTIVITY_OUTCOME_CODES.map((o) => (
             <MenuItem key={o} value={o}>
               {label(o)}
@@ -189,9 +281,34 @@ function ActivityForm({ online }: { online: boolean }) {
           ))}
         </TextField>
       )}
-      <TextField type="datetime-local" label="When" value={f.occurredAt} onChange={set('occurredAt')} error={!!errors.occurredAt} helperText={errors.occurredAt} InputLabelProps={{ shrink: true }} inputProps={{ 'data-testid': 'field.activity.occurredAt' }} />
-      <TextField label="Minutes (optional)" value={f.minutes} onChange={set('minutes')} error={!!errors.minutes} helperText={errors.minutes} inputProps={{ inputMode: 'numeric', 'data-testid': 'field.activity.minutes' }} />
-      <TextField label="Note (optional)" value={f.note} onChange={set('note')} error={!!errors.note} helperText={errors.note ?? 'No PAN, Aadhaar, account numbers or dates of birth.'} multiline minRows={3} inputProps={{ 'data-testid': 'field.activity.note' }} />
+      <TextField
+        type="datetime-local"
+        label="When"
+        value={f.occurredAt}
+        onChange={set('occurredAt')}
+        error={!!errors.occurredAt}
+        helperText={errors.occurredAt}
+        InputLabelProps={{ shrink: true }}
+        inputProps={{ 'data-testid': 'field.activity.occurredAt' }}
+      />
+      <TextField
+        label="Minutes (optional)"
+        value={f.minutes}
+        onChange={set('minutes')}
+        error={!!errors.minutes}
+        helperText={errors.minutes}
+        inputProps={{ inputMode: 'numeric', 'data-testid': 'field.activity.minutes' }}
+      />
+      <TextField
+        label="Note (optional)"
+        value={f.note}
+        onChange={set('note')}
+        error={!!errors.note}
+        helperText={errors.note ?? 'No PAN, Aadhaar, account numbers or dates of birth.'}
+        multiline
+        minRows={3}
+        inputProps={{ 'data-testid': 'field.activity.note' }}
+      />
       <Button type="submit" variant="contained" size="large" data-testid="field.activity.save">
         Save activity
       </Button>
@@ -224,7 +341,21 @@ export function FieldPage() {
             color={q.online ? 'success' : 'warning'}
             data-testid="field.network"
           />
-          <Button color="inherit" component={RouterLink} to="/" data-testid="field.openCrm">
+          {/* White on the blue bar: the theme gives buttons slate text and outlined buttons a white fill, either of which makes
+              this unreadable here, so both are set explicitly. */}
+          <Button
+            component={RouterLink}
+            to="/"
+            variant="outlined"
+            size="small"
+            sx={{
+              color: 'common.white',
+              bgcolor: 'transparent',
+              borderColor: 'rgba(255,255,255,0.7)',
+              '&:hover': { borderColor: 'common.white', bgcolor: 'rgba(255,255,255,0.12)' },
+            }}
+            data-testid="field.openCrm"
+          >
             Open CRM
           </Button>
         </Toolbar>
