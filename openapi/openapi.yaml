@@ -57444,7 +57444,7 @@ paths:
   /v1/attendance/check-in:
     post:
       operationId: WRK-POST-ATTENDANCE-CHECK-IN
-      summary: POST /v1/attendance/check-in
+      summary: "POST /v1/attendance/check-in (P3-04: location stored only with locationConsent)"
       tags:
         - MOD-WRK Workforce
       responses:
@@ -58116,7 +58116,7 @@ paths:
   /v1/attendance:
     get:
       operationId: WRK-GET-ATTENDANCE
-      summary: GET /v1/attendance
+      summary: GET /v1/attendance (own rows; others need attendance.manage, scoped to the grant)
       tags:
         - MOD-WRK Workforce
       responses:

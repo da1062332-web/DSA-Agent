@@ -94,3 +94,11 @@ export type MasterOverride = z.infer<typeof MasterOverrideSchema>;
 
 export const MASTER_CODE_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_-]{0,39}$/;
 export const IFSC_PATTERN = /^[A-Z]{4}0[A-Z0-9]{6}$/;
+
+/**
+ * An Indian bank account number as the connector onboarding schema already accepts it (connector.ts, which holds the
+ * same regex inline and predates this constant; worth collapsing into this one, Vaibhav's call). Named here so the
+ * NEFT payout formatter checks a stored account against the same shape it was admitted under, rather than a third
+ * copy of the rule — P3-04 (Devyani).
+ */
+export const BANK_ACCOUNT_NUMBER_PATTERN = /^\d{9,18}$/;

@@ -10,7 +10,7 @@ export function registerPaths(registry: OpenAPIRegistry): void {
     method: 'post',
     path: '/v1/attendance/check-in',
     operationId: 'WRK-POST-ATTENDANCE-CHECK-IN',
-    summary: 'POST /v1/attendance/check-in',
+    summary: 'POST /v1/attendance/check-in (P3-04: location stored only with locationConsent)',
     tag,
     status: 201,
   });
@@ -32,7 +32,7 @@ export function registerPaths(registry: OpenAPIRegistry): void {
     method: 'get',
     path: '/v1/attendance',
     operationId: 'WRK-GET-ATTENDANCE',
-    summary: 'GET /v1/attendance',
+    summary: 'GET /v1/attendance (own rows; others need attendance.manage, scoped to the grant)',
     tag,
   });
 }

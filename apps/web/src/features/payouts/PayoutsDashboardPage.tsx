@@ -310,7 +310,13 @@ export function PayoutsDashboardPage() {
       const input: CreatePayoutBatchInput = { payoutIds: approvedIds };
       const batch = await createPayoutBatch(input);
       setCreatedBatches([batch, ...createdBatches]);
-      setSuccessMsg(`Bank export batch ${batch.id} generated with ${approvedIds.length} payout(s).`);
+      // P3-04. Say which of the two happened. A batch with no file is not a failure, but telling someone it was
+      // "generated" when there is nothing to upload is how a payout run goes quiet for a week.
+      setSuccessMsg(
+        batch.fileObjectKey
+          ? `Bank export batch ${batch.id} generated with ${approvedIds.length} payout(s).`
+          : `Batch ${batch.id} recorded with ${approvedIds.length} payout(s), but no bank file was written: no payee bank account could be resolved. Check that each connector has an approved bank account, then generate again.`,
+      );
     } catch (err) {
       setError(errorText(err));
     } finally {
@@ -536,7 +542,7 @@ export function PayoutsDashboardPage() {
     {
       id: 'hash',
       header: 'SHA-256 Integrity Hash',
-      accessor: (b) => <code>{b.fileSha256.slice(0, 24)}...</code>,
+      accessor: (b) => <code>{b.fileSha256 ? `${b.fileSha256.slice(0, 24)}...` : '—'}</code>,
     },
     {
       id: 'actions',
@@ -556,8 +562,16 @@ export function PayoutsDashboardPage() {
             </Button>
           )}
           {canDisburse && (
-            <Button size="small" variant="outlined" onClick={() => handleDownloadBankFile(b.id)}>
-              Download CSV
+            <Button
+              size="small"
+              variant="outlined"
+              // No file, nothing to download: the endpoint would answer 404 and the button would look broken.
+              disabled={!b.fileObjectKey}
+              title={b.fileObjectKey ? undefined : 'No bank file was written for this batch.'}
+              onClick={() => handleDownloadBankFile(b.id)}
+              data-testid="payouts.download-bank-file"
+            >
+              Download bank file
             </Button>
           )}
         </Stack>
