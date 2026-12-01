@@ -95,6 +95,8 @@ write to Supabase's own history, `supabase_migrations.schema_migrations`, so tha
 | For     | Standard Supabase tooling; `db push` works again                                                            | Each migration has a precheck, snapshot, verify before and after, one transaction and a recorded hash; already proven on 0105 to 0160 |
 | Against | `db push` applies a batch with no verify or snapshot between migrations; a one-time write to a system table | Manual steps; `db push` must stay forbidden against hosted                                                                            |
 
-**Recommendation: B**, plus one safeguard: add a line to the wrapper output that also inserts the version into
-`supabase_migrations.schema_migrations` inside the same transaction, so the Supabase history stays true even though `db push` is not
-used. This is an owner decision; until it is made, `supabase db push` must not be run against hosted.
+**Decision (project owner, 2026-12-01): B.** Section 3 stays the only way to change hosted; `supabase db push` is never run against
+hosted. Safeguard, in `tools/sql/make-apply-run.mjs`: after the migration, in the same transaction, the wrapper adds the migration's
+version to `supabase_migrations.schema_migrations` when the table exists and the version is not there yet; an error in that step is a
+warning and never undoes the migration (TEST-WRAP-01/02). Migrations applied before this change (0105 to 0160) are not back-filled:
+MANIFEST and the lock file remain their record. A one-time back-fill, if wanted later, is a separate approved hosted write.

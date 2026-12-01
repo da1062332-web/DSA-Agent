@@ -6091,6 +6091,18 @@ paths:
                       - APPLICATION
                       - TASK
                   minItems: 1
+                languages:
+                  type: array
+                  items:
+                    type: string
+                    enum: *a5
+                  maxItems: 10
+                pincodePrefixes:
+                  type: array
+                  items:
+                    type: string
+                    pattern: ^[1-9][0-9]{0,5}$
+                  maxItems: 200
               required:
                 - code
                 - name
@@ -6127,6 +6139,14 @@ paths:
                     items:
                       type: string
                       enum: *a36
+                  languages:
+                    type: array
+                    items:
+                      type: string
+                  pincodePrefixes:
+                    type: array
+                    items:
+                      type: string
                   active:
                     type: boolean
                   memberCount:
@@ -6166,6 +6186,8 @@ paths:
                   - branchId
                   - teamId
                   - recordTypes
+                  - languages
+                  - pincodePrefixes
                   - active
                   - memberCount
                   - version
@@ -6244,6 +6266,14 @@ paths:
                           items:
                             type: string
                             enum: *a36
+                        languages:
+                          type: array
+                          items:
+                            type: string
+                        pincodePrefixes:
+                          type: array
+                          items:
+                            type: string
                         active:
                           type: boolean
                         memberCount:
@@ -6262,6 +6292,8 @@ paths:
                         - branchId
                         - teamId
                         - recordTypes
+                        - languages
+                        - pincodePrefixes
                         - active
                         - memberCount
                         - version
@@ -6320,6 +6352,14 @@ paths:
                     items:
                       type: string
                       enum: *a36
+                  languages:
+                    type: array
+                    items:
+                      type: string
+                  pincodePrefixes:
+                    type: array
+                    items:
+                      type: string
                   active:
                     type: boolean
                   memberCount:
@@ -6359,6 +6399,8 @@ paths:
                   - branchId
                   - teamId
                   - recordTypes
+                  - languages
+                  - pincodePrefixes
                   - active
                   - memberCount
                   - version
@@ -6392,6 +6434,18 @@ paths:
                     type: string
                     enum: *a36
                   minItems: 1
+                languages:
+                  type: array
+                  items:
+                    type: string
+                    enum: *a5
+                  maxItems: 10
+                pincodePrefixes:
+                  type: array
+                  items:
+                    type: string
+                    pattern: ^[1-9][0-9]{0,5}$
+                  maxItems: 200
               additionalProperties: false
       responses:
         "200":
@@ -6423,6 +6477,14 @@ paths:
                     items:
                       type: string
                       enum: *a36
+                  languages:
+                    type: array
+                    items:
+                      type: string
+                  pincodePrefixes:
+                    type: array
+                    items:
+                      type: string
                   active:
                     type: boolean
                   memberCount:
@@ -6462,6 +6524,8 @@ paths:
                   - branchId
                   - teamId
                   - recordTypes
+                  - languages
+                  - pincodePrefixes
                   - active
                   - memberCount
                   - version
@@ -6540,6 +6604,14 @@ paths:
                     items:
                       type: string
                       enum: *a36
+                  languages:
+                    type: array
+                    items:
+                      type: string
+                  pincodePrefixes:
+                    type: array
+                    items:
+                      type: string
                   active:
                     type: boolean
                   memberCount:
@@ -6579,6 +6651,8 @@ paths:
                   - branchId
                   - teamId
                   - recordTypes
+                  - languages
+                  - pincodePrefixes
                   - active
                   - memberCount
                   - version
