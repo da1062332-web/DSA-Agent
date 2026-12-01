@@ -81,6 +81,9 @@ export interface ApplicationSummary {
   status: ApplicationStatusCode;
   subStatus: 'QUERY_PENDING' | null;
   version: number;
+  /** The sales owner (RM), when one is set. Added 2026-11-30 for P3-02 push (additive, Contracts §15); optional so older fakes
+   *  still type-check. */
+  salesOwnerId?: string | null;
   /**
    * The connector the application's lead is attributed to, or null for an organic lead or an application with no lead. Added
    * 2026-11-30 (additive and optional, Contracts §15, P2-03): commission on a verified disbursement is split up this connector's chain.
@@ -149,4 +152,13 @@ export interface ApplicationPort {
    *  application moves to UNDER_REVIEW as T-APP-02, with status history, outbox event and audit event; otherwise nothing happens.
    *  Added 2026-10-28 (additive, Contracts §15). */
   onChecklistItemChanged(tx: Tx, ctx: RequestContext, checklistItemId: string): Promise<{ advanced: boolean }>;
+
+  /** Inside caller tx. The live insurance lines sold with an application (P4-04, migration 0123), each with the commission category
+   *  the commission engine pays it under (INS_CREDIT_LIFE, INS_HEALTH, INS_PROPERTY). Empty for an application not in the tenant.
+   *  Added 2026-12-01 (additive and optional, Contracts §15). */
+  getInsuranceLines?(
+    tx: Tx,
+    ctx: RequestContext,
+    applicationId: string,
+  ): Promise<{ id: string; commissionCategory: string; premium: Money; provider: string }[]>;
 }

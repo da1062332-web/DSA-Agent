@@ -72,6 +72,8 @@ export const LENDER_MATCH_INPUT_SOURCES = [
   'CUSTOMER_PROFILE',
   'CO_APPLICANTS',
   'COLLATERAL',
+  // Added 2026-12-01 (Dipanshu, P4-04; Contracts §15, additive): obligations after taking off the EMI of a loan being transferred.
+  'BALANCE_TRANSFER',
 ] as const;
 export type LenderMatchInputSource = (typeof LENDER_MATCH_INPUT_SOURCES)[number];
 

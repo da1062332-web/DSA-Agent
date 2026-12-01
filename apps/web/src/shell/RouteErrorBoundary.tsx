@@ -6,8 +6,9 @@ export function RouteErrorBoundary() {
 
   let message = 'An unexpected error occurred while loading this page.';
   if (isRouteErrorResponse(error)) {
-    message = `${error.status} ${error.statusText}: ${error.data || message}`;
-  } else if (error instanceof Error) {
+    message = error.status === 404 ? 'This page does not exist.' : `${error.status} ${error.statusText}`;
+  } else if (error instanceof Error && import.meta.env.DEV) {
+    // P4-13 9.2.2: the raw message can name internals, so it is shown only in development.
     message = error.message;
   }
 

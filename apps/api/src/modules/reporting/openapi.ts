@@ -22,6 +22,7 @@ import {
 } from '@dsa/contracts';
 import type { OpenAPIRegistry } from '@dsa/contracts/openapi';
 import { z } from 'zod';
+import { registerDsaDashboardOpenApi } from './dsa-dashboards-openapi';
 
 export const tags = [
   {
@@ -358,4 +359,6 @@ export function registerOpenApi(registry: OpenAPIRegistry): void {
       },
     },
   });
+
+  registerDsaDashboardOpenApi(registry); // P2-05 (Dipanshu)
 }

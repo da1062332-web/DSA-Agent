@@ -25,6 +25,7 @@ import type {
   PartyPort,
   BorrowerFinancialsPort,
   TaskPort,
+  ActivityPort,
   Tx,
   TxRunner,
   UserDirectoryPort,
@@ -81,6 +82,9 @@ export interface ApiDeps {
   /** Sends one tenant template to one customer through the send-guard (P4-08). Used by the automation step SEND_TEMPLATE_MESSAGE, which fails closed without it. */
   templateMessagePort?: TemplateMessagePort;
   taskPort?: TaskPort;
+  /** Records a CALL activity for the telecaller's call outcome (P3-01). Provided by crm/activities; the call-outcome endpoint
+   *  fails closed (503) without it. */
+  activityPort?: ActivityPort;
   userDirectoryPort?: UserDirectoryPort;
   userDirectory: UserDirectoryPort;
   consentPort?: ConsentPort;

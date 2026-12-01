@@ -13,7 +13,7 @@ import { errorHandler } from './http/error-handler';
 import { notFound } from './http/not-found';
 import { moduleGate } from './http/module-gate';
 import { rateLimit } from './http/rate-limit';
-import { redactRequestPath } from './http/redact';
+import { redactRequestPath, redactSecrets } from './http/redact';
 import swaggerUi from 'swagger-ui-express';
 import { apiModules } from './modules';
 import { createPublicMessagingRouter } from './modules/crm/messaging/router';
@@ -43,6 +43,9 @@ export interface CreateAppOptions {
   logger?: Logger;
   /** Test login routes (test-login, test-users). Mounted only when given: server.ts gives it only when test-auth.ts allows. */
   testAuth?: TestAuthConfig;
+  /** Serve the OpenAPI document and Swagger UI (/openapi.json, /docs, /api-docs, /swagger). Off unless given: server.ts turns it on
+   *  outside production only (AUD-032), so production does not publish the API surface. */
+  apiDocs?: boolean;
 }
 
 /** ApiDeps carries some ports under two names (audit/auditPort, ids/idGenerator, userDirectory/userDirectoryPort) and modules
@@ -66,7 +69,9 @@ export function createApp(opts: CreateAppOptions): Express {
   // AUD-016: Enable trust proxy for accurate client IP extraction behind reverse proxies (Render, Cloudflare, ALB)
   app.set('trust proxy', 1);
 
-  app.use(helmet({ contentSecurityPolicy: false }));
+  // AUD-032: Helmet's default content-security-policy. The API serves JSON and, outside production, Swagger UI, whose script is a
+  // separate file and whose inline styles the default policy allows.
+  app.use(helmet());
   app.use(
     cors({
       origin: opts.corsAllowedOrigins,
@@ -145,17 +150,24 @@ export function createApp(opts: CreateAppOptions): Express {
       }
       res.json({ status: 'ready', database: 'connected' });
     } catch (err) {
-      res.status(503).json({ status: 'unhealthy', database: 'disconnected', error: (err as Error).message });
+      // P4-13 9.3.1: the reason stays in the server log; the public answer never names a host, user or driver message.
+      opts.logger?.warn(
+        { err: redactSecrets(String((err as Error)?.message ?? err)) },
+        'readiness check failed',
+      );
+      res.status(503).json({ status: 'unhealthy', database: 'disconnected' });
     }
   });
 
-  const openApiDoc = buildOpenApiDocument();
-  app.get('/openapi.json', (_req, res) => {
-    res.json(openApiDoc);
-  });
-  app.use('/docs', swaggerUi.serve, swaggerUi.setup(openApiDoc));
-  app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(openApiDoc));
-  app.use('/swagger', swaggerUi.serve, swaggerUi.setup(openApiDoc));
+  if (opts.apiDocs) {
+    const openApiDoc = buildOpenApiDocument();
+    app.get('/openapi.json', (_req, res) => {
+      res.json(openApiDoc);
+    });
+    app.use('/docs', swaggerUi.serve, swaggerUi.setup(openApiDoc));
+    app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(openApiDoc));
+    app.use('/swagger', swaggerUi.serve, swaggerUi.setup(openApiDoc));
+  }
 
   // Public routes (API-MSG-005, API-DSH-003..005)
   const publicV1 = express.Router();

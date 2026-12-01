@@ -428,6 +428,18 @@ describe('Settings Hub RBAC filtering (visibleSettings)', () => {
     expect(routeAllowed('/admin/organisation', platCan, true)).toBe(false);
     expect(routeAllowed('/users', platCan, true)).toBe(false);
   });
+
+  it('TEST-SETTING-P301 a branch manager (user.manage, no config.manage) finds Work queues in Settings and search, labelled team.manage', () => {
+    // Members of a telecaller queue are added by the branch manager (API-ORG-014 needs user.manage), so the card must be reachable.
+    const bmCan = canOf('ROLE-BRANCH-MGR');
+    expect(bmCan('config.manage')).toBe(false);
+    const card = visibleSettings(isAdminOf(bmCan), bmCan, false)
+      .flatMap((c) => c.items)
+      .find((i) => i.to === '/admin/queues');
+    expect(card?.anyOf?.[0]).toBe('team.manage');
+    expect(getSearchableItems(isAdminOf(bmCan), bmCan, false).map((i) => i.to)).toContain('/admin/queues');
+    expect(routeAllowed('/admin/queues', bmCan, false)).toBe(true);
+  });
 });
 
 // A connector portal login holds no role, so no permission rule applies to it. It must see the portal and nothing else, in the menu

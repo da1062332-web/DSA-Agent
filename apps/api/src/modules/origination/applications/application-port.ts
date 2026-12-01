@@ -67,15 +67,29 @@ export function createApplicationPort(deps: ApplicationPortDeps): ApplicationPor
     async getApplicationSummary(tx: Tx, ctx: RequestContext, applicationId: string, opts = {}) {
       const r = opts.forUpdate
         ? await sql<Row>`
-            select id, branch_id, customer_id, product_category, status, sub_status, lock_version,
+            select id, branch_id, customer_id, product_category, status, sub_status, lock_version, sales_owner_id,
                    (select l.connector_id from lead l where l.tenant_id = loan_application.tenant_id and l.id = loan_application.lead_id) as connector_id
               from loan_application where id = ${applicationId} and tenant_id = ${ctx.principal.tenantId}
                for update`.execute(tx)
         : await sql<Row>`
-            select id, branch_id, customer_id, product_category, status, sub_status, lock_version,
+            select id, branch_id, customer_id, product_category, status, sub_status, lock_version, sales_owner_id,
                    (select l.connector_id from lead l where l.tenant_id = loan_application.tenant_id and l.id = loan_application.lead_id) as connector_id
               from loan_application where id = ${applicationId} and tenant_id = ${ctx.principal.tenantId}`.execute(tx);
       return r.rows[0] ? toSummary(r.rows[0]) : null;
+    },
+
+    // P4-04 (Dipanshu): insurance lines for the commission engine.
+    async getInsuranceLines(tx: Tx, ctx: RequestContext, applicationId: string) {
+      const r = await sql<Row>`
+        select i.id, i.commission_category, i.premium, i.provider from application_insurance_line i
+         where i.application_id = ${applicationId} and i.tenant_id = ${ctx.principal.tenantId} and i.removed_at is null
+         order by i.created_at, i.id`.execute(tx);
+      return r.rows.map((row) => ({
+        id: String(row.id),
+        commissionCategory: String(row.commission_category),
+        premium: { amount: Number(row.premium).toFixed(2), currency: 'INR' },
+        provider: String(row.provider),
+      }));
     },
 
     async rollUpStatus(tx: Tx, ctx: RequestContext, cmd: ApplicationRollUpCommand) {
@@ -142,6 +156,7 @@ const toSummary = (r: Row): ApplicationSummary => ({
   status: r.status as ApplicationStatusCode,
   subStatus: (r.sub_status as 'QUERY_PENDING' | null) ?? null,
   version: Number(r.lock_version),
+  salesOwnerId: r.sales_owner_id == null ? null : String(r.sales_owner_id),
   connectorId: (r.connector_id as string | null) ?? null,
 });
 

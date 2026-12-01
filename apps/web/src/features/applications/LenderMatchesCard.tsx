@@ -58,6 +58,8 @@ const SOURCE_TEXT: Record<LenderMatchInputSource, string> = {
   CUSTOMER_PROFILE: "from the borrower's profile",
   CO_APPLICANTS: 'borrower and co-applicants together',
   COLLATERAL: 'from the property collateral',
+  // P4-04: the profile's obligations less the EMI of the loan being transferred.
+  BALANCE_TRANSFER: 'less the EMI of the loan being transferred',
 };
 
 export function LenderMatchesCard({

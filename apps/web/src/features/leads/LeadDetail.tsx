@@ -1,7 +1,8 @@
 // /leads/:id (owner: Dev 5; DSA Notion MODULE 7; QA plan Modules 06 and 07). The lead, its lifecycle actions (SUB-LEAD.06, .09,
 // .10), assignment (CMP-LEAD.05.2 assign dialog), duplicate flag, and its activity and follow-up tasks.
 import { useState } from 'react';
-import { useParams, Link as RouterLink } from 'react-router-dom';
+import { useNavigate, useParams, Link as RouterLink } from 'react-router-dom';
+import { PREFERRED_LANGUAGE_LABELS, type PreferredLanguage } from '@dsa/contracts';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   Alert,
@@ -45,6 +46,8 @@ import {
 } from './api';
 import { leadActions } from './lead-actions';
 import { LeadFollowUps } from './LeadFollowUps';
+import { TelecallerActions } from './TelecallerActions';
+import { useToast } from '../../shell/toast';
 import { UserSelect } from '../../shell/selectors';
 import { CustomerName, ConnectorName, UserName, displayEmail, displayMobile } from '../../shell/display';
 import { PageHeader, AppButton } from '../../ui';
@@ -56,6 +59,8 @@ export function LeadDetail() {
   const { id } = useParams<{ id: string }>();
   const queryClient = useQueryClient();
   const me = useMe();
+  const navigate = useNavigate();
+  const toast = useToast();
 
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
@@ -289,7 +294,9 @@ export function LeadDetail() {
         subtitle={
           <>
             <Typography component="span" display="block" variant="body2" color="text.secondary">
-              Version: {lead.lockVersion}
+              Created {new Date(lead.createdAt).toLocaleDateString('en-IN', { dateStyle: 'medium' })}
+              {' · '}updated{' '}
+              {new Date(lead.updatedAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}
             </Typography>
             {lead.duplicateFlag !== 'NONE' && (
               <Typography component="span" display="block" variant="body2" color="warning.main" data-testid="lead.duplicate-candidates">
@@ -317,7 +324,36 @@ export function LeadDetail() {
           </>
         }
         actions={
-          <Stack direction="row" spacing={1} flexWrap="wrap">
+          <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap">
+            {/* P3-01: the telecaller's call outcome and handover to the branch RM. */}
+            {etag && (
+              <Can permission="lead.update">
+                <TelecallerActions
+                  lead={lead}
+                  etag={etag}
+                  onLogged={(result) => {
+                    setErrorMessage(null);
+                    setSuccessMessage(
+                      result.callOutcome.callbackDueAt
+                        ? `Call logged. Callback reminder set for ${new Date(result.callOutcome.callbackDueAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}.`
+                        : 'Call logged.',
+                    );
+                    void queryClient.invalidateQueries({ queryKey: ['lead', id] });
+                    void queryClient.invalidateQueries({ queryKey: ['timeline', 'LEAD', id] });
+                    void queryClient.invalidateQueries({ queryKey: ['tasks'] });
+                  }}
+                  onHandedOver={() => {
+                    toast.success(`${lead.fullName} was handed over to the relationship manager.`);
+                    void queryClient.invalidateQueries({ queryKey: ['leads'] });
+                    navigate('/leads/calls');
+                  }}
+                  onError={(message) => {
+                    setSuccessMessage(null);
+                    setErrorMessage(message);
+                  }}
+                />
+              </Can>
+            )}
             {actions.attemptContact && (
               <Can permission="lead.update">
                 <Button
@@ -674,6 +710,18 @@ export function LeadDetail() {
                     Pincode
                   </Typography>
                   <Typography variant="body1">{lead.pincode || <NotSet />}</Typography>
+                </Box>
+                <Box>
+                  <Typography variant="caption" color="text.secondary">
+                    Preferred language
+                  </Typography>
+                  <Typography variant="body1" data-testid="lead.preferred-language">
+                    {lead.preferredLanguage ? (
+                      (PREFERRED_LANGUAGE_LABELS[lead.preferredLanguage as PreferredLanguage] ?? lead.preferredLanguage)
+                    ) : (
+                      <NotSet />
+                    )}
+                  </Typography>
                 </Box>
               </Stack>
             </CardContent>

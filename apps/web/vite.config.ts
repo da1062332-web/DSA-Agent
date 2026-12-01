@@ -1,6 +1,7 @@
 import react from '@vitejs/plugin-react';
 import { loadEnv } from 'vite';
 import { defineConfig } from 'vitest/config';
+import { pwaServiceWorker } from './src/pwa/vite-plugin'; // P3-02 (Dipanshu)
 
 export default defineConfig(({ mode }) => {
   // The dev proxy follows VITE_API_BASE_URL from .env / .env.local, so the API can run on another port when 3000 is taken.
@@ -8,7 +9,7 @@ export default defineConfig(({ mode }) => {
   const proxied = { target: apiTarget, changeOrigin: true };
 
   return {
-    plugins: [react()],
+    plugins: [react(), pwaServiceWorker()],
     build: {
       chunkSizeWarningLimit: 1500,
       rollupOptions: {

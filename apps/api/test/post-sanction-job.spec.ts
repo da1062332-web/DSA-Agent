@@ -157,4 +157,23 @@ describe('P4-10 overdue sweep', () => {
 
     expect(repository.conditions[0]).toEqual(before);
   });
+
+  // task.title is capped at 200 characters (migration 0030) and a condition is whatever the letter says, so a long
+  // one used to make the INSERT fail. Every task in a sweep is raised in one transaction, so that took the night's
+  // whole run for the tenant with it.
+  it('TEST-SND-029 a condition too long for task.title is cut, and the sweep still runs', async () => {
+    const { repository, taskPort, deps } = build();
+    repository.conditions.push(condition({ id: 'scnd_long', text: 'Original property papers '.repeat(20) }));
+    repository.items.push(item({ id: 'opdd_1' }));
+
+    const result = await sweepOverduePostSanctionItems(tx, TENANT, repository, deps, NOW);
+
+    expect(result.tasksRaised).toBe(2);
+    const long = taskPort.commands[0]!.title;
+    expect(long.length).toBe(200);
+    expect(long.endsWith('\u2026')).toBe(true);
+    expect(long.startsWith('Sanction condition is past its due date: Original property papers')).toBe(true);
+    // The item behind it is still chased: one long label must not cost the rest of the sweep.
+    expect(taskPort.commands[1]!.title).toContain('Document is past its due date');
+  });
 });

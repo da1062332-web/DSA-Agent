@@ -54,6 +54,7 @@ import {
 import { DataTable, FilterToolbar, type ColumnDef, FieldGrid } from '../../ui';
 import { NotSet } from '../../ui/NotSet';
 import { RecordLink } from '../../ui/RecordLink';
+import { TelecallerRoutingFields, parsePrefixes, routingError } from './TelecallerRoutingFields';
 
 function RecordTypePicker({
   value,
@@ -132,6 +133,16 @@ export function QueuesPage() {
       accessor: (q) => q.recordTypes.join(', '),
     },
     {
+      id: 'languages',
+      header: 'Telecaller languages',
+      accessor: (q) =>
+        q.languages?.length ? (
+          `${q.languages.join(', ')}${q.pincodePrefixes?.length ? ` · ${q.pincodePrefixes.join(', ')}` : ''}`
+        ) : (
+          <NotSet />
+        ),
+    },
+    {
       id: 'members',
       header: 'Members',
       align: 'right',
@@ -193,6 +204,8 @@ function CreateQueueDialog({ onClose }: { onClose: () => void }) {
   const [branchId, setBranchId] = useState<string | null>(null);
   const [teamId, setTeamId] = useState<string | null>(null);
   const [recordTypes, setRecordTypes] = useState<RecordType[]>(['LEAD']);
+  const [languages, setLanguages] = useState<string[]>([]);
+  const [prefixText, setPrefixText] = useState('');
   const create = useCommand<object, WorkQueueDetail>(
     () => ({ path: '/v1/work-queues', method: 'POST' }),
     [['/v1/work-queues']],
@@ -203,7 +216,8 @@ function CreateQueueDialog({ onClose }: { onClose: () => void }) {
     name.trim() &&
     recordTypes.length &&
     (!needsBranch || branchId) &&
-    (kind !== 'TEAM' || teamId);
+    (kind !== 'TEAM' || teamId) &&
+    !routingError(languages, prefixText);
 
   return (
     <Dialog open onClose={onClose} maxWidth="sm" fullWidth>
@@ -250,6 +264,12 @@ function CreateQueueDialog({ onClose }: { onClose: () => void }) {
             ))}
           </TextField>
           <RecordTypePicker value={recordTypes} onChange={setRecordTypes} />
+          <TelecallerRoutingFields
+            languages={languages}
+            onLanguagesChange={setLanguages}
+            prefixText={prefixText}
+            onPrefixTextChange={setPrefixText}
+          />
         </Stack>
       </DialogContent>
       <DialogActions>
@@ -261,7 +281,16 @@ function CreateQueueDialog({ onClose }: { onClose: () => void }) {
           disabled={create.isPending || !valid}
           onClick={() =>
             create.mutate(
-              { code: code.trim(), name: name.trim(), kind, branchId, teamId, recordTypes },
+              {
+                code: code.trim(),
+                name: name.trim(),
+                kind,
+                branchId,
+                teamId,
+                recordTypes,
+                languages,
+                pincodePrefixes: parsePrefixes(prefixText).prefixes,
+              },
               { onSuccess: (q) => navigate(`/admin/queues/${q.id}`) },
             )
           }
@@ -290,6 +319,8 @@ export function QueueDetailPage() {
   const queue = useResource<WorkQueueDetail>(`/v1/work-queues/${id}`);
   const [name, setName] = useState('');
   const [recordTypes, setRecordTypes] = useState<RecordType[]>([]);
+  const [languages, setLanguages] = useState<string[]>([]);
+  const [prefixText, setPrefixText] = useState('');
   const [members, setMembers] = useState<MemberDraft[]>([]);
   const [adding, setAdding] = useState<string | null>(null);
 
@@ -297,6 +328,8 @@ export function QueueDetailPage() {
     if (!queue.data) return;
     setName(queue.data.name);
     setRecordTypes(queue.data.recordTypes);
+    setLanguages(queue.data.languages ?? []);
+    setPrefixText((queue.data.pincodePrefixes ?? []).join(', '));
     setMembers(
       queue.data.members.map(({ userId, displayName, canPick, canAssign }) => ({
         userId,
@@ -320,8 +353,14 @@ export function QueueDetailPage() {
   if (queue.isPending) return <Loading />;
   if (!queue.data) return <ErrorAlert error={queue.error} />;
   const q = queue.data;
+  const sameSet = (a: string[], b: string[]) => a.slice().sort().join() === b.slice().sort().join();
+  const prefixes = parsePrefixes(prefixText).prefixes;
+  const routingProblem = routingError(languages, prefixText);
   const detailsDirty =
-    name.trim() !== q.name || recordTypes.slice().sort().join() !== q.recordTypes.slice().sort().join();
+    name.trim() !== q.name ||
+    !sameSet(recordTypes, q.recordTypes) ||
+    !sameSet(languages, q.languages ?? []) ||
+    !sameSet(prefixes, q.pincodePrefixes ?? []);
   const key = (m: { userId: string; canPick: boolean; canAssign: boolean }) =>
     `${m.userId}:${m.canPick}:${m.canAssign}`;
   const membersDirty = members.map(key).sort().join() !== q.members.map(key).sort().join();
@@ -347,12 +386,22 @@ export function QueueDetailPage() {
               disabled={!canEdit}
             />
             <RecordTypePicker value={recordTypes} onChange={setRecordTypes} disabled={!canEdit} />
+            <TelecallerRoutingFields
+              languages={languages}
+              onLanguagesChange={setLanguages}
+              prefixText={prefixText}
+              onPrefixTextChange={setPrefixText}
+              disabled={!canEdit}
+            />
             {canEdit && (
               <Stack direction="row" spacing={1}>
                 <Button
                   variant="contained"
-                  disabled={!detailsDirty || !recordTypes.length || patch.isPending}
-                  onClick={() => patch.mutate({ name: name.trim(), recordTypes })}
+                  disabled={!detailsDirty || !recordTypes.length || !!routingProblem || patch.isPending}
+                  onClick={() =>
+                    patch.mutate({ name: name.trim(), recordTypes, languages, pincodePrefixes: prefixes })
+                  }
+                  data-testid="admin.queue.save-details"
                 >
                   Save details
                 </Button>

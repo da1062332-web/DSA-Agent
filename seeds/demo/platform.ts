@@ -256,6 +256,11 @@ export const ROLE_GRANTS_M130: Record<string, string[]> = {
   'ROLE-RM': ['credit_report.read'],
 };
 
+/** M-156 (P3-01 follow-up, 2026-12-01): the telecaller calls and hands over; the RM or a manager qualifies or disqualifies. */
+export const ROLE_GRANT_TRIMS_M156: Record<string, string[]> = {
+  'ROLE-SALES-EXEC': ['lead.qualify'],
+};
+
 export const ROLE_GRANT_TRIMS: Record<string, string[]> = {
   'ROLE-BRANCH-MGR': [
     'verification.perform',
@@ -340,7 +345,9 @@ export const ROLES: RoleSeed[] = BASE_ROLES.map((r) => ({
       ...(ROLE_GRANTS_M133[r.code] ?? []),
       ...(ROLE_GRANTS_M130[r.code] ?? []),
     ]),
-  ].filter((p) => !(ROLE_GRANT_TRIMS[r.code] ?? []).includes(p)),
+  ]
+    .filter((p) => !(ROLE_GRANT_TRIMS[r.code] ?? []).includes(p))
+    .filter((p) => !(ROLE_GRANT_TRIMS_M156[r.code] ?? []).includes(p)),
 }));
 
 export const TEAM = {

@@ -1,5 +1,6 @@
 // OpenAPI paths for crm/leads (Contracts §1), registered by src/openapi.ts. Request schemas are the ones the routes
 // validate with. Every /v1 operation here needs an isolation case naming its operationId (tests/isolation/cases).
+import { CallOutcomeInputSchema, LeadHandoverInputSchema } from '@dsa/contracts';
 import type { OpenAPIRegistry } from '@dsa/contracts/openapi';
 import { registerOperation } from '../../../http/openapi-op';
 import {
@@ -89,5 +90,36 @@ export function registerPaths(registry: OpenAPIRegistry): void {
     tag,
     body: LeadRestore,
     ifMatch: true,
+  });
+  // P3-01 telecaller flow (telecalling.ts).
+  registerOperation(registry, {
+    method: 'post',
+    path: '/v1/leads/:id/call-outcomes',
+    operationId: 'API-LEAD-015',
+    summary:
+      'Log a call outcome: a CALL activity, the attempt count and state, and a callback reminder task for CALLBACK_REQUESTED (lead.update)',
+    tag,
+    body: CallOutcomeInputSchema,
+    idempotent: true,
+    ifMatch: true,
+  });
+  registerOperation(registry, {
+    method: 'post',
+    path: '/v1/leads/:id/handover',
+    operationId: 'API-LEAD-016',
+    summary:
+      'Hand the lead to a relationship manager of its branch with one follow-up task due tomorrow (lead.update)',
+    tag,
+    body: LeadHandoverInputSchema,
+    idempotent: true,
+    ifMatch: true,
+  });
+  registerOperation(registry, {
+    method: 'post',
+    path: '/v1/leads/:id/phone-reveal',
+    operationId: 'API-LEAD-017',
+    summary:
+      'Show the full mobile number of an open lead to the person about to call it; audited, no-store (lead.update, contact consent)',
+    tag,
   });
 }

@@ -9,6 +9,7 @@ import {
 } from '@dsa/contracts';
 import type { OpenAPIRegistry } from '@dsa/contracts/openapi';
 import { z } from 'zod';
+import { registerPostSanctionOpenApi } from './post-sanction-openapi';
 
 export const tags = [
   {
@@ -18,6 +19,9 @@ export const tags = [
 ];
 
 export function registerOpenApi(registry: OpenAPIRegistry): void {
+  // P4-10: the post-sanction tab's operations (API-SND-007 to 014).
+  registerPostSanctionOpenApi(registry);
+
   // API-SND-001: Record or Revise Sanction
   registry.registerPath({
     method: 'post',

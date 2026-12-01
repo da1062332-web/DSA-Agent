@@ -58,12 +58,13 @@ export function testDeps(overrides: Partial<ApiDeps> = {}): ApiDeps {
 export const createTestDeps = testDeps;
 
 export function createTestApp(
-  opts: { auth?: RequestHandler; deps?: Partial<ApiDeps>; testAuth?: TestAuthConfig } = {},
+  opts: { auth?: RequestHandler; deps?: Partial<ApiDeps>; testAuth?: TestAuthConfig; apiDocs?: boolean } = {},
 ): Express {
   return createApp({
     deps: testDeps(opts.deps),
     corsAllowedOrigins: [],
     auth: opts.auth,
     testAuth: opts.testAuth,
+    apiDocs: opts.apiDocs,
   });
 }
