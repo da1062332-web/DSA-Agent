@@ -5,9 +5,9 @@ import { LeadCreate } from './LeadCreate';
 import { LeadDetail } from './LeadDetail';
 
 describe('leads feature routes and components', () => {
-  it('exports the MVP routes and the duplicate review queue (CMP-LEAD.04.2)', () => {
+  it('exports the MVP routes, the duplicate review queue (CMP-LEAD.04.2) and the call queue (P3-01) before the detail route', () => {
     const paths = routes.map((r) => r.path);
-    expect(paths).toEqual(['/leads', '/leads/new', '/leads/duplicates', '/leads/:id']);
+    expect(paths).toEqual(['/leads', '/leads/new', '/leads/duplicates', '/leads/calls', '/leads/:id']);
   });
 
   it('binds valid React elements to each route', () => {

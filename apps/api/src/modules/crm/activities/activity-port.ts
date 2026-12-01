@@ -25,7 +25,12 @@ export function createActivityPort(deps: { audit: AuditPort }): ActivityPort {
         action: 'activity.created',
         entityType: 'activity',
         entityId: id,
-        after: { kind: cmd.kind, outcomeCode: cmd.outcomeCode, subjectType: cmd.subjectType, subjectId: cmd.subjectId },
+        after: {
+          kind: cmd.kind,
+          outcomeCode: cmd.outcomeCode,
+          subjectType: cmd.subjectType,
+          subjectId: cmd.subjectId,
+        },
       });
       return { activityId: id };
     },

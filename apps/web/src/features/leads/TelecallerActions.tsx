@@ -1,0 +1,219 @@
+// Telecaller actions on a lead (owner: Bhushan; task P3-01). "Log call" opens the call outcome dialog (API-LEAD-015): outcome, note,
+// reason, and for a callback the date and time in India time, which becomes a reminder task. "Hand over to RM" (API-LEAD-016) gives
+// the lead to a relationship manager of its branch with one follow-up task due tomorrow; its Idempotency-Key is fixed per lead version,
+// so a double click creates one task.
+import {
+  Alert,
+  Button,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  MenuItem,
+  Stack,
+  TextField,
+} from '@mui/material';
+import { istLocalToIso } from '@dsa/contracts';
+import { useMutation } from '@tanstack/react-query';
+import { useMemo, useState } from 'react';
+import { newIdempotencyKey } from '../../api/client';
+import {
+  ApiError,
+  handoverLead,
+  logCallOutcome,
+  type CallOutcomeResponse,
+  type HandoverResponse,
+} from './api';
+import type { LeadResource } from './types';
+
+export const CALL_OUTCOMES: { value: string; label: string }[] = [
+  { value: 'INTERESTED', label: 'Interested' },
+  { value: 'CALLBACK_REQUESTED', label: 'Call back later' },
+  { value: 'CONNECTED', label: 'Connected, undecided' },
+  { value: 'NOT_INTERESTED', label: 'Not interested' },
+  { value: 'NO_ANSWER', label: 'No answer' },
+  { value: 'BUSY', label: 'Busy' },
+  { value: 'SWITCHED_OFF', label: 'Switched off' },
+  { value: 'WRONG_NUMBER', label: 'Wrong number' },
+  { value: 'OTHER', label: 'Other' },
+];
+const NEEDS_REASON = ['NOT_INTERESTED', 'WRONG_NUMBER', 'OTHER'];
+const OPEN_STATES = ['NEW', 'CONTACT_ATTEMPTED', 'IN_PROGRESS', 'QUALIFIED'];
+
+/** Today in India (YYYY-MM-DD), the earliest callback date the dialog offers. */
+export function istToday(now = new Date()): string {
+  return new Date(now.getTime() + 330 * 60_000).toISOString().slice(0, 10);
+}
+
+const errorText = (err: unknown) =>
+  err instanceof ApiError || err instanceof Error ? err.message : 'Something went wrong. Try again.';
+
+export function CallOutcomeDialog({
+  lead,
+  etag,
+  open,
+  onClose,
+  onLogged,
+}: {
+  lead: LeadResource;
+  etag: string;
+  open: boolean;
+  onClose: () => void;
+  onLogged: (result: CallOutcomeResponse) => void;
+}) {
+  const [outcome, setOutcome] = useState('');
+  const [note, setNote] = useState('');
+  const [reason, setReason] = useState('');
+  const [date, setDate] = useState(istToday());
+  const [time, setTime] = useState('10:00');
+  // One key per opening of the dialog: a double click on Save replays instead of logging twice.
+  const key = useMemo(() => newIdempotencyKey(), [open, etag]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const save = useMutation({
+    mutationFn: () =>
+      logCallOutcome(
+        lead.id,
+        {
+          outcomeCode: outcome,
+          ...(note.trim() ? { note: note.trim() } : {}),
+          ...(NEEDS_REASON.includes(outcome) && reason.trim() ? { reason: reason.trim() } : {}),
+          ...(outcome === 'CALLBACK_REQUESTED' ? { callbackAt: istLocalToIso(date, time) } : {}),
+        },
+        etag,
+        key,
+      ),
+    onSuccess: (result) => {
+      setOutcome('');
+      setNote('');
+      setReason('');
+      onLogged(result);
+    },
+  });
+
+  const callbackMissing = outcome === 'CALLBACK_REQUESTED' && (!date || !time);
+  return (
+    <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm" data-testid="leads.call-outcome-dialog">
+      <DialogTitle>Log call with {lead.fullName}</DialogTitle>
+      <DialogContent>
+        <Stack spacing={2} mt={1}>
+          {save.isError && <Alert severity="error">{errorText(save.error)}</Alert>}
+          <TextField
+            select
+            label="Outcome"
+            value={outcome}
+            onChange={(e) => setOutcome(e.target.value)}
+            inputProps={{ 'data-testid': 'leads.call-outcome.outcome' }}
+            required
+          >
+            {CALL_OUTCOMES.map((o) => (
+              <MenuItem key={o.value} value={o.value}>
+                {o.label}
+              </MenuItem>
+            ))}
+          </TextField>
+          {outcome === 'CALLBACK_REQUESTED' && (
+            <Stack direction="row" spacing={2}>
+              <TextField
+                type="date"
+                label="Callback date"
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+                InputLabelProps={{ shrink: true }}
+                inputProps={{ min: istToday(), 'data-testid': 'leads.call-outcome.callback-date' }}
+                fullWidth
+              />
+              <TextField
+                type="time"
+                label="Time (India)"
+                value={time}
+                onChange={(e) => setTime(e.target.value)}
+                InputLabelProps={{ shrink: true }}
+                inputProps={{ 'data-testid': 'leads.call-outcome.callback-time' }}
+                fullWidth
+              />
+            </Stack>
+          )}
+          {NEEDS_REASON.includes(outcome) && (
+            <TextField
+              label="Reason"
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              inputProps={{ maxLength: 200, 'data-testid': 'leads.call-outcome.reason' }}
+            />
+          )}
+          <TextField
+            label="Note"
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            multiline
+            minRows={2}
+            helperText="Never type PAN, Aadhaar or account numbers here."
+            inputProps={{ maxLength: 1000, 'data-testid': 'leads.call-outcome.note' }}
+          />
+        </Stack>
+      </DialogContent>
+      <DialogActions>
+        <Button onClick={onClose}>Cancel</Button>
+        <Button
+          variant="contained"
+          disabled={!outcome || callbackMissing || save.isPending}
+          onClick={() => save.mutate()}
+          data-testid="leads.call-outcome.save"
+        >
+          Save
+        </Button>
+      </DialogActions>
+    </Dialog>
+  );
+}
+
+/** "Log call" and "Hand over to RM" for an open lead. The caller wraps it in its lead.update check. */
+export function TelecallerActions({
+  lead,
+  etag,
+  onLogged,
+  onHandedOver,
+  onError,
+}: {
+  lead: LeadResource;
+  etag: string;
+  onLogged: (result: CallOutcomeResponse) => void;
+  onHandedOver: (result: HandoverResponse) => void;
+  onError: (message: string) => void;
+}) {
+  const [dialogOpen, setDialogOpen] = useState(false);
+  // Fixed per lead version: pressing Handover twice replays the first press (one task).
+  const handoverKey = useMemo(() => newIdempotencyKey(), [lead.id, etag]); // eslint-disable-line react-hooks/exhaustive-deps
+  const handover = useMutation({
+    mutationFn: () => handoverLead(lead.id, {}, etag, handoverKey),
+    onSuccess: onHandedOver,
+    onError: (err) => onError(errorText(err)),
+  });
+  if (!OPEN_STATES.includes(lead.state)) return null;
+  return (
+    <>
+      <Button variant="contained" onClick={() => setDialogOpen(true)} data-testid="leads.action.log-call">
+        Log call
+      </Button>
+      <Button
+        variant="outlined"
+        color="success"
+        disabled={handover.isPending}
+        onClick={() => handover.mutate()}
+        data-testid="leads.action.handover"
+      >
+        Hand over to RM
+      </Button>
+      <CallOutcomeDialog
+        lead={lead}
+        etag={etag}
+        open={dialogOpen}
+        onClose={() => setDialogOpen(false)}
+        onLogged={(result) => {
+          setDialogOpen(false);
+          onLogged(result);
+        }}
+      />
+    </>
+  );
+}

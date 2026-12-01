@@ -1,6 +1,13 @@
 // Request and response schemas for module platform (owner: Dev 1).
 // MOD-TEN (current tenant), MOD-ORG (organisation, branches, teams, work queues), MOD-USR read model, /v1/me.
-import { CursorQuery, IdSchema, PERMISSION_CODES, listResponse, freeTextNoS3 } from '@dsa/contracts';
+import {
+  CursorQuery,
+  IdSchema,
+  PERMISSION_CODES,
+  PreferredLanguageSchema,
+  listResponse,
+  freeTextNoS3,
+} from '@dsa/contracts';
 import { z } from 'zod';
 
 // Free text rejects PAN, Aadhaar and 9–18-digit account-like numbers (Contracts §12, S3 out of MVP).
@@ -160,6 +167,16 @@ export const TeamPatch = z
 export const TeamMembersPut = z.object({ userIds: z.array(z.string()).max(200) }).strict();
 
 // ---- MOD-ORG: work queues (API-ORG-011…014) ----
+// P3-01 (migration 0116): a queue that serves languages is a telecaller queue; pincode prefixes (1 to 6 digits) narrow it to an area
+// and need at least one language. Both are sets: duplicates are dropped.
+const QueueLanguages = z
+  .array(PreferredLanguageSchema)
+  .max(10)
+  .transform((a) => [...new Set(a)]);
+const QueuePincodePrefixes = z
+  .array(z.string().regex(/^[1-9][0-9]{0,5}$/, 'a pincode prefix is 1 to 6 digits and does not start with 0'))
+  .max(200)
+  .transform((a) => [...new Set(a)]);
 export const QueueMember = z.object({
   userId: z.string(),
   displayName: z.string(),
@@ -175,6 +192,10 @@ export const WorkQueue = z.object({
   branchId: z.string().nullable(),
   teamId: z.string().nullable(),
   recordTypes: z.array(RecordType),
+  /** P3-01: the languages a telecaller queue serves (empty for other queues). */
+  languages: z.array(z.string()),
+  /** P3-01: the pincode prefixes it covers (empty: every pincode). */
+  pincodePrefixes: z.array(z.string()),
   active: z.boolean(),
   memberCount: z.number().int(),
   version: Version,
@@ -192,8 +213,14 @@ export const WorkQueueCreate = z
     branchId: z.string().nullable().optional(),
     teamId: z.string().nullable().optional(),
     recordTypes: z.array(RecordType).min(1),
+    languages: QueueLanguages.optional(),
+    pincodePrefixes: QueuePincodePrefixes.optional(),
   })
   .strict()
+  .refine((q) => !q.pincodePrefixes?.length || !!q.languages?.length, {
+    message: 'Pincode prefixes need at least one language',
+    path: ['pincodePrefixes'],
+  })
   .refine((q) => !['INTAKE', 'UNASSIGNED'].includes(q.kind) || !!q.branchId, {
     message: 'INTAKE and UNASSIGNED queues need a branch',
     path: ['branchId'],
@@ -204,6 +231,8 @@ export const WorkQueuePatch = z
     name: safeText(120).optional(),
     active: z.boolean().optional(),
     recordTypes: z.array(RecordType).min(1).optional(),
+    languages: QueueLanguages.optional(),
+    pincodePrefixes: QueuePincodePrefixes.optional(),
   })
   .strict()
   .refine(atLeastOne, 'at least one field is required');

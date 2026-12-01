@@ -4,7 +4,10 @@ import { stateAfterCall } from './telecalling';
 
 describe('TEST-LEAD-P301-S call outcome state rule', () => {
   it('TEST-LEAD-P301-S01 an unreached call moves a NEW lead to CONTACT_ATTEMPTED and leaves later states alone', () => {
-    expect(stateAfterCall('NEW', 'NO_ANSWER')).toEqual({ state: 'CONTACT_ATTEMPTED', transitionCode: 'T-LEAD-01' });
+    expect(stateAfterCall('NEW', 'NO_ANSWER')).toEqual({
+      state: 'CONTACT_ATTEMPTED',
+      transitionCode: 'T-LEAD-01',
+    });
     expect(stateAfterCall('CONTACT_ATTEMPTED', 'BUSY')).toBeNull();
     expect(stateAfterCall('IN_PROGRESS', 'SWITCHED_OFF')).toBeNull();
   });

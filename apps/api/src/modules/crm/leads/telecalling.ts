@@ -33,7 +33,14 @@ export const HANDOVER_ROLE = 'ROLE-RM';
 /** A callback further out than this is a typo, not a plan. */
 const MAX_CALLBACK_DAYS = 90;
 
-async function emit(deps: ApiDeps, tx: Tx, ctx: RequestContext, eventType: string, leadId: string, payload: object) {
+async function emit(
+  deps: ApiDeps,
+  tx: Tx,
+  ctx: RequestContext,
+  eventType: string,
+  leadId: string,
+  payload: object,
+) {
   await sql`
     insert into outbox_event (id, tenant_id, event_type, event_version, subject_type, subject_id, payload,
                               correlation_id, chain_depth, created_at)
@@ -82,7 +89,8 @@ export function registerTelecallingRoutes(
     const key = idempotencyKey(req);
     const input = CallOutcomeInputSchema.parse(req.body ?? {});
     const activityPort = deps.activityPort;
-    if (!activityPort) throw AppError.of('DEPENDENCY_UNAVAILABLE', 'Call outcomes cannot be recorded right now.');
+    if (!activityPort)
+      throw AppError.of('DEPENDENCY_UNAVAILABLE', 'Call outcomes cannot be recorded right now.');
     if (input.outcomeCode === 'CALLBACK_REQUESTED' && !deps.taskPort) {
       throw AppError.of('DEPENDENCY_UNAVAILABLE', 'Callback reminders cannot be created right now.');
     }
@@ -99,9 +107,11 @@ export function registerTelecallingRoutes(
           if (callbackAt) {
             const ahead = callbackAt.getTime() - ctx.now.getTime();
             if (ahead <= 0 || ahead > MAX_CALLBACK_DAYS * 86_400_000) {
-              throw AppError.of('VALIDATION_ERROR', `The callback must be in the next ${MAX_CALLBACK_DAYS} days.`, [
-                { field: 'callbackAt', issue: 'OUT_OF_RANGE' },
-              ]);
+              throw AppError.of(
+                'VALIDATION_ERROR',
+                `The callback must be in the next ${MAX_CALLBACK_DAYS} days.`,
+                [{ field: 'callbackAt', issue: 'OUT_OF_RANGE' }],
+              );
             }
           }
 
@@ -231,9 +241,11 @@ export function registerTelecallingRoutes(
           let toUserId: string;
           if (input.toUserId) {
             if (!rmIds.includes(input.toUserId)) {
-              throw AppError.of('INVALID_ASSIGNEE', 'That person is not a relationship manager of this branch.', [
-                { field: 'toUserId', issue: 'NOT_BRANCH_RM' },
-              ]);
+              throw AppError.of(
+                'INVALID_ASSIGNEE',
+                'That person is not a relationship manager of this branch.',
+                [{ field: 'toUserId', issue: 'NOT_BRANCH_RM' }],
+              );
             }
             toUserId = input.toUserId;
           } else {
@@ -249,7 +261,9 @@ export function registerTelecallingRoutes(
                  and state = any(${OPEN_STATES}::text[])
                group by owner_user_id`.execute(tx);
             const count = new Map(load.rows.map((r) => [r.owner_user_id, r.n]));
-            toUserId = [...rmIds].sort((a, b) => (count.get(a) ?? 0) - (count.get(b) ?? 0) || a.localeCompare(b))[0]!;
+            toUserId = [...rmIds].sort(
+              (a, b) => (count.get(a) ?? 0) - (count.get(b) ?? 0) || a.localeCompare(b),
+            )[0]!;
           }
 
           const updated = await repo.updateLead(tx, ctx.principal.tenantId, lead.id, lead.lock_version, {
