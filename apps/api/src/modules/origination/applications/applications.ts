@@ -10,6 +10,7 @@ import { ifMatchVersion, requireCtx, sendResource } from '../../../http/request'
 import type { ApiDeps } from '../../types';
 import { assertVersion, iso, keysetPage, updateVersioned, type Row } from './db';
 import type { Application } from './schemas';
+import { loadBalanceTransfer, saveVariant, validateVariant } from './variants'; // P4-04 (Dipanshu)
 import {
   ApplicationHold,
   ApplicationListQuery,
@@ -36,11 +37,19 @@ export const toApplication = (r: Row): Application => ({
   holdUntil: r.hold_until ? iso(r.hold_until) : null,
   reworkReason: (r.rework_reason as string | null) ?? null,
   salesOwnerId: String(r.sales_owner_id),
+  productVariant: (r.product_variant as Application['productVariant'] | undefined) ?? 'FRESH',
+  topUpOfApplicationId: (r.top_up_of_application_id as string | null | undefined) ?? null,
   opsOwnerId: (r.ops_owner_id as string | null) ?? null,
   opsQueueId: (r.ops_queue_id as string | null) ?? null,
   version: Number(r.lock_version),
   createdAt: iso(r.created_at),
   updatedAt: iso(r.updated_at),
+});
+
+/** The single-resource form: toApplication plus the balance-transfer detail loaded into balance_transfer (P4-04). */
+export const withTransfer = (r: Row): Application => ({
+  ...toApplication(r),
+  balanceTransfer: (r.balance_transfer as Application['balanceTransfer']) ?? null,
 });
 
 /**
@@ -141,9 +150,9 @@ export function registerApplicationRoutes(router: Router, deps: ApiDeps): void {
         select * from loan_application
          where id = ${req.params.id} and ${applicationScope(ctx, 'application.read')}`.execute(tx);
       if (!r.rows[0]) throw AppError.of('NOT_FOUND', 'Application not found.');
-      return r.rows[0];
+      return { ...r.rows[0], balance_transfer: await loadBalanceTransfer(tx, String(r.rows[0].id)) };
     });
-    sendApplication(res, 200, toApplication(row));
+    sendApplication(res, 200, withTransfer(row));
   });
 
   router.patch('/applications/:id', async (req, res) => {
@@ -161,12 +170,22 @@ export function registerApplicationRoutes(router: Router, deps: ApiDeps): void {
           `The application is ${current.status} and can no longer be edited.`,
         );
       }
-      const row = await updateVersioned(tx, ctx.principal.id, 'loan_application', current, version, {
+      // P4-04: the variant is checked before anything is written, so a bad top-up or balance transfer changes nothing.
+      const variant = await validateVariant(tx, ctx, input, {
+        id: String(current.id),
+        customerId: String(current.customer_id),
+        currentVariant: (current.product_variant as never) ?? 'FRESH',
+        currentTopUpOf: (current.top_up_of_application_id as string | null) ?? null,
+      });
+      let row = await updateVersioned(tx, ctx.principal.id, 'loan_application', current, version, {
         requested_amount: input.requestedAmount,
         tenure_months: input.tenureMonths,
         purpose_code: input.purposeCode,
         applicant_type: input.applicantType,
       });
+      if (await saveVariant(tx, ctx, deps, row, variant, input)) {
+        row = (await sql<Row>`select * from loan_application where id = ${String(row.id)}`.execute(tx)).rows[0]!;
+      }
       await deps.audit.record(tx, ctx, {
         action: 'application.updated',
         entityType: 'LOAN_APPLICATION',
@@ -175,9 +194,9 @@ export function registerApplicationRoutes(router: Router, deps: ApiDeps): void {
         after: snapshotDetails(row),
         permissionUsed: 'application.update',
       });
-      return row;
+      return { ...row, balance_transfer: await loadBalanceTransfer(tx, String(row.id)) };
     });
-    sendApplication(res, 200, toApplication(updated));
+    sendApplication(res, 200, withTransfer(updated));
   });
 
   router.put('/applications/:id/hold', async (req, res) => {

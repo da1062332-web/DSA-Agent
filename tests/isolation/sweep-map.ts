@@ -50,6 +50,7 @@ export const SEGMENT_TABLE: Record<string, string> = {
   'lender-policies': 'lender_policy', // P1-04 (Dipanshu)
   'lender-queries': 'lender_query',
   'lender-statements': 'lender_statement',
+  'insurance-lines': 'application_insurance_line', // P4-04 (Dipanshu)
   lenders: 'lender',
   organisations: 'organisation',
   'payout-batches': 'payout_batch',

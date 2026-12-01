@@ -42,6 +42,7 @@ import type { ApiDeps } from '../../types';
 import { iso, type Row } from './db';
 import { loadScopedApplication, readApplicantInputs } from './eligibility-inputs';
 import { businessDate, creditReportUsable } from './eligibility-rules';
+import { loadBalanceTransfer } from './variants'; // P4-04 (Dipanshu)
 
 const RUN = 'lender_match.run' as const;
 
@@ -173,6 +174,14 @@ export async function prefillInputs(
       paiseToMoney(obligationsPaise),
       coObligations ? 'CO_APPLICANTS' : 'CUSTOMER_PROFILE',
     );
+  }
+  // P4-04: a balance transfer pays off the loan being moved, so its EMI stops counting as an obligation (never below zero).
+  if (app.product_variant === 'BALANCE_TRANSFER' && obligationsPaise !== null) {
+    const bt = await loadBalanceTransfer(tx, String(app.id));
+    if (bt) {
+      const left = Math.max(0, obligationsPaise - moneyToPaise(bt.currentEmi));
+      set('monthlyObligations', paiseToMoney(left), 'BALANCE_TRANSFER');
+    }
   }
 
   // Age, pincode, constitution and vintage are the borrower's (the primary applicant).

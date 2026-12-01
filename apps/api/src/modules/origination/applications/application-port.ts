@@ -78,6 +78,20 @@ export function createApplicationPort(deps: ApplicationPortDeps): ApplicationPor
       return r.rows[0] ? toSummary(r.rows[0]) : null;
     },
 
+    // P4-04 (Dipanshu): insurance lines for the commission engine.
+    async getInsuranceLines(tx: Tx, ctx: RequestContext, applicationId: string) {
+      const r = await sql<Row>`
+        select i.id, i.commission_category, i.premium, i.provider from application_insurance_line i
+         where i.application_id = ${applicationId} and i.tenant_id = ${ctx.principal.tenantId} and i.removed_at is null
+         order by i.created_at, i.id`.execute(tx);
+      return r.rows.map((row) => ({
+        id: String(row.id),
+        commissionCategory: String(row.commission_category),
+        premium: { amount: Number(row.premium).toFixed(2), currency: 'INR' },
+        provider: String(row.provider),
+      }));
+    },
+
     async rollUpStatus(tx: Tx, ctx: RequestContext, cmd: ApplicationRollUpCommand) {
       const r = await sql<Row>`
         select id, status, sub_status from loan_application

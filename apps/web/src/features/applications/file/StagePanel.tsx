@@ -14,6 +14,8 @@ import { useChecklist } from '../../documents/api';
 import { LenderCasePanel } from '../../lender-cases/LenderCasePanel';
 import type { Application } from '../ApplicationsPage';
 import { CollateralCard } from '../CollateralCard';
+import { InsuranceCard } from '../InsuranceCard'; // P4-04 (Dipanshu)
+import { ProductVariantCard } from '../ProductVariantCard'; // P4-04 (Dipanshu)
 import { LenderMatchesCard } from '../LenderMatchesCard';
 import { JOURNEY, stagePosition, type JourneyState } from '../loan-file';
 import { openChecks, stageChecks, type CheckState, type FileFacts } from '../stage-checks';
@@ -172,7 +174,9 @@ export function StagePanel({
         <>
           <ApplicantsTab app={app} />
           {loanRequest}
+          <ProductVariantCard app={app} />
           <CollateralCard app={app} />
+          <InsuranceCard app={app} />
         </>
       );
       break;

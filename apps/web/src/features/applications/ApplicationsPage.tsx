@@ -1,5 +1,6 @@
 // /applications (owner: Dev 3; DSA Notion MODULE 16, API-APP-002; New application, API-APP-001). The applications the caller may see: RM sees own,
 // branch roles see their branch, org owner sees the tenant. The server applies the scope; the screen only lists.
+import type { BalanceTransfer, ProductVariant } from '@dsa/contracts';
 import {
   Alert,
   Box,
@@ -42,6 +43,10 @@ export interface Application {
   /** Why the file was sent back for rework (T-APP-03); cleared when it goes back to review. */
   reworkReason: string | null;
   salesOwnerId: string;
+  /** P4-04: fresh loan, balance transfer or top-up; balanceTransfer is on the single-file read only. */
+  productVariant?: ProductVariant;
+  topUpOfApplicationId?: string | null;
+  balanceTransfer?: BalanceTransfer | null;
   opsOwnerId: string | null;
   opsQueueId: string | null;
   version: number;
