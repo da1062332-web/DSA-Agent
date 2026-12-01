@@ -48,7 +48,11 @@ export const CallOutcomeInputSchema = z
   .strict()
   .superRefine((v, ctx) => {
     if (v.outcomeCode === 'CALLBACK_REQUESTED' && !v.callbackAt) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['callbackAt'], message: 'A callback needs a date and time' });
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['callbackAt'],
+        message: 'A callback needs a date and time',
+      });
     }
     if (v.outcomeCode !== 'CALLBACK_REQUESTED' && v.callbackAt) {
       ctx.addIssue({

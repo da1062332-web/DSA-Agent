@@ -57,6 +57,7 @@ export const SEGMENT_TABLE: Record<string, string> = {
   payouts: 'payout_request',
   'product-versions': 'loan_product_version',
   products: 'loan_product',
+  'push-subscriptions': 'push_subscription', // P3-02 (Dipanshu)
   'recalculation-proposals': 'recalculation_proposal',
   'reconciliation-exceptions': 'reconciliation_exception',
   'reference-lists': 'reference_list',

@@ -9,6 +9,7 @@ import {
   UpdateProfilePreferencesSchema,
   UserProfileSchema,
 } from '@dsa/contracts';
+import { registerPushOpenApi } from './push/push-openapi'; // P3-02 (Dipanshu)
 import { z } from 'zod';
 
 export const tags = [
@@ -170,4 +171,5 @@ export function registerOpenApi(registry: OpenAPIRegistry): void {
       },
     },
   });
+  registerPushOpenApi(registry); // P3-02 (Dipanshu)
 }

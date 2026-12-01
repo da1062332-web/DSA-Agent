@@ -55,7 +55,12 @@ async function createLead(extra: Record<string, unknown>) {
     .set('Idempotency-Key', key('lead'))
     .send(newLead(extra));
   expect(res.status, JSON.stringify(res.body)).toBe(201);
-  return res.body as { id: string; ownerUserId: string | null; ownerQueueId: string | null; lockVersion: number };
+  return res.body as {
+    id: string;
+    ownerUserId: string | null;
+    ownerQueueId: string | null;
+    lockVersion: number;
+  };
 }
 
 beforeAll(async () => {
