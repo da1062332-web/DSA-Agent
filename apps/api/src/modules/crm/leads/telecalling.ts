@@ -22,6 +22,7 @@ import {
 import { withIdempotency } from '@dsa/kernel';
 import type { Router } from 'express';
 import { sql } from 'kysely';
+import type { z } from 'zod';
 import { idempotencyKey, ifMatchVersion, requireCtx } from '../../../http/request';
 import type { ApiDeps } from '../../types';
 import { requireLeadAccess } from './authz-helper';
@@ -65,6 +66,36 @@ async function openLeadFor(repo: LeadRepository, tx: Tx, ctx: RequestContext, id
   return lead;
 }
 
+const FIELD_LABELS: Record<string, string> = {
+  note: 'Note',
+  reason: 'Reason',
+  callbackAt: 'Callback time',
+  outcomeCode: 'Outcome',
+  durationSeconds: 'Call duration',
+  toUserId: 'Relationship manager',
+};
+
+/**
+ * Parses a body and, when it is refused, says which field and why ("Note must not contain identity, account or date-of-birth
+ * values") instead of the generic "Request validation failed.", which is all the shared handler can say for a custom check.
+ */
+export function parseInput<T>(schema: z.ZodType<T, z.ZodTypeDef, unknown>, body: unknown): T {
+  const result = schema.safeParse(body ?? {});
+  if (result.success) return result.data;
+  const first = result.error.issues[0]!;
+  const field = first.path.join('.');
+  const label = FIELD_LABELS[field] ?? (field || 'Request');
+  const message = /^[a-z]/.test(first.message) ? `${label} ${first.message}.` : first.message;
+  throw AppError.of(
+    'VALIDATION_ERROR',
+    message,
+    result.error.issues.map((i) => ({
+      field: i.path.join('.'),
+      issue: i.code === 'custom' ? 'INVALID_VALUE' : i.code.toUpperCase(),
+    })),
+  );
+}
+
 /** The state a call outcome moves an open lead to (unchanged for IN_PROGRESS and QUALIFIED leads). */
 export function stateAfterCall(
   state: LeadRow['state'],
@@ -88,7 +119,7 @@ export function registerTelecallingRoutes(
     const ctx = requireCtx(req);
     const version = ifMatchVersion(req);
     const key = idempotencyKey(req);
-    const input = CallOutcomeInputSchema.parse(req.body ?? {});
+    const input = parseInput(CallOutcomeInputSchema, req.body);
     const activityPort = deps.activityPort;
     if (!activityPort)
       throw AppError.of('DEPENDENCY_UNAVAILABLE', 'Call outcomes cannot be recorded right now.');
@@ -224,7 +255,7 @@ export function registerTelecallingRoutes(
     const ctx = requireCtx(req);
     const version = ifMatchVersion(req);
     const key = idempotencyKey(req);
-    const input = LeadHandoverInputSchema.parse(req.body ?? {});
+    const input = parseInput(LeadHandoverInputSchema, req.body);
     const directory = deps.userDirectoryPort ?? deps.userDirectory;
     const taskPort = deps.taskPort;
     if (!taskPort || !directory?.listBranchUsersWithRole) {

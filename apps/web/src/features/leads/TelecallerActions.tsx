@@ -13,7 +13,7 @@ import {
   Stack,
   TextField,
 } from '@mui/material';
-import { istLocalToIso } from '@dsa/contracts';
+import { freeTextNoS3, istLocalToIso } from '@dsa/contracts';
 import { useMutation } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
 import { newIdempotencyKey } from '../../api/client';
@@ -65,6 +65,9 @@ export function defaultCallback(now = new Date()): { date: string; time: string 
 export function callbackInPast(date: string, time: string, now = new Date()): boolean {
   return !!date && !!time && Date.parse(istLocalToIso(date, time)) <= now.getTime();
 }
+
+const ID_NUMBER_TEXT =
+  'Remove the PAN, Aadhaar, account number or date of birth: they must not be stored in call notes.';
 
 const errorText = (err: unknown) =>
   err instanceof ApiError || err instanceof Error ? err.message : 'Something went wrong. Try again.';
@@ -120,6 +123,9 @@ export function CallOutcomeDialog({
 
   const callbackMissing = outcome === 'CALLBACK_REQUESTED' && (!date || !time);
   const callbackPast = outcome === 'CALLBACK_REQUESTED' && callbackInPast(date, time);
+  // The same check the API runs (freeTextNoS3, the one definition in @dsa/contracts), shown while typing.
+  const noteHasId = !!note.trim() && freeTextNoS3(note);
+  const reasonHasId = NEEDS_REASON.includes(outcome) && !!reason.trim() && freeTextNoS3(reason);
   return (
     <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm" data-testid="leads.call-outcome-dialog">
       <DialogTitle>Log call with {lead.fullName}</DialogTitle>
@@ -169,6 +175,8 @@ export function CallOutcomeDialog({
               label="Reason"
               value={reason}
               onChange={(e) => setReason(e.target.value)}
+              error={reasonHasId}
+              helperText={reasonHasId ? ID_NUMBER_TEXT : undefined}
               inputProps={{ maxLength: 200, 'data-testid': 'leads.call-outcome.reason' }}
             />
           )}
@@ -178,7 +186,8 @@ export function CallOutcomeDialog({
             onChange={(e) => setNote(e.target.value)}
             multiline
             minRows={2}
-            helperText="Never type PAN, Aadhaar or account numbers here."
+            error={noteHasId}
+            helperText={noteHasId ? ID_NUMBER_TEXT : 'Never type PAN, Aadhaar or account numbers here.'}
             inputProps={{ maxLength: 1000, 'data-testid': 'leads.call-outcome.note' }}
           />
         </Stack>
@@ -187,7 +196,7 @@ export function CallOutcomeDialog({
         <Button onClick={onClose}>Cancel</Button>
         <Button
           variant="contained"
-          disabled={!outcome || callbackMissing || callbackPast || save.isPending}
+          disabled={!outcome || callbackMissing || callbackPast || noteHasId || reasonHasId || save.isPending}
           onClick={() => save.mutate()}
           data-testid="leads.call-outcome.save"
         >
