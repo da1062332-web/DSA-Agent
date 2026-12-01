@@ -24,6 +24,7 @@ import {
   FormControlLabel,
   Grid,
   InputLabel,
+  Menu,
   MenuItem,
   Select,
   Stack,
@@ -112,6 +113,7 @@ export function LeadDetail() {
   };
 
   const [archiveOpen, setArchiveOpen] = useState(false);
+  const [moreAnchor, setMoreAnchor] = useState<HTMLElement | null>(null);
   const [restoreOpen, setRestoreOpen] = useState(false);
   const [restoreReason, setRestoreReason] = useState('');
 
@@ -354,34 +356,6 @@ export function LeadDetail() {
                 />
               </Can>
             )}
-            {actions.attemptContact && (
-              <Can permission="lead.update">
-                <Button
-                  variant="outlined"
-                  color="primary"
-                  disabled={isTransitionPending}
-                  onClick={() => transitionMutation.mutate({ transitionCode: 'T-LEAD-01' })}
-                  data-testid="lead.action.attempt-contact"
-                >
-                  Attempt Contact
-                </Button>
-              </Can>
-            )}
-
-            {actions.markInProgress && (
-              <Can permission="lead.update">
-                <Button
-                  variant="outlined"
-                  color="info"
-                  disabled={isTransitionPending}
-                  onClick={() => transitionMutation.mutate({ transitionCode: 'T-LEAD-02' })}
-                  data-testid="lead.action.in-progress"
-                >
-                  Mark In Progress
-                </Button>
-              </Can>
-            )}
-
             {actions.qualify && (
               <Can permission="lead.qualify">
                 <AppButton
@@ -482,6 +456,46 @@ export function LeadDetail() {
               >
                 Archive
               </AppButton>
+            )}
+
+            {/* Status-only changes without a call record. Log call moves the state by itself, so these sit in a menu instead of
+                the main row (P3-01); the test ids are unchanged. */}
+            {(actions.attemptContact || actions.markInProgress) && hasPermission(me.data, 'lead.update') && (
+              <>
+                <AppButton
+                  variant="ghost"
+                  disabled={isTransitionPending}
+                  onClick={(e) => setMoreAnchor(e.currentTarget)}
+                  aria-haspopup="menu"
+                  data-testid="lead.action.more"
+                >
+                  More
+                </AppButton>
+                <Menu anchorEl={moreAnchor} open={!!moreAnchor} onClose={() => setMoreAnchor(null)}>
+                  {actions.attemptContact && (
+                    <MenuItem
+                      onClick={() => {
+                        setMoreAnchor(null);
+                        transitionMutation.mutate({ transitionCode: 'T-LEAD-01' });
+                      }}
+                      data-testid="lead.action.attempt-contact"
+                    >
+                      Mark contact attempted
+                    </MenuItem>
+                  )}
+                  {actions.markInProgress && (
+                    <MenuItem
+                      onClick={() => {
+                        setMoreAnchor(null);
+                        transitionMutation.mutate({ transitionCode: 'T-LEAD-02' });
+                      }}
+                      data-testid="lead.action.in-progress"
+                    >
+                      Mark in progress
+                    </MenuItem>
+                  )}
+                </Menu>
+              </>
             )}
 
             {canComplain && (
