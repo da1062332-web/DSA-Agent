@@ -41,8 +41,10 @@ export interface PayoutBatch {
   id: string;
   tenantId: string;
   payoutIds: string[];
-  fileObjectKey: string;
-  fileSha256: string;
+  // P3-04: null when no bank file could be written. The batch is still a record of which payouts were grouped; the
+  // file is only produced once every payee resolves to an approved bank account.
+  fileObjectKey: string | null;
+  fileSha256: string | null;
   status: string;
   generatedBy: string;
   createdAt: string;

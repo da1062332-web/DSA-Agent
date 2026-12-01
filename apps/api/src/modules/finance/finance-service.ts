@@ -44,6 +44,7 @@ import {
   type UpdateCommissionPlanInput,
   withLegacy,
   type ConnectorSharePort,
+  type ConnectorPayoutAccountPort,
 } from '@dsa/contracts';
 import { createHash } from 'crypto';
 import { ulid } from 'ulid';
@@ -61,7 +62,13 @@ import type {
   PayoutRequestRow,
   RecalculationProposalRow,
 } from './repository';
-import { generateBankFileCsv, InMemoryFinancialStorage, type FinancialStoragePort } from './storage';
+import {
+  formatNeftBatchFile,
+  InMemoryFinancialStorage,
+  validateNeftBatch,
+  type FinancialStoragePort,
+  type NeftPayoutRecord,
+} from './storage';
 
 export interface FinanceServiceDeps {
   repository: FinanceRepository;
@@ -70,6 +77,12 @@ export interface FinanceServiceDeps {
   storage?: FinancialStoragePort;
   /** P2-03: a connector's own configured share. Without it the standard share applies. */
   connectorShare?: ConnectorSharePort;
+  /**
+   * P3-04: the payee's bank account, which lives in origination/connectors and is never read from here directly.
+   * Optional because the implementation is that module's to provide; while it is absent a batch is recorded but no
+   * bank file is written, which is the safe half of the behaviour. It is never absent in a wired application.
+   */
+  connectorPayoutAccount?: ConnectorPayoutAccountPort;
 }
 
 /** The connector's share when neither the request nor the connector itself names one. The DSA keeps the rest. */
@@ -1355,25 +1368,71 @@ export class FinanceService {
     const id = this.nextId('pbt');
     const now = new Date();
 
-    // Generate real, deterministic bank file with formula injection protection
-    const records = validPayouts.map((p) => ({
-      id: p.id,
-      connectorId: p.connector_id,
-      total: String(p.total),
-      currency: p.currency,
-    }));
-    const fileResult = generateBankFileCsv(id, records);
-    const objectKey = `batches/${id}.csv`;
+    // P3-04. The file written here goes into a corporate bank portal and the bank pays whatever account number is in
+    // it, so a payee whose account cannot be resolved stops the batch. Until this task the records were built from
+    // the payout alone — no beneficiary at all — and generateBankFileCsv filled every row with NOT_CONFIGURED and a
+    // hardcoded IFSC. That is now impossible: the beneficiary comes from the connector's ACTIVE bank account through
+    // the port, and formatNeftBatchFile refuses to write anything it cannot resolve.
+    const records: NeftPayoutRecord[] = [];
+    for (const p of validPayouts) {
+      records.push({
+        id: p.id,
+        connectorId: p.connector_id,
+        total: String(p.total),
+        currency: p.currency,
+        beneficiary: this.deps.connectorPayoutAccount
+          ? await this.deps.connectorPayoutAccount.getActiveAccount(tx, ctx, p.connector_id)
+          : null,
+      });
+    }
 
-    // Persist file via financial storage port
-    await this.storage.save(tenantId, objectKey, fileResult.buffer, 'text/csv');
+    let objectKey: string | null = null;
+    let fileSha256: string | null = null;
+
+    if (this.deps.connectorPayoutAccount) {
+      const rejections = validateNeftBatch(records);
+      if (rejections.length > 0) {
+        // The whole batch, not the bad rows: a partial file silently pays some partners and not others, and nobody
+        // reconciles a bank file against the batch it came from. Every payee is named so finance fixes them in one
+        // pass rather than one failed generation at a time.
+        throw AppError.of(
+          'INVALID_STATE',
+          `Cannot generate a bank file: ${rejections.length} of ${records.length} payee(s) have no usable bank account.`,
+          rejections.map((r) => ({
+            issue: r.issue,
+            field: `payouts.${r.payoutId}`,
+            meta: { connectorId: r.connectorId },
+          })),
+        );
+      }
+
+      const fileResult = formatNeftBatchFile(id, records);
+
+      // The one mistake nobody catches until the bank has acted on it. Paise on both sides, so the comparison is
+      // exact rather than two rupee floats that happen to agree.
+      const batchTotal = validPayouts.reduce((sum, p) => sum + Math.round(Number(p.total) * 100), 0);
+      if (Math.round(Number(fileResult.total) * 100) !== batchTotal) {
+        throw AppError.of(
+          'INTERNAL_ERROR',
+          'Refusing to store a bank file whose rows do not sum to the batch total.',
+          [{ issue: 'BATCH_TOTAL_MISMATCH' }],
+        );
+      }
+
+      objectKey = `batches/${id}.csv`;
+      fileSha256 = fileResult.sha256;
+      await this.storage.save(tenantId, objectKey, fileResult.buffer, 'text/csv');
+    }
 
     const row: PayoutBatchRow = {
       id,
       tenant_id: tenantId,
       payout_ids: input.payoutIds,
+      // Null while origination/connectors provides no payout-account port: the batch is still a record of which
+      // payouts were grouped, and the download endpoint already answers 404 for a batch with no file. A batch with
+      // no file is recoverable; a file with an invented IFSC is not.
       file_object_key: objectKey,
-      file_sha256: fileResult.sha256,
+      file_sha256: fileSha256,
       status: 'GENERATED',
       generated_by: ctx.principal.id,
       generated_at: now,
@@ -1389,7 +1448,7 @@ export class FinanceService {
         after: {
           payoutCount: input.payoutIds.length,
           fileObjectKey: objectKey,
-          fileSha256: fileResult.sha256,
+          fileSha256: fileSha256,
         },
       });
     }
@@ -1426,7 +1485,10 @@ export class FinanceService {
     ctx: RequestContext,
     id: string,
   ): Promise<{ buffer: Buffer; filename: string; sha256: string }> {
-    this.assertAnyPermission(ctx, withLegacy('payout.disburse'));
+    // P3-04 widens this: the task gives the file to payout.record_payment, the person who actually uploads it to the
+    // bank, but the endpoint has always required payout.disburse. Replacing one with the other would lock out
+    // whoever downloads it today, so either answers. Financial step-up still applies at the route.
+    this.assertAnyPermission(ctx, [...withLegacy('payout.disburse'), 'payout.record_payment']);
 
     const tenantId = ctx.principal.tenantId;
     const batch = await this.deps.repository.findPayoutBatchById(tx, tenantId, id);
