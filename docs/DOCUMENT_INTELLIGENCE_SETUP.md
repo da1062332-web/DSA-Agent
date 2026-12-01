@@ -132,6 +132,15 @@ be fed.
 `./uploads/documents`. On a host whose disk is not kept between deploys they may already be gone; run the dry run first and compare the count with the
 `document_version` rows.
 
+## On screen
+
+Application > Documents card, on a checklist row that has a file: **Details** (anyone with `document.view`) and **Review** (`document.review`) show the
+current file's **scan badge** (clean, held, infected, pending) with one sentence on what it means, the **masked fields a machine read** (PAN card: masked PAN and
+name; bank statement: bank, holder and period) under the note "read by a machine, check it against the document", and, for `document.upload`, a **Scan again**
+button. A PAN that is not in the masked form is never drawn, whatever the API sends. A failed read of the file is an error with a Retry button. An upload that
+the scan held or found infected is reported as an error and never as "waits for review". The logic is React-free (`scan-status.ts`, `extracted-fields.ts`).
+There is no screen button to read a file by machine: it is read automatically, and `POST /v1/document-versions/{id}/extraction` is there for an API client.
+
 ## What is not built
 
 - The customer's redirect to DigiLocker and its callback page (see "Documents from DigiLocker").

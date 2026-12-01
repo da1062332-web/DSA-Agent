@@ -128,6 +128,14 @@ export async function openDocumentVersion(versionId: string): Promise<void> {
   window.open(apiUrl(link.url), '_blank', 'noopener');
 }
 
+/** API-DOC-010 (P4-07): scans the stored file again (document.upload). The answer is the version with its new scan status. */
+export const rescanDocumentVersion = (versionId: string, idempotencyKey: string) =>
+  apiFetch<DocumentVersion>(`/v1/document-versions/${encodeURIComponent(versionId)}/rescan`, {
+    method: 'POST',
+    body: {},
+    idempotencyKey,
+  });
+
 export const reviewDocumentVersion = (
   versionId: string,
   body: ReviewDocumentVersionInput,
