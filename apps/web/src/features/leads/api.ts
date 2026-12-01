@@ -263,7 +263,7 @@ export async function logCallOutcome(
 }
 
 export type HandoverResponse = LeadResource & {
-  handover: { toUserId: string; taskId: string; taskDueAt: string };
+  handover: { toUserId: string; taskId: string; taskDueAt: string; cancelledTaskIds?: string[] };
 };
 
 /** P3-01 API-LEAD-016: hand the lead to a relationship manager of its branch, with one follow-up task (lead.update). */

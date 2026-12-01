@@ -14,6 +14,10 @@ import { ZodError } from 'zod';
 import type { ApiDeps } from '../../types';
 import { SqlSanctionRepository, type SanctionRepository } from './repository';
 import { SanctionService } from './service';
+import { ensureOverdueSweepScheduled } from './post-sanction-job';
+import { SqlPostSanctionRepository } from './post-sanction-repository';
+import { registerPostSanctionRoutes } from './post-sanction-router';
+import { PostSanctionService } from './post-sanction-service';
 
 function getRequestContext(req: Request): RequestContext {
   if (!req.ctx || !req.ctx.principal) {
@@ -41,6 +45,17 @@ export function createRouter(deps: ApiDeps): Router {
   const service = new SanctionService(repo, deps.txRunner, deps.applicationPort);
 
   const router = Router();
+
+  // P4-10: everything between the sanction letter and disbursal. Its own service and routes, registered here.
+  registerPostSanctionRoutes(
+    router,
+    new PostSanctionService({
+      repository: new SqlPostSanctionRepository(),
+      txRunner: deps.txRunner,
+      audit: deps.audit,
+      scheduleSweep: (tx, tenantId) => ensureOverdueSweepScheduled(tx, tenantId, deps),
+    }),
+  );
 
   // API-SND-001: Record or Revise Sanction
   router.post('/lender-cases/:id/sanctions', async (req: Request, res: Response, next) => {

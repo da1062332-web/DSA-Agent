@@ -13,9 +13,9 @@ import {
   Stack,
   TextField,
 } from '@mui/material';
-import { istLocalToIso } from '@dsa/contracts';
+import { freeTextNoS3, istLocalToIso } from '@dsa/contracts';
 import { useMutation } from '@tanstack/react-query';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { newIdempotencyKey } from '../../api/client';
 import {
   ApiError,
@@ -45,6 +45,30 @@ export function istToday(now = new Date()): string {
   return new Date(now.getTime() + 330 * 60_000).toISOString().slice(0, 10);
 }
 
+/**
+ * The callback the dialog proposes, in India time: the first whole hour at least 30 minutes from now, kept within calling hours
+ * (10:00 to 19:00). Before 10:00 it is 10:00 the same day; after 19:00 it is 10:00 the next day.
+ */
+export function defaultCallback(now = new Date()): { date: string; time: string } {
+  const local = new Date(now.getTime() + 330 * 60_000 + 30 * 60_000);
+  let hour = local.getUTCHours() + (local.getUTCMinutes() > 0 || local.getUTCSeconds() > 0 ? 1 : 0);
+  let day = local;
+  if (hour < 10) hour = 10;
+  if (hour > 19) {
+    hour = 10;
+    day = new Date(local.getTime() + 86_400_000);
+  }
+  return { date: day.toISOString().slice(0, 10), time: `${String(hour).padStart(2, '0')}:00` };
+}
+
+/** True when an India date and time is not after `now` (the API refuses it). */
+export function callbackInPast(date: string, time: string, now = new Date()): boolean {
+  return !!date && !!time && Date.parse(istLocalToIso(date, time)) <= now.getTime();
+}
+
+const ID_NUMBER_TEXT =
+  'Remove the PAN, Aadhaar, account number or date of birth: they must not be stored in call notes.';
+
 const errorText = (err: unknown) =>
   err instanceof ApiError || err instanceof Error ? err.message : 'Something went wrong. Try again.';
 
@@ -64,8 +88,15 @@ export function CallOutcomeDialog({
   const [outcome, setOutcome] = useState('');
   const [note, setNote] = useState('');
   const [reason, setReason] = useState('');
-  const [date, setDate] = useState(istToday());
-  const [time, setTime] = useState('10:00');
+  const [date, setDate] = useState(() => defaultCallback().date);
+  const [time, setTime] = useState(() => defaultCallback().time);
+  // Each opening proposes a fresh callback time, so a dialog left mounted never offers one that has passed.
+  useEffect(() => {
+    if (!open) return;
+    const next = defaultCallback();
+    setDate(next.date);
+    setTime(next.time);
+  }, [open]);
   // One key per opening of the dialog: a double click on Save replays instead of logging twice.
   const key = useMemo(() => newIdempotencyKey(), [open, etag]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -91,6 +122,10 @@ export function CallOutcomeDialog({
   });
 
   const callbackMissing = outcome === 'CALLBACK_REQUESTED' && (!date || !time);
+  const callbackPast = outcome === 'CALLBACK_REQUESTED' && callbackInPast(date, time);
+  // The same check the API runs (freeTextNoS3, the one definition in @dsa/contracts), shown while typing.
+  const noteHasId = !!note.trim() && freeTextNoS3(note);
+  const reasonHasId = NEEDS_REASON.includes(outcome) && !!reason.trim() && freeTextNoS3(reason);
   return (
     <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm" data-testid="leads.call-outcome-dialog">
       <DialogTitle>Log call with {lead.fullName}</DialogTitle>
@@ -127,6 +162,8 @@ export function CallOutcomeDialog({
                 label="Time (India)"
                 value={time}
                 onChange={(e) => setTime(e.target.value)}
+                error={callbackPast}
+                helperText={callbackPast ? 'That time has already passed' : undefined}
                 InputLabelProps={{ shrink: true }}
                 inputProps={{ 'data-testid': 'leads.call-outcome.callback-time' }}
                 fullWidth
@@ -138,6 +175,8 @@ export function CallOutcomeDialog({
               label="Reason"
               value={reason}
               onChange={(e) => setReason(e.target.value)}
+              error={reasonHasId}
+              helperText={reasonHasId ? ID_NUMBER_TEXT : undefined}
               inputProps={{ maxLength: 200, 'data-testid': 'leads.call-outcome.reason' }}
             />
           )}
@@ -147,7 +186,8 @@ export function CallOutcomeDialog({
             onChange={(e) => setNote(e.target.value)}
             multiline
             minRows={2}
-            helperText="Never type PAN, Aadhaar or account numbers here."
+            error={noteHasId}
+            helperText={noteHasId ? ID_NUMBER_TEXT : 'Never type PAN, Aadhaar or account numbers here.'}
             inputProps={{ maxLength: 1000, 'data-testid': 'leads.call-outcome.note' }}
           />
         </Stack>
@@ -156,7 +196,7 @@ export function CallOutcomeDialog({
         <Button onClick={onClose}>Cancel</Button>
         <Button
           variant="contained"
-          disabled={!outcome || callbackMissing || save.isPending}
+          disabled={!outcome || callbackMissing || callbackPast || noteHasId || reasonHasId || save.isPending}
           onClick={() => save.mutate()}
           data-testid="leads.call-outcome.save"
         >

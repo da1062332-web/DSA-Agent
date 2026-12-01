@@ -294,7 +294,9 @@ export function LeadDetail() {
         subtitle={
           <>
             <Typography component="span" display="block" variant="body2" color="text.secondary">
-              Version: {lead.lockVersion}
+              Created {new Date(lead.createdAt).toLocaleDateString('en-IN', { dateStyle: 'medium' })}
+              {' · '}updated{' '}
+              {new Date(lead.updatedAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}
             </Typography>
             {lead.duplicateFlag !== 'NONE' && (
               <Typography component="span" display="block" variant="body2" color="warning.main" data-testid="lead.duplicate-candidates">
@@ -322,7 +324,7 @@ export function LeadDetail() {
           </>
         }
         actions={
-          <Stack direction="row" spacing={1} flexWrap="wrap">
+          <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap">
             {/* P3-01: the telecaller's call outcome and handover to the branch RM. */}
             {etag && (
               <Can permission="lead.update">

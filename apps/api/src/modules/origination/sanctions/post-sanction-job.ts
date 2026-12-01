@@ -42,6 +42,18 @@ function sweepContext(tenantId: string, now: Date): RequestContext {
  * tomorrow raises a fresh task rather than being swallowed by yesterday's key. Nothing is written back onto the
  * item: overdue stays derived from the due date, so there is no flag to go stale when the job does not run.
  */
+/**
+ * `task.title` carries a CHECK of `char_length BETWEEN 3 AND 200` (migration 0030), and the label here is the
+ * condition or document as the letter words it — free text with no cap of its own. A long one would make the
+ * INSERT fail, and because every task in a sweep is raised in one transaction, one over-long condition would
+ * silently kill the whole night's run for that tenant. So the label is cut, never the sweep.
+ */
+function taskTitle(prefix: string, label: string): string {
+  const title = `${prefix}${label}`;
+  if (title.length <= 200) return title;
+  return `${title.slice(0, 199)}\u2026`;
+}
+
 export async function sweepOverduePostSanctionItems(
   tx: Tx,
   tenantId: string,
@@ -66,10 +78,12 @@ export async function sweepOverduePostSanctionItems(
 
     await deps.taskPort!.createTask(tx, ctx, {
       type: 'FOLLOW_UP',
-      title:
+      title: taskTitle(
         kind === 'condition'
-          ? `Sanction condition is past its due date: ${row.label}`
-          : `Document is past its due date: ${row.label}`,
+          ? 'Sanction condition is past its due date: '
+          : 'Document is past its due date: ',
+        row.label,
+      ),
       // Whoever was put on it, else whoever last touched it. A sanction carries no owner of its own, and sending
       // these to a queue would file them where nobody is watching.
       owner: { userId: row.owner_user_id ?? row.updated_by },

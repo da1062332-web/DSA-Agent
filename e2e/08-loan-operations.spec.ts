@@ -819,4 +819,180 @@ test.describe('Persona 08: Loan Operations (ROLE-LOAN-OPS)', () => {
     expect(responseUrls).toEqual([`/v1/lender-queries/${QUERY_ID}/responses`]);
     await authPage.logout();
   });
+  // =========================================================================
+  // TC-LO-09 (P4-10 / TASK-144): post-sanction tracking — the conditions, documents, mandate and agreement that
+  // stand between a sanction letter and the money. The case dies here when nobody chases them, so the journey
+  // covers an overdue item being visible, a condition being closed, a document being tracked, and the mandate
+  // being recorded.
+  // =========================================================================
+  test('TC-LO-09: Loan Operations tracks post-sanction conditions, documents and the eNACH mandate', async ({
+    page,
+  }) => {
+    const authPage = new AuthPage(page);
+    const sanctionPage = new SanctionPage(page);
+
+    const sanction = {
+      id: 'snc_001',
+      lenderCaseId: 'lcs_case_001',
+      version: 1,
+      amount: 2500000,
+      tenureMonths: 180,
+      rateValue: 9.25,
+      rateType: 'FLOATING',
+      status: 'ACTIVE',
+      conditions: ['PDC cheques within 15 days'],
+      sanctionDate: '2026-11-20',
+      validUntil: '2027-01-20',
+      createdAt: new Date().toISOString(),
+    };
+
+    // The server decides what is overdue, on calendar days. The screen only renders the flag, so the journey
+    // asserts the flag's effect rather than computing a date in the browser.
+    const state = {
+      sanctionId: 'snc_001',
+      mandateStatus: 'NOT_STARTED',
+      mandateReference: null,
+      esignStatus: 'NOT_STARTED',
+      esignCompletedAt: null,
+      lockVersion: 0,
+    };
+    const conditions = [
+      {
+        id: 'scnd_001',
+        sanctionId: 'snc_001',
+        text: 'Original property papers',
+        status: 'OPEN',
+        ownerUserId: null,
+        dueDate: '2026-11-25',
+        overdue: true,
+        metAt: null,
+        metBy: null,
+        source: 'LETTER',
+        lockVersion: 0,
+      },
+    ];
+    const items: Array<Record<string, unknown>> = [];
+
+    await page.route('**/v1/lender-cases/lcs_case_001/sanctions', async (route) => {
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: [sanction] }) });
+    });
+    await page.route('**/v1/sanctions/snc_001/tranches', async (route) => {
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: [] }) });
+    });
+
+    await page.route('**/v1/sanctions/snc_001/post-sanction', async (route) => {
+      if (route.request().method() === 'PATCH') {
+        const body = JSON.parse(route.request().postData() || '{}');
+        Object.assign(state, {
+          mandateStatus: body.mandateStatus ?? state.mandateStatus,
+          esignStatus: body.esignStatus ?? state.esignStatus,
+          lockVersion: state.lockVersion + 1,
+        });
+        await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(state) });
+        return;
+      }
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ state, offer: null, conditions, items }),
+      });
+    });
+
+    await page.route('**/v1/sanctions/snc_001/conditions', async (route) => {
+      const body = JSON.parse(route.request().postData() || '{}');
+      const created = {
+        id: `scnd_00${conditions.length + 1}`,
+        sanctionId: 'snc_001',
+        text: body.text,
+        status: 'OPEN',
+        ownerUserId: null,
+        dueDate: body.dueDate ?? null,
+        overdue: false,
+        metAt: null,
+        metBy: null,
+        source: 'MANUAL',
+        lockVersion: 0,
+      };
+      conditions.push(created);
+      await route.fulfill({ status: 201, contentType: 'application/json', body: JSON.stringify(created) });
+    });
+
+    await page.route('**/v1/conditions/*', async (route) => {
+      const id = route.request().url().split('/').pop()!;
+      const body = JSON.parse(route.request().postData() || '{}');
+      const row = conditions.find((c) => c.id === id)!;
+      // If-Match carries the version the row was read at: the screen must send it, not invent one.
+      expect(route.request().headers()['if-match']).toBe(`"${row.lockVersion}"`);
+      Object.assign(row, {
+        status: body.status ?? row.status,
+        overdue: false,
+        metAt: new Date().toISOString(),
+        lockVersion: row.lockVersion + 1,
+      });
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(row) });
+    });
+
+    await page.route('**/v1/sanctions/snc_001/pdd-items', async (route) => {
+      const body = JSON.parse(route.request().postData() || '{}');
+      const created = {
+        id: `opdd_00${items.length + 1}`,
+        sanctionId: 'snc_001',
+        kind: body.kind,
+        description: body.description,
+        status: 'PENDING',
+        dueDate: body.dueDate ?? null,
+        overdue: false,
+        documentId: null,
+        receivedAt: null,
+        receivedBy: null,
+        lockVersion: 0,
+      };
+      items.push(created);
+      await route.fulfill({ status: 201, contentType: 'application/json', body: JSON.stringify(created) });
+    });
+
+    await authPage.loginAs(PERSONAS.loanOps, '/sanctions/lcs_case_001');
+    await sanctionPage.showBanner(
+      'Post-Sanction Tracking',
+      'A sanction letter is not money: conditions, documents, mandate and agreement still have to land',
+    );
+
+    // 1. The section is there, and the overdue item is already shouting.
+    const panel = page.locator('[data-testid="sanctions.post-sanction"]');
+    await expect(panel).toBeVisible();
+    await expect(page.locator('[data-testid="sanctions.post-overdue-count"]')).toContainText('1 overdue');
+    await expect(page.getByText('Due 2026-11-25 — overdue')).toBeVisible();
+    await sanctionPage.pause(1200);
+
+    // 2. Track a new condition with a due date.
+    await sanctionPage.showBanner('Track a Condition', 'PDC cheques within 15 days, due 20 December');
+    await page.locator('[data-testid="sanctions.post-condition-text"] input').fill('PDC cheques within 15 days');
+    await page.locator('[data-testid="sanctions.post-condition-due"] input').fill('2026-12-20');
+    await page.locator('[data-testid="sanctions.post-condition-add"]').click();
+    await expect(page.getByText('PDC cheques within 15 days')).toBeVisible();
+    await sanctionPage.pause(1200);
+
+    // 3. Close the overdue one. The screen sends the version it read, and the row stops being overdue.
+    await sanctionPage.showBanner('Condition Met', 'Original property papers received and recorded');
+    await page.locator('[data-testid="sanctions.post-condition-met"]').first().click();
+    await expect(page.locator('[data-testid="sanctions.post-overdue-count"]')).toHaveCount(0);
+    await sanctionPage.pause(1200);
+
+    // 4. Track a document the bank wants before it releases funds.
+    await sanctionPage.showBanner('Track an OTC Document', 'Registered sale deed, due before disbursal');
+    await page.locator('[data-testid="sanctions.post-item-text"] input').fill('Registered sale deed');
+    await page.locator('[data-testid="sanctions.post-item-due"] input').fill('2026-12-22');
+    await page.locator('[data-testid="sanctions.post-item-add"]').click();
+    await expect(page.getByText('OTC — Registered sale deed')).toBeVisible();
+    await sanctionPage.pause(1200);
+
+    // 5. Record the eNACH mandate.
+    await sanctionPage.showBanner('eNACH Mandate', 'Auto-debit mandate registered with the bank');
+    await page.locator('[data-testid="sanctions.post-mandate-status"] [role="combobox"]').click();
+    await page.getByRole('option', { name: 'registered' }).click();
+    await expect(page.locator('[data-testid="sanctions.post-mandate-status"]')).toContainText('registered');
+    await sanctionPage.pause(1500);
+
+    await authPage.logout();
+  });
 });

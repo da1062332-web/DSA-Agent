@@ -13,6 +13,7 @@ import {
   Table,
   TableBody,
   TableCell,
+  TableContainer,
   TableHead,
   TableRow,
   Typography,
@@ -30,6 +31,12 @@ import type { LeadResource } from './types';
 
 const OPEN_STATES = ['NEW', 'CONTACT_ATTEMPTED', 'IN_PROGRESS', 'QUALIFIED'];
 const PRIORITY_RANK: Record<string, number> = { HIGH: 0, MEDIUM: 1, LOW: 2 };
+const HIDE_SMALL = { display: { xs: 'none', md: 'table-cell' } } as const;
+/** CONTACT_ATTEMPTED -> "Contact attempted". */
+const stateLabel = (state: string) => {
+  const words = state.toLowerCase().replace(/_/g, ' ');
+  return words.charAt(0).toUpperCase() + words.slice(1);
+};
 
 /**
  * Calling order. Bucket 0: a callback that is due now or overdue (earliest first). Bucket 1: a NEW lead never called (HIGH priority
@@ -121,73 +128,95 @@ export function CallQueuePage() {
       )}
       {rows.length > 0 && (
         <Card>
-          <Table size="small" data-testid="leads.call-queue.table">
-            <TableHead>
-              <TableRow>
-                <TableCell>Lead</TableCell>
-                <TableCell>Mobile</TableCell>
-                <TableCell>Language</TableCell>
-                <TableCell>Pincode</TableCell>
-                <TableCell>State</TableCell>
-                <TableCell align="right">Attempts</TableCell>
-                <TableCell>Callback</TableCell>
-                <TableCell />
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {rows.map((l) => {
-                const due = l.nextFollowUpAt && Date.parse(l.nextFollowUpAt) <= now.getTime();
-                return (
-                  <TableRow key={l.id} hover data-testid={`leads.call-queue.row.${l.id}`}>
-                    <TableCell>
-                      <Stack direction="row" spacing={1} alignItems="center">
-                        <Typography
-                          component={RouterLink}
-                          to={`/leads/${l.id}`}
-                          variant="body2"
-                          fontWeight={600}
-                        >
-                          {l.fullName}
-                        </Typography>
-                        {l.priority === 'HIGH' && <Chip size="small" color="warning" label="High" />}
-                        {l.ownerQueueId && !l.ownerUserId && (
-                          <Chip size="small" variant="outlined" label="In queue" />
+          {/* Scrolls inside the card on narrow screens instead of cutting off the last column; pincode and attempts are hidden
+              below 900px so the columns a telecaller needs (who, number, language, callback, action) keep their room. */}
+          <TableContainer sx={{ overflowX: 'auto' }}>
+            <Table
+              size="small"
+              data-testid="leads.call-queue.table"
+              sx={{ '& td, & th': { whiteSpace: 'nowrap', px: { xs: 1.25, md: 2 } } }}
+            >
+              <TableHead>
+                <TableRow>
+                  <TableCell>Lead</TableCell>
+                  <TableCell>Mobile</TableCell>
+                  <TableCell>Language</TableCell>
+                  <TableCell sx={HIDE_SMALL}>Pincode</TableCell>
+                  <TableCell>State</TableCell>
+                  <TableCell align="right" sx={HIDE_SMALL}>
+                    Attempts
+                  </TableCell>
+                  <TableCell>Callback</TableCell>
+                  <TableCell align="right">Action</TableCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {rows.map((l) => {
+                  const due = l.nextFollowUpAt && Date.parse(l.nextFollowUpAt) <= now.getTime();
+                  return (
+                    <TableRow key={l.id} hover data-testid={`leads.call-queue.row.${l.id}`}>
+                      <TableCell>
+                        <Stack direction="row" spacing={1} useFlexGap alignItems="center">
+                          <Typography
+                            component={RouterLink}
+                            to={`/leads/${l.id}`}
+                            variant="body2"
+                            fontWeight={600}
+                            sx={{
+                              color: 'primary.main',
+                              textDecoration: 'none',
+                              '&:hover': { textDecoration: 'underline' },
+                            }}
+                          >
+                            {l.fullName}
+                          </Typography>
+                          {l.priority === 'HIGH' && <Chip size="small" color="warning" label="High" />}
+                          {l.ownerQueueId && !l.ownerUserId && (
+                            <Chip size="small" variant="outlined" label="In queue" />
+                          )}
+                        </Stack>
+                      </TableCell>
+                      <TableCell sx={{ fontVariantNumeric: 'tabular-nums' }}>
+                        {displayMobile(l.mobileMasked)}
+                      </TableCell>
+                      <TableCell>
+                        {l.preferredLanguage
+                          ? (PREFERRED_LANGUAGE_LABELS[l.preferredLanguage as PreferredLanguage] ??
+                            l.preferredLanguage)
+                          : '—'}
+                      </TableCell>
+                      <TableCell sx={HIDE_SMALL}>{l.pincode ?? '—'}</TableCell>
+                      <TableCell>
+                        <Chip size="small" variant="outlined" label={stateLabel(l.state)} />
+                      </TableCell>
+                      <TableCell align="right" sx={HIDE_SMALL}>
+                        {l.contactAttempts}
+                      </TableCell>
+                      <TableCell>
+                        {l.nextFollowUpAt ? (
+                          <Typography variant="body2" color={due ? 'error.main' : 'text.primary'}>
+                            {ist(l.nextFollowUpAt)}
+                          </Typography>
+                        ) : (
+                          '—'
                         )}
-                      </Stack>
-                    </TableCell>
-                    <TableCell>{displayMobile(l.mobileMasked)}</TableCell>
-                    <TableCell>
-                      {l.preferredLanguage
-                        ? (PREFERRED_LANGUAGE_LABELS[l.preferredLanguage as PreferredLanguage] ??
-                          l.preferredLanguage)
-                        : '—'}
-                    </TableCell>
-                    <TableCell>{l.pincode ?? '—'}</TableCell>
-                    <TableCell>{l.state.replace(/_/g, ' ').toLowerCase()}</TableCell>
-                    <TableCell align="right">{l.contactAttempts}</TableCell>
-                    <TableCell>
-                      {l.nextFollowUpAt ? (
-                        <Typography variant="body2" color={due ? 'error.main' : 'text.primary'}>
-                          {ist(l.nextFollowUpAt)}
-                        </Typography>
-                      ) : (
-                        '—'
-                      )}
-                    </TableCell>
-                    <TableCell align="right">
-                      <Button
-                        size="small"
-                        onClick={() => setCalling(l)}
-                        data-testid={`leads.call-queue.log.${l.id}`}
-                      >
-                        Log call
-                      </Button>
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
+                      </TableCell>
+                      <TableCell align="right">
+                        <Button
+                          size="small"
+                          variant="outlined"
+                          onClick={() => setCalling(l)}
+                          data-testid={`leads.call-queue.log.${l.id}`}
+                        >
+                          Log call
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          </TableContainer>
         </Card>
       )}
       {calling && (
