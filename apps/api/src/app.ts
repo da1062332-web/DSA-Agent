@@ -13,7 +13,7 @@ import { errorHandler } from './http/error-handler';
 import { notFound } from './http/not-found';
 import { moduleGate } from './http/module-gate';
 import { rateLimit } from './http/rate-limit';
-import { redactRequestPath } from './http/redact';
+import { redactRequestPath, redactSecrets } from './http/redact';
 import swaggerUi from 'swagger-ui-express';
 import { apiModules } from './modules';
 import { createPublicMessagingRouter } from './modules/crm/messaging/router';
@@ -150,7 +150,12 @@ export function createApp(opts: CreateAppOptions): Express {
       }
       res.json({ status: 'ready', database: 'connected' });
     } catch (err) {
-      res.status(503).json({ status: 'unhealthy', database: 'disconnected', error: (err as Error).message });
+      // P4-13 9.3.1: the reason stays in the server log; the public answer never names a host, user or driver message.
+      opts.logger?.warn(
+        { err: redactSecrets(String((err as Error)?.message ?? err)) },
+        'readiness check failed',
+      );
+      res.status(503).json({ status: 'unhealthy', database: 'disconnected' });
     }
   });
 

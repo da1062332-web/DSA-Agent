@@ -32,23 +32,29 @@ export const featureRoutes: RouteObject[] = Object.entries(featureModules).flatM
 });
 
 export const routes: RouteObject[] = [
-  { path: '/login', element: <LoginPage /> },
-  { path: '/mfa', element: <MfaRedirect /> },
-  { path: '/forgot-password', element: <ForgotPasswordPage /> },
-  { path: '/reset-password', element: <ResetPasswordPage /> },
-  { path: '/accept-invitation', element: <AcceptInvitationPage /> },
-  { path: '/upload/:token', element: <PublicUploadPage /> },
-  { path: '/status/:token', element: <StatusPage /> },
-  // P3-02 (Dipanshu): field mode works with no signal, so it does not wait for /v1/me like the pages inside AppLayout.
-  { path: '/field', element: <FieldPage /> },
   {
-    element: <AppLayout />,
+    // P4-13 9.2.2: one error boundary over every page, public pages included, so no route falls back to the router's raw error page.
     errorElement: <RouteErrorBoundary />,
     children: [
-      { path: '/', element: <RoleDashboardRouter /> },
-      { path: '/account/security', element: <SecurityPage /> },
-      ...featureRoutes,
-      { path: '*', element: <Placeholder name="Page not found" owner="Dev 1" /> },
+      { path: '/login', element: <LoginPage /> },
+      { path: '/mfa', element: <MfaRedirect /> },
+      { path: '/forgot-password', element: <ForgotPasswordPage /> },
+      { path: '/reset-password', element: <ResetPasswordPage /> },
+      { path: '/accept-invitation', element: <AcceptInvitationPage /> },
+      { path: '/upload/:token', element: <PublicUploadPage /> },
+      { path: '/status/:token', element: <StatusPage /> },
+      // P3-02 (Dipanshu): field mode works with no signal, so it does not wait for /v1/me like the pages inside AppLayout.
+      { path: '/field', element: <FieldPage /> },
+      {
+        element: <AppLayout />,
+        errorElement: <RouteErrorBoundary />,
+        children: [
+          { path: '/', element: <RoleDashboardRouter /> },
+          { path: '/account/security', element: <SecurityPage /> },
+          ...featureRoutes,
+          { path: '*', element: <Placeholder name="Page not found" owner="Dev 1" /> },
+        ],
+      },
     ],
   },
 ];
