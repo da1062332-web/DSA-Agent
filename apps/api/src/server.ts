@@ -1,5 +1,8 @@
 // Process entry point (owner: Dev 1). The dependencies come from wiring.ts, the same function the database test harnesses use.
-import { BANK_ANALYSIS_POLL_JOB, createBankAnalysisPollHandler } from './modules/origination/applications/bank-analyses';
+import {
+  BANK_ANALYSIS_POLL_JOB,
+  createBankAnalysisPollHandler,
+} from './modules/origination/applications/bank-analyses';
 import dns from 'node:dns';
 
 // Ensure IPv4 is resolved first on dual-stack networks (prevents ENOTFOUND on Windows with pooler.supabase.com)
@@ -32,8 +35,7 @@ import {
   FallbackSignatureFileScanner,
   documentBackendsFromConfig,
 } from './modules/origination/applications/document-backends';
-import {
-} from './modules/origination/applications/documents';
+import {} from './modules/origination/applications/documents';
 import { createAutoReviewHandler } from './modules/origination/applications/auto-review';
 import { AUTO_REVIEW_JOB } from './modules/origination/applications/auto-review-rules';
 import { globalJobQueue } from './modules/platform/job-queue';
@@ -72,18 +74,27 @@ const logger = pino({
     ? {
         transport: {
           target: 'pino-pretty',
-          options: { colorize: true, translateTime: 'HH:MM:ss', ignore: 'pid,hostname,req,res,responseTime', singleLine: true },
+          options: {
+            colorize: true,
+            translateTime: 'HH:MM:ss',
+            ignore: 'pid,hostname,req,res,responseTime',
+            singleLine: true,
+          },
         },
       }
     : {}),
 });
 if (config.DISABLE_MFA) logger.warn('DISABLE_MFA is on: MFA is skipped. This is for local development only.');
 if (!config.SUPABASE_MFA_ENABLED)
-  logger.warn('SUPABASE_MFA_ENABLED=false: no second factor is required. Set this only while authenticator sign-in is off in the Supabase project.');
+  logger.warn(
+    'SUPABASE_MFA_ENABLED=false: no second factor is required. Set this only while authenticator sign-in is off in the Supabase project.',
+  );
 // Test login is on only when every check in test-auth.ts passes. resolveTestAuth throws rather than offer a bypass for an unsafe setup.
 const testAuth = resolveTestAuth(config);
 if (testAuth) {
-  logger.warn('TEST_AUTH_ENABLED is on: test login with a fixed one-time code is available. Local development and automated tests only.');
+  logger.warn(
+    'TEST_AUTH_ENABLED is on: test login with a fixed one-time code is available. Local development and automated tests only.',
+  );
 }
 const db = createDb(config.DATABASE_URL);
 const txRunner = createTxRunner(db);
@@ -100,7 +111,9 @@ if (scrubbedSecrets.length > 0) {
   );
 }
 if (config.IDENTITY_EMAIL_FALLBACK) {
-  logger.info('IDENTITY_EMAIL_FALLBACK is on: a token not bound to any user may still match a user by e-mail (see tools/identity-binding.ts).');
+  logger.info(
+    'IDENTITY_EMAIL_FALLBACK is on: a token not bound to any user may still match a user by e-mail (see tools/identity-binding.ts).',
+  );
 }
 // Document files (AUD-013): an S3-compatible bucket and clamd when configured, else local disk and the signature check only.
 const documentBackends = documentBackendsFromConfig(config);
@@ -110,11 +123,15 @@ if (!documentScanner) {
     documentScanner = new FallbackSignatureFileScanner();
     logger.warn('CLAMAV_ADDRESS is not set: using fallback file-signature scanner for document uploads.');
   } else {
-    logger.warn('CLAMAV_ADDRESS is not set: document uploads will be refused until a malware scanner is configured.');
+    logger.warn(
+      'CLAMAV_ADDRESS is not set: document uploads will be refused until a malware scanner is configured.',
+    );
   }
 }
 if (config.NODE_ENV === 'production' && config.DOCUMENT_STORE === 'local') {
-  logger.warn('DOCUMENT_STORE is local: document files are on this machine only and are lost on a redeploy. Set DOCUMENT_STORE=s3.');
+  logger.warn(
+    'DOCUMENT_STORE is local: document files are on this machine only and are lost on a redeploy. Set DOCUMENT_STORE=s3.',
+  );
 }
 // Staff invitations are recorded here and sent by the provisioning worker (tools/provisioning-worker.ts), a separate process.
 const deps = createProductionDeps(txRunner, {
@@ -137,6 +154,8 @@ const app = createApp({
   corsAllowedOrigins: config.CORS_ALLOWED_ORIGINS,
   logger,
   testAuth,
+  // AUD-032: the OpenAPI document and Swagger UI are not published in production.
+  apiDocs: config.NODE_ENV !== 'production',
   auth: supabaseAuth({
     verifier: createTokenVerifier({
       supabaseUrl: config.SUPABASE_URL,
@@ -158,7 +177,9 @@ const server = app.listen(config.PORT, () => {
   logger.info(`API listening on http://localhost:${config.PORT} (${config.NODE_ENV})`);
   void checkDatabase(db, config.DATABASE_URL).then((status) => {
     if (!status.connected) {
-      logger.error(`Database NOT connected (${status.host}, ${status.mode}): ${redactSecrets(status.reason)}`);
+      logger.error(
+        `Database NOT connected (${status.host}, ${status.mode}): ${redactSecrets(status.reason)}`,
+      );
       return;
     }
     logger.info(`Database connected: ${status.database} on ${status.host} (${status.mode})`);
@@ -188,10 +209,7 @@ if (config.BACKGROUND_WORKER_ENABLED) {
     outboxRelay: new OutboxRelay({ txRunner, subscribers: createOutboxSubscribers(deps) }),
     onWarning: (message) => logger.warn(`Background worker: ${message}`),
     onError: (stage, err) =>
-      logger.error(
-        { stage, error: redactSecrets(formatWorkerError(err)) },
-        'background worker tick failed',
-      ),
+      logger.error({ stage, error: redactSecrets(formatWorkerError(err)) }, 'background worker tick failed'),
   });
   logger.info('Background worker started (outbox relay and jobs, every 2 seconds)');
 } else {

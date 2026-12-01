@@ -15,6 +15,7 @@ import { requireCtx } from '../../http/request';
 import type { ApiDeps } from '../types';
 import { SqlReportingRepository, type ReportingRepository } from './repository';
 import { ReportingService } from './service';
+import { registerDsaDashboardRoutes } from './dsa-dashboards';
 
 function handleZodError(err: ZodError): never {
   const details = err.issues.map((i) => ({
@@ -40,6 +41,7 @@ export function createRouter(deps: ApiDeps): Router {
   const service = new ReportingService(repo, deps.audit, deps.authz);
 
   const router = Router();
+  registerDsaDashboardRoutes(router, deps); // P2-05: lender funnel, commission gap, turnaround, drill-down
 
   // ==========================================
   // SUB-RPT.01: Metrics & Metric Registry

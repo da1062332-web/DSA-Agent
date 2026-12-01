@@ -68,6 +68,10 @@ export const DOMAIN_EVENT_TYPES = [
   'drip_campaign.updated',
   'drip_campaign.activated',
   'drip_campaign.paused',
+  // Added 2026-12-01 (P3-01, Bhushan; Contracts §15): a telecaller logged a call outcome on a lead, and handed a lead to the
+  // branch relationship manager.
+  'lead.call_logged',
+  'lead.handed_over',
 ] as const;
 export type DomainEventType = (typeof DOMAIN_EVENT_TYPES)[number];
 

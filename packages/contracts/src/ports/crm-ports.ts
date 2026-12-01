@@ -106,4 +106,19 @@ export interface UserDirectoryPort {
   findBranchQueue(tx: Tx, branchId: string, kind: 'INTAKE' | 'UNASSIGNED'): Promise<{ queueId: string }>;
   /** Round-robin among ACTIVE + AVAILABLE can_pick members (effective now); SELECT … FOR UPDATE on work_queue; advances cursor. */
   pickRoundRobin(tx: Tx, queueId: string): Promise<{ userId: string } | null>;
+  /**
+   * P3-01 (added 2026-12-01, Contracts §15; optional so older fakes still satisfy the port). The best active telecaller queue for a
+   * lead: a queue taking LEAD records whose `languages` include `language` and whose `pincode_prefixes` are empty or match the
+   * pincode. Ranked: the lead's branch before a tenant-wide queue (no branch), then the longest matching prefix, then the code.
+   * Null when none matches; the caller then falls back to the branch routing.
+   */
+  findTelecallerQueue?(
+    tx: Tx,
+    input: { branchId: string; language: string; pincode: string | null },
+  ): Promise<{ queueId: string } | null>;
+  /**
+   * P3-01. ACTIVE users not on leave holding `roleCode` through an assignment effective now, whose primary branch is `branchId`
+   * or whose BRANCH-scope assignment names it, sorted by user id.
+   */
+  listBranchUsersWithRole?(tx: Tx, branchId: string, roleCode: string): Promise<{ userId: string }[]>;
 }

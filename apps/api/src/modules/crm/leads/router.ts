@@ -1,11 +1,13 @@
 // apps/api/src/modules/crm/leads/router.ts — owner: Dev 5 (MOD-04 Leads). Tasks: TASK-107..110
 // APIs: API-LEAD-001 (create) · 002 (list) · 003 (detail) · 004 (patch) · 005 (transitions) · 006 (assignments) · 007 (atomic conversion)
 // and, in lead-extras.ts, 008/009 (duplicate reviews) · 010/011 (apply links) · 012 (reroute) · 013 (bulk) · 014 (restore)
+// and, in telecalling.ts (P3-01), 015 (call outcomes) · 016 (handover to the branch RM)
 import { AppError, type RequestContext } from '@dsa/contracts';
 import { Router, type Request, type Response } from 'express';
 import type { ZodError } from 'zod';
 import type { ApiDeps } from '../../types';
 import { registerLeadExtraRoutes } from './lead-extras';
+import { registerTelecallingRoutes } from './telecalling';
 import { LeadService } from './lead-service';
 import { SqlLeadRepository, type LeadRepository } from './repository';
 import {
@@ -85,6 +87,7 @@ export function createRouter(
   const repository = repoOverride ?? deps.leadRepository ?? new SqlLeadRepository();
   const service = createLeadService(deps, repository);
   registerLeadExtraRoutes(router, deps, service, repository);
+  registerTelecallingRoutes(router, deps, service, repository);
 
   // API-LEAD-001: POST /v1/leads — Create Lead
   router.post('/leads', async (req: Request, res: Response) => {

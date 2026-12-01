@@ -8,6 +8,7 @@ import { ForgotPasswordPage, ResetPasswordPage } from './auth/PasswordPages';
 import { SecurityPage } from './auth/SecurityPage';
 import { PublicUploadPage } from './features/document-sharing/PublicUploadPage';
 import { StatusPage } from './features/status-link/StatusPage';
+import { FieldPage } from './pwa/FieldPage'; // P3-02 (Dipanshu)
 import { AppLayout } from './shell/AppLayout';
 import { HomePage } from './shell/HomePage';
 import { RoleDashboardRouter } from './features/dashboard/RoleDashboardRouter';
@@ -38,6 +39,8 @@ export const routes: RouteObject[] = [
   { path: '/accept-invitation', element: <AcceptInvitationPage /> },
   { path: '/upload/:token', element: <PublicUploadPage /> },
   { path: '/status/:token', element: <StatusPage /> },
+  // P3-02 (Dipanshu): field mode works with no signal, so it does not wait for /v1/me like the pages inside AppLayout.
+  { path: '/field', element: <FieldPage /> },
   {
     element: <AppLayout />,
     errorElement: <RouteErrorBoundary />,

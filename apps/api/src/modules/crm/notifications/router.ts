@@ -17,6 +17,8 @@ import {
 import type { ApiDeps } from '../../types';
 import { NotificationService } from './notification-service';
 import { NotificationStreamHub } from './stream-hub';
+import { registerPushRoutes } from './push/push-routes'; // P3-02 (Dipanshu)
+import { readVapidConfig } from './push/push-transport';
 
 export function createRouter(
   deps: ApiDeps,
@@ -26,6 +28,8 @@ export function createRouter(
   const router = Router();
   const notificationService = serviceOverride ?? new NotificationService(deps.txRunner);
   const streamHub = streamHubOverride ?? NotificationStreamHub.getInstance();
+  // P3-02 (Dipanshu): /v1/me/push-config and /v1/me/push-subscriptions.
+  registerPushRoutes(router, deps, readVapidConfig());
 
   /**
    * API-NTF-001: List notifications for authenticated user

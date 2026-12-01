@@ -82,5 +82,35 @@ export function createUserDirectory(): UserDirectoryPort {
          where id = ${queueId}`.execute(tx);
       return { userId: next };
     },
+
+    // P3-01 (migration 0116): a queue with languages is a telecaller queue. Same branch before tenant-wide, then the longest
+    // matching pincode prefix, then the queue code, so the choice is stable.
+    async findTelecallerQueue(tx, { branchId, language, pincode }) {
+      const r = await sql<{ id: string }>`
+        select q.id
+          from work_queue q
+          left join lateral (
+            select max(length(p)) as len from unnest(q.pincode_prefixes) p
+             where ${pincode}::text is not null and starts_with(${pincode}::text, p)) m on true
+         where q.active and 'LEAD' = any(q.record_types) and ${language}::text = any(q.languages)
+           and (q.branch_id = ${branchId} or q.branch_id is null)
+           and (cardinality(q.pincode_prefixes) = 0 or m.len is not null)
+         order by (q.branch_id is not null) desc, coalesce(m.len, 0) desc, q.code
+         limit 1`.execute(tx);
+      return r.rows[0] ? { queueId: r.rows[0].id } : null;
+    },
+
+    // P3-01: who in a branch holds a role now (the handover target). A user on leave is left out.
+    async listBranchUsersWithRole(tx, branchId, roleCode) {
+      const r = await sql<{ id: string }>`
+        select distinct u.id
+          from app_user u
+          join user_role_assignment a on a.user_id = u.id and a.effective_range @> now()
+          join role r on r.id = a.role_id and r.code = ${roleCode}
+         where u.status = 'ACTIVE' and u.availability <> 'ON_LEAVE'
+           and (u.primary_branch_id = ${branchId} or ${branchId}::text = any(a.scope_branch_ids))
+         order by u.id`.execute(tx);
+      return r.rows.map((row) => ({ userId: row.id }));
+    },
   };
 }
