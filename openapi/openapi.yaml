@@ -142,7 +142,7 @@ components:
       properties:
         status:
           type: string
-          enum: &a181
+          enum: &a189
             - ACTIVE
             - SUSPENDED
             - OFFBOARDING
@@ -334,7 +334,7 @@ components:
               attributes:
                 type: object
                 additionalProperties: {}
-                default: &a182 {}
+                default: &a190 {}
             required:
               - code
               - label
@@ -608,7 +608,7 @@ components:
       properties:
         decision:
           type: string
-          enum: &a184
+          enum: &a192
             - APPROVED
             - DENIED
         comments:
@@ -681,7 +681,7 @@ components:
       properties:
         status:
           type: string
-          enum: &a183
+          enum: &a191
             - CANDIDATE
             - STAGING
             - PUBLISHED
@@ -2203,7 +2203,7 @@ components:
           type: string
         purpose:
           type: string
-          enum: &a162
+          enum: &a170
             - CONTACT
             - LOAN_PROCESSING
             - SHARE_WITH_LENDER
@@ -11832,7 +11832,7 @@ paths:
                     pattern: ^adj_[0-9A-HJKMNP-TV-Z]{26}$
                   adjustmentType:
                     type: string
-                    enum: &a188
+                    enum: &a196
                       - WRITE_OFF
                       - CLAWBACK
                       - CORRECTION
@@ -35422,6 +35422,1108 @@ paths:
                         - occurredAt
                 required:
                   - data
+  /v1/sanctions/{id}/post-sanction:
+    get:
+      operationId: API-SND-007
+      summary: "API-SND-007: Read the post-sanction tab (state, offer, conditions, documents)"
+      tags:
+        - MOD-SND Sanctions & Disbursement
+      security:
+        - bearerAuth: []
+      parameters:
+        - schema:
+            type: string
+          required: true
+          name: id
+          in: path
+      responses:
+        "200":
+          description: Everything tracked between the sanction letter and disbursal
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  state:
+                    type: object
+                    properties:
+                      sanctionId:
+                        type: string
+                        pattern: ^snc_[0-9A-HJKMNP-TV-Z]{26}$
+                      mandateStatus:
+                        type: string
+                        enum: &a149
+                          - NOT_STARTED
+                          - INITIATED
+                          - REGISTERED
+                          - FAILED
+                          - NOT_REQUIRED
+                      mandateReference:
+                        type:
+                          - string
+                          - "null"
+                      esignStatus:
+                        type: string
+                        enum: &a150
+                          - NOT_STARTED
+                          - SENT
+                          - SIGNED
+                          - DECLINED
+                          - NOT_REQUIRED
+                      esignCompletedAt:
+                        type:
+                          - string
+                          - "null"
+                      lockVersion:
+                        type: integer
+                    required:
+                      - sanctionId
+                      - mandateStatus
+                      - mandateReference
+                      - esignStatus
+                      - esignCompletedAt
+                      - lockVersion
+                  offer:
+                    type:
+                      - object
+                      - "null"
+                    properties:
+                      id:
+                        type: string
+                        pattern: ^soff_[0-9A-HJKMNP-TV-Z]{26}$
+                      sanctionId:
+                        type: string
+                        pattern: ^snc_[0-9A-HJKMNP-TV-Z]{26}$
+                      finalAmount:
+                        type:
+                          - object
+                          - "null"
+                        properties:
+                          amount:
+                            type: string
+                            pattern: ^\d{1,16}\.\d{2}$
+                          currency:
+                            type: string
+                            pattern: ^[A-Z]{3}$
+                        required:
+                          - amount
+                          - currency
+                      finalTenureMonths:
+                        type:
+                          - integer
+                          - "null"
+                      finalRateValue:
+                        type:
+                          - number
+                          - "null"
+                      finalRateType:
+                        type:
+                          - string
+                          - "null"
+                        enum: &a155
+                          - FIXED
+                          - FLOATING
+                      emiAmount:
+                        type:
+                          - object
+                          - "null"
+                        properties:
+                          amount:
+                            type: string
+                            pattern: ^\d{1,16}\.\d{2}$
+                          currency:
+                            type: string
+                            pattern: ^[A-Z]{3}$
+                        required:
+                          - amount
+                          - currency
+                      processingFee:
+                        type:
+                          - object
+                          - "null"
+                        properties:
+                          amount:
+                            type: string
+                            pattern: ^\d{1,16}\.\d{2}$
+                          currency:
+                            type: string
+                            pattern: ^[A-Z]{3}$
+                        required:
+                          - amount
+                          - currency
+                      acceptedOn:
+                        type:
+                          - string
+                          - "null"
+                        pattern: ^\d{4}-\d{2}-\d{2}$
+                      notes:
+                        type:
+                          - string
+                          - "null"
+                      lockVersion:
+                        type: integer
+                    required:
+                      - id
+                      - sanctionId
+                      - finalAmount
+                      - finalTenureMonths
+                      - finalRateValue
+                      - finalRateType
+                      - emiAmount
+                      - processingFee
+                      - acceptedOn
+                      - notes
+                      - lockVersion
+                  conditions:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                          pattern: ^scnd_[0-9A-HJKMNP-TV-Z]{26}$
+                        sanctionId:
+                          type: string
+                          pattern: ^snc_[0-9A-HJKMNP-TV-Z]{26}$
+                        text:
+                          type: string
+                        status:
+                          type: string
+                          enum: &a152
+                            - OPEN
+                            - MET
+                            - WAIVED
+                        ownerUserId:
+                          type:
+                            - string
+                            - "null"
+                          pattern: ^usr_[0-9A-HJKMNP-TV-Z]{26}$
+                        dueDate:
+                          type:
+                            - string
+                            - "null"
+                          pattern: ^\d{4}-\d{2}-\d{2}$
+                        overdue:
+                          type: boolean
+                        metAt:
+                          type:
+                            - string
+                            - "null"
+                        metBy:
+                          type:
+                            - string
+                            - "null"
+                        source:
+                          type: string
+                          enum: &a151
+                            - MANUAL
+                            - LETTER
+                            - FEED
+                        lockVersion:
+                          type: integer
+                      required:
+                        - id
+                        - sanctionId
+                        - text
+                        - status
+                        - ownerUserId
+                        - dueDate
+                        - overdue
+                        - metAt
+                        - metBy
+                        - source
+                        - lockVersion
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                          pattern: ^opdd_[0-9A-HJKMNP-TV-Z]{26}$
+                        sanctionId:
+                          type: string
+                          pattern: ^snc_[0-9A-HJKMNP-TV-Z]{26}$
+                        kind:
+                          type: string
+                          enum: &a153
+                            - OTC
+                            - PDD
+                        description:
+                          type: string
+                        status:
+                          type: string
+                          enum: &a154
+                            - PENDING
+                            - RECEIVED
+                            - WAIVED
+                        dueDate:
+                          type:
+                            - string
+                            - "null"
+                          pattern: ^\d{4}-\d{2}-\d{2}$
+                        overdue:
+                          type: boolean
+                        documentId:
+                          type:
+                            - string
+                            - "null"
+                          pattern: ^doc_[0-9A-HJKMNP-TV-Z]{26}$
+                        receivedAt:
+                          type:
+                            - string
+                            - "null"
+                        receivedBy:
+                          type:
+                            - string
+                            - "null"
+                        lockVersion:
+                          type: integer
+                      required:
+                        - id
+                        - sanctionId
+                        - kind
+                        - description
+                        - status
+                        - dueDate
+                        - overdue
+                        - documentId
+                        - receivedAt
+                        - receivedBy
+                        - lockVersion
+                required:
+                  - state
+                  - offer
+                  - conditions
+                  - items
+        "404":
+          description: No such sanction in this tenant
+    patch:
+      operationId: API-SND-008
+      summary: "API-SND-008: Record mandate and e-signature state"
+      tags:
+        - MOD-SND Sanctions & Disbursement
+      security:
+        - bearerAuth: []
+      parameters:
+        - schema:
+            type: string
+          required: true
+          name: id
+          in: path
+        - schema:
+            type: string
+          required: true
+          name: If-Match
+          in: header
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                mandateStatus:
+                  type: string
+                  enum: *a149
+                mandateReference:
+                  type:
+                    - string
+                    - "null"
+                  maxLength: 100
+                esignStatus:
+                  type: string
+                  enum: *a150
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sanctionId:
+                    type: string
+                    pattern: ^snc_[0-9A-HJKMNP-TV-Z]{26}$
+                  mandateStatus:
+                    type: string
+                    enum: *a149
+                  mandateReference:
+                    type:
+                      - string
+                      - "null"
+                  esignStatus:
+                    type: string
+                    enum: *a150
+                  esignCompletedAt:
+                    type:
+                      - string
+                      - "null"
+                  lockVersion:
+                    type: integer
+                required:
+                  - sanctionId
+                  - mandateStatus
+                  - mandateReference
+                  - esignStatus
+                  - esignCompletedAt
+                  - lockVersion
+        "409":
+          description: The sanction changed since the ETag was read
+  /v1/sanctions/{id}/conditions:
+    post:
+      operationId: API-SND-009
+      summary: "API-SND-009: Track a sanction condition"
+      tags:
+        - MOD-SND Sanctions & Disbursement
+      security:
+        - bearerAuth: []
+      parameters:
+        - schema:
+            type: string
+          required: true
+          name: id
+          in: path
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                text:
+                  type: string
+                  minLength: 1
+                  maxLength: 2000
+                ownerUserId:
+                  type:
+                    - string
+                    - "null"
+                  pattern: ^usr_[0-9A-HJKMNP-TV-Z]{26}$
+                dueDate:
+                  type:
+                    - string
+                    - "null"
+                  pattern: ^\d{4}-\d{2}-\d{2}$
+                source:
+                  type: string
+                  enum: *a151
+                  default: MANUAL
+              required:
+                - text
+      responses:
+        "201":
+          description: Condition tracked
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                    pattern: ^scnd_[0-9A-HJKMNP-TV-Z]{26}$
+                  sanctionId:
+                    type: string
+                    pattern: ^snc_[0-9A-HJKMNP-TV-Z]{26}$
+                  text:
+                    type: string
+                  status:
+                    type: string
+                    enum: *a152
+                  ownerUserId:
+                    type:
+                      - string
+                      - "null"
+                    pattern: ^usr_[0-9A-HJKMNP-TV-Z]{26}$
+                  dueDate:
+                    type:
+                      - string
+                      - "null"
+                    pattern: ^\d{4}-\d{2}-\d{2}$
+                  overdue:
+                    type: boolean
+                  metAt:
+                    type:
+                      - string
+                      - "null"
+                  metBy:
+                    type:
+                      - string
+                      - "null"
+                  source:
+                    type: string
+                    enum: *a151
+                  lockVersion:
+                    type: integer
+                required:
+                  - id
+                  - sanctionId
+                  - text
+                  - status
+                  - ownerUserId
+                  - dueDate
+                  - overdue
+                  - metAt
+                  - metBy
+                  - source
+                  - lockVersion
+  /v1/conditions/{id}:
+    patch:
+      operationId: API-SND-010
+      summary: "API-SND-010: Update a sanction condition"
+      tags:
+        - MOD-SND Sanctions & Disbursement
+      security:
+        - bearerAuth: []
+      parameters:
+        - schema:
+            type: string
+          required: true
+          name: id
+          in: path
+        - schema:
+            type: string
+          required: true
+          name: If-Match
+          in: header
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                text:
+                  type: string
+                  minLength: 1
+                  maxLength: 2000
+                status:
+                  type: string
+                  enum: *a152
+                ownerUserId:
+                  type:
+                    - string
+                    - "null"
+                  pattern: ^usr_[0-9A-HJKMNP-TV-Z]{26}$
+                dueDate:
+                  type:
+                    - string
+                    - "null"
+                  pattern: ^\d{4}-\d{2}-\d{2}$
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                    pattern: ^scnd_[0-9A-HJKMNP-TV-Z]{26}$
+                  sanctionId:
+                    type: string
+                    pattern: ^snc_[0-9A-HJKMNP-TV-Z]{26}$
+                  text:
+                    type: string
+                  status:
+                    type: string
+                    enum: *a152
+                  ownerUserId:
+                    type:
+                      - string
+                      - "null"
+                    pattern: ^usr_[0-9A-HJKMNP-TV-Z]{26}$
+                  dueDate:
+                    type:
+                      - string
+                      - "null"
+                    pattern: ^\d{4}-\d{2}-\d{2}$
+                  overdue:
+                    type: boolean
+                  metAt:
+                    type:
+                      - string
+                      - "null"
+                  metBy:
+                    type:
+                      - string
+                      - "null"
+                  source:
+                    type: string
+                    enum: *a151
+                  lockVersion:
+                    type: integer
+                required:
+                  - id
+                  - sanctionId
+                  - text
+                  - status
+                  - ownerUserId
+                  - dueDate
+                  - overdue
+                  - metAt
+                  - metBy
+                  - source
+                  - lockVersion
+        "409":
+          description: The condition changed since the ETag was read
+  /v1/sanctions/{id}/pdd-items:
+    post:
+      operationId: API-SND-011
+      summary: "API-SND-011: Track a document due before (OTC) or after (PDD) disbursal"
+      tags:
+        - MOD-SND Sanctions & Disbursement
+      security:
+        - bearerAuth: []
+      parameters:
+        - schema:
+            type: string
+          required: true
+          name: id
+          in: path
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                kind:
+                  type: string
+                  enum: *a153
+                description:
+                  type: string
+                  minLength: 1
+                  maxLength: 2000
+                dueDate:
+                  type:
+                    - string
+                    - "null"
+                  pattern: ^\d{4}-\d{2}-\d{2}$
+              required:
+                - kind
+                - description
+      responses:
+        "201":
+          description: Document tracked
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                    pattern: ^opdd_[0-9A-HJKMNP-TV-Z]{26}$
+                  sanctionId:
+                    type: string
+                    pattern: ^snc_[0-9A-HJKMNP-TV-Z]{26}$
+                  kind:
+                    type: string
+                    enum: *a153
+                  description:
+                    type: string
+                  status:
+                    type: string
+                    enum: *a154
+                  dueDate:
+                    type:
+                      - string
+                      - "null"
+                    pattern: ^\d{4}-\d{2}-\d{2}$
+                  overdue:
+                    type: boolean
+                  documentId:
+                    type:
+                      - string
+                      - "null"
+                    pattern: ^doc_[0-9A-HJKMNP-TV-Z]{26}$
+                  receivedAt:
+                    type:
+                      - string
+                      - "null"
+                  receivedBy:
+                    type:
+                      - string
+                      - "null"
+                  lockVersion:
+                    type: integer
+                required:
+                  - id
+                  - sanctionId
+                  - kind
+                  - description
+                  - status
+                  - dueDate
+                  - overdue
+                  - documentId
+                  - receivedAt
+                  - receivedBy
+                  - lockVersion
+  /v1/pdd-items/{id}:
+    patch:
+      operationId: API-SND-012
+      summary: "API-SND-012: Update an OTC or PDD document"
+      tags:
+        - MOD-SND Sanctions & Disbursement
+      security:
+        - bearerAuth: []
+      parameters:
+        - schema:
+            type: string
+          required: true
+          name: id
+          in: path
+        - schema:
+            type: string
+          required: true
+          name: If-Match
+          in: header
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                description:
+                  type: string
+                  minLength: 1
+                  maxLength: 2000
+                status:
+                  type: string
+                  enum: *a154
+                dueDate:
+                  type:
+                    - string
+                    - "null"
+                  pattern: ^\d{4}-\d{2}-\d{2}$
+                documentId:
+                  type:
+                    - string
+                    - "null"
+                  pattern: ^doc_[0-9A-HJKMNP-TV-Z]{26}$
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                    pattern: ^opdd_[0-9A-HJKMNP-TV-Z]{26}$
+                  sanctionId:
+                    type: string
+                    pattern: ^snc_[0-9A-HJKMNP-TV-Z]{26}$
+                  kind:
+                    type: string
+                    enum: *a153
+                  description:
+                    type: string
+                  status:
+                    type: string
+                    enum: *a154
+                  dueDate:
+                    type:
+                      - string
+                      - "null"
+                    pattern: ^\d{4}-\d{2}-\d{2}$
+                  overdue:
+                    type: boolean
+                  documentId:
+                    type:
+                      - string
+                      - "null"
+                    pattern: ^doc_[0-9A-HJKMNP-TV-Z]{26}$
+                  receivedAt:
+                    type:
+                      - string
+                      - "null"
+                  receivedBy:
+                    type:
+                      - string
+                      - "null"
+                  lockVersion:
+                    type: integer
+                required:
+                  - id
+                  - sanctionId
+                  - kind
+                  - description
+                  - status
+                  - dueDate
+                  - overdue
+                  - documentId
+                  - receivedAt
+                  - receivedBy
+                  - lockVersion
+        "409":
+          description: The document changed since the ETag was read
+  /v1/sanctions/{id}/offer:
+    post:
+      operationId: API-SND-013
+      summary: "API-SND-013: Record the final offer"
+      tags:
+        - MOD-SND Sanctions & Disbursement
+      security:
+        - bearerAuth: []
+      parameters:
+        - schema:
+            type: string
+          required: true
+          name: id
+          in: path
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                finalAmount:
+                  type:
+                    - object
+                    - "null"
+                  properties:
+                    amount:
+                      type: string
+                      pattern: ^\d{1,16}\.\d{2}$
+                    currency:
+                      type: string
+                      pattern: ^[A-Z]{3}$
+                  required:
+                    - amount
+                    - currency
+                finalTenureMonths:
+                  type:
+                    - integer
+                    - "null"
+                  minimum: 1
+                finalRateValue:
+                  type:
+                    - number
+                    - "null"
+                  exclusiveMinimum: 0
+                finalRateType:
+                  type:
+                    - string
+                    - "null"
+                  enum: &a156
+                    - FIXED
+                    - FLOATING
+                emiAmount:
+                  type:
+                    - object
+                    - "null"
+                  properties:
+                    amount:
+                      type: string
+                      pattern: ^\d{1,16}\.\d{2}$
+                    currency:
+                      type: string
+                      pattern: ^[A-Z]{3}$
+                  required:
+                    - amount
+                    - currency
+                processingFee:
+                  type:
+                    - object
+                    - "null"
+                  properties:
+                    amount:
+                      type: string
+                      pattern: ^\d{1,16}\.\d{2}$
+                    currency:
+                      type: string
+                      pattern: ^[A-Z]{3}$
+                  required:
+                    - amount
+                    - currency
+                acceptedOn:
+                  type:
+                    - string
+                    - "null"
+                  pattern: ^\d{4}-\d{2}-\d{2}$
+                notes:
+                  type:
+                    - string
+                    - "null"
+                  maxLength: 4000
+      responses:
+        "201":
+          description: Offer recorded
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                    pattern: ^soff_[0-9A-HJKMNP-TV-Z]{26}$
+                  sanctionId:
+                    type: string
+                    pattern: ^snc_[0-9A-HJKMNP-TV-Z]{26}$
+                  finalAmount:
+                    type:
+                      - object
+                      - "null"
+                    properties:
+                      amount:
+                        type: string
+                        pattern: ^\d{1,16}\.\d{2}$
+                      currency:
+                        type: string
+                        pattern: ^[A-Z]{3}$
+                    required:
+                      - amount
+                      - currency
+                  finalTenureMonths:
+                    type:
+                      - integer
+                      - "null"
+                  finalRateValue:
+                    type:
+                      - number
+                      - "null"
+                  finalRateType:
+                    type:
+                      - string
+                      - "null"
+                    enum: *a155
+                  emiAmount:
+                    type:
+                      - object
+                      - "null"
+                    properties:
+                      amount:
+                        type: string
+                        pattern: ^\d{1,16}\.\d{2}$
+                      currency:
+                        type: string
+                        pattern: ^[A-Z]{3}$
+                    required:
+                      - amount
+                      - currency
+                  processingFee:
+                    type:
+                      - object
+                      - "null"
+                    properties:
+                      amount:
+                        type: string
+                        pattern: ^\d{1,16}\.\d{2}$
+                      currency:
+                        type: string
+                        pattern: ^[A-Z]{3}$
+                    required:
+                      - amount
+                      - currency
+                  acceptedOn:
+                    type:
+                      - string
+                      - "null"
+                    pattern: ^\d{4}-\d{2}-\d{2}$
+                  notes:
+                    type:
+                      - string
+                      - "null"
+                  lockVersion:
+                    type: integer
+                required:
+                  - id
+                  - sanctionId
+                  - finalAmount
+                  - finalTenureMonths
+                  - finalRateValue
+                  - finalRateType
+                  - emiAmount
+                  - processingFee
+                  - acceptedOn
+                  - notes
+                  - lockVersion
+        "409":
+          description: This sanction already has an offer
+    patch:
+      operationId: API-SND-014
+      summary: "API-SND-014: Replace the final offer"
+      tags:
+        - MOD-SND Sanctions & Disbursement
+      security:
+        - bearerAuth: []
+      parameters:
+        - schema:
+            type: string
+          required: true
+          name: id
+          in: path
+        - schema:
+            type: string
+          required: true
+          name: If-Match
+          in: header
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                finalAmount:
+                  type:
+                    - object
+                    - "null"
+                  properties:
+                    amount:
+                      type: string
+                      pattern: ^\d{1,16}\.\d{2}$
+                    currency:
+                      type: string
+                      pattern: ^[A-Z]{3}$
+                  required:
+                    - amount
+                    - currency
+                finalTenureMonths:
+                  type:
+                    - integer
+                    - "null"
+                  minimum: 1
+                finalRateValue:
+                  type:
+                    - number
+                    - "null"
+                  exclusiveMinimum: 0
+                finalRateType:
+                  type:
+                    - string
+                    - "null"
+                  enum: *a156
+                emiAmount:
+                  type:
+                    - object
+                    - "null"
+                  properties:
+                    amount:
+                      type: string
+                      pattern: ^\d{1,16}\.\d{2}$
+                    currency:
+                      type: string
+                      pattern: ^[A-Z]{3}$
+                  required:
+                    - amount
+                    - currency
+                processingFee:
+                  type:
+                    - object
+                    - "null"
+                  properties:
+                    amount:
+                      type: string
+                      pattern: ^\d{1,16}\.\d{2}$
+                    currency:
+                      type: string
+                      pattern: ^[A-Z]{3}$
+                  required:
+                    - amount
+                    - currency
+                acceptedOn:
+                  type:
+                    - string
+                    - "null"
+                  pattern: ^\d{4}-\d{2}-\d{2}$
+                notes:
+                  type:
+                    - string
+                    - "null"
+                  maxLength: 4000
+      responses:
+        "200":
+          description: Replaced
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                    pattern: ^soff_[0-9A-HJKMNP-TV-Z]{26}$
+                  sanctionId:
+                    type: string
+                    pattern: ^snc_[0-9A-HJKMNP-TV-Z]{26}$
+                  finalAmount:
+                    type:
+                      - object
+                      - "null"
+                    properties:
+                      amount:
+                        type: string
+                        pattern: ^\d{1,16}\.\d{2}$
+                      currency:
+                        type: string
+                        pattern: ^[A-Z]{3}$
+                    required:
+                      - amount
+                      - currency
+                  finalTenureMonths:
+                    type:
+                      - integer
+                      - "null"
+                  finalRateValue:
+                    type:
+                      - number
+                      - "null"
+                  finalRateType:
+                    type:
+                      - string
+                      - "null"
+                    enum: *a155
+                  emiAmount:
+                    type:
+                      - object
+                      - "null"
+                    properties:
+                      amount:
+                        type: string
+                        pattern: ^\d{1,16}\.\d{2}$
+                      currency:
+                        type: string
+                        pattern: ^[A-Z]{3}$
+                    required:
+                      - amount
+                      - currency
+                  processingFee:
+                    type:
+                      - object
+                      - "null"
+                    properties:
+                      amount:
+                        type: string
+                        pattern: ^\d{1,16}\.\d{2}$
+                      currency:
+                        type: string
+                        pattern: ^[A-Z]{3}$
+                    required:
+                      - amount
+                      - currency
+                  acceptedOn:
+                    type:
+                      - string
+                      - "null"
+                    pattern: ^\d{4}-\d{2}-\d{2}$
+                  notes:
+                    type:
+                      - string
+                      - "null"
+                  lockVersion:
+                    type: integer
+                required:
+                  - id
+                  - sanctionId
+                  - finalAmount
+                  - finalTenureMonths
+                  - finalRateValue
+                  - finalRateType
+                  - emiAmount
+                  - processingFee
+                  - acceptedOn
+                  - notes
+                  - lockVersion
+        "404":
+          description: No offer recorded for this sanction yet
   /v1/lender-cases/{id}/sanctions:
     post:
       operationId: API-SND-001
@@ -36359,7 +37461,7 @@ paths:
                             - "null"
                         verificationType:
                           type: string
-                          enum: &a149
+                          enum: &a157
                             - DOCUMENT_REVIEW
                             - IDENTITY_KYC
                             - RESIDENCE_FI
@@ -36368,7 +37470,7 @@ paths:
                             - BANK_STATEMENT
                         status:
                           type: string
-                          enum: &a151
+                          enum: &a159
                             - INITIATED
                             - ASSIGNED
                             - IN_PROGRESS
@@ -36380,7 +37482,7 @@ paths:
                           type:
                             - string
                             - "null"
-                          enum: &a152
+                          enum: &a160
                             - POSITIVE
                             - NEGATIVE
                             - REFER_TO_CREDIT
@@ -36397,7 +37499,7 @@ paths:
                           type: string
                         priority:
                           type: string
-                          enum: &a150
+                          enum: &a158
                             - HIGH
                             - MEDIUM
                             - LOW
@@ -36421,7 +37523,7 @@ paths:
                           type:
                             - string
                             - "null"
-                          enum: &a153
+                          enum: &a161
                             - ADDRESS_NOT_FOUND
                             - APPLICANT_UNKNOWN
                             - DOCUMENT_FORGED
@@ -36504,7 +37606,7 @@ paths:
                     - "null"
                 verificationType:
                   type: string
-                  enum: *a149
+                  enum: *a157
                 assignedToUserId:
                   type:
                     - string
@@ -36518,7 +37620,7 @@ paths:
                   minLength: 1
                 priority:
                   type: string
-                  enum: *a150
+                  enum: *a158
                   default: MEDIUM
                 scheduledAt:
                   type:
@@ -36562,15 +37664,15 @@ paths:
                       - "null"
                   verificationType:
                     type: string
-                    enum: *a149
+                    enum: *a157
                   status:
                     type: string
-                    enum: *a151
+                    enum: *a159
                   outcome:
                     type:
                       - string
                       - "null"
-                    enum: *a152
+                    enum: *a160
                   assignedToUserId:
                     type:
                       - string
@@ -36583,7 +37685,7 @@ paths:
                     type: string
                   priority:
                     type: string
-                    enum: *a150
+                    enum: *a158
                   scheduledAt:
                     type:
                       - string
@@ -36604,7 +37706,7 @@ paths:
                     type:
                       - string
                       - "null"
-                    enum: *a153
+                    enum: *a161
                   checklistItmIds:
                     type: array
                     items:
@@ -36678,15 +37780,15 @@ paths:
                       - "null"
                   verificationType:
                     type: string
-                    enum: *a149
+                    enum: *a157
                   status:
                     type: string
-                    enum: *a151
+                    enum: *a159
                   outcome:
                     type:
                       - string
                       - "null"
-                    enum: *a152
+                    enum: *a160
                   assignedToUserId:
                     type:
                       - string
@@ -36699,7 +37801,7 @@ paths:
                     type: string
                   priority:
                     type: string
-                    enum: *a150
+                    enum: *a158
                   scheduledAt:
                     type:
                       - string
@@ -36720,7 +37822,7 @@ paths:
                     type:
                       - string
                       - "null"
-                    enum: *a153
+                    enum: *a161
                   checklistItmIds:
                     type: array
                     items:
@@ -36781,10 +37883,10 @@ paths:
               properties:
                 status:
                   type: string
-                  enum: *a151
+                  enum: *a159
                 priority:
                   type: string
-                  enum: *a150
+                  enum: *a158
                 assignedToUserId:
                   type:
                     - string
@@ -36830,15 +37932,15 @@ paths:
                       - "null"
                   verificationType:
                     type: string
-                    enum: *a149
+                    enum: *a157
                   status:
                     type: string
-                    enum: *a151
+                    enum: *a159
                   outcome:
                     type:
                       - string
                       - "null"
-                    enum: *a152
+                    enum: *a160
                   assignedToUserId:
                     type:
                       - string
@@ -36851,7 +37953,7 @@ paths:
                     type: string
                   priority:
                     type: string
-                    enum: *a150
+                    enum: *a158
                   scheduledAt:
                     type:
                       - string
@@ -36872,7 +37974,7 @@ paths:
                     type:
                       - string
                       - "null"
-                    enum: *a153
+                    enum: *a161
                   checklistItmIds:
                     type: array
                     items:
@@ -36933,14 +38035,14 @@ paths:
               properties:
                 outcome:
                   type: string
-                  enum: *a152
+                  enum: *a160
                 findingsSummary:
                   type: string
                   minLength: 5
                   maxLength: 2000
                 rejectionReason:
                   type: string
-                  enum: *a153
+                  enum: *a161
                 markStatus:
                   type: string
                   enum:
@@ -36976,15 +38078,15 @@ paths:
                       - "null"
                   verificationType:
                     type: string
-                    enum: *a149
+                    enum: *a157
                   status:
                     type: string
-                    enum: *a151
+                    enum: *a159
                   outcome:
                     type:
                       - string
                       - "null"
-                    enum: *a152
+                    enum: *a160
                   assignedToUserId:
                     type:
                       - string
@@ -36997,7 +38099,7 @@ paths:
                     type: string
                   priority:
                     type: string
-                    enum: *a150
+                    enum: *a158
                   scheduledAt:
                     type:
                       - string
@@ -37018,7 +38120,7 @@ paths:
                     type:
                       - string
                       - "null"
-                    enum: *a153
+                    enum: *a161
                   checklistItmIds:
                     type: array
                     items:
@@ -37384,7 +38486,7 @@ paths:
                     pattern: ^ten_[0-9A-HJKMNP-TV-Z]{26}$
                   status:
                     type: string
-                    enum: &a154
+                    enum: &a162
                       - RECEIVED
                       - DUPLICATE_SUSPECTED
                       - QUALIFIED
@@ -37457,7 +38559,7 @@ paths:
                     pattern: ^ten_[0-9A-HJKMNP-TV-Z]{26}$
                   status:
                     type: string
-                    enum: *a154
+                    enum: *a162
                   requestedAmount:
                     type: object
                     properties:
@@ -37513,7 +38615,7 @@ paths:
       parameters:
         - schema:
             type: string
-            enum: *a154
+            enum: *a162
           required: false
           name: status
           in: query
@@ -37558,7 +38660,7 @@ paths:
                           pattern: ^ten_[0-9A-HJKMNP-TV-Z]{26}$
                         status:
                           type: string
-                          enum: *a154
+                          enum: *a162
                         requestedAmount:
                           type: object
                           properties:
@@ -37651,7 +38753,7 @@ paths:
                     pattern: ^ten_[0-9A-HJKMNP-TV-Z]{26}$
                   status:
                     type: string
-                    enum: *a154
+                    enum: *a162
                   requestedAmount:
                     type: object
                     properties:
@@ -37760,7 +38862,7 @@ paths:
                     pattern: ^ten_[0-9A-HJKMNP-TV-Z]{26}$
                   status:
                     type: string
-                    enum: &a155
+                    enum: &a163
                       - DRAFT
                       - SUBMITTED
                       - UNDERWRITING
@@ -37833,7 +38935,7 @@ paths:
                     pattern: ^ten_[0-9A-HJKMNP-TV-Z]{26}$
                   status:
                     type: string
-                    enum: *a155
+                    enum: *a163
                   appliedAmount:
                     type: object
                     properties:
@@ -38044,7 +39146,7 @@ paths:
                   type: array
                   items:
                     type: string
-                    enum: &a157
+                    enum: &a165
                       - lead.created
                       - lead.duplicate_flagged
                       - lead.qualified
@@ -38092,7 +39194,7 @@ paths:
                       type: string
                   status:
                     type: string
-                    enum: &a156
+                    enum: &a164
                       - ACTIVE
                       - PAUSED
                       - REVOKED
@@ -38154,7 +39256,7 @@ paths:
                             type: string
                         status:
                           type: string
-                          enum: *a156
+                          enum: *a164
                         failureCount:
                           type: integer
                         lockVersion:
@@ -38263,7 +39365,7 @@ paths:
                   pattern: ^whs_[0-9A-HJKMNP-TV-Z]{26}$
                 eventType:
                   type: string
-                  enum: *a157
+                  enum: *a165
                 customData:
                   type: object
                   additionalProperties: {}
@@ -38337,7 +39439,7 @@ paths:
                   type: array
                   items:
                     type: string
-                    enum: *a157
+                    enum: *a165
                   minItems: 1
                 secret:
                   type: string
@@ -38420,7 +39522,7 @@ paths:
           in: query
         - schema:
             type: string
-            enum: &a158
+            enum: &a166
               - USER
               - SERVICE
           required: false
@@ -38505,7 +39607,7 @@ paths:
                           format: date-time
                         actorType:
                           type: string
-                          enum: *a158
+                          enum: *a166
                         actorId:
                           type: string
                         action:
@@ -38817,7 +39919,7 @@ paths:
                     type: string
                   status:
                     type: string
-                    enum: &a159
+                    enum: &a167
                       - PENDING
                       - PROCESSING
                       - COMPLETED
@@ -38897,7 +39999,7 @@ paths:
                           type: string
                         status:
                           type: string
-                          enum: *a159
+                          enum: *a167
                         filters:
                           type: object
                           additionalProperties: {}
@@ -38990,7 +40092,7 @@ paths:
                     type: string
                   status:
                     type: string
-                    enum: *a159
+                    enum: *a167
                   filters:
                     type: object
                     additionalProperties: {}
@@ -39327,7 +40429,7 @@ paths:
                     - MANUAL
                 entityType:
                   type: string
-                  enum: &a160
+                  enum: &a168
                     - LEAD
                     - CUSTOMER
                     - LOAN_APPLICATION
@@ -42965,7 +44067,7 @@ paths:
               properties:
                 action:
                   type: string
-                  enum: &a161
+                  enum: &a169
                     - APPROVE
                     - REJECT
                 reason:
@@ -43218,7 +44320,7 @@ paths:
               properties:
                 subjectType:
                   type: string
-                  enum: *a160
+                  enum: *a168
                 subjectId:
                   type: string
                   minLength: 1
@@ -43724,7 +44826,7 @@ paths:
               properties:
                 action:
                   type: string
-                  enum: *a161
+                  enum: *a169
                 reason:
                   type: string
                   maxLength: 500
@@ -45170,7 +46272,7 @@ paths:
                   type: string
                 purpose:
                   type: string
-                  enum: *a162
+                  enum: *a170
                 purposeTarget:
                   type: string
               required:
@@ -47180,7 +48282,7 @@ paths:
               properties:
                 field:
                   type: string
-                  enum: &a163
+                  enum: &a171
                     - PAN
                     - DATE_OF_BIRTH
                 reason:
@@ -47203,7 +48305,7 @@ paths:
                     type: string
                   field:
                     type: string
-                    enum: *a163
+                    enum: *a171
                   value:
                     type: string
                   revealedAt:
@@ -47449,7 +48551,7 @@ paths:
                     type:
                       - string
                       - "null"
-                    enum: &a164
+                    enum: &a172
                       - INDIVIDUAL
                       - PROPRIETORSHIP
                       - PARTNERSHIP
@@ -47462,7 +48564,7 @@ paths:
                     type:
                       - string
                       - "null"
-                    enum: &a165
+                    enum: &a173
                       - SALARIED
                       - SELF_EMPLOYED_PROFESSIONAL
                       - SELF_EMPLOYED_BUSINESS
@@ -47774,12 +48876,12 @@ paths:
                   type:
                     - string
                     - "null"
-                  enum: *a164
+                  enum: *a172
                 employmentType:
                   type:
                     - string
                     - "null"
-                  enum: *a165
+                  enum: *a173
                 employerName:
                   type:
                     - string
@@ -47851,12 +48953,12 @@ paths:
                     type:
                       - string
                       - "null"
-                    enum: *a164
+                    enum: *a172
                   employmentType:
                     type:
                       - string
                       - "null"
-                    enum: *a165
+                    enum: *a173
                   employerName:
                     type:
                       - string
@@ -48927,7 +50029,7 @@ paths:
               properties:
                 addressType:
                   type: string
-                  enum: &a166
+                  enum: &a174
                     - CURRENT
                     - PERMANENT
                     - OFFICE
@@ -48962,7 +50064,7 @@ paths:
                   type:
                     - string
                     - "null"
-                  enum: &a167
+                  enum: &a175
                     - OWNED
                     - RENTED
                     - FAMILY_OWNED
@@ -48995,7 +50097,7 @@ paths:
                     type: string
                   addressType:
                     type: string
-                    enum: *a166
+                    enum: *a174
                   line1:
                     type: string
                   line2:
@@ -49016,7 +50118,7 @@ paths:
                     type:
                       - string
                       - "null"
-                    enum: *a167
+                    enum: *a175
                   yearsAtAddress:
                     type:
                       - integer
@@ -49312,7 +50414,7 @@ paths:
                   type:
                     - string
                     - "null"
-                  enum: *a167
+                  enum: *a175
                 yearsAtAddress:
                   type:
                     - integer
@@ -49334,7 +50436,7 @@ paths:
                     type: string
                   addressType:
                     type: string
-                    enum: *a166
+                    enum: *a174
                   line1:
                     type: string
                   line2:
@@ -49355,7 +50457,7 @@ paths:
                     type:
                       - string
                       - "null"
-                    enum: *a167
+                    enum: *a175
                   yearsAtAddress:
                     type:
                       - integer
@@ -50841,7 +51943,7 @@ paths:
                   maxLength: 64
                 productCategory:
                   type: string
-                  enum: &a168
+                  enum: &a176
                     - PL
                     - BL
                     - MSME
@@ -51124,7 +52226,7 @@ paths:
                   pattern: ^[1-9][0-9]{5}$
                 productCategory:
                   type: string
-                  enum: *a168
+                  enum: *a176
                 indicativeAmount:
                   type: object
                   properties:
@@ -59986,7 +61088,7 @@ paths:
               properties:
                 direction:
                   type: string
-                  enum: &a169
+                  enum: &a177
                     - TO_LENDER
                     - FROM_CONNECTOR
                 number:
@@ -60287,7 +61389,7 @@ paths:
       parameters:
         - schema:
             type: string
-            enum: *a169
+            enum: *a177
           required: false
           name: direction
           in: query
@@ -62018,7 +63120,7 @@ paths:
               properties:
                 connectorType:
                   type: string
-                  enum: &a170
+                  enum: &a178
                     - INDIVIDUAL
                     - PROPRIETORSHIP
                     - PARTNERSHIP
@@ -62323,7 +63425,7 @@ paths:
           in: query
         - schema:
             type: string
-            enum: *a170
+            enum: *a178
           required: false
           name: connectorType
           in: query
@@ -71408,7 +72510,7 @@ paths:
               properties:
                 subjectType:
                   type: string
-                  enum: &a171
+                  enum: &a179
                     - CUSTOMER
                     - LOAN_APPLICATION
                     - LEAD
@@ -71418,7 +72520,7 @@ paths:
                   maxLength: 64
                 checkType:
                   type: string
-                  enum: &a172
+                  enum: &a180
                     - PAN
                     - GST
                     - CIN
@@ -71431,12 +72533,12 @@ paths:
                     - BANK_ACCOUNT
                 method:
                   type: string
-                  enum: &a174
+                  enum: &a182
                     - MANUAL
                     - PROVIDER_AUTOMATED
                 purpose:
                   type: string
-                  enum: &a175
+                  enum: &a183
                     - KYC
                     - FINANCIAL_UNDERWRITING
                     - EMPLOYMENT_CHECK
@@ -71447,7 +72549,7 @@ paths:
                   pattern: ^cnst_[0-9A-HJKMNP-TV-Z]{26}$
                 result:
                   type: string
-                  enum: &a173
+                  enum: &a181
                     - VERIFIED
                     - REJECTED
                     - FLAGGED
@@ -71741,7 +72843,7 @@ paths:
           in: query
         - schema:
             type: string
-            enum: *a171
+            enum: *a179
           required: false
           name: subjectType
           in: query
@@ -71752,19 +72854,19 @@ paths:
           in: query
         - schema:
             type: string
-            enum: *a172
+            enum: *a180
           required: false
           name: checkType
           in: query
         - schema:
             type: string
-            enum: *a173
+            enum: *a181
           required: false
           name: result
           in: query
         - schema:
             type: string
-            enum: *a174
+            enum: *a182
           required: false
           name: method
           in: query
@@ -72009,7 +73111,7 @@ paths:
                   properties:
                     subjectType:
                       type: string
-                      enum: *a171
+                      enum: *a179
                     subjectId:
                       type: string
                       minLength: 5
@@ -72023,7 +73125,7 @@ paths:
                       maxLength: 120
                     purpose:
                       type: string
-                      enum: *a175
+                      enum: *a183
                       default: KYC
                     check:
                       type: string
@@ -72042,7 +73144,7 @@ paths:
                   properties:
                     subjectType:
                       type: string
-                      enum: *a171
+                      enum: *a179
                     subjectId:
                       type: string
                       minLength: 5
@@ -72056,7 +73158,7 @@ paths:
                       maxLength: 120
                     purpose:
                       type: string
-                      enum: *a175
+                      enum: *a183
                       default: KYC
                     check:
                       type: string
@@ -72075,7 +73177,7 @@ paths:
                   properties:
                     subjectType:
                       type: string
-                      enum: *a171
+                      enum: *a179
                     subjectId:
                       type: string
                       minLength: 5
@@ -72089,7 +73191,7 @@ paths:
                       maxLength: 120
                     purpose:
                       type: string
-                      enum: *a175
+                      enum: *a183
                       default: KYC
                     check:
                       type: string
@@ -72583,7 +73685,7 @@ paths:
               properties:
                 bureau:
                   type: string
-                  enum: &a176
+                  enum: &a184
                     - CIBIL
                     - CRIF
                     - EXPERIAN
@@ -72622,12 +73724,12 @@ paths:
                     pattern: ^cnst_[0-9A-HJKMNP-TV-Z]{26}$
                   bureau:
                     type: string
-                    enum: *a176
+                    enum: *a184
                   provider:
                     type: string
                   outcome:
                     type: string
-                    enum: &a177
+                    enum: &a185
                       - SCORED
                       - NO_HISTORY
                   reportDate:
@@ -72953,7 +74055,7 @@ paths:
           in: query
         - schema:
             type: string
-            enum: *a176
+            enum: *a184
           required: false
           name: bureau
           in: query
@@ -72982,12 +74084,12 @@ paths:
                           pattern: ^cnst_[0-9A-HJKMNP-TV-Z]{26}$
                         bureau:
                           type: string
-                          enum: *a176
+                          enum: *a184
                         provider:
                           type: string
                         outcome:
                           type: string
-                          enum: *a177
+                          enum: *a185
                         reportDate:
                           type: string
                         score:
@@ -73314,7 +74416,7 @@ paths:
           in: path
         - schema:
             type: string
-            enum: *a176
+            enum: *a184
           required: false
           name: bureau
           in: query
@@ -73338,12 +74440,12 @@ paths:
                     pattern: ^cnst_[0-9A-HJKMNP-TV-Z]{26}$
                   bureau:
                     type: string
-                    enum: *a176
+                    enum: *a184
                   provider:
                     type: string
                   outcome:
                     type: string
-                    enum: *a177
+                    enum: *a185
                   reportDate:
                     type: string
                   score:
@@ -76334,7 +77436,7 @@ paths:
                 weeklyHours:
                   type: object
                   properties:
-                    MON: &a178
+                    MON: &a186
                       type: array
                       items:
                         type: object
@@ -76350,19 +77452,19 @@ paths:
                           - end
                         additionalProperties: false
                       maxItems: 4
-                    TUE: *a178
-                    WED: *a178
-                    THU: *a178
-                    FRI: *a178
-                    SAT: *a178
-                    SUN: *a178
+                    TUE: *a186
+                    WED: *a186
+                    THU: *a186
+                    FRI: *a186
+                    SAT: *a186
+                    SUN: *a186
                 holidays:
                   type: array
                   items:
                     type: string
                     pattern: ^\d{4}-\d{2}-\d{2}$
                   maxItems: 100
-                  default: &a180 []
+                  default: &a188 []
                 quietHours:
                   type:
                     - object
@@ -78397,7 +79499,7 @@ paths:
                       weeklyHours:
                         type: object
                         properties:
-                          MON: &a179
+                          MON: &a187
                             type: array
                             items:
                               type: object
@@ -78413,19 +79515,19 @@ paths:
                                 - end
                               additionalProperties: false
                             maxItems: 4
-                          TUE: *a179
-                          WED: *a179
-                          THU: *a179
-                          FRI: *a179
-                          SAT: *a179
-                          SUN: *a179
+                          TUE: *a187
+                          WED: *a187
+                          THU: *a187
+                          FRI: *a187
+                          SAT: *a187
+                          SUN: *a187
                       holidays:
                         type: array
                         items:
                           type: string
                           pattern: ^\d{4}-\d{2}-\d{2}$
                         maxItems: 100
-                        default: *a180
+                        default: *a188
                       quietHours:
                         type:
                           - object
@@ -78704,7 +79806,7 @@ paths:
       parameters:
         - schema:
             type: string
-            enum: *a181
+            enum: *a189
           required: false
           name: status
           in: query
@@ -80657,7 +81759,7 @@ paths:
                       attributes:
                         type: object
                         additionalProperties: {}
-                        default: *a182
+                        default: *a190
                     required:
                       - code
                       - label
@@ -83004,7 +84106,7 @@ paths:
               properties:
                 status:
                   type: string
-                  enum: *a183
+                  enum: *a191
                 gitTag:
                   type:
                     - string
@@ -83488,7 +84590,7 @@ paths:
               properties:
                 decision:
                   type: string
-                  enum: *a184
+                  enum: *a192
                 comments:
                   type: string
               required:
@@ -84728,20 +85830,20 @@ paths:
                 modules:
                   type: object
                   properties:
-                    MOD-WFA: &a185
+                    MOD-WFA: &a193
                       type: boolean
-                    MOD-COM: *a185
-                    MOD-PAY: *a185
-                    MOD-REC: *a185
-                    MOD-INV: *a185
-                    MOD-RPT: *a185
-                    MOD-IMP: *a185
-                    MOD-CON: *a185
-                    MOD-CPT: *a185
-                    MOD-PERF: *a185
-                    MOD-VER: *a185
-                    MOD-DSH: *a185
-                    MOD-API: *a185
+                    MOD-COM: *a193
+                    MOD-PAY: *a193
+                    MOD-REC: *a193
+                    MOD-INV: *a193
+                    MOD-RPT: *a193
+                    MOD-IMP: *a193
+                    MOD-CON: *a193
+                    MOD-CPT: *a193
+                    MOD-PERF: *a193
+                    MOD-VER: *a193
+                    MOD-DSH: *a193
+                    MOD-API: *a193
               required:
                 - modules
               additionalProperties: false
@@ -87668,7 +88770,7 @@ paths:
                   pattern: ^\d{4}-(0[1-9]|1[0-2])$
                 format:
                   type: string
-                  enum: &a186
+                  enum: &a194
                     - MT940
                     - CSV
                   default: MT940
@@ -87921,7 +89023,7 @@ paths:
                   pattern: ^\d{4}-(0[1-9]|1[0-2])$
                 format:
                   type: string
-                  enum: *a186
+                  enum: *a194
                   default: MT940
                 rawFeedContent:
                   type: string
@@ -88643,7 +89745,7 @@ paths:
           in: query
         - schema:
             type: string
-            enum: &a187
+            enum: &a195
               - SHORT_REMITTANCE
               - OVER_REMITTANCE
               - MISSING_REMITTANCE
@@ -88898,7 +90000,7 @@ paths:
                     - INVESTIGATING
                 classification:
                   type: string
-                  enum: *a187
+                  enum: *a195
                 resolutionNote:
                   type: string
                   minLength: 5
@@ -89140,7 +90242,7 @@ paths:
               properties:
                 type:
                   type: string
-                  enum: *a188
+                  enum: *a196
                 amount:
                   type: number
                   exclusiveMinimum: 0
