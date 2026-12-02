@@ -2,7 +2,7 @@
 import React, { useState } from 'react';
 import { useParams, useSearchParams, Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { displayEmail, displayMobile } from '../../shell/display';
+import { LenderName, displayEmail, displayMobile } from '../../shell/display';
 import {
   Alert,
   Box,
@@ -341,7 +341,21 @@ export function CustomerConsents({ inline = false }: { inline?: boolean } = {}):
                   header: 'Channel',
                   render: (c) => <Chip label={c.channel} size="small" variant="filled" sx={{ fontSize: '0.75rem' }} />,
                 },
-                { id: 'scope', header: 'Target / Scope', render: (c) => c.purposeTarget || <NotSet /> },
+                {
+                  id: 'scope',
+                  header: 'Target / Scope',
+                  // A lender by its name and a bureau by its label, not the stored id (re-test 2026-12-02, CONS-01: lnd_… was shown).
+                  render: (c) =>
+                    !c.purposeTarget ? (
+                      <NotSet />
+                    ) : c.purpose === 'SHARE_WITH_LENDER' ? (
+                      <LenderName id={c.purposeTarget} fallback={c.purposeTarget} />
+                    ) : c.purpose === 'BUREAU_PULL' && isBureau(c.purposeTarget) ? (
+                      BUREAU_LABELS[c.purposeTarget]
+                    ) : (
+                      c.purposeTarget
+                    ),
+                },
                 {
                   id: 'captured',
                   header: 'Captured Date',
