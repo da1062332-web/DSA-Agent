@@ -247,16 +247,30 @@ export function AppLayout() {
       </Centered>
     );
   if (me.isError) {
-    // P3-02 (Dipanshu): no signal, so the profile cannot load. Field mode works offline and keeps what is entered.
-    if (me.error instanceof ApiError && me.error.httpStatus === 0) return <Navigate to="/field" replace />;
+    // P3-02 (Dipanshu): with no signal the switch above has already gone to field mode. Here the internet works but the CRM server
+    // did not answer (down or not started): say so, offer to try again, and offer field mode, which keeps what is entered.
+    const unreachable = me.error instanceof ApiError && me.error.httpStatus === 0;
     return (
       <Centered>
         <Alert
           severity="error"
+          data-testid="shell.profileError"
           action={
-            <Button color="inherit" size="small" onClick={() => void signOut()}>
-              Sign out
-            </Button>
+            <>
+              {unreachable && (
+                <>
+                  <Button color="inherit" size="small" onClick={() => void me.refetch()} data-testid="shell.retry">
+                    Try again
+                  </Button>
+                  <Button color="inherit" size="small" component={RouterLink} to="/field" data-testid="shell.openField">
+                    Field mode
+                  </Button>
+                </>
+              )}
+              <Button color="inherit" size="small" onClick={() => void signOut()}>
+                Sign out
+              </Button>
+            </>
           }
         >
           Your account could not be loaded: {errorText(me.error)}

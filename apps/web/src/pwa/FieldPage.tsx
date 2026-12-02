@@ -26,10 +26,11 @@ import {
   PREFERRED_LANGUAGES,
   PREFERRED_LANGUAGE_LABELS,
 } from '@dsa/contracts';
-import { useState } from 'react';
-import { Link as RouterLink, Navigate, useLocation } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link as RouterLink, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
 import { PRODUCT_CATEGORIES } from '../features/leads/validation';
+import { useConnection, type Connection } from './connectivity';
 import { fieldReturnPath } from './field-redirect';
 import { clearLeadDraft, draftFromFieldLead, fieldLeadFromDraft, holdLeadDraft } from './lead-draft';
 import { enqueue } from './offline-queue';
@@ -359,9 +360,19 @@ function ActivityForm({ online }: { online: boolean }) {
   );
 }
 
+const NETWORK_CHIP: Record<Connection, { label: string; color: 'success' | 'warning' | 'error' }> = {
+  ONLINE: { label: 'Online', color: 'success' },
+  NO_SIGNAL: { label: 'Offline', color: 'warning' },
+  SERVER_DOWN: { label: 'CRM unreachable', color: 'error' },
+};
+
 export function FieldPage() {
   const { session } = useAuth();
   const q = useOfflineQueue();
+  const connection = useConnection();
+  const navigate = useNavigate();
+  // "Open CRM" pressed with no signal: the CRM cannot load, so say so and open it by itself once the signal is back.
+  const [crmWaiting, setCrmWaiting] = useState(false);
   const [tab, setTab] = useState<'lead' | 'activity'>('lead');
   // Set when the shell switched here because the signal went: the page to go back to, offered once the signal returns.
   const state = useLocation().state as { from?: string } | null;
@@ -369,6 +380,9 @@ export function FieldPage() {
   const backTo = fieldReturnPath(state);
   // Read once: the lead half-typed on /leads/new, when that is where the shell switched from.
   const [carried] = useState(() => fieldLeadFromDraft(session?.user.id, state?.from));
+  useEffect(() => {
+    if (crmWaiting && connection !== 'NO_SIGNAL') navigate(backTo, { state: { fromField: true } });
+  }, [crmWaiting, connection, backTo, navigate]);
   if (session === undefined)
     return (
       <Box sx={{ display: 'grid', placeItems: 'center', minHeight: '100vh' }}>
@@ -386,8 +400,8 @@ export function FieldPage() {
           </Typography>
           <Chip
             size="small"
-            label={q.online ? 'Online' : 'Offline'}
-            color={q.online ? 'success' : 'warning'}
+            label={NETWORK_CHIP[connection].label}
+            color={NETWORK_CHIP[connection].color}
             data-testid="field.network"
           />
           {/* White on the blue bar: the theme gives buttons slate text and outlined buttons a white fill, either of which makes
@@ -396,6 +410,11 @@ export function FieldPage() {
             component={RouterLink}
             to={backTo}
             state={{ fromField: true }}
+            onClick={(e: React.MouseEvent) => {
+              if (connection !== 'NO_SIGNAL') return;
+              e.preventDefault(); // the CRM cannot load with no signal; the shell would only send it back here
+              setCrmWaiting(true);
+            }}
             variant="outlined"
             size="small"
             sx={{
@@ -411,13 +430,29 @@ export function FieldPage() {
         </Toolbar>
       </AppBar>
       <Box sx={{ maxWidth: 560, mx: 'auto', p: 2 }}>
-        {!q.online && switchedHere && (
+        {crmWaiting && connection === 'NO_SIGNAL' && (
+          <Alert
+            severity="info"
+            sx={{ mb: 2 }}
+            onClose={() => setCrmWaiting(false)}
+            data-testid="field.crmWaiting"
+          >
+            The CRM needs a connection. It will open by itself as soon as the signal is back.
+          </Alert>
+        )}
+        {connection === 'SERVER_DOWN' && (
+          <Alert severity="error" sx={{ mb: 2 }} data-testid="field.serverDown">
+            The internet is working, but the CRM server is not answering. What you save here is kept on this
+            phone and sent once the server is back.
+          </Alert>
+        )}
+        {connection === 'NO_SIGNAL' && switchedHere && (
           <Alert severity="warning" sx={{ mb: 2 }} data-testid="field.switched">
             No signal, so the CRM switched to field mode. What you save here is kept on this phone and sent
             when the signal returns.
           </Alert>
         )}
-        {q.online && switchedHere && (
+        {connection === 'ONLINE' && switchedHere && (
           <Alert
             severity="success"
             sx={{ mb: 2 }}

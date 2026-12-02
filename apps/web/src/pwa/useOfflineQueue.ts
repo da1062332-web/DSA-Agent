@@ -1,15 +1,15 @@
 // P3-02 the signed-in user's offline queue as React state (owner: Dipanshu). Re-reads on every queue change, tries a sync when it
 // mounts, when the browser comes back online, and every 30 seconds while something waits.
 import { useCallback, useEffect, useState } from 'react';
-import { useNetworkOffline } from './connectivity';
+import { useConnection } from './connectivity';
 import { useOptionalAuth } from '../auth/AuthProvider';
 import { itemsFor, onQueueChange, type QueueItem } from './offline-queue';
 import { browserSyncDeps, ownerOf, syncNow } from './runtime';
 import { discardItem, retryItem } from './sync';
 
-/** False while the CRM cannot be reached; the same check the shell uses to switch to field mode (connectivity.ts). */
+/** True only while the CRM can be reached (connectivity.ts): with no signal, or with the CRM server down, nothing can be sent. */
 export function useOnline(): boolean {
-  return !useNetworkOffline();
+  return useConnection() === 'ONLINE';
 }
 
 export function useOfflineQueue() {

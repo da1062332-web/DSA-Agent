@@ -8,19 +8,22 @@
 // Run locally: start the web app (npm run dev -w @dsa/web), then
 //   PLAYWRIGHT_BASE_URL=http://localhost:5173 npx playwright test e2e/21-pwa-offline-field.spec.ts
 // Synthetic data only.
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { PERSONAS, setupPersonaSession } from './helpers/mock-session';
 
 test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
 // The app tells whether the CRM can be reached by asking the API's /health and sign-in's /auth/v1/health (pwa/connectivity.ts). The API
-// is mocked here, so these answer too; a test that wants "online but unreachable" sets serversDown.
+// is mocked here, so these answer too. serversDown: neither answers (no usable connection although the browser says online);
+// apiDown: only the CRM API is down, the internet (sign-in) works.
 let serversDown = false;
+let apiDown = false;
 test.beforeEach(async ({ page }, testInfo) => {
   serversDown = false;
+  apiDown = false;
   if (testInfo.title.startsWith('TEST-PWA-E2E-006')) return; // talks to the real servers
   await page.route(/\/(auth\/v1\/)?health(\?.*)?$/, (route) =>
-    serversDown
+    serversDown || (apiDown && !route.request().url().includes('/auth/v1/'))
       ? route.abort('internetdisconnected')
       : route.fulfill({
           status: 200,
@@ -270,6 +273,54 @@ test('TEST-PWA-E2E-005 the browser still says online but the CRM cannot be reach
   serversDown = false;
   await expect(page.getByTestId('field.signalBack')).toBeVisible({ timeout: 15_000 });
   await expect(page.getByTestId('field.network')).toHaveText('Online');
+});
+
+async function signInRm(page: Page) {
+  const rm = { ...PERSONAS.rm!, primaryBranchId: 'br_pune_01' };
+  await setupPersonaSession(page, rm);
+  await page.route('**/v1/me/push-config', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ enabled: false, vapidPublicKey: null }),
+    }),
+  );
+}
+
+test('TEST-PWA-E2E-007 only the CRM server is down (the internet works): no switch to field mode; field mode says the server is unreachable', async ({
+  page,
+}) => {
+  await signInRm(page);
+  await page.goto('/account/security');
+  await expect(page).toHaveURL(/\/account\/security$/);
+  apiDown = true;
+  // Two full check rounds: still in the CRM.
+  await page.waitForTimeout(16_000);
+  await expect(page).toHaveURL(/\/account\/security$/);
+
+  await page.goto('/field');
+  await expect(page.getByTestId('field.network')).toHaveText('CRM unreachable', { timeout: 15_000 });
+  await expect(page.getByTestId('field.serverDown')).toBeVisible();
+  // Open CRM is not blocked: the CRM opens (and shows its own error while the server is down).
+  await page.getByTestId('field.openCrm').click();
+  await expect(page).not.toHaveURL(/\/field$/);
+});
+
+test('TEST-PWA-E2E-008 Open CRM with no signal explains why and opens the CRM by itself once the signal is back', async ({
+  page,
+  context,
+}) => {
+  await signInRm(page);
+  await page.goto('/account/security');
+  await context.setOffline(true);
+  await expect(page).toHaveURL(/\/field$/, { timeout: 10_000 });
+
+  await page.getByTestId('field.openCrm').click();
+  await expect(page).toHaveURL(/\/field$/);
+  await expect(page.getByTestId('field.crmWaiting')).toBeVisible();
+
+  await context.setOffline(false);
+  await expect(page).toHaveURL(/\/account\/security$/, { timeout: 15_000 });
 });
 
 // Against the real API and sign-in, no mocked health answers: run with the API up (npm run dev) and

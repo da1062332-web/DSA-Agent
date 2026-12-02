@@ -8,7 +8,15 @@ import * as AuthModule from '../auth/AuthProvider';
 import * as MeModule from '../api/useMe';
 import { AppLayout } from '../shell/AppLayout';
 import { FieldPage } from './FieldPage';
-import { probeTargets, reachable, watchConnectivity } from './connectivity';
+import { ApiError } from '../api/client';
+import {
+  answers,
+  checkServers,
+  probeTargets,
+  watchConnectivity,
+  type Connection,
+  type ProbeTarget,
+} from './connectivity';
 import { fieldReturnPath } from './field-redirect';
 
 const navigateTo = vi.fn();
@@ -89,16 +97,16 @@ describe('P3-02 field mode opens by itself with no signal', () => {
     vi.useFakeTimers();
     const target = new EventTarget();
     let online = true;
-    const changes: boolean[] = [];
+    const changes: Connection[] = [];
     const stop = watchConnectivity({
       target,
       browserOnline: () => online,
-      probe: async () => true,
+      probe: async () => 'ONLINE',
       visible: () => true,
-      onChange: (offline) => changes.push(offline),
+      onChange: (state) => changes.push(state),
     });
     await vi.advanceTimersByTimeAsync(0);
-    expect(changes).toEqual([false]);
+    expect(changes).toEqual(['ONLINE']);
 
     // A two-second drop: no switch.
     online = false;
@@ -107,51 +115,57 @@ describe('P3-02 field mode opens by itself with no signal', () => {
     online = true;
     target.dispatchEvent(new Event('online'));
     await vi.advanceTimersByTimeAsync(5_000);
-    expect(changes.includes(true)).toBe(false);
+    expect(changes).not.toContain('NO_SIGNAL');
 
     // Gone for good: switches after three seconds, not before.
     online = false;
     target.dispatchEvent(new Event('offline'));
     await vi.advanceTimersByTimeAsync(2_999);
-    expect(changes.includes(true)).toBe(false);
+    expect(changes).not.toContain('NO_SIGNAL');
     await vi.advanceTimersByTimeAsync(1);
-    expect(changes.at(-1)).toBe(true);
+    expect(changes.at(-1)).toBe('NO_SIGNAL');
 
     // Back: the next check passes.
     online = true;
     target.dispatchEvent(new Event('online'));
     await vi.advanceTimersByTimeAsync(0);
-    expect(changes.at(-1)).toBe(false);
+    expect(changes.at(-1)).toBe('ONLINE');
     stop();
   });
 
-  it('TEST-PWA-AUTO-006 the browser still says online (Wi-Fi off beside a virtual adapter, or no data) but the CRM cannot be reached: it switches all the same', async () => {
+  it('TEST-PWA-AUTO-006 the browser still says online but the checks fail: reported after confirmation, cleared by one passed check', async () => {
     vi.useFakeTimers();
     const target = new EventTarget();
-    let serversUp = true;
+    let answer: Connection = 'ONLINE';
     const probes: number[] = [];
-    const changes: boolean[] = [];
+    const changes: Connection[] = [];
     const stop = watchConnectivity({
       target,
       browserOnline: () => true, // never fires 'offline'
-      probe: async () => (probes.push(Date.now()), serversUp),
+      probe: async () => (probes.push(Date.now()), answer),
       visible: () => true,
-      onChange: (offline) => changes.push(offline),
+      onChange: (state) => changes.push(state),
       everyMs: 10_000,
       confirmMs: 3_000,
     });
     await vi.advanceTimersByTimeAsync(0);
-    expect(changes).toEqual([false]);
+    expect(changes).toEqual(['ONLINE']);
 
-    serversUp = false;
+    // Wi-Fi off beside a virtual adapter: sign-in stops answering too.
+    answer = 'NO_SIGNAL';
     await vi.advanceTimersByTimeAsync(10_000); // the regular check fails once: not yet
-    expect(changes.includes(true)).toBe(false);
+    expect(changes).toEqual(['ONLINE']);
     await vi.advanceTimersByTimeAsync(3_000); // confirmed
-    expect(changes.at(-1)).toBe(true);
+    expect(changes.at(-1)).toBe('NO_SIGNAL');
 
-    serversUp = true;
-    await vi.advanceTimersByTimeAsync(3_000); // checked again soon while offline
-    expect(changes.at(-1)).toBe(false);
+    // The internet comes back but the CRM server is still down: reported as that, not as no signal.
+    answer = 'SERVER_DOWN';
+    await vi.advanceTimersByTimeAsync(3_000);
+    expect(changes.at(-1)).toBe('SERVER_DOWN');
+
+    answer = 'ONLINE';
+    await vi.advanceTimersByTimeAsync(3_000); // checked again soon while there is a problem
+    expect(changes.at(-1)).toBe('ONLINE');
 
     // Stopped: no more checks.
     stop();
@@ -160,7 +174,7 @@ describe('P3-02 field mode opens by itself with no signal', () => {
     expect(probes.length).toBe(n);
   });
 
-  it('TEST-PWA-AUTO-007 reachable means every server gave an HTTP answer (any status) to a CORS request with no credentials', async () => {
+  it('TEST-PWA-AUTO-007 a server answers with any HTTP status to a CORS request with no credentials; API down with sign-in up is SERVER_DOWN, both down is NO_SIGNAL', async () => {
     expect(
       probeTargets({
         VITE_API_BASE_URL: 'http://localhost:3000/',
@@ -168,34 +182,57 @@ describe('P3-02 field mode opens by itself with no signal', () => {
         VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_synthetic',
       }),
     ).toEqual([
-      { url: 'http://localhost:3000/health' },
+      { kind: 'API', url: 'http://localhost:3000/health' },
       {
+        kind: 'AUTH',
         url: 'https://synthetic.supabase.co/auth/v1/health',
         headers: { apikey: 'sb_publishable_synthetic' },
       },
     ]);
     expect(probeTargets({})).toEqual([]);
-    const targets = [{ url: 'https://a.example/health' }, { url: 'https://b.example/health' }];
+    const targets: ProbeTarget[] = [
+      { kind: 'API', url: 'https://api.example/health' },
+      { kind: 'AUTH', url: 'https://auth.example/auth/v1/health' },
+    ];
     const seen: RequestInit[] = [];
     // An error status still proves the server can be reached.
     const up = (async (_url: string, init?: RequestInit) => (
       seen.push(init!),
       new Response(null, { status: 401 })
     )) as typeof fetch;
-    expect(await reachable(targets, up)).toBe(true);
+    expect(await checkServers(targets, up)).toBe('ONLINE');
     // CORS, not no-cors: Chrome refuses an opaque answer from the API (Cross-Origin-Resource-Policy: same-origin).
     expect(seen[0]).toMatchObject({ mode: 'cors', cache: 'no-store', credentials: 'omit' });
-    const halfDown = (async (url: string) => {
-      if (url.includes('b.example')) throw new TypeError('Failed to fetch');
-      return new Response(null);
-    }) as typeof fetch;
-    expect(await reachable(targets, halfDown)).toBe(false);
+    const down = (host: string) =>
+      (async (url: string) => {
+        if (url.includes(host)) throw new TypeError('Failed to fetch');
+        return new Response(null);
+      }) as typeof fetch;
+    expect(await checkServers(targets, down('api.example'))).toBe('SERVER_DOWN');
+    expect(await checkServers(targets, down('.example'))).toBe('NO_SIGNAL');
+    expect(await checkServers(targets, down('auth.example'))).toBe('NO_SIGNAL');
     // No answer in time counts as unreachable.
     const hangs = ((_url: string, init?: RequestInit) =>
       new Promise((_resolve, reject) =>
         init!.signal!.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError'))),
       )) as typeof fetch;
-    expect(await reachable(targets.slice(0, 1), hangs, 20)).toBe(false);
+    expect(await answers(targets[0]!, hangs, 20)).toBe(false);
+  });
+
+  it('TEST-PWA-AUTO-008 the CRM server down (profile unreachable) with the internet working: no switch to field mode; it says so and offers retry and field mode', () => {
+    vi.stubGlobal('navigator', { onLine: true });
+    vi.mocked(MeModule.useMe).mockReturnValue({
+      data: undefined,
+      isPending: false,
+      isError: true,
+      error: new ApiError('DEPENDENCY_UNAVAILABLE', 0, 'Cannot reach the API.'),
+      refetch: vi.fn(),
+    } as never);
+    const html = renderShell('/leads');
+    expect(navigateTo).not.toHaveBeenCalled();
+    expect(html).toContain('data-testid="shell.profileError"');
+    expect(html).toContain('data-testid="shell.retry"');
+    expect(html).toContain('data-testid="shell.openField"');
   });
 
   it('TEST-PWA-AUTO-004 the way back is only ever an in-app page; anything else is Home', () => {
