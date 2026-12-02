@@ -23,7 +23,7 @@ import { useLookup } from '../admin/api';
 import { BranchSelect, UserPicker } from '../admin/components';
 import { ApplicationSelect } from '../applications/ApplicationSelect';
 import type { LeadResource } from '../leads/types';
-import { completeTask, createTask } from './api';
+import { completeTask, createTask, taskErrorText } from './api';
 import type {
   CreateTaskPayload,
   TaskLinkedType,
@@ -152,7 +152,7 @@ export function TaskCreateDialog({
       qc.invalidateQueries({ queryKey: ['tasks'] });
       onClose();
     },
-    onError: (err: Error) => setError(err.message),
+    onError: (err: Error) => setError(taskErrorText(err)),
   });
 
   const submit = (e: React.FormEvent) => {
@@ -338,7 +338,7 @@ export function TaskCompleteDialog({ task, onClose }: { task: TaskResource; onCl
       qc.invalidateQueries({ queryKey: ['tasks'] });
       onClose();
     },
-    onError: (err: Error) => setError(err.message),
+    onError: (err: Error) => setError(taskErrorText(err)),
   });
 
   return (
