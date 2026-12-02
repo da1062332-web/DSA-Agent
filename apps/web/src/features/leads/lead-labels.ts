@@ -18,3 +18,22 @@ export function productLabel(code: string | null | undefined): string {
 export function sourceLabel(code: string | null | undefined): string {
   return LEAD_SOURCES.find((s) => s.value === code)?.label ?? sentenceCase(code);
 }
+
+/** "300000.00" INR → "₹3,00,000" (paise only when not zero); another currency keeps its code. Null when missing or malformed. */
+export function moneyLabel(value: { amount: string; currency: string } | null | undefined): string | null {
+  if (!value || !/^\d+(\.\d+)?$/.test(value.amount)) return null;
+  const [whole = '0', fraction = ''] = value.amount.split('.');
+  const last3 = whole.slice(-3);
+  const rest = whole.slice(0, -3).replace(/\B(?=(\d{2})+(?!\d))/g, ',');
+  const grouped = rest ? `${rest},${last3}` : last3;
+  const paise = fraction.padEnd(2, '0').slice(0, 2);
+  const amount = `${grouped}${paise === '00' ? '' : `.${paise}`}`;
+  return value.currency === 'INR' ? `₹${amount}` : `${value.currency} ${amount}`;
+}
+
+/** The lead's duplicate flag as words: "POSSIBLE" → "Possible duplicate", "ATTRIBUTION_CONFLICT" → "Attribution conflict". */
+export function duplicateFlagLabel(flag: string | null | undefined): string {
+  if (!flag || flag === 'NONE') return '';
+  if (flag === 'ATTRIBUTION_CONFLICT') return 'Attribution conflict';
+  return `${sentenceCase(flag)} duplicate`;
+}

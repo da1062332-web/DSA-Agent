@@ -14,6 +14,7 @@ import {
 import { UserPicker } from '../admin/components';
 import { Can } from '../../shell/Can';
 import { fetchLeads } from './api';
+import { duplicateFlagLabel, moneyLabel, productLabel, sentenceCase } from './lead-labels';
 import type { LeadResource } from './types';
 import {
   PageHeader,
@@ -86,7 +87,7 @@ export function LeadList() {
           </Box>
           {lead.duplicateFlag !== 'NONE' && (
             <Chip
-              label={`Dup: ${lead.duplicateFlag}`}
+              label={duplicateFlagLabel(lead.duplicateFlag)}
               size="small"
               color="warning"
               variant="outlined"
@@ -104,15 +105,14 @@ export function LeadList() {
     {
       id: 'productCategory',
       header: 'Product',
-      accessor: (lead) => lead.productCategory,
+      // The short code keeps the column narrow; the full name shows on hover.
+      accessor: (lead) => <span title={productLabel(lead.productCategory)}>{lead.productCategory}</span>,
     },
     {
       id: 'indicativeAmount',
       header: 'Indicative Amount',
       accessor: (lead) =>
-        lead.indicativeAmount
-          ? `${lead.indicativeAmount.currency} ${lead.indicativeAmount.amount}`
-          : <NotSet />,
+        moneyLabel(lead.indicativeAmount) ?? <NotSet />,
     },
     {
       id: 'state',
@@ -131,7 +131,7 @@ export function LeadList() {
                 ? 'neutral'
                 : 'warning'
           }
-          label={lead.priority}
+          label={sentenceCase(lead.priority)}
           variant="outlined"
         />
       ),
@@ -222,13 +222,13 @@ export function LeadList() {
                 <MenuItem value="">
                   <em>All States</em>
                 </MenuItem>
-                <MenuItem value="NEW">NEW</MenuItem>
-                <MenuItem value="CONTACT_ATTEMPTED">CONTACT_ATTEMPTED</MenuItem>
-                <MenuItem value="IN_PROGRESS">IN_PROGRESS</MenuItem>
-                <MenuItem value="QUALIFIED">QUALIFIED</MenuItem>
-                <MenuItem value="CONVERTED">CONVERTED</MenuItem>
-                <MenuItem value="DISQUALIFIED">DISQUALIFIED</MenuItem>
-                <MenuItem value="NOT_CONTACTABLE">NOT_CONTACTABLE</MenuItem>
+                <MenuItem value="NEW">{sentenceCase('NEW')}</MenuItem>
+                <MenuItem value="CONTACT_ATTEMPTED">{sentenceCase('CONTACT_ATTEMPTED')}</MenuItem>
+                <MenuItem value="IN_PROGRESS">{sentenceCase('IN_PROGRESS')}</MenuItem>
+                <MenuItem value="QUALIFIED">{sentenceCase('QUALIFIED')}</MenuItem>
+                <MenuItem value="CONVERTED">{sentenceCase('CONVERTED')}</MenuItem>
+                <MenuItem value="DISQUALIFIED">{sentenceCase('DISQUALIFIED')}</MenuItem>
+                <MenuItem value="NOT_CONTACTABLE">{sentenceCase('NOT_CONTACTABLE')}</MenuItem>
               </Select>
             </FormControl>
 

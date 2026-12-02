@@ -27,6 +27,7 @@ import { useList } from '../admin/api';
 import { ErrorAlert, LoadMore, Loading, PageHeader, formatDate } from '../admin/components';
 import { DataTable } from '../../ui';
 import { fetchLeadById, resolveDuplicateReview, type DuplicateReview } from './api';
+import { sentenceCase } from './lead-labels';
 import { RecordLink } from '../../ui/RecordLink';
 import { displayMobile } from '../../shell/display';
 
@@ -42,7 +43,7 @@ function LeadCell({ id }: { id: string }) {
       </RecordLink>
       {lead && (
         <Typography variant="caption" color="text.secondary">
-          {displayMobile(lead.mobileMasked)} · {lead.state} · {formatDate(lead.createdAt)}
+          {displayMobile(lead.mobileMasked)} · {sentenceCase(lead.state)} · {formatDate(lead.createdAt)}
         </Typography>
       )}
       {q.isError && (
@@ -111,8 +112,8 @@ export function DuplicateReviewsPage() {
                   </Button>
                 ) : (
                   <Typography variant="body2">
-                    {r.status.toLowerCase()}
-                    {r.resolution ? `: ${r.resolution}` : ''}
+                    {sentenceCase(r.status)}
+                    {r.resolution ? `: ${sentenceCase(r.resolution).toLowerCase()}` : ''}
                   </Typography>
                 ),
             },

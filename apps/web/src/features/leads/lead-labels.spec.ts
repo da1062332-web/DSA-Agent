@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { productLabel, sentenceCase, sourceLabel } from './lead-labels';
+import { duplicateFlagLabel, moneyLabel, productLabel, sentenceCase, sourceLabel } from './lead-labels';
 
 describe('lead-labels: the lead page shows names, not API codes', () => {
   it('TEST-LEAD-UI-LBL-01 product and source codes use the create form names', () => {
@@ -12,5 +12,22 @@ describe('lead-labels: the lead page shows names, not API codes', () => {
     expect(sentenceCase('MEDIUM')).toBe('Medium');
     expect(sentenceCase('MANUAL')).toBe('Manual');
     expect(sentenceCase(null)).toBe('');
+  });
+});
+
+describe('lead-labels: amounts and duplicate flags', () => {
+  it('TEST-LEAD-UI-LBL-03 an INR amount uses Indian grouping and drops zero paise', () => {
+    expect(moneyLabel({ amount: '300000.00', currency: 'INR' })).toBe('₹3,00,000');
+    expect(moneyLabel({ amount: '3750000.50', currency: 'INR' })).toBe('₹37,50,000.50');
+    expect(moneyLabel({ amount: '999', currency: 'USD' })).toBe('USD 999');
+    expect(moneyLabel(null)).toBeNull();
+    expect(moneyLabel({ amount: 'abc', currency: 'INR' })).toBeNull();
+  });
+
+  it('TEST-LEAD-UI-LBL-04 a duplicate flag reads as words, and NONE as nothing', () => {
+    expect(duplicateFlagLabel('POSSIBLE')).toBe('Possible duplicate');
+    expect(duplicateFlagLabel('EXACT')).toBe('Exact duplicate');
+    expect(duplicateFlagLabel('ATTRIBUTION_CONFLICT')).toBe('Attribution conflict');
+    expect(duplicateFlagLabel('NONE')).toBe('');
   });
 });

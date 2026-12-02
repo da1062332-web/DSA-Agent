@@ -47,7 +47,7 @@ import {
 } from './api';
 import { isStaleRecordText, plainErrorMessage } from '../../api/client';
 import { leadActions, offerHandover } from './lead-actions';
-import { productLabel, sentenceCase, sourceLabel } from './lead-labels';
+import { duplicateFlagLabel, moneyLabel, productLabel, sentenceCase, sourceLabel } from './lead-labels';
 import { LeadFollowUps } from './LeadFollowUps';
 import { EnquiryPanel } from './EnquiryPanel';
 import { groupedLabel, istDateTime, pickableReasons, reasonText } from './enquiry';
@@ -318,12 +318,12 @@ export function LeadDetail() {
         badge={
           <Stack direction="row" spacing={1} alignItems="center">
             <Chip
-              label={lead.state}
+              label={sentenceCase(lead.state)}
               color={lead.state === 'QUALIFIED' ? 'success' : lead.state === 'CONVERTED' ? 'primary' : 'info'}
             />
             {lead.duplicateFlag !== 'NONE' && (
               <Chip
-                label={`Duplicate: ${lead.duplicateFlag}`}
+                label={duplicateFlagLabel(lead.duplicateFlag)}
                 color="warning"
                 variant="outlined"
                 data-testid="lead.duplicate-flag"
@@ -817,9 +817,7 @@ export function LeadDetail() {
                     Indicative Amount
                   </Typography>
                   <Typography variant="body1">
-                    {lead.indicativeAmount
-                      ? `${lead.indicativeAmount.currency} ${lead.indicativeAmount.amount}`
-                      : <NotSet />}
+                    {moneyLabel(lead.indicativeAmount) ?? <NotSet />}
                   </Typography>
                 </Box>
                 <Box>
@@ -833,7 +831,7 @@ export function LeadDetail() {
                     <Typography variant="caption" color="text.secondary">
                       Applicant Type (Qualified)
                     </Typography>
-                    <Typography variant="body1">{lead.qualApplicantType}</Typography>
+                    <Typography variant="body1">{sentenceCase(lead.qualApplicantType)}</Typography>
                   </Box>
                 )}
                 {lead.qualRequestedAmount && (
@@ -842,7 +840,7 @@ export function LeadDetail() {
                       Requested Amount (Qualified)
                     </Typography>
                     <Typography variant="body1">
-                      {lead.qualRequestedAmount.currency} {lead.qualRequestedAmount.amount}
+                      {moneyLabel(lead.qualRequestedAmount)}
                     </Typography>
                   </Box>
                 )}
@@ -860,7 +858,7 @@ export function LeadDetail() {
                       Disqualification Reason
                     </Typography>
                     <Typography variant="body1" color="error" data-testid="lead.disqualification-reason">
-                      {reasonText(allReasons, lead.reasonId) ?? lead.disqualificationReason}
+                      {reasonText(allReasons, lead.reasonId) ?? sentenceCase(lead.disqualificationReason)}
                     </Typography>
                   </Box>
                 )}
@@ -954,7 +952,7 @@ export function LeadDetail() {
                           Assignment Reason
                         </Typography>
                         <Typography variant="body1">
-                          {latestAssignment.reasonCode}
+                          {sentenceCase(latestAssignment.reasonCode)}
                         </Typography>
                       </Box>
                     )}
@@ -1018,7 +1016,7 @@ export function LeadDetail() {
                         </Typography>
                         <Typography variant="caption" color="text.secondary" display="block">
                           Assigned by: <strong><UserName id={asg.actor} fallback="System" /></strong>
-                          {asg.reasonCode ? ` · Reason: ${asg.reasonCode}` : ''}
+                          {asg.reasonCode ? ` · Reason: ${sentenceCase(asg.reasonCode)}` : ''}
                         </Typography>
                       </Box>
                       <Typography variant="body2" color="text.secondary">
