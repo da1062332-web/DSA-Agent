@@ -1,3 +1,4 @@
+import type { EnquiryOutcome, LeadEnquiryHistoryEntry, ReasonMaster, ReasonType } from '@dsa/contracts';
 import { ApiError as SharedApiError, apiRequest, newIdempotencyKey, type ApiRequest } from '../../api/client';
 import type { ConversionResponse, CreateLeadPayload, LeadAssignment, LeadListResponse, LeadResource } from './types';
 
@@ -77,6 +78,8 @@ export async function transitionLead(
     qualMonthlyIncome?: string;
     qualRequestedAmount?: { amount: string; currency: string };
     disqualificationReason?: string;
+    /** P4-01: T-LEAD-05 with a reason from the tenant's lists (disqualificationReason is then derived by the API). */
+    reasonId?: string;
     qualification?: {
       applicantType: string;
       requestedAmount: { amount: string; currency: string };
@@ -91,6 +94,7 @@ export async function transitionLead(
     transitionCode: transition.transitionCode,
     reasonCode: transition.reasonCode || undefined,
     disqualificationReason: transition.disqualificationReason || undefined,
+    reasonId: transition.reasonId || undefined,
   };
 
   if (transition.transitionCode === 'T-LEAD-04') {
@@ -246,6 +250,8 @@ export async function logCallOutcome(
     outcomeCode: string;
     note?: string;
     reason?: string;
+    /** P4-01: required with NOT_INTERESTED, a reason from the "Not interested" list. */
+    reasonId?: string;
     callbackAt?: string;
     durationSeconds?: number;
   },
@@ -299,4 +305,35 @@ export async function revealLeadPhone(id: string): Promise<LeadPhone> {
       body: JSON.stringify({}),
     })
   ).data;
+}
+
+/** P4-01 API-RSN-001: the tenant's reason lists (retired ones too, so old leads still show their reason). */
+export async function fetchReasonMasters(params: { type?: ReasonType; includeRetired?: boolean } = {}): Promise<
+  ReasonMaster[]
+> {
+  const query = new URLSearchParams();
+  if (params.type) query.set('type', params.type);
+  if (params.includeRetired) query.set('includeRetired', 'true');
+  const qs = query.toString() ? `?${query.toString()}` : '';
+  return (await request<{ data: ReasonMaster[] }>(`/v1/reason-masters${qs}`)).data.data;
+}
+
+/** P4-01 API-LEAD-004: record the enquiry outcome on a lead (lead.update), with its reason or follow-up time. */
+export async function updateLeadEnquiry(
+  id: string,
+  body: { enquiryOutcome: EnquiryOutcome; reasonId?: string; nextFollowUpAt?: string; enquiryNote?: string },
+  ifMatch: string,
+): Promise<{ lead: LeadResource; etag: string }> {
+  const res = await request<LeadResource>(`/v1/leads/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(body),
+    ifMatch,
+  });
+  return { lead: res.data, etag: res.etag || `"${res.data.lockVersion}"` };
+}
+
+/** P4-01 API-LEAD-018: the lead's follow-up thread, newest first (lead.read). */
+export async function fetchEnquiryHistory(id: string): Promise<LeadEnquiryHistoryEntry[]> {
+  return (await request<{ data: LeadEnquiryHistoryEntry[] }>(`/v1/leads/${encodeURIComponent(id)}/enquiry-history`))
+    .data.data;
 }

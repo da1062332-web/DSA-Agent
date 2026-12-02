@@ -39,8 +39,13 @@ export const CallOutcomeInputSchema = z
   .object({
     outcomeCode: z.enum(ACTIVITY_OUTCOME_CODES),
     note: safeText(1000).optional(),
-    /** Why the customer is not interested, or why the number is wrong; short text. */
+    /** Why the number is wrong, or what "other" means; short text. Not interested takes reasonId instead (P4-01). */
     reason: safeText(200).optional(),
+    /** P4-01: required with NOT_INTERESTED, and only with it: an active reason from the tenant's "Not interested" list. */
+    reasonId: z
+      .string()
+      .regex(/^rsn_[0-9A-HJKMNP-TV-Z]{26}$/, 'must be a rsn_ identifier')
+      .optional(),
     /** Required with CALLBACK_REQUESTED: when to call back, with its offset (the web sends India time, +05:30). */
     callbackAt: z.string().datetime({ offset: true }).optional(),
     durationSeconds: z.number().int().min(0).max(86_400).optional(),
@@ -59,6 +64,20 @@ export const CallOutcomeInputSchema = z
         code: z.ZodIssueCode.custom,
         path: ['callbackAt'],
         message: 'A callback time goes only with CALLBACK_REQUESTED',
+      });
+    }
+    if (v.outcomeCode === 'NOT_INTERESTED' && !v.reasonId) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['reasonId'],
+        message: 'Choose why the customer is not interested',
+      });
+    }
+    if (v.outcomeCode !== 'NOT_INTERESTED' && v.reasonId) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['reasonId'],
+        message: 'A reason from the list goes only with Not interested',
       });
     }
   });

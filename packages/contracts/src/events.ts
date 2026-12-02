@@ -84,6 +84,9 @@ export const DOMAIN_EVENT_TYPES = [
   // IDs, the band and whether the application was put on hold: never an identifier of the applicant.
   'fraud_check.completed',
   'fraud_check.overridden',
+  // Added 2026-12-02 (P4-01, Bhushan; Contracts §15): an enquiry outcome (interested, not interested, follow up) or a disqualification
+  // with its reason was recorded on a lead. IDs, the outcome and the reason code only; never a name, mobile or note.
+  'lead.enquiry_recorded',
 ] as const;
 export type DomainEventType = (typeof DOMAIN_EVENT_TYPES)[number];
 

@@ -1,5 +1,14 @@
 // apps/api/src/modules/crm/leads/types.ts — owner: Dev 5 (MOD-04 Leads)
-import { CursorQuery, MoneySchema, PreferredLanguageSchema, type Money } from '@dsa/contracts';
+import {
+  CursorQuery,
+  EnquiryNoteSchema,
+  EnquiryOutcomeSchema,
+  MoneySchema,
+  PreferredLanguageSchema,
+  ReasonIdSchema,
+  type EnquiryOutcome,
+  type Money,
+} from '@dsa/contracts';
 import { z } from 'zod';
 
 export const PRODUCT_CATEGORIES = ['PL', 'BL', 'MSME', 'LAP', 'HL', 'VL', 'GL', 'EL', 'OTHER'] as const;
@@ -118,6 +127,11 @@ export const UpdateLeadInputSchema = z.object({
   qualTenureMonths: z.number().int().min(1).max(480).nullable().optional(),
   qualPurposeCode: z.string().nullable().optional(),
   preferredLanguage: PreferredLanguageSchema.nullable().optional(),
+  /** P4-01: the enquiry outcome. NOT_INTERESTED needs reasonId (a NOT_INTERESTED reason); FOLLOW_UP needs nextFollowUpAt. */
+  enquiryOutcome: EnquiryOutcomeSchema.optional(),
+  reasonId: ReasonIdSchema.nullable().optional(),
+  /** P4-01: a short note kept on the follow-up thread with the outcome. */
+  enquiryNote: EnquiryNoteSchema.optional(),
 });
 export type UpdateLeadInput = z.infer<typeof UpdateLeadInputSchema>;
 
@@ -125,6 +139,8 @@ export const LeadTransitionInputSchema = z.object({
   transitionCode: z.enum(['T-LEAD-01', 'T-LEAD-02', 'T-LEAD-04', 'T-LEAD-05', 'T-LEAD-06', 'T-LEAD-07']),
   reasonCode: z.string().nullable().optional(),
   disqualificationReason: DisqualificationReasonSchema.nullable().optional(),
+  /** P4-01: T-LEAD-05 only. A DISQUALIFIED or NOT_INTERESTED reason; disqualificationReason is then derived from it. */
+  reasonId: ReasonIdSchema.optional(),
   nextFollowUpAt: z.string().datetime().nullable().optional(),
   qualification: z
     .object({
@@ -202,6 +218,10 @@ export interface MaskedLeadResource {
   qualTenureMonths: number | null;
   qualPurposeCode: string | null;
   disqualificationReason: DisqualificationReason | null;
+  /** P4-01 (M-113): INTERESTED, NOT_INTERESTED or FOLLOW_UP; null until recorded. */
+  enquiryOutcome: EnquiryOutcome | null;
+  /** P4-01 (M-113): the reason picked for NOT_INTERESTED or the disqualification. */
+  reasonId: string | null;
   lockVersion: number;
   createdAt: string;
   updatedAt: string;
