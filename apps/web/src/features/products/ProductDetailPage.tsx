@@ -33,6 +33,16 @@ import { hasPermission, useMe } from '../../api/useMe';
 import { createProductVersion, fetchProductById, fetchProductVersions } from './api';
 import type { CreateProductVersionInput, LoanProduct, ProductVersion } from './types';
 import { NotSet } from '../../ui/NotSet';
+import {
+  STANDING_COLOR,
+  STANDING_LABEL,
+  effectiveFromFor,
+  localDate,
+  versionErrorText,
+  versionInForce,
+  versionSavedMessage,
+  versionStanding,
+} from './version-standing';
 
 export function ProductDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -46,15 +56,14 @@ export function ProductDetailPage() {
 
   // Add Version Dialog
   const [addVersionOpen, setAddVersionOpen] = useState<boolean>(false);
-  const [verEffectiveFrom, setVerEffectiveFrom] = useState<string>(
-    new Date().toISOString().split('T')[0] || '',
-  );
+  const [verEffectiveFrom, setVerEffectiveFrom] = useState<string>(localDate(new Date()));
   const [verAmountMin, setVerAmountMin] = useState<number>(500000);
   const [verAmountMax, setVerAmountMax] = useState<number>(50000000);
   const [verTenureMin, setVerTenureMin] = useState<number>(12);
   const [verTenureMax, setVerTenureMax] = useState<number>(240);
-  const [verRateText, setVerRateText] = useState<string>('8.50% - 11.00% p.a.');
-  const [verFeeText, setVerFeeText] = useState<string>('0.5% + GST');
+  // DEF-21: no made-up rate or fee is pre-filled; the form takes the version in force's terms when there is one, else stays empty.
+  const [verRateText, setVerRateText] = useState<string>('');
+  const [verFeeText, setVerFeeText] = useState<string>('');
   const [verDocProfileId, setVerDocProfileId] = useState<string>('');
   const [savingVersion, setSavingVersion] = useState<boolean>(false);
   const [versionError, setVersionError] = useState<string | null>(null);
@@ -74,12 +83,13 @@ export function ProductDetailPage() {
         tenureMin: v.tenureMin ?? v.tenureMinMonths ?? 12,
         tenureMax: v.tenureMax ?? v.tenureMaxMonths ?? 60,
       }));
-      const activeVer = normalizedVersions.find((v) => v.isCurrent) || normalizedVersions[0] || null;
+      // The version in force, as the API says; never the newest by default (a scheduled one is not in force yet: DEF-21).
+      const activeVer = versionInForce(normalizedVersions);
 
       const fullProduct: LoanProduct = {
         ...found,
         activeVersion: activeVer ?? undefined,
-        activeVersionNo: activeVer ? activeVer.versionNo : (found.activeVersionNo ?? 1),
+        activeVersionNo: activeVer ? activeVer.versionNo : undefined,
         versions: normalizedVersions,
       };
 
@@ -114,7 +124,7 @@ export function ProductDetailPage() {
       setSavingVersion(true);
       setVersionError(null);
       const input: CreateProductVersionInput = {
-        effectiveFrom: verEffectiveFrom,
+        effectiveFrom: effectiveFromFor(verEffectiveFrom, new Date()),
         amountMin: verAmountMin,
         amountMax: verAmountMax,
         tenureMin: verTenureMin,
@@ -124,11 +134,11 @@ export function ProductDetailPage() {
         documentProfileId: verDocProfileId.trim() || undefined,
       };
       const createdVer = await createProductVersion(product.id, input);
-      setSuccessMsg(`Version ${createdVer.versionNo} created successfully and pinned as active.`);
+      setSuccessMsg(versionSavedMessage(createdVer, new Date(), versionInForce(product.versions ?? [])));
       setAddVersionOpen(false);
       await loadProduct();
     } catch (err) {
-      setVersionError(errorText(err));
+      setVersionError(versionErrorText(err, product.versions ?? []));
     } finally {
       setSavingVersion(false);
     }
@@ -190,7 +200,7 @@ export function ProductDetailPage() {
           <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5 }}>
             <span>Lender: </span>
             <LenderName id={product.lenderId} fallback={product.lenderName || product.lenderId} />
-            <span> | Active Version: v{product.activeVersionNo ?? 1}</span>
+            <span> | In force: {product.activeVersionNo ? `v${product.activeVersionNo}` : 'no version yet'}</span>
           </Box>
         }
       />
@@ -296,10 +306,10 @@ export function ProductDetailPage() {
               header: 'Status',
               render: (ver) => (
                 <Chip
-                  label={ver.isCurrent || ver.versionNo === product.activeVersionNo ? 'ACTIVE PINNED' : 'HISTORICAL'}
+                  label={STANDING_LABEL[versionStanding(ver, new Date())]}
                   size="small"
                   variant="outlined"
-                  color={ver.isCurrent || ver.versionNo === product.activeVersionNo ? 'success' : 'default'}
+                  color={STANDING_COLOR[versionStanding(ver, new Date())]}
                 />
               ),
             },
@@ -395,6 +405,8 @@ export function ProductDetailPage() {
                 <TextField
                   fullWidth
                   label="Illustrative Rate Text"
+                  placeholder="e.g. 8.50% - 11.00% p.a."
+                  helperText="Optional. Leave empty if the lender has not given one."
                   value={verRateText}
                   onChange={(e) => setVerRateText(e.target.value)}
                 />
@@ -403,6 +415,8 @@ export function ProductDetailPage() {
                 <TextField
                   fullWidth
                   label="Fee Text"
+                  placeholder="e.g. 0.5% + GST"
+                  helperText="Optional. Leave empty if the lender has not given one."
                   value={verFeeText}
                   onChange={(e) => setVerFeeText(e.target.value)}
                 />
