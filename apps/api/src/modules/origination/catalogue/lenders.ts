@@ -78,7 +78,11 @@ export function registerLenderRoutes(router: Router, deps: ApiDeps): void {
     const q = ListQuery.parse(req.query);
     const page = await deps.txRunner.withTenantTx(ctx, (tx) =>
       keysetPage(tx, {
-        from: sql`lender`,
+        // Each lender with the number of its ACTIVE empanelments, for the list's Empanelments column (manual test report 2026-12-02,
+        // LND-01: the column read lender.empanelments, which the list never had, so it always showed 0). Additive field.
+        from: sql`(select l.*,
+                          (select count(*) from empanelment e where e.lender_id = l.id and e.status = 'ACTIVE')::int as active_empanelments
+                     from lender l) lender`,
         sortColumn: 'name',
         where: [
           ...(q.status ? [sql`status = ${q.status}`] : []),
@@ -87,7 +91,7 @@ export function registerLenderRoutes(router: Router, deps: ApiDeps): void {
         ],
         limit: q.limit,
         cursor: q.cursor,
-        map: toLender,
+        map: (r) => ({ ...toLender(r), activeEmpanelments: Number(r.active_empanelments ?? 0) }),
       }),
     );
     res.json(page);

@@ -20,7 +20,7 @@ import {
 import { freeTextNoS3, istLocalToIso } from '@dsa/contracts';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
-import { newIdempotencyKey } from '../../api/client';
+import { newIdempotencyKey, plainErrorMessage } from '../../api/client';
 import {
   ApiError,
   handoverLead,
@@ -77,8 +77,10 @@ export function callbackInPast(date: string, time: string, now = new Date()): bo
 const ID_NUMBER_TEXT =
   'Remove the PAN, Aadhaar, account number or date of birth: they must not be stored in call notes.';
 
+// A conflict or a step that no longer applies is put in plain words (re-test 2026-12-02, LEAD-11: this dialog showed
+// 'Resource has been modified (ETag mismatch).').
 const errorText = (err: unknown) =>
-  err instanceof ApiError || err instanceof Error ? err.message : 'Something went wrong. Try again.';
+  err instanceof ApiError ? plainErrorMessage(err.code, err.message) : err instanceof Error ? err.message : 'Something went wrong. Try again.';
 
 export function CallOutcomeDialog({
   lead,

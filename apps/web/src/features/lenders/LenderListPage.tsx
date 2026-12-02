@@ -66,6 +66,8 @@ export function LenderListPage() {
   const [targetStatus, setTargetStatus] = useState<LenderStatus>('ACTIVE');
   const [statusUpdating, setStatusUpdating] = useState<boolean>(false);
   const [statusError, setStatusError] = useState<string | null>(null);
+  // DEF-09 (manual test report 2026-12-02): the API requires a reason to pause or terminate, and the dialog had no field for it.
+  const [statusReason, setStatusReason] = useState<string>('');
 
   const loadLenders = async () => {
     try {
@@ -119,17 +121,24 @@ export function LenderListPage() {
   const handleOpenStatusDialog = (lender: Lender, nextStatus: LenderStatus) => {
     setSelectedLender(lender);
     setTargetStatus(nextStatus);
+    setStatusReason('');
     setStatusError(null);
     setStatusDialogOpen(true);
   };
 
   const handleStatusSubmit = async () => {
     if (!selectedLender) return;
+    const needsReason = targetStatus !== 'ACTIVE';
+    if (needsReason && statusReason.trim().length < 3) {
+      setStatusError('Give a reason of at least 3 characters to pause or terminate a lender.');
+      return;
+    }
     try {
       setStatusUpdating(true);
       setStatusError(null);
       await updateLender(selectedLender.id, selectedLender.version, {
         status: targetStatus,
+        ...(needsReason ? { statusReason: statusReason.trim() } : {}),
       });
       setSuccessMsg(`Lender "${selectedLender.name}" status updated to ${targetStatus}.`);
       setStatusDialogOpen(false);
@@ -262,7 +271,7 @@ export function LenderListPage() {
             header: 'Status',
             render: (lender) => <Chip label={lender.status} size="small" color={getStatusChipColor(lender.status)} />,
           },
-          { id: 'empanelments', header: 'Empanelments', render: (lender) => lender.empanelments?.length ?? 0 },
+          { id: 'empanelments', header: 'Empanelments', render: (lender) => lender.activeEmpanelments ?? lender.empanelments?.length ?? 0 },
           {
             id: 'actions',
             header: 'Actions',
@@ -356,6 +365,21 @@ export function LenderListPage() {
               </Typography>
             )}
           </DialogContentText>
+          {targetStatus !== 'ACTIVE' && (
+            <TextField
+              autoFocus
+              fullWidth
+              required
+              multiline
+              minRows={2}
+              label="Reason"
+              placeholder="Why is this lender being paused or terminated?"
+              value={statusReason}
+              onChange={(e) => setStatusReason(e.target.value)}
+              inputProps={{ maxLength: 200, 'data-testid': 'lenders.status.reason' }}
+              sx={{ mt: 2 }}
+            />
+          )}
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setStatusDialogOpen(false)}>Cancel</Button>

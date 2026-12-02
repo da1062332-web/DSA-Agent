@@ -37,7 +37,7 @@ import { errorText } from '../../api/client';
 import { hasPermission, useMe } from '../../api/useMe';
 import {
   createEmpanelment,
-  fetchLenderById,
+  fetchLenderWithDetails,
   setLenderContacts,
   updateEmpanelment,
   updateLender,
@@ -109,7 +109,7 @@ export function LenderDetailPage() {
     try {
       setLoading(true);
       setError(null);
-      const data = await fetchLenderById(id);
+      const data = await fetchLenderWithDetails(id);
       setLender(data);
       setEditName(data.name);
       setEditType(data.lenderType);
@@ -145,7 +145,8 @@ export function LenderDetailPage() {
         statusReason: editStatus !== 'ACTIVE' ? editStatusReason.trim() : undefined,
       };
       const updated = await updateLender(lender.id, lender.version, input);
-      setLender(updated);
+      // The PATCH answer is the lender alone: keep the empanelments and contacts already on screen.
+      setLender({ ...updated, empanelments: lender.empanelments, contacts: lender.contacts });
       setSuccessMsg('Lender profile updated successfully.');
       setEditProfileOpen(false);
     } catch (err) {

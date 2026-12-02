@@ -1,5 +1,5 @@
 // apps/web/src/features/tasks/api.ts — owner: Dev 6 (MOD-08 Tasks)
-import { ApiError as SharedApiError, apiRequest, type ApiRequest } from '../../api/client';
+import { ApiError as SharedApiError, apiRequest, errorText, type ApiRequest } from '../../api/client';
 import type { CompleteTaskPayload, CreateTaskPayload, TaskResource, UpdateTaskPayload } from './types';
 
 export class ApiError extends Error {
@@ -33,6 +33,32 @@ async function request<T>(
     }
     throw err;
   }
+}
+
+const FIELD_LABELS: Record<string, string> = {
+  title: 'Title',
+  completionNote: 'Note',
+  'nextAction.followUpTitle': 'Follow-up title',
+  'nextAction.followUpDueAt': 'Follow-up due',
+  dueAt: 'Due',
+  slaClass: 'SLA class',
+  linkedId: 'Record',
+  ownerUserId: 'Owner',
+  branchId: 'Branch',
+};
+
+/**
+ * What a person reads when a task request is refused: each field the API named, with its reason, instead of "Request validation failed"
+ * alone (re-test 2026-12-02, TASK-01: a PAN in the title was refused without saying why). Other errors read as the shared client words them.
+ */
+export function taskErrorText(err: unknown): string {
+  if (err instanceof ApiError && err.code === 'VALIDATION_ERROR' && err.details.length > 0) {
+    const lines = (err.details as Array<{ field?: string; issue?: string }>)
+      .filter((d) => d.issue)
+      .map((d) => (d.field ? `${FIELD_LABELS[d.field] ?? d.field}: ${d.issue}` : String(d.issue)));
+    if (lines.length > 0) return lines.join('; ');
+  }
+  return errorText(err);
 }
 
 export function generateIdempotencyKey(): string {

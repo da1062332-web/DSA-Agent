@@ -45,7 +45,8 @@ import {
   rerouteLead,
   ApiError,
 } from './api';
-import { distinctIds, leadActions, offerHandover } from './lead-actions';
+import { isStaleRecordText, plainErrorMessage } from '../../api/client';
+import { leadActions, offerHandover } from './lead-actions';
 import { productLabel, sentenceCase, sourceLabel } from './lead-labels';
 import { LeadFollowUps } from './LeadFollowUps';
 import { EnquiryPanel } from './EnquiryPanel';
@@ -54,9 +55,11 @@ import { useReasonMasters } from './useReasonMasters';
 import { TelecallerActions } from './TelecallerActions';
 import { useToast } from '../../shell/toast';
 import { UserSelect } from '../../shell/selectors';
-import { CustomerName, ConnectorName, UserName, displayEmail, displayMobile } from '../../shell/display';
+import { CustomerName, ConnectorName, LeadName, UserName, displayEmail, displayMobile } from '../../shell/display';
+import { duplicateCandidates } from './duplicate-text';
 import { PageHeader, AppButton } from '../../ui';
-import type { ConversionResponse } from './types';
+import type { ConversionResponse, LeadResource } from './types';
+import { applicationNumber } from '../applications/loan-file';
 import { NotSet } from '../../ui/NotSet';
 import { RecordLink } from '../../ui/RecordLink';
 
@@ -164,7 +167,10 @@ export function LeadDetail() {
       if (!id || !etag) throw new Error('Missing lead ID or ETag');
       return transitionLead(id, variables, etag);
     },
-    onSuccess: () => {
+    onSuccess: (result) => {
+      // Show the lead the API answered with at once, so the page and its buttons follow the new state without a reload (re-test
+      // 2026-12-02, LEAD-09: after Reopen the page still said DISQUALIFIED); the read below then confirms it.
+      queryClient.setQueryData(['lead', id], result);
       setSuccessMessage('Lead lifecycle state updated successfully.');
       setErrorMessage(null);
       setQualifyOpen(false);
@@ -177,7 +183,7 @@ export function LeadDetail() {
     },
     onError: (err) => {
       if (err instanceof ApiError) {
-        setErrorMessage(`${err.code}: ${err.message}`);
+        setErrorMessage(plainErrorMessage(err.code, err.message));
       } else {
         setErrorMessage((err as Error).message);
       }
@@ -199,7 +205,7 @@ export function LeadDetail() {
     },
     onError: (err) => {
       if (err instanceof ApiError) {
-        setErrorMessage(`${err.code}: ${err.message}`);
+        setErrorMessage(plainErrorMessage(err.code, err.message));
       } else {
         setErrorMessage((err as Error).message);
       }
@@ -216,11 +222,22 @@ export function LeadDetail() {
       setConversionResult(result);
       setSuccessMessage('Lead converted successfully into customer and loan application!');
       setErrorMessage(null);
+      // The lead is CONVERTED as soon as the call succeeds: show that at once, so the Convert and Disqualify buttons go away without a
+      // reload (manual test report 2026-12-02, DEF-16), then read the lead again for its new version.
+      queryClient.setQueryData<{ lead: LeadResource; etag: string }>(['lead', id], (old) =>
+        old
+          ? {
+              ...old,
+              lead: { ...old.lead, state: 'CONVERTED', customerId: result.customerId, applicationId: result.applicationId },
+            }
+          : old,
+      );
       queryClient.invalidateQueries({ queryKey: ['lead', id] });
+      queryClient.invalidateQueries({ queryKey: ['leads'] });
     },
     onError: (err) => {
       if (err instanceof ApiError) {
-        setErrorMessage(`${err.code}: ${err.message}`);
+        setErrorMessage(plainErrorMessage(err.code, err.message));
       } else {
         setErrorMessage((err as Error).message);
       }
@@ -240,7 +257,7 @@ export function LeadDetail() {
       queryClient.invalidateQueries({ queryKey: ['lead', id] });
     },
     onError: (err) =>
-      setErrorMessage(err instanceof ApiError ? `${err.code}: ${err.message}` : (err as Error).message),
+      setErrorMessage(err instanceof ApiError ? plainErrorMessage(err.code, err.message) : (err as Error).message),
   });
 
   const rerouteMutation = useMutation({
@@ -254,7 +271,7 @@ export function LeadDetail() {
       queryClient.invalidateQueries({ queryKey: ['lead', id] });
     },
     onError: (err) =>
-      setErrorMessage(err instanceof ApiError ? `${err.code}: ${err.message}` : (err as Error).message),
+      setErrorMessage(err instanceof ApiError ? plainErrorMessage(err.code, err.message) : (err as Error).message),
   });
 
   if (isLoading) {
@@ -327,15 +344,20 @@ export function LeadDetail() {
             {lead.duplicateFlag !== 'NONE' && (
               <Typography component="span" display="block" variant="body2" color="warning.main" data-testid="lead.duplicate-candidates">
                 May duplicate:{' '}
-                {/* TC-LEAD-WF2-018: one link per distinct lead, so a lead listed twice is not shown as two matches. */}
-                {distinctIds(lead.duplicateCandidateIds).length === 0
+                {/* One link per distinct lead, named (DEF-17, manual test report 2026-12-02: two "Possible match" links opened the same
+                    lead). */}
+                {duplicateCandidates(lead.id, lead.duplicateCandidateIds).length === 0
                   ? 'an existing lead'
-                  : distinctIds(lead.duplicateCandidateIds).map((c, i) => (
+                  : duplicateCandidates(lead.id, lead.duplicateCandidateIds).map((c, i) => (
                       <span key={c}>
                         {i > 0 && ', '}
-                        <RecordLink to={`/leads/${c}`}>
-                          Possible match {i + 1}
-                        </RecordLink>
+                        <LeadName
+                          id={c}
+                          linkToLead
+                          showCategory={false}
+                          typographyProps={{ component: 'span', variant: 'body2' }}
+                          fallback={<RecordLink to={`/leads/${c}`}>Possible match {i + 1}</RecordLink>}
+                        />
                       </span>
                     ))}
                 {canMerge && (
@@ -543,7 +565,7 @@ export function LeadDetail() {
           severity="error"
           sx={{ mb: 3 }}
           action={
-            errorMessage.includes('VERSION_CONFLICT') ? (
+            isStaleRecordText(errorMessage) ? (
               <Button color="inherit" size="small" onClick={() => refetch()}>
                 Refresh
               </Button>
@@ -651,9 +673,12 @@ export function LeadDetail() {
                   Customer Created / Linked:
                 </Typography>
                 <Typography variant="body1" fontWeight="medium">
-                  <RecordLink to={`/customers/${conversionResult.customerId}`}>
-                    {conversionResult.customerNumber || 'Open customer'}
-                  </RecordLink>
+                  {/* The conversion answer carries ids only: the customer is shown by name, the application by its number. */}
+                  {conversionResult.customerNumber ? (
+                    <RecordLink to={`/customers/${conversionResult.customerId}`}>{conversionResult.customerNumber}</RecordLink>
+                  ) : (
+                    <CustomerName id={conversionResult.customerId} linkToProfile typographyProps={{ fontWeight: 'bold' }} />
+                  )}
                 </Typography>
                 <Button
                   component={RouterLink}
@@ -672,7 +697,7 @@ export function LeadDetail() {
                 </Typography>
                 <Typography variant="body1" fontWeight="medium">
                   <RecordLink to={`/applications/${conversionResult.applicationId}`}>
-                    {conversionResult.applicationNumber || 'Open application'}
+                    {conversionResult.applicationNumber || applicationNumber(conversionResult.applicationId)}
                   </RecordLink>
                 </Typography>
               </Grid>
@@ -1352,42 +1377,6 @@ export function LeadDetail() {
             data-testid="assign.submit"
           >
             {lead.ownerUserId ? 'Reassign Lead' : 'Assign Lead'}
-          </Button>
-        </DialogActions>
-      </Dialog>
-
-      {/* Reopen Dialog (T-LEAD-06) */}
-      <Dialog open={reopenOpen} onClose={() => setReopenOpen(false)} maxWidth="xs" fullWidth>
-        <DialogTitle>Reopen Lead</DialogTitle>
-        <DialogContent>
-          <DialogContentText sx={{ mb: 2 }}>
-            The lead goes back to NEW. Say why it is reopened.
-          </DialogContentText>
-          <TextField
-            select
-            fullWidth
-            label="Reason"
-            value={reopenReason}
-            onChange={(e) => setReopenReason(e.target.value)}
-            inputProps={{ 'data-testid': 'reopen.reason' }}
-          >
-            <MenuItem value="CUSTOMER_RECONTACTED">Customer got back in touch</MenuItem>
-            <MenuItem value="NEW_INFORMATION">New information</MenuItem>
-            <MenuItem value="DISQUALIFIED_IN_ERROR">Disqualified in error</MenuItem>
-            <MenuItem value="OTHER">Other</MenuItem>
-          </TextField>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setReopenOpen(false)}>Cancel</Button>
-          <Button
-            variant="contained"
-            disabled={transitionMutation.isPending}
-            onClick={() =>
-              transitionMutation.mutate({ transitionCode: 'T-LEAD-06', reasonCode: reopenReason })
-            }
-            data-testid="reopen.submit"
-          >
-            Reopen
           </Button>
         </DialogActions>
       </Dialog>

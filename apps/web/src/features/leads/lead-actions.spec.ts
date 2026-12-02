@@ -39,7 +39,12 @@ describe('leadActions: reopen capability (LEAD-09)', () => {
     expect((actions as unknown as { reopen: boolean }).reopen).toBe(true);
   });
 
-  it('denies reopen if user lacks lead.reopen permission', () => {
+  it('offers reopen with lead.update alone, as the API accepts it (manual test report 2026-12-02, LEAD-09)', () => {
+    const actions = leadActions('DISQUALIFIED', (code) => code === 'lead.update');
+    expect(actions.reopen).toBe(true);
+  });
+
+  it('denies reopen if user lacks lead.reopen and lead.update', () => {
     const actions = leadActions('DISQUALIFIED', () => false);
     expect((actions as unknown as { reopen: boolean }).reopen).toBe(false);
   });

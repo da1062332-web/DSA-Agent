@@ -110,6 +110,12 @@ export function ConfigurationPage() {
   };
 
   const handleSaveConfig = async () => {
+    // ADM-03 (manual test report 2026-12-02): an end of business before its start is refused here and by the API.
+    if (hoursEnd <= hoursStart) {
+      setSuccessMsg(null);
+      setError('The end of business hours must be after the start.');
+      return;
+    }
     try {
       setSavingConfig(true);
       setError(null);

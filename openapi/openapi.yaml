@@ -24977,7 +24977,7 @@ paths:
           in: query
       responses:
         "200":
-          description: Page of lenders
+          description: Page of lenders, each with the number of its ACTIVE empanelments
           content:
             application/json:
               schema:
@@ -25017,6 +25017,9 @@ paths:
                           type: string
                         updatedAt:
                           type: string
+                        activeEmpanelments:
+                          type: integer
+                          minimum: 0
                       required:
                         - id
                         - name
@@ -25028,6 +25031,7 @@ paths:
                         - version
                         - createdAt
                         - updatedAt
+                        - activeEmpanelments
                   meta:
                     type: object
                     properties:
