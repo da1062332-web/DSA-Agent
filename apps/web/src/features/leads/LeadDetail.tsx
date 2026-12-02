@@ -56,6 +56,13 @@ import type { ConversionResponse } from './types';
 import { NotSet } from '../../ui/NotSet';
 import { RecordLink } from '../../ui/RecordLink';
 
+/** "Created 1 Dec 2026", or null when the value is missing or not a date. */
+function readableDate(value: string | null | undefined, format: Intl.DateTimeFormatOptions, label: string): string | null {
+  if (!value) return null;
+  const d = new Date(value);
+  return Number.isNaN(d.getTime()) ? null : `${label} ${d.toLocaleString('en-IN', format)}`;
+}
+
 export function LeadDetail() {
   const { id } = useParams<{ id: string }>();
   const queryClient = useQueryClient();
@@ -296,9 +303,13 @@ export function LeadDetail() {
         subtitle={
           <>
             <Typography component="span" display="block" variant="body2" color="text.secondary">
-              Created {new Date(lead.createdAt).toLocaleDateString('en-IN', { dateStyle: 'medium' })}
-              {' · '}updated{' '}
-              {new Date(lead.updatedAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}
+              {/* A missing or unreadable date is left out rather than shown as "Invalid Date". */}
+              {[
+                readableDate(lead.createdAt, { dateStyle: 'medium' }, 'Created'),
+                readableDate(lead.updatedAt, { dateStyle: 'medium', timeStyle: 'short' }, 'updated'),
+              ]
+                .filter(Boolean)
+                .join(' · ')}
             </Typography>
             {lead.duplicateFlag !== 'NONE' && (
               <Typography component="span" display="block" variant="body2" color="warning.main" data-testid="lead.duplicate-candidates">

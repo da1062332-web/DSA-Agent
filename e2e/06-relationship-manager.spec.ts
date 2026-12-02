@@ -203,7 +203,11 @@ test.describe('Persona 06: Relationship Manager (ROLE-RM)', () => {
     await leadPage.showBanner('Duplicate Candidate Link', 'Candidate led_existing_099 surfaced for merge review');
     const dupCandidates = page.locator('[data-testid="lead.duplicate-candidates"]');
     await expect(dupCandidates).toBeVisible();
-    await expect(dupCandidates).toContainText('led_existing_099');
+    // The page names the match in words and links to it; internal ids are not shown on screen.
+    await expect(dupCandidates.getByRole('link', { name: 'Possible match 1' })).toHaveAttribute(
+      'href',
+      '/leads/led_existing_099',
+    );
     await leadPage.pause(1800);
     await authPage.logout();
   });
@@ -395,8 +399,12 @@ test.describe('Persona 06: Relationship Manager (ROLE-RM)', () => {
     // 5. Verify Atomic Conversion Result: Application & Customer entities created
     await leadPage.showBanner('Conversion Complete', 'Generated Application & Customer records');
     await expect(page.getByRole('heading', { name: 'Lead Converted Successfully' })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'app_loan_alpha_001' })).toBeVisible();
-    await expect(page.getByText('cus_alpha_001', { exact: true })).toBeVisible();
+    // The card links to both records by name ("Open customer", "Open application"); internal ids are not printed on screen.
+    await expect(page.getByRole('link', { name: 'Open application' })).toHaveAttribute(
+      'href',
+      '/applications/app_loan_alpha_001',
+    );
+    await expect(page.getByRole('link', { name: 'Open customer' })).toHaveAttribute('href', '/customers/cus_alpha_001');
 
     // Verify navigation link to DPDP Consents is displayed
     const consentsLink = page.getByRole('link', { name: /Manage Customer DPDP Consents/i });
@@ -629,7 +637,9 @@ test.describe('Persona 06: Relationship Manager (ROLE-RM)', () => {
     await appPage.pause(1200);
 
     // 1. Verify RM can view application details header
-    await expect(page.getByRole('heading', { name: `Application ${applicationId}` })).toBeVisible();
+    // The page is titled "Loan application" and shows the file's reference (APP-…) rather than its internal id.
+    await expect(page.getByRole('heading', { name: 'Loan application', level: 1 })).toBeVisible();
+    await expect(page.getByText('APP-LPHA_001').first()).toBeVisible();
 
     // 2. SoD Boundary Verification: RM lacks `application.review` permission
     // "Send to review" button MUST NOT be visible for RM
