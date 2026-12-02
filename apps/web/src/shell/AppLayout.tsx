@@ -42,6 +42,7 @@ import { Forbidden } from './Forbidden';
 import { MenuIcon } from './icons';
 import { SidebarContent } from './Sidebar';
 import { SyncStatusBar } from '../pwa/SyncStatusBar'; // P3-02 (Dipanshu)
+import { useOfflineFor } from '../pwa/field-redirect'; // P3-02 (Dipanshu)
 
 const TOPBAR_HEIGHT = 56;
 /** The only page a connector portal login uses (features/connectors/routes.tsx). */
@@ -81,6 +82,8 @@ export function AppLayout() {
   const me = useMe();
   // The dashboard view picked in the role switcher, so the header names the role being looked at (DEF-13).
   const pickedRole = useSyncExternalStore(subscribeActiveRole, readActiveRole, () => null);
+  // P3-02 (Dipanshu): with no signal the shell switches to field mode (at once on open, after a few seconds on a page in use).
+  const offline = useOfflineFor();
   // The API's setting (GET /public/v1/auth/config). With second factors off for the project, no second step applies (see mfa-flow.ts).
   const authConfig = useAuthConfig();
   const skipMfa = shellSkipsSecondFactor(authConfig, mfaSkipRequested());
@@ -238,6 +241,8 @@ export function AppLayout() {
     const safeFrom = isPlatformOnly ? '/' : location.pathname;
     return <Navigate to="/login" replace state={{ from: safeFrom }} />;
   }
+  // P3-02 (Dipanshu): before the profile wait, because with no network the /v1/me request is paused, not failed, and would spin forever.
+  if (offline) return <Navigate to="/field" replace state={{ from: location.pathname + location.search }} />;
   if (!aal || me.isPending)
     return (
       <Centered>
@@ -245,16 +250,30 @@ export function AppLayout() {
       </Centered>
     );
   if (me.isError) {
-    // P3-02 (Dipanshu): no signal, so the profile cannot load. Field mode works offline and keeps what is entered.
-    if (me.error instanceof ApiError && me.error.httpStatus === 0) return <Navigate to="/field" replace />;
+    // P3-02 (Dipanshu): with no signal the switch above has already gone to field mode. Here the internet works but the CRM server
+    // did not answer (down or not started): say so, offer to try again, and offer field mode, which keeps what is entered.
+    const unreachable = me.error instanceof ApiError && me.error.httpStatus === 0;
     return (
       <Centered>
         <Alert
           severity="error"
+          data-testid="shell.profileError"
           action={
-            <Button color="inherit" size="small" onClick={() => void signOut()}>
-              Sign out
-            </Button>
+            <>
+              {unreachable && (
+                <>
+                  <Button color="inherit" size="small" onClick={() => void me.refetch()} data-testid="shell.retry">
+                    Try again
+                  </Button>
+                  <Button color="inherit" size="small" component={RouterLink} to="/field" data-testid="shell.openField">
+                    Field mode
+                  </Button>
+                </>
+              )}
+              <Button color="inherit" size="small" onClick={() => void signOut()}>
+                Sign out
+              </Button>
+            </>
           }
         >
           Your account could not be loaded: {errorText(me.error)}

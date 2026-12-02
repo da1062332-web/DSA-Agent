@@ -1,5 +1,32 @@
 import { describe, expect, it } from 'vitest';
-import { leadActions } from './lead-actions';
+import { distinctIds, leadActions, ownerIsRelationshipManager } from './lead-actions';
+
+describe('distinctIds: a lead listed twice is one possible match (TC-LEAD-WF2-018)', () => {
+  it('keeps each lead id once, in order', () => {
+    expect(distinctIds(['lead_A', 'lead_A', 'lead_B'])).toEqual(['lead_A', 'lead_B']);
+  });
+
+  it('returns an empty list when there are no candidates', () => {
+    expect(distinctIds(undefined)).toEqual([]);
+    expect(distinctIds(null)).toEqual([]);
+  });
+});
+
+describe('ownerIsRelationshipManager: hand over hidden when the RM already holds the lead (TC-LEAD-WF2-010)', () => {
+  it('is true for an owner with the Relationship manager role', () => {
+    expect(ownerIsRelationshipManager(['Relationship manager'])).toBe(true);
+  });
+
+  it('is false for a telecaller or branch manager owner', () => {
+    expect(ownerIsRelationshipManager(['Sales executive'])).toBe(false);
+    expect(ownerIsRelationshipManager(['Branch manager'])).toBe(false);
+  });
+
+  it('is false when the owner or roles are unknown', () => {
+    expect(ownerIsRelationshipManager(undefined)).toBe(false);
+    expect(ownerIsRelationshipManager([])).toBe(false);
+  });
+});
 
 describe('leadActions: reopen capability (LEAD-09)', () => {
   it('offers reopen for DISQUALIFIED lead when user has lead.reopen permission', () => {
@@ -25,5 +52,30 @@ describe('leadActions: reopen capability (LEAD-09)', () => {
   it('denies reopen if lead is in open state (e.g. NEW or IN_PROGRESS)', () => {
     const actions = leadActions('NEW', () => true);
     expect((actions as unknown as { reopen: boolean }).reopen).toBe(false);
+  });
+});
+
+describe('leadActions: qualify and disqualify need contact first (TC-LEAD-WF2-017)', () => {
+  const allowed = () => true;
+
+  it('hides qualify and disqualify on a NEW lead', () => {
+    const actions = leadActions('NEW', allowed);
+    expect(actions.qualify).toBe(false);
+    expect(actions.disqualify).toBe(false);
+  });
+
+  it('shows qualify and disqualify once contact has been attempted', () => {
+    expect(leadActions('CONTACT_ATTEMPTED', allowed).qualify).toBe(true);
+    expect(leadActions('CONTACT_ATTEMPTED', allowed).disqualify).toBe(true);
+    expect(leadActions('IN_PROGRESS', allowed).qualify).toBe(true);
+    expect(leadActions('IN_PROGRESS', allowed).disqualify).toBe(true);
+  });
+
+  it('still allows disqualify on a QUALIFIED lead', () => {
+    expect(leadActions('QUALIFIED', allowed).disqualify).toBe(true);
+  });
+
+  it('still needs lead.qualify permission', () => {
+    expect(leadActions('IN_PROGRESS', () => false).qualify).toBe(false);
   });
 });

@@ -354,14 +354,22 @@ export function TelecallerActions({
   onLogged,
   onHandedOver,
   onError,
+  canHandOver = true,
+  canLogCall = true,
 }: {
   lead: LeadResource;
   etag: string;
   onLogged: (result: CallOutcomeResponse) => void;
   onHandedOver: (result: HandoverResponse) => void;
   onError: (message: string) => void;
+  /** False when the lead is already with a relationship manager (TC-LEAD-WF2-010). */
+  canHandOver?: boolean;
+  /** False until the lead has an owner: a call cannot be logged on an unassigned lead (TC-LEAD-WF2-020). */
+  canLogCall?: boolean;
 }) {
   const [dialogOpen, setDialogOpen] = useState(false);
+  // TC-LEAD-WF2-015: handing over moves the lead out of the telecaller's view, so it is confirmed first.
+  const [confirmHandover, setConfirmHandover] = useState(false);
   const [callOpen, setCallOpen] = useState(false);
   // Fixed per lead version: pressing Handover twice replays the first press (one task).
   const handoverKey = useMemo(() => newIdempotencyKey(), [lead.id, etag]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -374,21 +382,61 @@ export function TelecallerActions({
   if (!OPEN_STATES.includes(lead.state)) return null;
   return (
     <>
-      <Button variant="contained" onClick={() => setCallOpen(true)} data-testid="leads.action.call">
+      <Button
+        variant="contained"
+        disabled={!canLogCall}
+        onClick={() => setCallOpen(true)}
+        data-testid="leads.action.call"
+      >
         Call
-      </Button>
-      <Button variant="outlined" onClick={() => setDialogOpen(true)} data-testid="leads.action.log-call">
-        Log call
       </Button>
       <Button
         variant="outlined"
-        color="success"
-        disabled={handover.isPending}
-        onClick={() => handover.mutate()}
-        data-testid="leads.action.handover"
+        disabled={!canLogCall}
+        onClick={() => setDialogOpen(true)}
+        data-testid="leads.action.log-call"
       >
-        Hand over to RM
+        Log call
       </Button>
+      {!canLogCall && (
+        <Typography variant="caption" color="text.secondary" data-testid="leads.call-needs-owner">
+          Assign the lead before logging a call.
+        </Typography>
+      )}
+      {canHandOver && (
+        <Button
+          variant="outlined"
+          color="success"
+          disabled={handover.isPending}
+          onClick={() => setConfirmHandover(true)}
+          data-testid="leads.action.handover"
+        >
+          Hand over to RM
+        </Button>
+      )}
+      <Dialog open={confirmHandover} onClose={() => setConfirmHandover(false)} maxWidth="xs" fullWidth>
+        <DialogTitle>Hand over to the relationship manager?</DialogTitle>
+        <DialogContent>
+          <Typography variant="body2" color="text.secondary">
+            The lead moves to the branch RM and leaves your list. You can no longer call or update it after this.
+          </Typography>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setConfirmHandover(false)}>Cancel</Button>
+          <Button
+            variant="contained"
+            color="success"
+            disabled={handover.isPending}
+            onClick={() => {
+              setConfirmHandover(false);
+              handover.mutate();
+            }}
+            data-testid="leads.handover.confirm"
+          >
+            Hand over
+          </Button>
+        </DialogActions>
+      </Dialog>
       <CallLeadDialog
         lead={lead}
         open={callOpen}

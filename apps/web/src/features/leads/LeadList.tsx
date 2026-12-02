@@ -23,7 +23,7 @@ import {
   type ColumnDef,
 } from '../../ui';
 import { NotSet } from '../../ui/NotSet';
-import { displayMobile } from '../../shell/display';
+import { UserName, displayMobile } from '../../shell/display';
 
 export function LeadList() {
   const [stateFilter, setStateFilter] = useState<string>('');
@@ -135,6 +135,12 @@ export function LeadList() {
           variant="outlined"
         />
       ),
+    },
+    {
+      // TC-LEAD-WF2-012: the owner is shown in the list, not only through the filter.
+      id: 'owner',
+      header: 'Owner',
+      accessor: (lead) => <UserName id={lead.ownerUserId} fallback="Unassigned" />,
     },
     {
       id: 'actions',

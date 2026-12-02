@@ -238,8 +238,9 @@ describe('F-12 lead action buttons follow the permission the API requires', () =
     expect(leadActions('ARCHIVED', can('lead.update', 'lead.qualify', 'lead.assign')).restore).toBe(false);
     expect(leadActions('DISQUALIFIED', can('lead.reopen')).reopen).toBe(true);
     expect(leadActions('QUALIFIED', can('lead.reopen')).reopen).toBe(false);
-    // Qualification is accepted from any open, unqualified state, not only IN_PROGRESS.
-    expect(leadActions('NEW', can('lead.qualify')).qualify).toBe(true);
+    // TC-LEAD-WF2-017 (beta): qualifying needs contact to have been attempted, so not from NEW; from CONTACT_ATTEMPTED it is offered.
+    expect(leadActions('NEW', can('lead.qualify')).qualify).toBe(false);
+    expect(leadActions('CONTACT_ATTEMPTED', can('lead.qualify')).qualify).toBe(true);
   });
 
   it('TEST-ACC-12 the state still decides which action applies; nothing is offered on a converted or archived lead, and without permissions nothing at all', () => {
