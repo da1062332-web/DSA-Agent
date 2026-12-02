@@ -5,7 +5,9 @@ import { pwaServiceWorker } from './src/pwa/vite-plugin'; // P3-02 (Dipanshu)
 
 export default defineConfig(({ mode }) => {
   // The dev proxy follows VITE_API_BASE_URL from .env / .env.local, so the API can run on another port when 3000 is taken.
-  const apiTarget = loadEnv(mode, process.cwd(), 'VITE_').VITE_API_BASE_URL || 'http://localhost:3000';
+  const viteEnv = loadEnv(mode, process.cwd(), 'VITE_');
+  // VITE_API_PROXY_TARGET lets the page call its own origin (VITE_API_BASE_URL=http://localhost:5173) while the proxy forwards to the API.
+  const apiTarget = viteEnv.VITE_API_PROXY_TARGET || viteEnv.VITE_API_BASE_URL || 'http://localhost:3000';
   const proxied = { target: apiTarget, changeOrigin: true };
 
   return {
