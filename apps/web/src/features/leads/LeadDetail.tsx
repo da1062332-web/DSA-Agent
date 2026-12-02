@@ -34,7 +34,7 @@ import {
 import { hasPermission, moduleEnabled, useMe } from '../../api/useMe';
 import { Can } from '../../shell/Can';
 import { UserPicker } from '../admin/components';
-import type { UserSummary } from '../admin/api';
+import { useLookup, type UserSummary } from '../admin/api';
 import {
   fetchLeadById,
   fetchLeadAssignments,
@@ -45,7 +45,7 @@ import {
   rerouteLead,
   ApiError,
 } from './api';
-import { leadActions } from './lead-actions';
+import { leadActions, ownerIsRelationshipManager } from './lead-actions';
 import { LeadFollowUps } from './LeadFollowUps';
 import { EnquiryPanel } from './EnquiryPanel';
 import { groupedLabel, pickableReasons, reasonText } from './enquiry';
@@ -100,6 +100,9 @@ export function LeadDetail() {
   const [assignUserId, setAssignUserId] = useState<string | null>(null);
   const [assignReason, setAssignReason] = useState('MANUAL');
   const [transferOpenTasks, setTransferOpenTasks] = useState(true);
+
+  // Same cached user list as the Assign picker; used to see whether the lead's owner is already a relationship manager (TC-LEAD-WF2-010).
+  const usersLookup = useLookup<UserSummary>('/v1/users', { status: 'ACTIVE' });
 
   const isLeadEligible = (u: UserSummary) => {
     const isTenantWide = u.assignedRoles?.some((r: string) => {
@@ -353,6 +356,11 @@ export function LeadDetail() {
                 <TelecallerActions
                   lead={lead}
                   etag={etag}
+                  canHandOver={
+                    !ownerIsRelationshipManager(
+                      usersLookup.data?.find((u) => u.id === lead.ownerUserId)?.assignedRoles,
+                    )
+                  }
                   onLogged={(result) => {
                     setErrorMessage(null);
                     setSuccessMessage(

@@ -19,6 +19,14 @@ export interface LeadActions {
 const CLOSED = ['CONVERTED', 'MERGED', 'ARCHIVED'];
 const OPEN = ['NEW', 'CONTACT_ATTEMPTED', 'IN_PROGRESS', 'QUALIFIED'];
 
+/**
+ * True when the lead's owner already holds a relationship manager role. TC-LEAD-WF2-010: such a lead is already with the RM, so
+ * "Hand over to RM" is not offered again.
+ */
+export function ownerIsRelationshipManager(roles: readonly string[] | undefined): boolean {
+  return (roles ?? []).some((role) => role.toLowerCase().includes('relationship'));
+}
+
 export function leadActions(state: string, can: (code: string) => boolean): LeadActions {
   const early = state === 'NEW' || state === 'CONTACT_ATTEMPTED';
   return {

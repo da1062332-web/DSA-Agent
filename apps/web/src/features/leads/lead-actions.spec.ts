@@ -1,5 +1,21 @@
 import { describe, expect, it } from 'vitest';
-import { leadActions } from './lead-actions';
+import { leadActions, ownerIsRelationshipManager } from './lead-actions';
+
+describe('ownerIsRelationshipManager: hand over hidden when the RM already holds the lead (TC-LEAD-WF2-010)', () => {
+  it('is true for an owner with the Relationship manager role', () => {
+    expect(ownerIsRelationshipManager(['Relationship manager'])).toBe(true);
+  });
+
+  it('is false for a telecaller or branch manager owner', () => {
+    expect(ownerIsRelationshipManager(['Sales executive'])).toBe(false);
+    expect(ownerIsRelationshipManager(['Branch manager'])).toBe(false);
+  });
+
+  it('is false when the owner or roles are unknown', () => {
+    expect(ownerIsRelationshipManager(undefined)).toBe(false);
+    expect(ownerIsRelationshipManager([])).toBe(false);
+  });
+});
 
 describe('leadActions: reopen capability (LEAD-09)', () => {
   it('offers reopen for DISQUALIFIED lead when user has lead.reopen permission', () => {

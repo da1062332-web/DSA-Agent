@@ -354,12 +354,15 @@ export function TelecallerActions({
   onLogged,
   onHandedOver,
   onError,
+  canHandOver = true,
 }: {
   lead: LeadResource;
   etag: string;
   onLogged: (result: CallOutcomeResponse) => void;
   onHandedOver: (result: HandoverResponse) => void;
   onError: (message: string) => void;
+  /** False when the lead is already with a relationship manager (TC-LEAD-WF2-010). */
+  canHandOver?: boolean;
 }) {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [callOpen, setCallOpen] = useState(false);
@@ -380,15 +383,17 @@ export function TelecallerActions({
       <Button variant="outlined" onClick={() => setDialogOpen(true)} data-testid="leads.action.log-call">
         Log call
       </Button>
-      <Button
-        variant="outlined"
-        color="success"
-        disabled={handover.isPending}
-        onClick={() => handover.mutate()}
-        data-testid="leads.action.handover"
-      >
-        Hand over to RM
-      </Button>
+      {canHandOver && (
+        <Button
+          variant="outlined"
+          color="success"
+          disabled={handover.isPending}
+          onClick={() => handover.mutate()}
+          data-testid="leads.action.handover"
+        >
+          Hand over to RM
+        </Button>
+      )}
       <CallLeadDialog
         lead={lead}
         open={callOpen}
