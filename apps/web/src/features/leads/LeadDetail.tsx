@@ -2,7 +2,7 @@
 // .10), assignment (CMP-LEAD.05.2 assign dialog), duplicate flag, and its activity and follow-up tasks.
 import { useState } from 'react';
 import { useNavigate, useParams, Link as RouterLink } from 'react-router-dom';
-import { PREFERRED_LANGUAGE_LABELS, type PreferredLanguage } from '@dsa/contracts';
+import { DISQUALIFY_REASON_TYPES, PREFERRED_LANGUAGE_LABELS, type PreferredLanguage } from '@dsa/contracts';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   Alert,
@@ -47,6 +47,9 @@ import {
 } from './api';
 import { leadActions } from './lead-actions';
 import { LeadFollowUps } from './LeadFollowUps';
+import { EnquiryPanel } from './EnquiryPanel';
+import { groupedLabel, pickableReasons, reasonText } from './enquiry';
+import { useReasonMasters } from './useReasonMasters';
 import { TelecallerActions } from './TelecallerActions';
 import { useToast } from '../../shell/toast';
 import { UserSelect } from '../../shell/selectors';
@@ -83,7 +86,11 @@ export function LeadDetail() {
   const [qualifyErrors, setQualifyErrors] = useState<{ tenure?: string; amount?: string; income?: string }>({});
 
   const [disqualifyOpen, setDisqualifyOpen] = useState(false);
-  const [disqualificationReason, setDisqualificationReason] = useState('NOT_INTERESTED');
+  // P4-01: the reason comes from the tenant's lists (Disqualified or Not interested); the API derives the coarse code.
+  const [disqualifyReasonId, setDisqualifyReasonId] = useState('');
+  const reasonMasters = useReasonMasters();
+  const allReasons = reasonMasters.data ?? [];
+  const disqualifyReasons = pickableReasons(allReasons, DISQUALIFY_REASON_TYPES);
 
   const [reopenOpen, setReopenOpen] = useState(false);
   const [reopenReason, setReopenReason] = useState('CUSTOMER_REQUESTED');
@@ -160,7 +167,9 @@ export function LeadDetail() {
       setDisqualifyOpen(false);
       setReopenOpen(false);
       setArchiveOpen(false);
+      setDisqualifyReasonId('');
       queryClient.invalidateQueries({ queryKey: ['lead', id] });
+      queryClient.invalidateQueries({ queryKey: ['lead-enquiry-history', id] });
     },
     onError: (err) => {
       if (err instanceof ApiError) {
@@ -815,8 +824,8 @@ export function LeadDetail() {
                     <Typography variant="caption" color="text.secondary">
                       Disqualification Reason
                     </Typography>
-                    <Typography variant="body1" color="error">
-                      {lead.disqualificationReason}
+                    <Typography variant="body1" color="error" data-testid="lead.disqualification-reason">
+                      {reasonText(allReasons, lead.reasonId) ?? lead.disqualificationReason}
                     </Typography>
                   </Box>
                 )}
@@ -987,6 +996,11 @@ export function LeadDetail() {
             </Card>
           </Grid>
         )}
+
+        {/* Enquiry outcome and follow-up thread (P4-01) */}
+        <Grid item xs={12}>
+          <EnquiryPanel lead={lead} etag={etag ?? `"${lead.lockVersion}"`} />
+        </Grid>
 
         {/* Activity and follow-up tasks (QA Modules 06, 07) */}
         <Grid item xs={12}>
@@ -1225,18 +1239,28 @@ export function LeadDetail() {
             <InputLabel id="disqual-reason-label">Disqualification Reason</InputLabel>
             <Select
               labelId="disqual-reason-label"
-              value={disqualificationReason}
+              value={disqualifyReasonId}
               label="Disqualification Reason"
-              onChange={(e) => setDisqualificationReason(e.target.value)}
+              onChange={(e) => setDisqualifyReasonId(e.target.value)}
               data-testid="disqualify.reason"
             >
-              <MenuItem value="NOT_INTERESTED">Not Interested</MenuItem>
-              <MenuItem value="NOT_ELIGIBLE">Not Eligible</MenuItem>
-              <MenuItem value="DUPLICATE">Duplicate</MenuItem>
-              <MenuItem value="UNREACHABLE">Unreachable</MenuItem>
-              <MenuItem value="OTHER">Other</MenuItem>
+              {disqualifyReasons.map((r) => (
+                <MenuItem key={r.id} value={r.id}>
+                  {groupedLabel(r, true)}
+                </MenuItem>
+              ))}
             </Select>
           </FormControl>
+          {reasonMasters.isError && (
+            <Alert severity="error" sx={{ mt: 2 }}>
+              The reason list could not be loaded.
+            </Alert>
+          )}
+          {!reasonMasters.isLoading && !reasonMasters.isError && !disqualifyReasons.length && (
+            <Alert severity="info" sx={{ mt: 2 }}>
+              No active reasons. An administrator can add them under Configuration &gt; Reason lists.
+            </Alert>
+          )}
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setDisqualifyOpen(false)}>Cancel</Button>
@@ -1246,10 +1270,10 @@ export function LeadDetail() {
             onClick={() =>
               transitionMutation.mutate({
                 transitionCode: 'T-LEAD-05',
-                disqualificationReason,
+                reasonId: disqualifyReasonId,
               })
             }
-            disabled={transitionMutation.isPending}
+            disabled={!disqualifyReasonId || transitionMutation.isPending}
             data-testid="disqualify.submit"
           >
             Confirm Disqualification

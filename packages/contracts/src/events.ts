@@ -80,6 +80,9 @@ export const DOMAIN_EVENT_TYPES = [
   // registering it, so no subscriber could name it in a type-safe comparison), and the masked fields of a version were read. IDs and a status only.
   'document.scanned',
   'document.extracted',
+  // Added 2026-12-02 (P4-01, Bhushan; Contracts §15): an enquiry outcome (interested, not interested, follow up) or a disqualification
+  // with its reason was recorded on a lead. IDs, the outcome and the reason code only; never a name, mobile or note.
+  'lead.enquiry_recorded',
 ] as const;
 export type DomainEventType = (typeof DOMAIN_EVENT_TYPES)[number];
 
