@@ -82,7 +82,8 @@ export function createFraudVendorPort(options: FraudVendorPortOptions): FraudVen
           retryable: false,
         };
       }
-      // The registry keeps a masked copy of the request for its call log; it masks a mobile number but not a name or an e-mail address, so it goes.
+      // The registry keeps a masked copy of the request for its call log (a name, an e-mail address and a mobile number are masked by key). This port
+      // needs none of it, and a key the masker does not know would not be masked, so it goes.
       delete (result.metadata as { maskedPayloadSummary?: string }).maskedPayloadSummary;
 
       if (result.success && result.data && 'band' in result.data) {

@@ -131,35 +131,21 @@ export class TwilioAdapter implements BaseAdapter<TwilioConfig> {
       return this.executeWhatsApp<TOutput>(input, config, credentials, metadata);
     }
 
-    // MESSAGING.SMS. A SEND_SMS request is real; anything else is the old simulated shape, which is never answered in production.
+    // MESSAGING.SMS is a SEND_SMS request or nothing. There used to be a simulated "queued" answer for any other input outside production; a real
+    // provider never invents a success, so it is gone (integrations lane close-out): a simulated SMS is the MOCK provider's, which the registry
+    // refuses in production.
     const production = environment === 'PRODUCTION' || this.nodeEnv() === 'production';
     if ((input as { kind?: unknown } | null)?.kind === 'SEND_SMS') {
       return this.executeSms<TOutput>(input, config, credentials, metadata, production);
     }
-    if (production) {
-      return {
-        success: false,
-        error: {
-          code: 'VALIDATION_ERROR',
-          message:
-            'An SMS must be sent as a SEND_SMS request in production; the simulated answer is not available there.',
-          retryable: false,
-        },
-        metadata: metadata({ httpStatus: 422 }),
-      };
-    }
-    const payload = input as { to?: string; message?: string };
-    const to = payload.to ?? '+919999999999';
-    const messageId = `SM_${context.correlationId.replace(/[^a-zA-Z0-9]/g, '').slice(0, 24)}`;
     return {
-      success: true,
-      data: {
-        messageId,
-        status: 'queued',
-        recipient: to.replace(/(\+\d{2})\d{6}(\d{4})/, '$1XXXXXX$2'),
-        channel: 'sms',
-      } as TOutput,
-      metadata: metadata({ httpStatus: 201, externalTransactionId: messageId }),
+      success: false,
+      error: {
+        code: 'VALIDATION_ERROR',
+        message: 'An SMS must be sent as a SEND_SMS request.',
+        retryable: false,
+      },
+      metadata: metadata({ httpStatus: 422 }),
     };
   }
 

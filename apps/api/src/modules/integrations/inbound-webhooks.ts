@@ -4,13 +4,16 @@
 //   - X-Webhook-Signature is v1=HMAC-SHA256(connection signing secret, X-Webhook-Timestamp + '.' + raw body);
 //   - X-Webhook-Timestamp must be within 5 minutes of now;
 //   - X-Webhook-Id is accepted once per tenant and provider (a repeat answers 200 with duplicate: true).
-// The payload is kept in inbound_webhook and announced as integration.webhook_received, in one transaction.
+// The payload is kept in inbound_webhook and announced as integration.webhook_received, in one transaction. It is kept MASKED (sanitizeProviderPayload: a
+// name, an e-mail address, a mobile number, an address, a PAN, an Aadhaar number, an account number, a date of birth, message text, long files), except for
+// the providers in RAW_PAYLOAD_PROVIDERS, whose own subscriber reads the raw payload back (see there).
 // Messaging delivery callbacks keep their own path (API-MSG-005).
 import crypto from 'node:crypto';
 import { AppError, type RequestContext } from '@dsa/contracts';
 import express, { type Router } from 'express';
 import { sql } from 'kysely';
 import type { ApiDeps } from '../types';
+import { sanitizeProviderPayload } from './adapter';
 import { receiveLenderWebhook } from './lender-api/webhook';
 
 const MAX_SKEW_SECONDS = 300;
@@ -31,6 +34,17 @@ const serviceCtx = (tenantId: string): RequestContext => ({
 });
 
 const unauthorised = () => AppError.of('UNAUTHENTICATED', 'The webhook could not be verified.');
+
+/**
+ * The providers whose payload is stored as it came. Only bank-statement analysis (P4-15, Vaibhav): its mapper (toAnalysisOutcome) reads the account
+ * number's last four digits and the vendor's report file from the stored payload, and a masked payload would make it refuse every result. This is a debt,
+ * not a decision: the stored payload still holds a full account number and a report file. The fix is Vaibhav's (map the result when the webhook arrives
+ * and keep only the outcome); when it is done this list becomes empty. Every other provider is stored masked. A test pins this list.
+ */
+export const RAW_PAYLOAD_PROVIDERS: readonly string[] = ['MOCK_BANKING'];
+
+export const storedWebhookPayload = (provider: string, body: unknown): unknown =>
+  RAW_PAYLOAD_PROVIDERS.includes(provider.toUpperCase()) ? (body ?? {}) : sanitizeProviderPayload(body ?? {});
 
 export function verifyInboundSignature(
   secret: string,
@@ -80,7 +94,7 @@ export function createPublicIntegrationWebhookRouter(deps: ApiDeps): Router {
       const id = deps.ids.next('iwh');
       const inserted = await sql<{ id: string }>`
         insert into inbound_webhook (id, tenant_id, provider, connection_id, provider_event_id, payload)
-        values (${id}, ${entry.tenant_id}, ${provider}, ${entry.connection_id}, ${eventId}, ${JSON.stringify(req.body ?? {})}::jsonb)
+        values (${id}, ${entry.tenant_id}, ${provider}, ${entry.connection_id}, ${eventId}, ${JSON.stringify(storedWebhookPayload(provider, req.body))}::jsonb)
         on conflict (tenant_id, provider, provider_event_id) do nothing
         returning id`.execute(tx);
       if (!inserted.rows[0]) return { duplicate: true };

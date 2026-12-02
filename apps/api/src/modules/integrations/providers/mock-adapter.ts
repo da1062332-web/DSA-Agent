@@ -26,6 +26,7 @@ export class MockTestAdapter implements BaseAdapter<MockConfig> {
   readonly supportedCapabilities = [
     'MESSAGING.SMS',
     'MESSAGING.WHATSAPP',
+    'MESSAGING.EMAIL',
     'VERIFICATION.PAN',
     'VERIFICATION.GST',
     'VERIFICATION.BANK',
@@ -228,13 +229,14 @@ export class MockTestAdapter implements BaseAdapter<MockConfig> {
       };
     }
 
+    // Any other capability: a bare acknowledgement. It never echoes the input (a message text and number, a PAN, a name): the integrations lane
+    // close-out sweep (integration-guard-sweep.spec.ts) fails if any simulated adapter does.
     return {
       success: true,
       data: {
         mocked: true,
         capability,
         correlationId: metadata.correlationId,
-        echo: input,
       } as TOutput,
       metadata: {
         provider: this.providerId,

@@ -52,16 +52,13 @@ export class DevelopmentVaultAdapter implements IVaultPort {
     if (!match) {
       throw AppError.of(
         'MALFORMED_REQUEST',
-        `Invalid credential reference format: ${credentialRef}. Must follow vault://tenants/{tenant_id}/{env}/{provider}/credentials`,
+        'Invalid credential reference format. Must follow vault://tenants/{tenant_id}/{env}/{provider}/credentials',
       );
     }
 
     const refTenant = match[1];
     if (refTenant !== tenantId) {
-      throw AppError.of(
-        'FORBIDDEN',
-        `Tenant mismatch: credentialRef belongs to ${refTenant}, but context tenant is ${tenantId}`,
-      );
+      throw AppError.of('FORBIDDEN', 'The credential reference does not belong to this tenant.');
     }
 
     const found = this.inMemorySecrets.get(credentialRef);

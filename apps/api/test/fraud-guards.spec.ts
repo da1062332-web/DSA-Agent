@@ -94,10 +94,12 @@ describe('P4-16 fraud vendor production guards', () => {
     const result = await registry.executeOperation(connection(), 'FRAUD.CHECK', input, {
       correlationId: 'c3',
     });
-    // The answer holds a band, a count and a reference. (The registry also puts a masked summary of the request in the call metadata, which masks a
-    // mobile number but not a name or an e-mail address: the fraud vendor port drops it, see TEST-FRD-032.)
-    const text = JSON.stringify(result.data);
+    // The answer holds a band, a count and a reference. The registry also puts a masked summary of the request in the call metadata: since the
+    // lane close-out it masks a name, an e-mail address and a mobile number by key (TEST-INT-SAN-001 to 005), so even the whole result is free of them.
+    const text = JSON.stringify(result);
     for (const secret of [input.customerName, input.mobile, input.email]) expect(text).not.toContain(secret);
+    expect(result.metadata.maskedPayloadSummary).toContain('S*** P***');
+    expect(JSON.stringify(result.data)).not.toContain('Synthetic');
     expect(Object.keys(result.data as object).sort()).toEqual(['band', 'reference', 'signalCount']);
   });
 });

@@ -214,18 +214,20 @@ describe('P3-03 Twilio WhatsApp adapter', () => {
     expect(notFound.error?.code).toBe('NOT_FOUND');
   });
 
-  it('TEST-MSG-WA-026 the old simulated SMS answer is kept outside production and refused in production, by runtime or by connection', async () => {
+  it('TEST-MSG-WA-026 the old simulated SMS answer is gone: a request that is not a SEND_SMS is refused everywhere, by runtime or by connection, and nothing is called', async () => {
     const sms = { to: '+919876543210', message: 'hello' };
+    // Integrations lane close-out: a real provider never invents a success. It used to answer "queued" outside production; a simulated SMS is the MOCK provider's.
     const dev = adapterWith(accepted(), 'test');
-    const ok = await dev.adapter.execute('MESSAGING.SMS', sms, {}, CREDENTIALS, context);
-    expect(ok.success).toBe(true);
+    const notSent = await dev.adapter.execute('MESSAGING.SMS', sms, {}, CREDENTIALS, context);
+    expect(notSent.success).toBe(false);
+    expect(notSent.error?.message).toBe('An SMS must be sent as a SEND_SMS request.');
     expect(dev.calls).toHaveLength(0);
 
     const prod = adapterWith(accepted(), 'production');
     const refused = await prod.adapter.execute('MESSAGING.SMS', sms, {}, CREDENTIALS, context);
     expect(refused.success).toBe(false);
-    // P4-08: a real SMS is a SEND_SMS request now (twilio-sms.spec.ts); the old simulated answer stays refused in production.
-    expect(refused.error?.message).toContain('must be sent as a SEND_SMS request in production');
+    // P4-08: a real SMS is a SEND_SMS request (twilio-sms.spec.ts).
+    expect(refused.error?.message).toBe('An SMS must be sent as a SEND_SMS request.');
 
     const byConnection = await dev.adapter.execute('MESSAGING.SMS', sms, {}, CREDENTIALS, {
       ...context,
