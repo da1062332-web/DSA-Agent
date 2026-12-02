@@ -33,6 +33,25 @@ const nextUlid = monotonicFactory();
 // Signs upload-session tokens. Required in production (DOCUMENT_UPLOAD_SESSION_SECRET); there is no literal fallback (src/secrets.ts).
 const SESSION_SECRET = secretFromEnv('DOCUMENT_UPLOAD_SESSION_SECRET');
 
+/** Wrong codes a link takes before it locks for good (AUD-005). */
+const MAX_OTP_ATTEMPTS = 5;
+
+/**
+ * 9.1.2 AUD-033: the stored upload code is a keyed hash (HMAC-SHA256 with the upload-session secret, bound to the link id), so a copy of the
+ * table does not give away six digits by a lookup of 900,000 plain SHA-256 values.
+ */
+export function hashUploadOtp(linkId: string, otp: string): string {
+  return crypto.createHmac('sha256', SESSION_SECRET).update(`upload-otp:${linkId}:${otp}`).digest('hex');
+}
+
+/** Constant-time comparison of two hex digests; a missing stored value never matches. */
+function sameDigest(stored: string | null | undefined, given: string): boolean {
+  if (!stored) return false;
+  const a = Buffer.from(stored, 'utf8');
+  const b = Buffer.from(given, 'utf8');
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
 export class DocumentSharingService {
   private storage: DocumentStoragePort;
   private scanner: FileScannerPort;
@@ -68,7 +87,7 @@ export class DocumentSharingService {
       const hmac = parts[3]!;
       const payload = `${linkId}:${tenantId}:${expStr}`;
       const expectedHmac = crypto.createHmac('sha256', SESSION_SECRET).update(payload).digest('hex');
-      if (hmac !== expectedHmac) {
+      if (!sameDigest(hmac, expectedHmac)) {
         throw new Error('HMAC signature mismatch');
       }
       if (Date.now() > Number(expStr)) {
@@ -146,14 +165,14 @@ export class DocumentSharingService {
           const rawToken = crypto.randomBytes(32).toString('base64url');
           const tokenHash = this.sha256(rawToken);
 
-          // 4. Generate 6-digit OTP
-          const rawOtp = String(Math.floor(100000 + Math.random() * 900000));
-          const otpHash = this.sha256(rawOtp);
+          // 4. Generate 6-digit OTP from the operating system's secure random source (AUD-005; it was Math.random()), stored as a keyed
+          //    hash bound to this link (AUD-033).
+          const id = `upl_${nextUlid()}`;
+          const rawOtp = String(crypto.randomInt(100000, 1000000));
+          const otpHash = hashUploadOtp(id, rawOtp);
           const now = new Date();
           const expiresAt = new Date(now.getTime() + input.expiresInHours * 3600 * 1000);
           const otpExpiresAt = new Date(now.getTime() + 10 * 60 * 1000); // 10 minutes
-
-          const id = `upl_${nextUlid()}`;
 
           // 5. Insert upload_link
           await sql`
@@ -502,28 +521,44 @@ export class DocumentSharingService {
       now,
     };
 
-    return await this.deps.txRunner.withTenantTx(tenantCtx, async (tx) => {
-      const inputHash = this.sha256(otp);
-      const isMatch = link.otp_hash === inputHash;
+    // 9.1.2 AUD-005: a wrong code's attempt must survive the refusal. The transaction below RETURNS the refusal instead of throwing it, so the
+    // counted attempt and the lock are committed; the error is thrown only after the commit (before, the throw rolled the count back and the
+    // link never locked).
+    const outcome = await this.deps.txRunner.withTenantTx(tenantCtx, async (tx) => {
+      // The row is locked until this transaction ends, so attempts on one link are decided one after another on the current count: codes
+      // sent at the same moment cannot each read the same count and slip past the fifth.
+      const current = (
+        await sql<{
+          otp_hash: string | null;
+          otp_expires_at: Date | null;
+          failed_attempts: number;
+          locked_at: Date | null;
+          revoked_at: Date | null;
+          expires_at: Date;
+        }>`
+          SELECT otp_hash, otp_expires_at, failed_attempts, locked_at, revoked_at, expires_at
+          FROM app.upload_link
+          WHERE tenant_id = ${link.tenant_id} AND id = ${link.upload_link_id}
+          FOR UPDATE
+        `.execute(tx)
+      ).rows[0];
+      if (!current) return { refused: 'NOT_FOUND' } as const;
+      if (current.revoked_at) return { refused: 'REVOKED' } as const;
+      if (current.locked_at) return { refused: 'LOCKED' } as const;
+      if (new Date(current.expires_at) < now) return { refused: 'LINK_EXPIRED' } as const;
+      // The code is valid for 10 minutes from when the link was made (otp_expires_at). A late code is refused without being counted.
+      if (!current.otp_expires_at || new Date(current.otp_expires_at) < now) return { refused: 'CODE_EXPIRED' } as const;
 
-      if (!isMatch) {
-        const attempts = link.failed_attempts + 1;
-        const willLock = attempts >= 5;
+      if (!sameDigest(current.otp_hash, hashUploadOtp(link.upload_link_id, otp))) {
+        const attempts = current.failed_attempts + 1;
+        const lock = attempts >= MAX_OTP_ATTEMPTS;
         await sql`
           UPDATE app.upload_link
           SET failed_attempts = ${attempts},
-              locked_at = ${willLock ? now : null}
+              locked_at = ${lock ? now : null}
           WHERE tenant_id = ${link.tenant_id} AND id = ${link.upload_link_id}
         `.execute(tx);
-
-        if (willLock) {
-          throw AppError.of('LINK_LOCKED', 'Upload link locked after 5 failed verification attempts.');
-        }
-
-        throw AppError.of(
-          'VALIDATION_ERROR',
-          `Incorrect verification code. ${5 - attempts} attempts remaining.`,
-        );
+        return lock ? ({ refused: 'LOCKED' } as const) : ({ refused: 'WRONG_CODE', remaining: MAX_OTP_ATTEMPTS - attempts } as const);
       }
 
       // Reset failed attempts upon successful verification
@@ -549,7 +584,7 @@ export class DocumentSharingService {
           AND id = ANY(${link.items}::text[])
       `.execute(tx);
 
-      return {
+      const verified: VerifyUploadOtpResponse = {
         uploadSessionToken: sessionToken,
         sessionExpiresAt: new Date(now.getTime() + 15 * 60 * 1000).toISOString(),
         applicationReference: link.application_id,
@@ -560,7 +595,25 @@ export class DocumentSharingService {
           mandatory: r.mandatory,
         })),
       };
+      return { refused: null, verified } as const;
     });
+
+    // Thrown only now, after the counted attempt (and any lock) has been committed.
+    if (outcome.refused === null) return outcome.verified;
+    switch (outcome.refused) {
+      case 'NOT_FOUND':
+        throw AppError.of('NOT_FOUND', 'Invalid upload link.');
+      case 'REVOKED':
+        throw AppError.of('LINK_EXPIRED', 'This link has been revoked.');
+      case 'LINK_EXPIRED':
+        throw AppError.of('LINK_EXPIRED', 'This link has expired.');
+      case 'CODE_EXPIRED':
+        throw AppError.of('LINK_EXPIRED', 'This verification code has expired. Ask for a new link.');
+      case 'LOCKED':
+        throw AppError.of('LINK_LOCKED', `Upload link locked after ${MAX_OTP_ATTEMPTS} failed verification attempts.`);
+      case 'WRONG_CODE':
+        throw AppError.of('VALIDATION_ERROR', `Incorrect verification code. ${outcome.remaining} attempts remaining.`);
+    }
   }
 
   /** True for a checklist item that holds an Aadhaar card: by its document type, or by the ids the public form has always used for it. */
