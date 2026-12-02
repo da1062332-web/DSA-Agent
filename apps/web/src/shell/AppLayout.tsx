@@ -41,6 +41,7 @@ import { Forbidden } from './Forbidden';
 import { MenuIcon } from './icons';
 import { SidebarContent } from './Sidebar';
 import { SyncStatusBar } from '../pwa/SyncStatusBar'; // P3-02 (Dipanshu)
+import { useOfflineFor } from '../pwa/field-redirect'; // P3-02 (Dipanshu)
 
 const TOPBAR_HEIGHT = 56;
 /** The only page a connector portal login uses (features/connectors/routes.tsx). */
@@ -78,6 +79,8 @@ export function AppLayout() {
   const navigate = useNavigate();
   const { session, aal, signOut } = useAuth();
   const me = useMe();
+  // P3-02 (Dipanshu): with no signal the shell switches to field mode (at once on open, after a few seconds on a page in use).
+  const offline = useOfflineFor();
   // The API's setting (GET /public/v1/auth/config). With second factors off for the project, no second step applies (see mfa-flow.ts).
   const authConfig = useAuthConfig();
   const skipMfa = shellSkipsSecondFactor(authConfig, mfaSkipRequested());
@@ -235,6 +238,8 @@ export function AppLayout() {
     const safeFrom = isPlatformOnly ? '/' : location.pathname;
     return <Navigate to="/login" replace state={{ from: safeFrom }} />;
   }
+  // P3-02 (Dipanshu): before the profile wait, because with no network the /v1/me request is paused, not failed, and would spin forever.
+  if (offline) return <Navigate to="/field" replace state={{ from: location.pathname + location.search }} />;
   if (!aal || me.isPending)
     return (
       <Centered>
