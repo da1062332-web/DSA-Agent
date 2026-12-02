@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { leadActions, ownerIsRelationshipManager } from './lead-actions';
+import { distinctIds, leadActions, ownerIsRelationshipManager } from './lead-actions';
+
+describe('distinctIds: a lead listed twice is one possible match (TC-LEAD-WF2-018)', () => {
+  it('keeps each lead id once, in order', () => {
+    expect(distinctIds(['lead_A', 'lead_A', 'lead_B'])).toEqual(['lead_A', 'lead_B']);
+  });
+
+  it('returns an empty list when there are no candidates', () => {
+    expect(distinctIds(undefined)).toEqual([]);
+    expect(distinctIds(null)).toEqual([]);
+  });
+});
 
 describe('ownerIsRelationshipManager: hand over hidden when the RM already holds the lead (TC-LEAD-WF2-010)', () => {
   it('is true for an owner with the Relationship manager role', () => {

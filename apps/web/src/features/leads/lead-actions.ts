@@ -19,6 +19,11 @@ export interface LeadActions {
 const CLOSED = ['CONVERTED', 'MERGED', 'ARCHIVED'];
 const OPEN = ['NEW', 'CONTACT_ATTEMPTED', 'IN_PROGRESS', 'QUALIFIED'];
 
+/** Each lead id once, in the order given (TC-LEAD-WF2-018: a lead listed twice is shown once). */
+export function distinctIds(ids: readonly string[] | null | undefined): string[] {
+  return Array.from(new Set(ids ?? []));
+}
+
 /**
  * True when the lead's owner already holds a relationship manager role. TC-LEAD-WF2-010: such a lead is already with the RM, so
  * "Hand over to RM" is not offered again.

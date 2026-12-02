@@ -45,7 +45,7 @@ import {
   rerouteLead,
   ApiError,
 } from './api';
-import { leadActions, ownerIsRelationshipManager } from './lead-actions';
+import { distinctIds, leadActions, ownerIsRelationshipManager } from './lead-actions';
 import { LeadFollowUps } from './LeadFollowUps';
 import { EnquiryPanel } from './EnquiryPanel';
 import { groupedLabel, pickableReasons, reasonText } from './enquiry';
@@ -326,9 +326,10 @@ export function LeadDetail() {
             {lead.duplicateFlag !== 'NONE' && (
               <Typography component="span" display="block" variant="body2" color="warning.main" data-testid="lead.duplicate-candidates">
                 May duplicate:{' '}
-                {(lead.duplicateCandidateIds ?? []).length === 0
+                {/* TC-LEAD-WF2-018: one link per distinct lead, so a lead listed twice is not shown as two matches. */}
+                {distinctIds(lead.duplicateCandidateIds).length === 0
                   ? 'an existing lead'
-                  : (lead.duplicateCandidateIds ?? []).map((c, i) => (
+                  : distinctIds(lead.duplicateCandidateIds).map((c, i) => (
                       <span key={c}>
                         {i > 0 && ', '}
                         <RecordLink to={`/leads/${c}`}>
