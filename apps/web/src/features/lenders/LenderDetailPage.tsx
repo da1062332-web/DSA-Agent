@@ -58,6 +58,7 @@ import { RowAction } from '../../shell/RowAction';
 import { LenderPoliciesCard } from './LenderPoliciesCard';
 import { LenderPackProfileCard } from './LenderPackProfileCard';
 import { LenderApiConnectionCard } from './LenderApiConnectionCard'; // P4-11 (Prathamesh)
+import { ReportProblemButton } from '../support/ReportProblemButton'; // P4-12 (Dipanshu)
 
 export function LenderDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -330,11 +331,15 @@ export function LenderDetailPage() {
         }
         subtitle={`Version ${lender.version}`}
         actions={
-          canManage && (
-            <Button variant="outlined" size="small" onClick={() => setEditProfileOpen(true)}>
-              Edit Profile
-            </Button>
-          )
+          <Stack direction="row" spacing={1}>
+            {/* P4-12 (Dipanshu): report a system problem against this lender. */}
+            <ReportProblemButton referenceType="LENDER" referenceId={lender.id} stage={lender.status} />
+            {canManage && (
+              <Button variant="outlined" size="small" onClick={() => setEditProfileOpen(true)}>
+                Edit Profile
+              </Button>
+            )}
+          </Stack>
         }
       />
 

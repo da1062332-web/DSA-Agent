@@ -264,6 +264,26 @@ export const ROLE_GRANTS_M136: Record<string, string[]> = {
   'ROLE-LOAN-OPS': ['fraud.read'],
 };
 
+// What migration M-124 (P4-12 internal support desk, owner Dipanshu) grants. Additive; a test compares this list with the migration's rows
+// and with tools/sql/batch/124.verify.sql. Every staff role reports problems; the Tenant administrator and the DSA owner work them.
+const SUPPORT_REPORTERS = [
+  'ROLE-BRANCH-MGR',
+  'ROLE-TEAM-MGR',
+  'ROLE-RM',
+  'ROLE-SALES-EXEC',
+  'ROLE-LOAN-OPS',
+  'ROLE-COMPLIANCE',
+  'ROLE-POLICY-MGR',
+  'ROLE-FINANCE-EXEC',
+  'ROLE-FINANCE-APPROVER',
+  'ROLE-AUDITOR',
+] as const;
+export const ROLE_GRANTS_M124: Record<string, string[]> = {
+  'ROLE-TENANT-ADMIN': ['support_ticket.create', 'support_ticket.manage'],
+  'ROLE-ORG-OWNER': ['support_ticket.create', 'support_ticket.manage'],
+  ...Object.fromEntries(SUPPORT_REPORTERS.map((role) => [role, ['support_ticket.create']])),
+};
+
 // What migration M-139 (manual test report 2026-12-02, owner Prathamesh) grants. Additive; a test compares this list with the migration's rows
 // and with tools/sql/0139/verify.sql. M-034 and M-085 granted these only to the roles of the tenants that existed when they ran (and partly to role
 // codes nobody creates), and this seed never had them, so a tenant provisioned from it could not open complaints or reopen a lead.
@@ -366,6 +386,7 @@ export const ROLES: RoleSeed[] = BASE_ROLES.map((r) => ({
       ...(ROLE_GRANTS_M133[r.code] ?? []),
       ...(ROLE_GRANTS_M130[r.code] ?? []),
       ...(ROLE_GRANTS_M136[r.code] ?? []),
+      ...(ROLE_GRANTS_M124[r.code] ?? []),
       ...(ROLE_GRANTS_M139[r.code] ?? []),
     ]),
   ]

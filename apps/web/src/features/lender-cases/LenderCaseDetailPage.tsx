@@ -16,6 +16,7 @@ import { ApplicationName, LenderName, UserName } from '../../shell/display';
 import { AppCard, DataTable, PageHeader, type ColumnDef } from '../../ui';
 import { NotSet } from '../../ui/NotSet';
 import { BankingCard } from '../applications/BankingCard';
+import { ReportProblemButton } from '../support/ReportProblemButton'; // P4-12 (Dipanshu)
 
 type TabKey = 'overview' | 'package' | 'queries' | 'history';
 
@@ -174,16 +175,20 @@ export function LenderCaseDetailPage(): React.ReactElement {
         title={`Lender attempt #${c.attemptNo}`}
         badge={<Chip label={readable(c.status)} color="primary" />}
         actions={
-          ['SANCTIONED', 'PARTIALLY_DISBURSED', 'DISBURSED'].includes(c.status) ? (
-            <Button
-              variant="contained"
-              size="small"
-              onClick={() => navigate(`/sanctions/${c.id}`)}
-              data-testid="lender-case.manage-sanction"
-            >
-              Sanctions & Disbursals
-            </Button>
-          ) : undefined
+          <Stack direction="row" spacing={1}>
+            {/* P4-12 (Dipanshu): report a system problem against this lender case and its status. */}
+            <ReportProblemButton referenceType="LENDER_CASE" referenceId={c.id} stage={c.status} />
+            {['SANCTIONED', 'PARTIALLY_DISBURSED', 'DISBURSED'].includes(c.status) && (
+              <Button
+                variant="contained"
+                size="small"
+                onClick={() => navigate(`/sanctions/${c.id}`)}
+                data-testid="lender-case.manage-sanction"
+              >
+                Sanctions & Disbursals
+              </Button>
+            )}
+          </Stack>
         }
         subtitle={
           <Typography variant="body2" color="text.secondary" component="span">

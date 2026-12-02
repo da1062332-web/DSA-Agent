@@ -178,6 +178,9 @@ export const PERMISSION_CODES = [
   // Added 2026-12-01 (additive; migration M-136, P4-16 fraud and risk check, owner Prathamesh).
   'fraud.read',
   'fraud.override',
+  // Added 2026-12-02 (additive; migration M-124, P4-12 internal support desk, owner Dipanshu).
+  'support_ticket.create',
+  'support_ticket.manage',
 ] as const;
 
 export type PermissionCode = (typeof PERMISSION_CODES)[number];

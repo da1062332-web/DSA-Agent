@@ -157,6 +157,8 @@ export const ID_PREFIXES = [
   // P4-04 (migration 0123): balance-transfer detail, insurance line.
   'btd',
   'ins',
+  // P4-12 (migration 0124): support ticket.
+  'stk',
   // P4-10 (migration 0144): post-sanction condition, OTC/PDD item, final offer.
   'scnd',
   'opdd',

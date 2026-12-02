@@ -58,6 +58,11 @@ export const DOMAIN_EVENT_TYPES = [
   'application.variant_changed',
   'application.insurance_added',
   'application.insurance_removed',
+  // Added 2026-12-02 (P4-12, Dipanshu; Contracts §15): a support ticket was reported, changed status, and missed its SLA. Ids, codes and
+  // user ids only: never the ticket's free text.
+  'support_ticket.created',
+  'support_ticket.status_changed',
+  'support_ticket.sla_breached',
   // Added 2026-11-28 (P4-15, Vaibhav; Contracts §15): a bank-statement analysis sent to the provider, and its result.
   'bank_analysis.submitted',
   'bank_analysis.completed',

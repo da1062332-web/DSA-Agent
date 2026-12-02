@@ -1,0 +1,193 @@
+// P4-12 support desk pages (owner: Dipanshu).
+//   /support        My tickets: what I reported, its status, SLA and root cause; a general report from here.
+//   /support-desk   The queue (support_ticket.manage): most urgent first, filters, assign, reprioritise, move, resolve with a root
+//                   cause; the SLA hours per priority.
+// ?ticket=<id> highlights one ticket (the link in the "resolved" and "SLA missed" notifications).
+import {
+  Alert,
+  Box,
+  Button,
+  Card,
+  CardContent,
+  FormControlLabel,
+  MenuItem,
+  Stack,
+  Switch,
+  TextField,
+  Typography,
+} from '@mui/material';
+import {
+  SUPPORT_PRIORITIES,
+  SUPPORT_TICKET_STATUSES,
+  type SupportPriority,
+  type SupportSlaSettings,
+  type SupportTicketStatus,
+} from '@dsa/contracts';
+import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { errorText } from '../../api/client';
+import { hasPermission, useMe } from '../../api/useMe';
+import { PageContainer, PageHeader } from '../../ui';
+import { useSaveSla, useSlaSettings, useTickets } from './api';
+import { ReportProblemButton } from './ReportProblemButton';
+import { STATUS_LABELS } from './support';
+import { TicketTable } from './TicketTable';
+
+export function MyTicketsPage() {
+  const [params] = useSearchParams();
+  const tickets = useTickets({ mine: true });
+  return (
+    <PageContainer>
+      <PageHeader
+        title="My support tickets"
+        subtitle="Problems you reported to the support desk"
+        actions={<ReportProblemButton referenceType="GENERAL" variant="contained" label="Report a problem" />}
+        dataTestId="support.mine"
+      />
+      <Card variant="outlined">
+        <CardContent>
+          {tickets.isError && <Alert severity="error">{errorText(tickets.error)}</Alert>}
+          {tickets.data && (
+            <TicketTable tickets={tickets.data.data} manage={false} highlight={params.get('ticket')} />
+          )}
+        </CardContent>
+      </Card>
+    </PageContainer>
+  );
+}
+
+export function SupportDeskPage() {
+  const me = useMe();
+  const [params] = useSearchParams();
+  const manage = hasPermission(me.data, 'support_ticket.manage');
+  // A ticket opened from a notification may be in any status: start with all of them then.
+  const highlight = params.get('ticket');
+  const [status, setStatus] = useState<SupportTicketStatus | ''>(highlight ? '' : 'OPEN');
+  const [priority, setPriority] = useState<SupportPriority | ''>('');
+  const [breached, setBreached] = useState(false);
+  const tickets = useTickets({ status, priority, breached }, manage);
+  return (
+    <PageContainer>
+      <PageHeader
+        title="Support desk"
+        subtitle="Problems staff reported, most urgent first"
+        dataTestId="support.desk"
+      />
+      <Stack spacing={2}>
+        <Card variant="outlined">
+          <CardContent>
+            <Stack
+              direction={{ xs: 'column', sm: 'row' }}
+              spacing={2}
+              sx={{ mb: 2 }}
+              alignItems={{ sm: 'center' }}
+            >
+              <TextField
+                select
+                size="small"
+                label="Status"
+                value={status}
+                onChange={(e) => setStatus(e.target.value as SupportTicketStatus | '')}
+                sx={{ minWidth: 160 }}
+                inputProps={{ 'data-testid': 'support.filter.status' }}
+              >
+                <MenuItem value="">All</MenuItem>
+                {SUPPORT_TICKET_STATUSES.map((s) => (
+                  <MenuItem key={s} value={s}>
+                    {STATUS_LABELS[s]}
+                  </MenuItem>
+                ))}
+              </TextField>
+              <TextField
+                select
+                size="small"
+                label="Priority"
+                value={priority}
+                onChange={(e) => setPriority(e.target.value as SupportPriority | '')}
+                sx={{ minWidth: 140 }}
+                inputProps={{ 'data-testid': 'support.filter.priority' }}
+              >
+                <MenuItem value="">All</MenuItem>
+                {SUPPORT_PRIORITIES.map((p) => (
+                  <MenuItem key={p} value={p}>
+                    {p}
+                  </MenuItem>
+                ))}
+              </TextField>
+              <FormControlLabel
+                control={
+                  <Switch
+                    checked={breached}
+                    onChange={(e) => setBreached(e.target.checked)}
+                    inputProps={{ 'data-testid': 'support.filter.breached' } as never}
+                  />
+                }
+                label="SLA breached only"
+              />
+            </Stack>
+            {tickets.isError && <Alert severity="error">{errorText(tickets.error)}</Alert>}
+            {tickets.data && (
+              <TicketTable tickets={tickets.data.data} manage highlight={highlight} meId={me.data?.id} />
+            )}
+          </CardContent>
+        </Card>
+        <SlaSettingsCard />
+      </Stack>
+    </PageContainer>
+  );
+}
+
+function SlaSettingsCard() {
+  const sla = useSlaSettings();
+  const save = useSaveSla();
+  const [hours, setHours] = useState<SupportSlaSettings['hours'] | null>(null);
+  useEffect(() => {
+    if (sla.data) setHours(sla.data.data.hours);
+  }, [sla.data]);
+  if (!hours) return null;
+  const invalid = SUPPORT_PRIORITIES.some(
+    (p) => !Number.isInteger(hours[p]) || hours[p] < 1 || hours[p] > 720,
+  );
+  return (
+    <Card variant="outlined" data-testid="support.sla">
+      <CardContent>
+        <Typography variant="subtitle1" fontWeight={600}>
+          SLA hours
+        </Typography>
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+          How long a ticket of each priority has before it breaches. New tickets, and tickets you
+          re-prioritise, use these.
+        </Typography>
+        {save.isError && (
+          <Alert severity="error" sx={{ mb: 2 }}>
+            {errorText(save.error)}
+          </Alert>
+        )}
+        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems={{ sm: 'flex-start' }}>
+          {SUPPORT_PRIORITIES.map((p) => (
+            <TextField
+              key={p}
+              size="small"
+              type="number"
+              label={`${p} (hours)`}
+              value={hours[p]}
+              onChange={(e) => setHours({ ...hours, [p]: Number(e.target.value) })}
+              inputProps={{ min: 1, max: 720, step: 1, 'data-testid': `support.sla.${p}` }}
+              sx={{ maxWidth: 140 }}
+            />
+          ))}
+          <Box>
+            <Button
+              variant="contained"
+              disabled={invalid || save.isPending}
+              onClick={() => save.mutate({ etag: sla.data?.etag, hours })}
+              data-testid="support.sla.save"
+            >
+              Save
+            </Button>
+          </Box>
+        </Stack>
+      </CardContent>
+    </Card>
+  );
+}
