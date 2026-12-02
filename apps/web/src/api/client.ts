@@ -155,6 +155,21 @@ export const ACCESS_DENIED_TEXT =
 export const MODULE_NOT_ENABLED_TEXT =
   'This feature is not enabled for your organisation. Ask your administrator if you need it.';
 
+/**
+ * Shown when a save is refused because someone changed the record first (VERSION_CONFLICT, 409). The API's own text ("ETag mismatch") is
+ * technical (manual test report 2026-12-02, DEF-18).
+ */
+export const VERSION_CONFLICT_TEXT =
+  'Someone else changed this record while you had it open. Reload the page to see their change, then try again.';
+
+/** The message a person reads for an API error code and message: plain words for the codes that have them, otherwise the API's message. */
+export function plainErrorMessage(code: string, message: string): string {
+  if (code === 'FORBIDDEN') return ACCESS_DENIED_TEXT;
+  if (code === 'MODULE_NOT_ENABLED') return MODULE_NOT_ENABLED_TEXT;
+  if (code === 'VERSION_CONFLICT') return VERSION_CONFLICT_TEXT;
+  return message;
+}
+
 const INTERNAL_CLASS_PATTERNS = [
   /System\.(Xml|IO|Data|Web|Net|Collections|Runtime|Threading|Security)/i,
   /XmlElement/i,
@@ -178,6 +193,7 @@ export function errorText(err: unknown): string {
   if (err.code === 'FORBIDDEN') return ACCESS_DENIED_TEXT;
   // A module the tenant has not switched on is a plan matter, not the user's permission: say that, not the internal module code.
   if (err.code === 'MODULE_NOT_ENABLED') return MODULE_NOT_ENABLED_TEXT;
+  if (err.code === 'VERSION_CONFLICT') return VERSION_CONFLICT_TEXT;
   const rawMsg = sanitizeErrorMessage(err.message);
   const fields = err.details.filter((d) => d.field).map((d) => `${d.field}: ${d.issue.toLowerCase()}`);
   const ref = err.correlationId ? ` (ref ${err.correlationId})` : '';

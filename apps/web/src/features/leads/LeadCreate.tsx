@@ -23,6 +23,7 @@ import { useToast } from '../../shell/toast';
 import { PageContainer } from '../../ui';
 import { BranchSelect, ConnectorSelect } from '../admin/components';
 import { createLead, ApiError } from './api';
+import { duplicatePhrase } from './duplicate-text';
 import {
   CONSENT_CHANNELS,
   CONSENT_PURPOSES,
@@ -118,7 +119,7 @@ export function LeadCreate() {
       // QA Module 06 step 4: the duplicate classification is shown as soon as the lead is created.
       if (res.lead.duplicateFlag && res.lead.duplicateFlag !== 'NONE') {
         toast.warning(
-          `Lead created for ${form.fullName.trim()}, flagged as a ${res.lead.duplicateFlag.toLowerCase().replace(/_/g, ' ')} duplicate.`,
+          `Lead created for ${form.fullName.trim()}, flagged as ${duplicatePhrase(res.lead.duplicateFlag)}.`,
         );
       } else {
         toast.success(`Lead created for ${form.fullName.trim()}.`);

@@ -26,6 +26,7 @@ import {
   Typography,
 } from '@mui/material';
 import { getCustomer, updateCustomer, ApiError } from './api';
+import { plainErrorMessage } from '../../api/client';
 import { CustomerProfileTabs } from './CustomerProfileTabs';
 import { BureauCard } from '../verifications/bureau/BureauCard';
 import { WhatsAppThread } from '../messaging/WhatsAppThread';
@@ -79,7 +80,7 @@ export function CustomerDetailPage() {
     },
     onError: (err) => {
       if (err instanceof ApiError) {
-        setErrorMessage(`${err.code}: ${err.message}`);
+        setErrorMessage(plainErrorMessage(err.code, err.message));
       } else {
         setErrorMessage((err as Error).message);
       }

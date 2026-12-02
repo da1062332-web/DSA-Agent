@@ -8,7 +8,7 @@ export interface LeadActions {
   markInProgress: boolean; // T-LEAD-02 from NEW or CONTACT_ATTEMPTED, needs lead.update
   qualify: boolean; // T-LEAD-04 from an open, unqualified state, needs lead.qualify
   disqualify: boolean; // T-LEAD-05 from any state that is not closed, needs lead.qualify
-  reopen: boolean; // T-LEAD-06 from DISQUALIFIED or NOT_CONTACTABLE, needs lead.reopen
+  reopen: boolean; // T-LEAD-06 from DISQUALIFIED or NOT_CONTACTABLE, needs lead.reopen, or lead.update when the user holds no lead.reopen
   archive: boolean; // T-LEAD-07, needs lead.archive (SUB-LEAD.10)
   restore: boolean; // API-LEAD-014 from ARCHIVED, needs lead.archive
   convert: boolean; // API-LEAD-007 from QUALIFIED, needs application.create
@@ -26,7 +26,10 @@ export function leadActions(state: string, can: (code: string) => boolean): Lead
     markInProgress: early && can('lead.update'),
     qualify: (early || state === 'IN_PROGRESS') && can('lead.qualify'),
     disqualify: !CLOSED.includes(state) && state !== 'DISQUALIFIED' && can('lead.qualify'),
-    reopen: (state === 'DISQUALIFIED' || state === 'NOT_CONTACTABLE') && can('lead.reopen'),
+    // The API (leads/authz-helper.ts requireLeadAccess) accepts lead.update when the user holds no lead.reopen. Asking for lead.reopen
+    // alone hid the button from users the API lets reopen (manual test report 2026-12-02, LEAD-09 / DEF-01).
+    reopen:
+      (state === 'DISQUALIFIED' || state === 'NOT_CONTACTABLE') && (can('lead.reopen') || can('lead.update')),
     archive: !CLOSED.includes(state) && can('lead.archive'),
     restore: state === 'ARCHIVED' && can('lead.archive'),
     convert: state === 'QUALIFIED' && can('application.create'),

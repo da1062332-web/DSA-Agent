@@ -45,6 +45,7 @@ import {
   rerouteLead,
   ApiError,
 } from './api';
+import { plainErrorMessage } from '../../api/client';
 import { leadActions } from './lead-actions';
 import { LeadFollowUps } from './LeadFollowUps';
 import { EnquiryPanel } from './EnquiryPanel';
@@ -53,9 +54,11 @@ import { useReasonMasters } from './useReasonMasters';
 import { TelecallerActions } from './TelecallerActions';
 import { useToast } from '../../shell/toast';
 import { UserSelect } from '../../shell/selectors';
-import { CustomerName, ConnectorName, UserName, displayEmail, displayMobile } from '../../shell/display';
+import { CustomerName, ConnectorName, LeadName, UserName, displayEmail, displayMobile } from '../../shell/display';
+import { duplicateCandidates } from './duplicate-text';
 import { PageHeader, AppButton } from '../../ui';
-import type { ConversionResponse } from './types';
+import type { ConversionResponse, LeadResource } from './types';
+import { applicationNumber } from '../applications/loan-file';
 import { NotSet } from '../../ui/NotSet';
 import { RecordLink } from '../../ui/RecordLink';
 
@@ -173,7 +176,7 @@ export function LeadDetail() {
     },
     onError: (err) => {
       if (err instanceof ApiError) {
-        setErrorMessage(`${err.code}: ${err.message}`);
+        setErrorMessage(plainErrorMessage(err.code, err.message));
       } else {
         setErrorMessage((err as Error).message);
       }
@@ -195,7 +198,7 @@ export function LeadDetail() {
     },
     onError: (err) => {
       if (err instanceof ApiError) {
-        setErrorMessage(`${err.code}: ${err.message}`);
+        setErrorMessage(plainErrorMessage(err.code, err.message));
       } else {
         setErrorMessage((err as Error).message);
       }
@@ -212,11 +215,22 @@ export function LeadDetail() {
       setConversionResult(result);
       setSuccessMessage('Lead converted successfully into customer and loan application!');
       setErrorMessage(null);
+      // The lead is CONVERTED as soon as the call succeeds: show that at once, so the Convert and Disqualify buttons go away without a
+      // reload (manual test report 2026-12-02, DEF-16), then read the lead again for its new version.
+      queryClient.setQueryData<{ lead: LeadResource; etag: string }>(['lead', id], (old) =>
+        old
+          ? {
+              ...old,
+              lead: { ...old.lead, state: 'CONVERTED', customerId: result.customerId, applicationId: result.applicationId },
+            }
+          : old,
+      );
       queryClient.invalidateQueries({ queryKey: ['lead', id] });
+      queryClient.invalidateQueries({ queryKey: ['leads'] });
     },
     onError: (err) => {
       if (err instanceof ApiError) {
-        setErrorMessage(`${err.code}: ${err.message}`);
+        setErrorMessage(plainErrorMessage(err.code, err.message));
       } else {
         setErrorMessage((err as Error).message);
       }
@@ -236,7 +250,7 @@ export function LeadDetail() {
       queryClient.invalidateQueries({ queryKey: ['lead', id] });
     },
     onError: (err) =>
-      setErrorMessage(err instanceof ApiError ? `${err.code}: ${err.message}` : (err as Error).message),
+      setErrorMessage(err instanceof ApiError ? plainErrorMessage(err.code, err.message) : (err as Error).message),
   });
 
   const rerouteMutation = useMutation({
@@ -250,7 +264,7 @@ export function LeadDetail() {
       queryClient.invalidateQueries({ queryKey: ['lead', id] });
     },
     onError: (err) =>
-      setErrorMessage(err instanceof ApiError ? `${err.code}: ${err.message}` : (err as Error).message),
+      setErrorMessage(err instanceof ApiError ? plainErrorMessage(err.code, err.message) : (err as Error).message),
   });
 
   if (isLoading) {
@@ -323,14 +337,20 @@ export function LeadDetail() {
             {lead.duplicateFlag !== 'NONE' && (
               <Typography component="span" display="block" variant="body2" color="warning.main" data-testid="lead.duplicate-candidates">
                 May duplicate:{' '}
-                {(lead.duplicateCandidateIds ?? []).length === 0
+                {/* One link per distinct lead, named (DEF-17, manual test report 2026-12-02: two "Possible match" links opened the same
+                    lead). */}
+                {duplicateCandidates(lead.id, lead.duplicateCandidateIds).length === 0
                   ? 'an existing lead'
-                  : (lead.duplicateCandidateIds ?? []).map((c, i) => (
+                  : duplicateCandidates(lead.id, lead.duplicateCandidateIds).map((c, i) => (
                       <span key={c}>
                         {i > 0 && ', '}
-                        <RecordLink to={`/leads/${c}`}>
-                          Possible match {i + 1}
-                        </RecordLink>
+                        <LeadName
+                          id={c}
+                          linkToLead
+                          showCategory={false}
+                          typographyProps={{ component: 'span', variant: 'body2' }}
+                          fallback={<RecordLink to={`/leads/${c}`}>Possible match {i + 1}</RecordLink>}
+                        />
                       </span>
                     ))}
                 {canMerge && (
@@ -644,9 +664,12 @@ export function LeadDetail() {
                   Customer Created / Linked:
                 </Typography>
                 <Typography variant="body1" fontWeight="medium">
-                  <RecordLink to={`/customers/${conversionResult.customerId}`}>
-                    {conversionResult.customerNumber || 'Open customer'}
-                  </RecordLink>
+                  {/* The conversion answer carries ids only: the customer is shown by name, the application by its number. */}
+                  {conversionResult.customerNumber ? (
+                    <RecordLink to={`/customers/${conversionResult.customerId}`}>{conversionResult.customerNumber}</RecordLink>
+                  ) : (
+                    <CustomerName id={conversionResult.customerId} linkToProfile typographyProps={{ fontWeight: 'bold' }} />
+                  )}
                 </Typography>
                 <Button
                   component={RouterLink}
@@ -665,7 +688,7 @@ export function LeadDetail() {
                 </Typography>
                 <Typography variant="body1" fontWeight="medium">
                   <RecordLink to={`/applications/${conversionResult.applicationId}`}>
-                    {conversionResult.applicationNumber || 'Open application'}
+                    {conversionResult.applicationNumber || applicationNumber(conversionResult.applicationId)}
                   </RecordLink>
                 </Typography>
               </Grid>
