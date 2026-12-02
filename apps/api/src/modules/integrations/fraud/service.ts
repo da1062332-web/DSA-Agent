@@ -24,7 +24,7 @@ import {
 } from '@dsa/contracts';
 import { sql } from 'kysely';
 import type { ApiDeps } from '../../types';
-import { employerKey, negativeListKey } from './keys';
+import { employerKey, negativeListKey, type NegativeListKey } from './keys';
 import {
   NOT_ASKED,
   combine,
@@ -297,10 +297,12 @@ export async function addNegativeEntry(
   tx: Tx,
   ctx: RequestContext,
   input: CreateNegativeListEntryInput,
+  /** The key and hint when the caller has already made them (the route does, so the idempotency record holds a keyed hash and never the value). */
+  precomputed?: NegativeListKey,
 ): Promise<{ row: NegativeListRow; created: boolean }> {
   const tenantId = ctx.principal.tenantId as string;
   // The value becomes a keyed hash and a masked form here, and is not used again.
-  const { key, hint } = negativeListKey(tenantId, input.kind, input.value);
+  const { key, hint } = precomputed ?? negativeListKey(tenantId, input.kind, input.value);
   await sql`select pg_advisory_xact_lock(hashtextextended(${`negative_list:${tenantId}:${input.kind}:${key.toString('hex')}`}, 0))`.execute(
     tx,
   );

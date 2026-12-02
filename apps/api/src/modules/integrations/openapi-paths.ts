@@ -3,12 +3,23 @@
 import type { OpenAPIRegistry } from '@dsa/contracts/openapi';
 import {
   ConfigureIntegrationRequestSchema,
+  CreateNegativeListEntrySchema,
+  DeactivateNegativeListEntrySchema,
+  FraudCheckListQuerySchema,
+  FraudCheckListSchema,
+  FraudCheckOverrideResultSchema,
+  FraudCheckResourceSchema,
   LenderApiConnectionResourceSchema,
   LenderApiTestResultSchema,
   LenderApiWebhookPayloadSchema,
   LenderCaseApiStatusSchema,
   ListIntegrationsQuerySchema,
+  NegativeListEntryResourceSchema,
+  NegativeListPageSchema,
+  NegativeListQuerySchema,
+  OverrideFraudCheckSchema,
   PutLenderApiConnectionSchema,
+  RunFraudCheckSchema,
 } from '@dsa/contracts';
 import { registerOperation } from '../../http/openapi-op';
 
@@ -117,5 +128,79 @@ export function registerPaths(registry: OpenAPIRegistry): void {
     tag,
     body: LenderApiWebhookPayloadSchema,
     public: true,
+  });
+  // P4-16: the fraud and risk check of an application, and the negative list.
+  registerOperation(registry, {
+    method: 'get',
+    path: '/v1/applications/:id/fraud-check',
+    operationId: 'API-FRD-001',
+    summary:
+      'The latest fraud and risk check of an application: band, hits with reasons, vendor result, hold, override (fraud.read)',
+    tag,
+    response: FraudCheckResourceSchema,
+  });
+  registerOperation(registry, {
+    method: 'get',
+    path: '/v1/applications/:id/fraud-checks',
+    operationId: 'API-FRD-002',
+    summary: 'The fraud and risk checks of an application, newest first (fraud.read)',
+    tag,
+    query: FraudCheckListQuerySchema,
+    response: FraudCheckListSchema,
+  });
+  registerOperation(registry, {
+    method: 'post',
+    path: '/v1/applications/:id/fraud-checks',
+    operationId: 'API-FRD-003',
+    summary: 'Run the fraud and risk check of an application now; a HIGH result puts it on hold (fraud.read)',
+    tag,
+    idempotent: true,
+    body: RunFraudCheckSchema,
+    response: FraudCheckResourceSchema,
+    status: 201,
+  });
+  registerOperation(registry, {
+    method: 'post',
+    path: '/v1/applications/:id/fraud-checks/:checkId/override',
+    operationId: 'API-FRD-004',
+    summary:
+      'Override the latest HIGH fraud result with a reason; lifts the hold the check put (fraud.override)',
+    tag,
+    idempotent: true,
+    ifMatch: true,
+    body: OverrideFraudCheckSchema,
+    response: FraudCheckOverrideResultSchema,
+  });
+  registerOperation(registry, {
+    method: 'get',
+    path: '/v1/fraud/negative-list',
+    operationId: 'API-FRD-005',
+    summary: 'The negative list: masked hints and reasons, never the values (fraud.read)',
+    tag,
+    query: NegativeListQuerySchema,
+    response: NegativeListPageSchema,
+  });
+  registerOperation(registry, {
+    method: 'post',
+    path: '/v1/fraud/negative-list',
+    operationId: 'API-FRD-006',
+    summary:
+      'Add a mobile number, e-mail address, PAN or employer to the negative list, or switch a removed one on again (fraud.override)',
+    tag,
+    idempotent: true,
+    body: CreateNegativeListEntrySchema,
+    response: NegativeListEntryResourceSchema,
+    status: 201,
+  });
+  registerOperation(registry, {
+    method: 'post',
+    path: '/v1/fraud/negative-list/:id/deactivate',
+    operationId: 'API-FRD-007',
+    summary: 'Switch a negative-list entry off, with a reason (fraud.override)',
+    tag,
+    idempotent: true,
+    ifMatch: true,
+    body: DeactivateNegativeListEntrySchema,
+    response: NegativeListEntryResourceSchema,
   });
 }

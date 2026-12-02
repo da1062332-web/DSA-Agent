@@ -22,11 +22,12 @@ describe('P4-16 wiring', () => {
     expect(read('src/wiring.ts')).toContain('createFraudStageSubscriber(deps)');
   });
 
-  it('TEST-FRD-061 production wiring supplies the subject port, the vendor port and the hold port', () => {
+  it('TEST-FRD-061 production wiring supplies the subject port, the vendor port and the hold port, and the routes are mounted', () => {
     const wiring = read('src/wiring.ts');
     expect(wiring).toMatch(/fraudSubjectPort: createFraudSubjectPort\(\{ authz \}\)/);
     expect(wiring).toMatch(/fraudVendorPort: createFraudVendorPort\(/);
     expect(wiring).toMatch(/applicationHoldPort: createApplicationHoldPort\(\{ audit \}\)/);
+    expect(read('src/modules/integrations/router.ts')).toContain('registerFraudRoutes(router, deps)');
   });
 
   it('TEST-FRD-062 the fraud module changes an application, and reads a customer or a verification, only through ports: it never writes loan_application, customer, verification or consent', () => {
