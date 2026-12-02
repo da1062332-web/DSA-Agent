@@ -450,7 +450,8 @@ export function LeadDetail() {
               </AppButton>
             )}
 
-            {actions.assign && (
+            {/* TC-LEAD-WF2-011: an owned lead has one Reassign control, in the assignment banner below; not repeated here. */}
+            {actions.assign && !lead.ownerUserId && (
               <Can permission="lead.assign">
                 <AppButton
                   variant="outlined"
