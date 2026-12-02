@@ -130,8 +130,9 @@ export function CallQueuePage() {
         </Alert>
       )}
       {leads.isError && <Alert severity="error">The call queue could not be loaded. Try again.</Alert>}
-      {(leads.isLoading || me.isLoading) && <CircularProgress />}
-      {leads.data && rows.length === 0 && (
+      {/* TC-LEAD-WF2-016: the spinner shows only until the queue has its first data; once loaded and empty, the message shows. */}
+      {(me.isPending || (!!me.data && leads.isPending)) && <CircularProgress />}
+      {me.data && leads.data && rows.length === 0 && (
         <Alert severity="info" data-testid="leads.call-queue.empty">
           Nothing to call right now.
         </Alert>
