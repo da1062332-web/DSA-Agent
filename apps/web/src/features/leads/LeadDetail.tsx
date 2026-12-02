@@ -464,7 +464,8 @@ export function LeadDetail() {
               </Can>
             )}
 
-            {actions.reroute && (
+            {/* TC-LEAD-WF2-013: re-running routing on an owned lead can remove its owner. An owned lead is changed with Reassign instead. */}
+            {actions.reroute && !lead.ownerUserId && (
               <AppButton
                 variant="ghost"
                 disabled={isTransitionPending}
