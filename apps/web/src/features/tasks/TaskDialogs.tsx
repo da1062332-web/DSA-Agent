@@ -17,8 +17,12 @@ import {
 } from '@mui/material';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import React, { useState } from 'react';
+import { errorText } from '../../api/client';
 import { useMe } from '../../api/useMe';
+import { useLookup } from '../admin/api';
 import { BranchSelect, UserPicker } from '../admin/components';
+import { ApplicationSelect } from '../applications/ApplicationSelect';
+import type { LeadResource } from '../leads/types';
 import { completeTask, createTask } from './api';
 import type {
   CreateTaskPayload,
@@ -51,6 +55,50 @@ const OUTCOMES: { value: TaskOutcomeCode; label: string }[] = [
   { value: 'NOT_REQUIRED', label: 'Not required' },
   { value: 'OTHER', label: 'Other' },
 ];
+
+/** The SLA classes the API knows (SlaClassEnum). With one chosen and no due time, the API works the due time out from the SLA rules. */
+export const SLA_CLASSES: { value: string; label: string }[] = [
+  { value: 'CUSTOMER_FIRST_CONTACT', label: 'Customer first contact' },
+  { value: 'CUSTOMER_FOLLOW_UP', label: 'Customer follow-up' },
+  { value: 'LENDER_QUERY', label: 'Lender query' },
+  { value: 'LENDER_PROCESSING', label: 'Lender processing' },
+  { value: 'INTERNAL_REVIEW', label: 'Internal review' },
+  { value: 'DOCUMENT_REVIEW', label: 'Document review' },
+];
+
+/** A lead chosen by name (DEF-15, manual test report 2026-12-02: the form asked for a typed lead_… id). */
+function LeadSelect(props: { value: string; onChange: (id: string) => void; disabled?: boolean }) {
+  const leads = useLookup<LeadResource>('/v1/leads');
+  const rows = leads.data ?? [];
+  const known = !props.value || rows.some((l) => l.id === props.value);
+  return (
+    <TextField
+      select
+      fullWidth
+      required
+      label="Lead"
+      value={props.value}
+      disabled={props.disabled || leads.isPending}
+      onChange={(e) => props.onChange(e.target.value)}
+      error={leads.isError}
+      helperText={
+        leads.isError
+          ? errorText(leads.error)
+          : rows.length === 0 && !leads.isPending
+            ? 'No leads in your scope.'
+            : undefined
+      }
+      inputProps={{ 'data-testid': 'tasks.create.linkedId' }}
+    >
+      {!known && <MenuItem value={props.value}>{props.value}</MenuItem>}
+      {rows.map((l) => (
+        <MenuItem key={l.id} value={l.id}>
+          {l.fullName} · {l.mobileMasked} · {l.state.replace(/_/g, ' ').toLowerCase()}
+        </MenuItem>
+      ))}
+    </TextField>
+  );
+}
 
 /** Where a task's linked record opens. */
 export function linkedPath(type: TaskLinkedType, id: string): string {
@@ -93,6 +141,7 @@ export function TaskCreateDialog({
   const [branchId, setBranchId] = useState<string | null>(me?.primaryBranchId ?? null);
   const [ownerUserId, setOwnerUserId] = useState<string | null>(me?.id ?? null);
   const [priority, setPriority] = useState<TaskPriority>('MEDIUM');
+  const [slaClass, setSlaClass] = useState('');
   const [dueLocal, setDueLocal] = useState(defaultDueLocal());
   const [error, setError] = useState<string | null>(null);
 
@@ -112,7 +161,7 @@ export function TaskCreateDialog({
     if (!title.trim()) return setError('Enter a title.');
     if (!linkedId.trim()) return setError('Enter the record the task is about.');
     if (!branch) return setError('Choose a branch.');
-    if (!dueLocal) return setError('Choose when the task is due.');
+    if (!dueLocal && !slaClass) return setError('Choose when the task is due, or an SLA class.');
     setError(null);
     create.mutate({
       type,
@@ -122,6 +171,7 @@ export function TaskCreateDialog({
       linkedId: linkedId.trim(),
       branchId: branch,
       priority,
+      ...(slaClass ? { slaClass } : {}),
       dueAt: localToIso(dueLocal),
     });
   };
@@ -177,32 +227,65 @@ export function TaskCreateDialog({
                 label="About"
                 value={linkedType}
                 disabled={!!fixedType}
-                onChange={(e) => setLinkedType(e.target.value as TaskLinkedType)}
+                onChange={(e) => {
+                  setLinkedType(e.target.value as TaskLinkedType);
+                  setLinkedId('');
+                }}
               >
                 <MenuItem value="LEAD">Lead</MenuItem>
                 <MenuItem value="LOAN_APPLICATION">Loan application</MenuItem>
                 <MenuItem value="LENDER_CASE">Lender case</MenuItem>
               </TextField>
+              {linkedType === 'LEAD' && !fixedId ? (
+                <LeadSelect value={linkedId} onChange={setLinkedId} />
+              ) : linkedType === 'LOAN_APPLICATION' && !fixedId ? (
+                <ApplicationSelect
+                  required
+                  value={linkedId}
+                  onChange={setLinkedId}
+                  testId="tasks.create.linkedId"
+                />
+              ) : (
+                <TextField
+                  fullWidth
+                  required
+                  label={linkedType === 'LENDER_CASE' ? 'Lender case ID' : 'Record'}
+                  value={linkedId}
+                  disabled={!!fixedId}
+                  onChange={(e) => setLinkedId(e.target.value)}
+                  placeholder={linkedType === 'LENDER_CASE' ? 'e.g. lcs_…' : undefined}
+                  inputProps={{ 'data-testid': 'tasks.create.linkedId' }}
+                />
+              )}
+            </Stack>
+            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+              <TextField
+                select
+                fullWidth
+                label="SLA class"
+                value={slaClass}
+                onChange={(e) => setSlaClass(e.target.value)}
+                helperText="Optional. Clear the due time to let the SLA set it."
+                inputProps={{ 'data-testid': 'tasks.create.slaClass' }}
+              >
+                <MenuItem value="">None</MenuItem>
+                {SLA_CLASSES.map((s) => (
+                  <MenuItem key={s.value} value={s.value}>
+                    {s.label}
+                  </MenuItem>
+                ))}
+              </TextField>
               <TextField
                 fullWidth
-                required
-                label="Record ID"
-                value={linkedId}
-                disabled={!!fixedId}
-                onChange={(e) => setLinkedId(e.target.value)}
-                placeholder="e.g. lead_…"
-                inputProps={{ 'data-testid': 'tasks.create.linkedId' }}
+                type="datetime-local"
+                label="Due"
+                required={!slaClass}
+                value={dueLocal}
+                onChange={(e) => setDueLocal(e.target.value)}
+                InputLabelProps={{ shrink: true }}
+                inputProps={{ 'data-testid': 'tasks.create.due' }}
               />
             </Stack>
-            <TextField
-              type="datetime-local"
-              label="Due"
-              required
-              value={dueLocal}
-              onChange={(e) => setDueLocal(e.target.value)}
-              InputLabelProps={{ shrink: true }}
-              inputProps={{ 'data-testid': 'tasks.create.due' }}
-            />
             <UserPicker multiple={false} label="Owner" value={ownerUserId} onChange={setOwnerUserId} />
             <BranchSelect required value={branchId} onChange={setBranchId} />
           </Stack>
