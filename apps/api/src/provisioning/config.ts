@@ -9,7 +9,7 @@ const Schema = z
   .object({
     /** Explicit switch: the worker refuses to start unless this is exactly "true". */
     PROVISIONING_WORKER_ENABLED: z.literal('true', {
-      errorMap: () => ({ message: 'must be "true" to run the provisioning worker' }),
+      error: 'must be "true" to run the provisioning worker',
     }),
     DATABASE_URL: z.string().url(),
     SUPABASE_URL: z.string().url(),

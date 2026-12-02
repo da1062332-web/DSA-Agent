@@ -66,7 +66,7 @@ export const RETRYABLE_ERROR_CODES: ReadonlySet<ErrorCode> = new Set<ErrorCode>(
 export const ErrorDetail = z.object({
   field: z.string().optional(),
   issue: z.string(),
-  meta: z.record(z.unknown()).optional(),
+  meta: z.record(z.string(), z.unknown()).optional(),
 });
 export type ErrorDetail = z.infer<typeof ErrorDetail>;
 

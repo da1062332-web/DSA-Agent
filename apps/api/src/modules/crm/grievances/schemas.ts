@@ -81,7 +81,7 @@ export const Complaint = z.object({
   ownerUserId: z.string().nullable(),
   dueAt: z.string().nullable(),
   ackRef: z.string(),
-  lenderReferral: z.record(z.unknown()),
+  lenderReferral: z.record(z.string(), z.unknown()),
   resolution: z.string().nullable(),
   resolvedAt: z.string().nullable(),
   version: z.number().int(),

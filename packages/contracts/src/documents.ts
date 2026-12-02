@@ -149,7 +149,7 @@ export const UploadIntentResponseSchema = z.object({
   method: z.literal('PUT'),
   url: z.string(),
   expiresAt: z.string(),
-  requiredHeaders: z.record(z.string()),
+  requiredHeaders: z.record(z.string(), z.string()),
 });
 export type UploadIntentResponse = z.infer<typeof UploadIntentResponseSchema>;
 

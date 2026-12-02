@@ -101,6 +101,6 @@ export const DomainEventEnvelope = z.object({
   // Loop prevention: 0–3, enforced by a CHECK constraint. Events emitted inside a request use chainDepth 0.
   chainDepth: z.number().int().min(0).max(3),
   subject: z.object({ type: z.string(), id: z.string() }),
-  data: z.record(z.unknown()),
+  data: z.record(z.string(), z.unknown()),
 });
 export type DomainEventEnvelope = z.infer<typeof DomainEventEnvelope>;
