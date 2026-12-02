@@ -45,7 +45,7 @@ import {
   rerouteLead,
   ApiError,
 } from './api';
-import { plainErrorMessage } from '../../api/client';
+import { isStaleRecordText, plainErrorMessage } from '../../api/client';
 import { leadActions, ownerIsRelationshipManager } from './lead-actions';
 import { LeadFollowUps } from './LeadFollowUps';
 import { EnquiryPanel } from './EnquiryPanel';
@@ -166,7 +166,10 @@ export function LeadDetail() {
       if (!id || !etag) throw new Error('Missing lead ID or ETag');
       return transitionLead(id, variables, etag);
     },
-    onSuccess: () => {
+    onSuccess: (result) => {
+      // Show the lead the API answered with at once, so the page and its buttons follow the new state without a reload (re-test
+      // 2026-12-02, LEAD-09: after Reopen the page still said DISQUALIFIED); the read below then confirms it.
+      queryClient.setQueryData(['lead', id], result);
       setSuccessMessage('Lead lifecycle state updated successfully.');
       setErrorMessage(null);
       setQualifyOpen(false);
@@ -561,7 +564,7 @@ export function LeadDetail() {
           severity="error"
           sx={{ mb: 3 }}
           action={
-            errorMessage.includes('VERSION_CONFLICT') ? (
+            isStaleRecordText(errorMessage) ? (
               <Button color="inherit" size="small" onClick={() => refetch()}>
                 Refresh
               </Button>
@@ -1367,42 +1370,6 @@ export function LeadDetail() {
             data-testid="assign.submit"
           >
             {lead.ownerUserId ? 'Reassign Lead' : 'Assign Lead'}
-          </Button>
-        </DialogActions>
-      </Dialog>
-
-      {/* Reopen Dialog (T-LEAD-06) */}
-      <Dialog open={reopenOpen} onClose={() => setReopenOpen(false)} maxWidth="xs" fullWidth>
-        <DialogTitle>Reopen Lead</DialogTitle>
-        <DialogContent>
-          <DialogContentText sx={{ mb: 2 }}>
-            The lead goes back to NEW. Say why it is reopened.
-          </DialogContentText>
-          <TextField
-            select
-            fullWidth
-            label="Reason"
-            value={reopenReason}
-            onChange={(e) => setReopenReason(e.target.value)}
-            inputProps={{ 'data-testid': 'reopen.reason' }}
-          >
-            <MenuItem value="CUSTOMER_RECONTACTED">Customer got back in touch</MenuItem>
-            <MenuItem value="NEW_INFORMATION">New information</MenuItem>
-            <MenuItem value="DISQUALIFIED_IN_ERROR">Disqualified in error</MenuItem>
-            <MenuItem value="OTHER">Other</MenuItem>
-          </TextField>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setReopenOpen(false)}>Cancel</Button>
-          <Button
-            variant="contained"
-            disabled={transitionMutation.isPending}
-            onClick={() =>
-              transitionMutation.mutate({ transitionCode: 'T-LEAD-06', reasonCode: reopenReason })
-            }
-            data-testid="reopen.submit"
-          >
-            Reopen
           </Button>
         </DialogActions>
       </Dialog>
