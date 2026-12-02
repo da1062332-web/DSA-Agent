@@ -357,6 +357,7 @@ export function LeadDetail() {
                 <TelecallerActions
                   lead={lead}
                   etag={etag}
+                  canLogCall={!!lead.ownerUserId}
                   canHandOver={
                     !ownerIsRelationshipManager(
                       usersLookup.data?.find((u) => u.id === lead.ownerUserId)?.assignedRoles,
