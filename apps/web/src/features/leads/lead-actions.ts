@@ -32,6 +32,24 @@ export function ownerIsRelationshipManager(roles: readonly string[] | undefined)
   return (roles ?? []).some((role) => role.toLowerCase().includes('relationship'));
 }
 
+/** The role code the API hands a lead over to (HANDOVER_ROLE in crm/leads/telecalling.ts). /v1/me lists role codes. */
+const RM_ROLE_CODE = 'ROLE-RM';
+
+/**
+ * Whether "Hand over to RM" is offered (TC-LEAD-WF2-010). Not when the lead is already with a relationship manager. When the
+ * signed-in user owns the lead, their own role codes from /v1/me decide: an RM cannot read the user list, so the owner's role
+ * names from /v1/users are missing for them, and the button used to show on the RM's own lead.
+ */
+export function offerHandover(input: {
+  ownerUserId: string | null | undefined;
+  me: { id: string; roles?: readonly string[] } | undefined;
+  ownerRoleNames: readonly string[] | undefined;
+}): boolean {
+  const { ownerUserId, me, ownerRoleNames } = input;
+  if (ownerUserId && me && ownerUserId === me.id && (me.roles ?? []).includes(RM_ROLE_CODE)) return false;
+  return !ownerIsRelationshipManager(ownerRoleNames);
+}
+
 export function leadActions(state: string, can: (code: string) => boolean): LeadActions {
   const early = state === 'NEW' || state === 'CONTACT_ATTEMPTED';
   const contacted = state === 'CONTACT_ATTEMPTED' || state === 'IN_PROGRESS';

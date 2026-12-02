@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { distinctIds, leadActions, ownerIsRelationshipManager } from './lead-actions';
+import { distinctIds, leadActions, offerHandover, ownerIsRelationshipManager } from './lead-actions';
 
 describe('distinctIds: a lead listed twice is one possible match (TC-LEAD-WF2-018)', () => {
   it('keeps each lead id once, in order', () => {
@@ -72,5 +72,25 @@ describe('leadActions: qualify and disqualify need contact first (TC-LEAD-WF2-01
 
   it('still needs lead.qualify permission', () => {
     expect(leadActions('IN_PROGRESS', () => false).qualify).toBe(false);
+  });
+});
+
+describe('offerHandover: no "Hand over to RM" on a lead the RM already holds (TC-LEAD-WF2-010)', () => {
+  const rm = { id: 'usr_rm', roles: ['ROLE-RM'] };
+  const telecaller = { id: 'usr_tc', roles: ['ROLE-TELECALLER'] };
+
+  it('TC-LEAD-WF2-010 is hidden on the signed-in RM own lead even when the user list is not readable', () => {
+    expect(offerHandover({ ownerUserId: 'usr_rm', me: rm, ownerRoleNames: undefined })).toBe(false);
+  });
+
+  it('TC-LEAD-WF2-010 is hidden when the user list shows the owner is a relationship manager', () => {
+    expect(
+      offerHandover({ ownerUserId: 'usr_rm', me: telecaller, ownerRoleNames: ['Relationship Manager'] }),
+    ).toBe(false);
+  });
+
+  it('TC-LEAD-WF2-010 is offered on the telecaller own lead and on an unowned lead', () => {
+    expect(offerHandover({ ownerUserId: 'usr_tc', me: telecaller, ownerRoleNames: undefined })).toBe(true);
+    expect(offerHandover({ ownerUserId: null, me: rm, ownerRoleNames: undefined })).toBe(true);
   });
 });
