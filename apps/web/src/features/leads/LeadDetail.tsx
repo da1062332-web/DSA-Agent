@@ -451,19 +451,7 @@ export function LeadDetail() {
               </AppButton>
             )}
 
-            {/* TC-LEAD-WF2-011: an owned lead has one Reassign control, in the assignment banner below; not repeated here. */}
-            {actions.assign && !lead.ownerUserId && (
-              <Can permission="lead.assign">
-                <AppButton
-                  variant="outlined"
-                  disabled={isTransitionPending}
-                  onClick={() => setAssignOpen(true)}
-                  data-testid="lead.action.assign"
-                >
-                  {lead.ownerUserId ? 'Reassign' : 'Assign'}
-                </AppButton>
-              </Can>
-            )}
+            {/* TC-LEAD-WF2-011 and -019: Assign and Reassign are offered once, in the assignment banner below, not in the action bar. */}
 
             {/* TC-LEAD-WF2-013: re-running routing on an owned lead can remove its owner. An owned lead is changed with Reassign instead. */}
             {actions.reroute && !lead.ownerUserId && (
