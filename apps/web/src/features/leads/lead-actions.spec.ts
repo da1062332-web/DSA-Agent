@@ -38,3 +38,28 @@ describe('leadActions: reopen capability (LEAD-09)', () => {
     expect((actions as unknown as { reopen: boolean }).reopen).toBe(false);
   });
 });
+
+describe('leadActions: qualify and disqualify need contact first (TC-LEAD-WF2-017)', () => {
+  const allowed = () => true;
+
+  it('hides qualify and disqualify on a NEW lead', () => {
+    const actions = leadActions('NEW', allowed);
+    expect(actions.qualify).toBe(false);
+    expect(actions.disqualify).toBe(false);
+  });
+
+  it('shows qualify and disqualify once contact has been attempted', () => {
+    expect(leadActions('CONTACT_ATTEMPTED', allowed).qualify).toBe(true);
+    expect(leadActions('CONTACT_ATTEMPTED', allowed).disqualify).toBe(true);
+    expect(leadActions('IN_PROGRESS', allowed).qualify).toBe(true);
+    expect(leadActions('IN_PROGRESS', allowed).disqualify).toBe(true);
+  });
+
+  it('still allows disqualify on a QUALIFIED lead', () => {
+    expect(leadActions('QUALIFIED', allowed).disqualify).toBe(true);
+  });
+
+  it('still needs lead.qualify permission', () => {
+    expect(leadActions('IN_PROGRESS', () => false).qualify).toBe(false);
+  });
+});

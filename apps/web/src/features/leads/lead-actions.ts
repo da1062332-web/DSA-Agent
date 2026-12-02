@@ -29,11 +29,13 @@ export function ownerIsRelationshipManager(roles: readonly string[] | undefined)
 
 export function leadActions(state: string, can: (code: string) => boolean): LeadActions {
   const early = state === 'NEW' || state === 'CONTACT_ATTEMPTED';
+  const contacted = state === 'CONTACT_ATTEMPTED' || state === 'IN_PROGRESS';
   return {
     attemptContact: early && can('lead.update'),
     markInProgress: early && can('lead.update'),
-    qualify: (early || state === 'IN_PROGRESS') && can('lead.qualify'),
-    disqualify: !CLOSED.includes(state) && state !== 'DISQUALIFIED' && can('lead.qualify'),
+    // TC-LEAD-WF2-017: qualifying and disqualifying need contact to have been attempted, so not from a NEW lead.
+    qualify: contacted && can('lead.qualify'),
+    disqualify: (contacted || state === 'QUALIFIED') && can('lead.qualify'),
     reopen: (state === 'DISQUALIFIED' || state === 'NOT_CONTACTABLE') && can('lead.reopen'),
     archive: !CLOSED.includes(state) && can('lead.archive'),
     restore: state === 'ARCHIVED' && can('lead.archive'),
