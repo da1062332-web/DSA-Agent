@@ -6,19 +6,34 @@ import {
   Button,
   Card,
   CardContent,
+  Checkbox,
   Chip,
   CircularProgress,
+  FormControlLabel,
   Grid,
+  Link,
   Stack,
+  Tab,
+  Tabs,
   TextField,
   Typography,
 } from '@mui/material';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import React, { useState } from 'react';
+import { errorText } from '../../api/client';
 import { hasPermission, useMe } from '../../api/useMe';
-import { DataTable, PageHeader } from '../../ui';
+import { DataTable, PageHeader, type ColumnDef } from '../../ui';
 import { checkIn, checkOut, getAttendance, getMyTodayAttendance } from './api';
 import { NotSet } from '../../ui/NotSet';
+import {
+  accuracyLabel,
+  attemptMessage,
+  fixQuality,
+  locationLabel,
+  mapHref,
+  requestLocation,
+} from './workforce-view';
+import type { AttendanceRecord, CheckInRequest } from './types';
 
 export function WorkforcePage() {
   const queryClient = useQueryClient();
@@ -28,6 +43,10 @@ export function WorkforcePage() {
 
   const [toastMessage, setToastMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [attendanceNote, setAttendanceNote] = useState<string>('');
+  // P3-04. Off by default and asked for explicitly: location is shared because someone chose to, not because a
+  // screen defaulted it on.
+  const [shareLocation, setShareLocation] = useState<boolean>(false);
+  const [tab, setTab] = useState<'mine' | 'team'>('mine');
 
   const myAttendanceQuery = useQuery({
     queryKey: ['workforce-my-attendance-today'],
@@ -35,20 +54,44 @@ export function WorkforcePage() {
   });
 
   const attendanceLogQuery = useQuery({
-    queryKey: ['workforce-attendance-log'],
-    queryFn: () => getAttendance(),
+    queryKey: ['workforce-attendance-log', tab, me?.id ?? ''],
+    // My own id on the "mine" tab, so a manager's own tab is their own rows and not the whole team's. The API scopes
+    // the team tab by the grant's scope — TENANT sees everyone, TEAM sees the people they manage.
+    queryFn: () => (tab === 'mine' && me?.id ? getAttendance({ userId: me.id }) : getAttendance()),
+    enabled: tab === 'team' || Boolean(me?.id),
   });
 
   const checkInMutation = useMutation({
-    mutationFn: (notes?: string) => checkIn(notes),
-    onSuccess: () => {
+    // Returns the message as well as the record: a check-in that was meant to carry a location and could not has to
+    // say so, or someone believes their visit was proved when it was not.
+    mutationFn: async (notes?: string) => {
+      const payload: CheckInRequest = { notes };
+      let text = 'Checked in successfully.';
+      if (shareLocation) {
+        payload.locationConsent = true;
+        const attempt = await requestLocation();
+        if (attempt.ok) {
+          payload.location = attempt.location;
+          const label = accuracyLabel(attempt.location.accuracyM);
+          text = label ? `Checked in. Location recorded to within ${label}.` : 'Checked in. Location recorded.';
+        } else {
+          text = attemptMessage(attempt.reason);
+        }
+      }
+      await checkIn(payload);
+      return text;
+    },
+    onSuccess: (text) => {
       queryClient.invalidateQueries({ queryKey: ['workforce-my-attendance-today'] });
       queryClient.invalidateQueries({ queryKey: ['workforce-attendance-log'] });
       setAttendanceNote('');
-      setToastMessage({ type: 'success', text: 'Checked in successfully.' });
+      setToastMessage({ type: 'success', text });
     },
-    onError: (err: any) => {
-      setToastMessage({ type: 'error', text: err?.message || 'Failed to check in.' });
+    // errorText rather than a bare err.message: it sanitises internal exception text before it reaches the screen.
+    // It does not spell out field details here, because this feature's client re-wraps errors in its own ApiError
+    // class rather than the shared one — worth collapsing one day, but not in this task.
+    onError: (err: unknown) => {
+      setToastMessage({ type: 'error', text: errorText(err) });
     },
   });
 
@@ -60,16 +103,75 @@ export function WorkforcePage() {
       setAttendanceNote('');
       setToastMessage({ type: 'success', text: 'Checked out successfully. Have a great evening!' });
     },
-    onError: (err: any) => {
-      setToastMessage({ type: 'error', text: err?.message || 'Failed to check out.' });
+    onError: (err: unknown) => {
+      setToastMessage({ type: 'error', text: errorText(err) });
     },
   });
 
   const todayRecord = myAttendanceQuery.data;
 
+  // The annotation has to sit on the array literal, not on the result of .filter(): a literal that feeds a method
+  // call is inferred bottom-up, so every `row` below would be implicitly any. Hence two declarations.
+  const allAttendanceColumns: ColumnDef<AttendanceRecord>[] = [
+    { id: 'employee', header: 'Employee', render: (row) => <Box sx={{ fontWeight: 500 }}>{row.userName || row.userId}</Box> },
+    { id: 'date', header: 'Date', render: (row) => row.date },
+    {
+      id: 'in',
+      header: 'In',
+      render: (row) => (row.checkIn ? new Date(row.checkIn).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : <NotSet />),
+    },
+    {
+      id: 'out',
+      header: 'Out',
+      render: (row) => (row.checkOut ? new Date(row.checkOut).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : <NotSet />),
+    },
+    {
+      id: 'location',
+      header: 'Location',
+      render: (row) => {
+        const href = mapHref(row);
+        const label = locationLabel(row);
+        return (
+          <Box
+            data-testid="workforce.row-location"
+            sx={{ fontSize: '0.8rem', color: row.latitude === null ? '#94a3b8' : '#0f172a' }}
+          >
+            {href ? (
+              <Link href={href} target="_blank" rel="noopener noreferrer" underline="hover">
+                {label}
+              </Link>
+            ) : (
+              label
+            )}
+          </Box>
+        );
+      },
+    },
+    {
+      id: 'status',
+      header: 'Status',
+      render: (row) => <Chip label={row.status} size="small" color="success" sx={{ fontSize: '0.7rem' }} />,
+    },
+  ];
+
+  // Employee says nothing on a tab that shows only your own rows.
+  const attendanceColumns = allAttendanceColumns.filter((c) => tab === 'team' || c.id !== 'employee');
+
+
   return (
     <Box>
       <PageHeader title="Workforce Management" subtitle="Daily attendance and check-in." />
+
+      <Tabs
+        value={tab}
+        onChange={(_e, next) => setTab(next as 'mine' | 'team')}
+        sx={{ mb: 3, borderBottom: '1px solid #e2e8f0' }}
+      >
+        <Tab value="mine" label="My attendance" data-testid="workforce.tab-mine" sx={{ textTransform: 'none', fontWeight: 600 }} />
+        {canManageAttendance && (
+          <Tab value="team" label="Team" data-testid="workforce.tab-team" sx={{ textTransform: 'none', fontWeight: 600 }} />
+        )}
+      </Tabs>
 
       {/* Toast Alert */}
       {toastMessage && (
@@ -84,7 +186,9 @@ export function WorkforcePage() {
 
       <Box>
         <Grid container spacing={3} sx={{ mb: 4 }}>
-          {/* Action Card: Check In / Out */}
+          {/* Action Card: Check In / Out. Only on the own-attendance tab: a manager reading the team's log is not
+              checking themselves in. */}
+          {tab === 'mine' && (
           <Grid item xs={12} md={5}>
             <Card sx={{ borderRadius: 3, border: '1px solid #e2e8f0', boxShadow: '0 4px 12px rgba(0,0,0,0.03)' }}>
               <CardContent sx={{ p: 3 }}>
@@ -126,6 +230,19 @@ export function WorkforcePage() {
                       Check Out: {new Date(todayRecord.checkOut).toLocaleTimeString()}
                     </Typography>
                   )}
+                  {todayRecord?.checkIn && (
+                    <Typography
+                      variant="caption"
+                      data-testid="workforce.today-location"
+                      sx={{
+                        color: fixQuality(todayRecord.accuracyM) === 'rough' ? '#b45309' : '#64748b',
+                        display: 'block',
+                        mt: 0.5,
+                      }}
+                    >
+                      Location: {locationLabel(todayRecord)}
+                    </Typography>
+                  )}
                 </Box>
 
                 {/* Notes input */}
@@ -136,7 +253,28 @@ export function WorkforcePage() {
                   placeholder="e.g. Work from home, client visits..."
                   value={attendanceNote}
                   onChange={(e) => setAttendanceNote(e.target.value)}
+                  inputProps={{ 'data-testid': 'workforce.note' }}
                   sx={{ mb: 2 }}
+                />
+
+                {/* P3-04 consent. Plain words, no default, and the check-in works either way. */}
+                <FormControlLabel
+                  control={
+                    <Checkbox
+                      size="small"
+                      checked={shareLocation}
+                      onChange={(e) => setShareLocation(e.target.checked)}
+                      disabled={Boolean(todayRecord?.checkIn)}
+                      data-testid="workforce.share-location"
+                    />
+                  }
+                  label={
+                    <Typography variant="caption" sx={{ color: '#475569' }}>
+                      Share my location with this check-in, so the visit can be verified. Your browser will ask for
+                      permission. You can check in without it.
+                    </Typography>
+                  }
+                  sx={{ mb: 1.5, alignItems: 'flex-start' }}
                 />
 
                 {/* Buttons */}
@@ -147,6 +285,7 @@ export function WorkforcePage() {
                     color="success"
                     disabled={Boolean(todayRecord?.checkIn) || checkInMutation.isPending}
                     onClick={() => checkInMutation.mutate(attendanceNote || undefined)}
+                    data-testid="workforce.check-in"
                     sx={{ py: 1.2, fontWeight: 600, textTransform: 'none', borderRadius: 2 }}
                   >
                     {checkInMutation.isPending ? <CircularProgress size={20} color="inherit" /> : 'Check In'}
@@ -157,6 +296,7 @@ export function WorkforcePage() {
                     color="warning"
                     disabled={!todayRecord?.checkIn || Boolean(todayRecord?.checkOut) || checkOutMutation.isPending}
                     onClick={() => checkOutMutation.mutate(attendanceNote || undefined)}
+                    data-testid="workforce.check-out"
                     sx={{ py: 1.2, fontWeight: 600, textTransform: 'none', borderRadius: 2 }}
                   >
                     {checkOutMutation.isPending ? <CircularProgress size={20} color="inherit" /> : 'Check Out'}
@@ -165,39 +305,22 @@ export function WorkforcePage() {
               </CardContent>
             </Card>
           </Grid>
+          )}
 
-          {/* Attendance Overview Card */}
-          <Grid item xs={12} md={7}>
+          {/* Attendance log */}
+          <Grid item xs={12} md={tab === 'mine' ? 7 : 12}>
             <Card sx={{ borderRadius: 3, border: '1px solid #e2e8f0', boxShadow: 'none', height: '100%' }}>
               <CardContent sx={{ p: 3 }}>
                 <Typography variant="h6" fontWeight={600} sx={{ color: '#0f172a', mb: 2 }}>
-                  Workforce Attendance Log {canManageAttendance ? '(All Agents)' : '(My Log)'}
+                  {tab === 'mine' ? 'My attendance' : 'Team attendance'}
                 </Typography>
-                <DataTable<(typeof attendanceLogQuery.data extends (infer D)[] | undefined ? D : never)>
-                  dataTestId="wrk.table.attendance"
+                <DataTable<AttendanceRecord>
+                  dataTestId={tab === 'mine' ? 'workforce.table-mine' : 'workforce.table-team'}
                   loading={attendanceLogQuery.isLoading}
                   data={attendanceLogQuery.data || []}
                   keyExtractor={(row) => row.id}
                   emptyMessage="No attendance records logged yet."
-                  columns={[
-                    { id: 'employee', header: 'Employee', render: (row) => <Box sx={{ fontWeight: 500 }}>{row.userName || row.userId}</Box> },
-                    { id: 'date', header: 'Date', render: (row) => row.date },
-                    {
-                      id: 'in',
-                      header: 'In',
-                      render: (row) => (row.checkIn ? new Date(row.checkIn).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : <NotSet />),
-                    },
-                    {
-                      id: 'out',
-                      header: 'Out',
-                      render: (row) => (row.checkOut ? new Date(row.checkOut).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : <NotSet />),
-                    },
-                    {
-                      id: 'status',
-                      header: 'Status',
-                      render: (row) => <Chip label={row.status} size="small" color="success" sx={{ fontSize: '0.7rem' }} />,
-                    },
-                  ]}
+                  columns={attendanceColumns}
                 />
               </CardContent>
             </Card>

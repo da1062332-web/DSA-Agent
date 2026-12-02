@@ -13,3 +13,4 @@ export * from './fake-product-version';
 export * from './fake-lender';
 export * from './fake-kyc';
 export * from './fake-bureau';
+export * from './fake-connector-payout-account'; // P3-04 (Devyani)

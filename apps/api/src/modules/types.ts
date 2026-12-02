@@ -4,6 +4,7 @@ import type {
   BankAnalysisPort,
   CommissionPort,
   ConnectorSharePort,
+  ConnectorPayoutAccountPort,
   LenderCaseStatusPort,
   SanctionTranchePort,
   ComplaintSubjectPort,
@@ -55,6 +56,8 @@ export interface ApiDeps {
   commissionPort?: CommissionPort;
   /** P2-03: a connector's own share of a lender commission, for finance. Provided by origination/connectors. */
   connectorSharePort?: ConnectorSharePort;
+  /** P3-04: the payee's bank account for the NEFT payout file, for finance. Provided by origination/connectors. */
+  connectorPayoutAccountPort?: ConnectorPayoutAccountPort;
   /** P1-07: the MIS import moves lender cases and records tranches only through these. */
   lenderCaseStatusPort?: LenderCaseStatusPort;
   sanctionTranchePort?: SanctionTranchePort;
