@@ -46,6 +46,7 @@ import { registerPaths as paths_platform_admin } from './modules/platform-admin/
 import { registerPaths as paths_platform_imports } from './modules/platform/imports/openapi-paths';
 import { registerPaths as paths_reconciliation } from './modules/reconciliation/openapi-paths';
 import { registerPaths as paths_reporting } from './modules/reporting/openapi-paths';
+import { registerPaths as paths_support } from './modules/support/openapi-paths'; // P4-12 (Dipanshu)
 
 const MODULES = [
   platform,
@@ -95,6 +96,7 @@ const PATH_MODULES = [
   paths_platform_imports,
   paths_reconciliation,
   paths_reporting,
+  paths_support,
 ];
 
 export function buildOpenApiDocument() {

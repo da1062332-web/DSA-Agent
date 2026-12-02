@@ -58,6 +58,7 @@ import { PageHeader, AppButton } from '../../ui';
 import type { ConversionResponse } from './types';
 import { NotSet } from '../../ui/NotSet';
 import { RecordLink } from '../../ui/RecordLink';
+import { ReportProblemButton } from '../support/ReportProblemButton'; // P4-12 (Dipanshu)
 
 /** "Created 1 Dec 2026", or null when the value is missing or not a date. */
 function readableDate(value: string | null | undefined, format: Intl.DateTimeFormatOptions, label: string): string | null {
@@ -347,6 +348,8 @@ export function LeadDetail() {
         }
         actions={
           <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap">
+            {/* P4-12 (Dipanshu): report a system problem against this lead and its state. */}
+            <ReportProblemButton referenceType="LEAD" referenceId={lead.id} stage={lead.state} />
             {/* P3-01: the telecaller's call outcome and handover to the branch RM. */}
             {etag && (
               <Can permission="lead.update">

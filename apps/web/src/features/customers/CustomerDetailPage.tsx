@@ -39,6 +39,7 @@ import { STATUS_LABELS } from '../applications/rules';
 import type { Application } from '../applications/ApplicationsPage';
 import { NotSet } from '../../ui/NotSet';
 import { RecordLink } from '../../ui/RecordLink';
+import { ReportProblemButton } from '../support/ReportProblemButton'; // P4-12 (Dipanshu)
 
 export function CustomerDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -155,6 +156,8 @@ export function CustomerDetailPage() {
         }
         actions={
           <Stack direction="row" spacing={1.5}>
+            {/* P4-12 (Dipanshu): report a system problem against this customer. */}
+            <ReportProblemButton referenceType="CUSTOMER" referenceId={customer.id} />
             <Can action="customer.update">
               <Button variant="outlined" onClick={handleOpenEdit}>
                 Edit Profile

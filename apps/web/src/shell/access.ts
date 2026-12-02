@@ -78,6 +78,8 @@ export const NAV_GROUPS: NavGroup[] = [
       },
       { label: 'Activity', to: '/activities', anyOf: opens('activity.read') },
       { label: 'Notifications', to: '/notifications' },
+      // P4-12 (Dipanshu): the problems I reported to the support desk.
+      { label: 'My support tickets', to: '/support', anyOf: ['support_ticket.create', 'support_ticket.manage'] },
     ],
   },
   {
@@ -209,6 +211,8 @@ export const NAV_GROUPS: NavGroup[] = [
       // Role administration only (task P0-07). The API still lets user.manage read roles, because assigning a role on the Users screen
       // needs the list; that is not a reason to show a branch manager the role and permission matrix.
       { label: 'Access control', to: '/roles', anyOf: ['role.read', 'role.manage'] },
+      // P4-12 (Dipanshu): the support queue, for Tenant administrators and DSA owners.
+      { label: 'Support desk', to: '/support-desk', anyOf: ['support_ticket.manage'] },
       { label: 'Organisation', to: '/admin/organisation', anyOf: opens('org.manage') },
       { label: 'Branches', to: '/admin/branches', anyOf: opens('org.manage') },
       { label: 'Teams', to: '/admin/teams', anyOf: opens('team.manage') },

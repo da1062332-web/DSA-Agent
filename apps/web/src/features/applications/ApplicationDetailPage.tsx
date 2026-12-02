@@ -33,6 +33,7 @@ import { AppButton } from '../../ui';
 import { JOURNEY, journeyState, selectedStageIndex } from './loan-file';
 import { CompleteApplication } from './file/CompleteApplication';
 import { LoanFileHeader } from './file/LoanFileHeader';
+import { ReportProblemButton } from '../support/ReportProblemButton'; // P4-12 (Dipanshu)
 import { OverviewPanel } from './file/OverviewPanel';
 import { Section } from './file/parts';
 import { StatusTimeline, type StatusHistoryEntry } from './file/StatusTimeline';
@@ -109,6 +110,10 @@ export function ApplicationDetailPage() {
   return (
     <Box data-testid="application.file">
       <LoanFileHeader app={a} journey={journey} />
+      {/* P4-12 (Dipanshu): report a system problem against this file and the stage it is at. */}
+      <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: -1, mb: 1 }}>
+        <ReportProblemButton referenceType="LOAN_APPLICATION" referenceId={a.id} stage={a.status} />
+      </Box>
       {banners}
       <OverviewPanel
         app={a}

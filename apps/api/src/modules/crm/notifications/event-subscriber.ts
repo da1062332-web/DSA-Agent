@@ -7,7 +7,7 @@ import { NotificationService } from './notification-service';
 
 export interface Notice {
   userId: string;
-  category: 'TASK' | 'LEAD' | 'APPLICATION';
+  category: 'TASK' | 'LEAD' | 'APPLICATION' | 'SYSTEM' | 'ALERT';
   title: string;
   deepLink: string;
 }
@@ -36,6 +36,19 @@ export function noticesFor(event: DomainEventEnvelope): Notice[] {
         title: 'A loan application has been assigned to you',
         deepLink: `/applications/${event.subject.id}`,
       }));
+    }
+    // P4-12 (Dipanshu): the reporter hears when their support ticket is resolved; a missed SLA no task carries is an alert.
+    case 'support_ticket.status_changed': {
+      const reporter = text(data.reporterId);
+      if (!reporter || data.toStatus !== 'RESOLVED') return [];
+      const deepLink = `/support?ticket=${event.subject.id}`;
+      return [{ userId: reporter, category: 'SYSTEM', title: 'Your support ticket was resolved', deepLink }];
+    }
+    case 'support_ticket.sla_breached': {
+      const to = text(data.alertUserId);
+      if (!to) return [];
+      const title = `A ${text(data.priority) ?? 'support'} ticket missed its SLA`;
+      return [{ userId: to, category: 'ALERT', title, deepLink: `/support-desk?ticket=${event.subject.id}` }];
     }
     default:
       return [];
