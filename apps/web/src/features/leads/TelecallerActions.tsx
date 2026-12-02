@@ -365,6 +365,8 @@ export function TelecallerActions({
   canHandOver?: boolean;
 }) {
   const [dialogOpen, setDialogOpen] = useState(false);
+  // TC-LEAD-WF2-015: handing over moves the lead out of the telecaller's view, so it is confirmed first.
+  const [confirmHandover, setConfirmHandover] = useState(false);
   const [callOpen, setCallOpen] = useState(false);
   // Fixed per lead version: pressing Handover twice replays the first press (one task).
   const handoverKey = useMemo(() => newIdempotencyKey(), [lead.id, etag]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -388,12 +390,35 @@ export function TelecallerActions({
           variant="outlined"
           color="success"
           disabled={handover.isPending}
-          onClick={() => handover.mutate()}
+          onClick={() => setConfirmHandover(true)}
           data-testid="leads.action.handover"
         >
           Hand over to RM
         </Button>
       )}
+      <Dialog open={confirmHandover} onClose={() => setConfirmHandover(false)} maxWidth="xs" fullWidth>
+        <DialogTitle>Hand over to the relationship manager?</DialogTitle>
+        <DialogContent>
+          <Typography variant="body2" color="text.secondary">
+            The lead moves to the branch RM and leaves your list. You can no longer call or update it after this.
+          </Typography>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setConfirmHandover(false)}>Cancel</Button>
+          <Button
+            variant="contained"
+            color="success"
+            disabled={handover.isPending}
+            onClick={() => {
+              setConfirmHandover(false);
+              handover.mutate();
+            }}
+            data-testid="leads.handover.confirm"
+          >
+            Hand over
+          </Button>
+        </DialogActions>
+      </Dialog>
       <CallLeadDialog
         lead={lead}
         open={callOpen}
