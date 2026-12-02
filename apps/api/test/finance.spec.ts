@@ -1,6 +1,7 @@
 // apps/api/test/finance.spec.ts — owner: Developer 5 (Bhushan)
 // Test coverage for Module 30: Commission and Payouts (MOD-COM / MOD-PAY)
 import type { PermissionCode, RequestContext, Tx, TxRunner } from '@dsa/contracts';
+import { FakeConnectorPayoutAccountPort } from '@dsa/contracts/fakes';
 import crypto from 'node:crypto';
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
@@ -1443,7 +1444,15 @@ describe('Module 30 Part B: Payouts (MOD-PAY)', () => {
   it('TC-PAY-016 Bank file generation, formula injection protection, SHA-256 verification, and storage retrieval', async () => {
     const repo = new InMemoryFinanceRepository();
     const storage = new InMemoryFinancialStorage();
-    const service = new FinanceService({ repository: repo, storage });
+    // P3-04: a file is written only when every payee resolves to an approved bank account, so this case now supplies
+    // one. Before that, the file it checked carried NOT_CONFIGURED and a hardcoded IFSC on every row — the formula
+    // injection, checksum and tamper assertions below held over a file no bank could have paid from.
+    const accounts = new FakeConnectorPayoutAccountPort();
+    const service = new FinanceService({
+      repository: repo,
+      storage,
+      connectorPayoutAccount: accounts,
+    });
     const makerCtx: RequestContext = {
       principal: testPrincipal({
         id: 'usr_maker_bf_01',
@@ -1467,6 +1476,13 @@ describe('Module 30 Part B: Payouts (MOD-PAY)', () => {
 
     // Formula injection payload as connector ID
     const formulaPayload = '=cmd|"/C calc"!A0';
+    // The payee resolves, so the file is written and the assertions below run against a real one. The injection
+    // payload stays in the ConnectorId column, which is the column this case is about.
+    accounts.set(formulaPayload, {
+      accountHolderName: 'Formula Test Connector',
+      accountNumber: '912010033445566',
+      ifscCode: 'HDFC0001234',
+    });
     const pId = 'cpay_01JBF000000000000000000001';
     await repo.insertCommissionPayable(tx, {
       id: pId,

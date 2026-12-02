@@ -1,6 +1,6 @@
 // apps/web/src/features/tasks/TaskList.tsx — owner: Dev 6 — UI-TASK-001 Task Management (DSA Notion MODULE 9).
 import React, { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery } from '@tanstack/react-query';
 import {
   Alert,
   Box,
@@ -34,18 +34,35 @@ import type { TaskResource } from './types';
 import { RecordLink } from '../../ui/RecordLink';
 import { RowAction } from '../../shell/RowAction';
 
+/** The status filter's options. Values are the statuses the API accepts (TaskStatusEnum). */
+export const TASK_STATUS_FILTERS = [
+  { value: '', label: 'All Statuses' },
+  { value: 'OPEN', label: 'Open' },
+  { value: 'IN_PROGRESS', label: 'In Progress' },
+  { value: 'SNOOZED', label: 'Snoozed' },
+  { value: 'COMPLETED', label: 'Completed' },
+  { value: 'CANCELLED', label: 'Cancelled' },
+] as const;
+
 export function TaskList(): React.ReactElement {
   const [view, setView] = useState<'MINE' | 'QUEUES' | 'ALL'>('MINE');
   const [statusFilter, setStatusFilter] = useState<string>('');
   const [openCreateDialog, setOpenCreateDialog] = useState(false);
   const [selectedTask, setSelectedTask] = useState<TaskResource | null>(null);
 
-  const { data, isLoading, error } = useQuery({
+  // The list is paged by the server (20 at a time). Each page is added to the list when the user asks for more; without this the
+  // tasks after the first page could never be seen.
+  const query = useInfiniteQuery({
     queryKey: ['tasks', view, statusFilter],
-    queryFn: () => listTasks({ view, status: statusFilter || undefined }),
+    queryFn: ({ pageParam }) =>
+      listTasks({ view, status: statusFilter || undefined, cursor: pageParam ?? undefined }),
+    initialPageParam: null as string | null,
+    getNextPageParam: (last) => last.nextCursor ?? undefined,
   });
-
-  const tasks = data?.data ?? [];
+  const isLoading = query.isLoading;
+  const error = query.error;
+  const tasks: TaskResource[] = query.data?.pages.flatMap((page) => page.data) ?? [];
+  const hasMore = query.hasNextPage;
 
   const taskColumns: ColumnDef<TaskResource>[] = [
     {
@@ -69,13 +86,7 @@ export function TaskList(): React.ReactElement {
         <Chip
           label={task.priority}
           size="small"
-          color={
-            task.priority === 'HIGH'
-              ? 'error'
-              : task.priority === 'MEDIUM'
-                ? 'warning'
-                : 'default'
-          }
+          color={task.priority === 'HIGH' ? 'error' : task.priority === 'MEDIUM' ? 'warning' : 'default'}
         />
       ),
     },
@@ -111,18 +122,19 @@ export function TaskList(): React.ReactElement {
       id: 'actions',
       header: 'Actions',
       align: 'right',
-      accessor: (task) =>
+      accessor: (task) => (
         <RowAction allowed={task.status !== 'COMPLETED' && task.status !== 'CANCELLED'} action="task.update">
-            <Button
-              size="small"
-              variant="outlined"
-              onClick={() => setSelectedTask(task)}
-              data-testid="tasks.complete"
-              sx={{ textTransform: 'none', borderRadius: 1.5 }}
-            >
-              Complete
-            </Button>
-        </RowAction>,
+          <Button
+            size="small"
+            variant="outlined"
+            onClick={() => setSelectedTask(task)}
+            data-testid="tasks.complete"
+            sx={{ textTransform: 'none', borderRadius: 1.5 }}
+          >
+            Complete
+          </Button>
+        </RowAction>
+      ),
     },
   ];
 
@@ -150,7 +162,7 @@ export function TaskList(): React.ReactElement {
         <StatCard
           title="Total Tasks"
           value={tasks.length}
-          subtext="Current view work items"
+          subtext={hasMore ? 'Loaded so far; load more below' : 'Current view work items'}
         />
         <StatCard
           title="High Priority"
@@ -166,16 +178,15 @@ export function TaskList(): React.ReactElement {
         />
       </StatCardGrid>
 
-      {error && <Alert severity="error" sx={{ mb: 3 }}>Failed to load tasks: {(error as Error).message}</Alert>}
+      {error && (
+        <Alert severity="error" sx={{ mb: 3 }}>
+          Failed to load tasks: {(error as Error).message}
+        </Alert>
+      )}
 
       {/* View Tabs */}
       <Box sx={{ borderBottom: 1, borderColor: 'divider', mb: 3 }}>
-        <Tabs
-          value={view}
-          onChange={(_, val) => setView(val)}
-          indicatorColor="primary"
-          textColor="primary"
-        >
+        <Tabs value={view} onChange={(_, val) => setView(val)} indicatorColor="primary" textColor="primary">
           <Tab label="Mine" value="MINE" />
           <Tab label="Queues" value="QUEUES" />
           <Tab label="All Visible" value="ALL" />
@@ -186,17 +197,21 @@ export function TaskList(): React.ReactElement {
       <FilterToolbar
         filters={
           <FormControl size="small" sx={{ minWidth: 160 }}>
-            <InputLabel>Status</InputLabel>
+            <InputLabel id="task-status-label" shrink>
+              Status
+            </InputLabel>
             <Select
+              labelId="task-status-label"
               value={statusFilter}
               label="Status"
+              displayEmpty
               onChange={(e) => setStatusFilter(e.target.value)}
             >
-              <MenuItem value="">All Statuses</MenuItem>
-              <MenuItem value="OPEN">Open</MenuItem>
-              <MenuItem value="IN_PROGRESS">In Progress</MenuItem>
-              <MenuItem value="COMPLETED">Completed</MenuItem>
-              <MenuItem value="CANCELLED">Cancelled</MenuItem>
+              {TASK_STATUS_FILTERS.map((f) => (
+                <MenuItem key={f.value} value={f.value}>
+                  {f.label}
+                </MenuItem>
+              ))}
             </Select>
           </FormControl>
         }
@@ -207,11 +222,21 @@ export function TaskList(): React.ReactElement {
           <CircularProgress />
         </Box>
       ) : (
-        <DataTable<TaskResource>
-          columns={taskColumns}
-          data={tasks}
-          emptyTitle="No tasks found."
-        />
+        <>
+          <DataTable<TaskResource> columns={taskColumns} data={tasks} emptyTitle="No tasks found." />
+          {hasMore && (
+            <Box sx={{ display: 'flex', justifyContent: 'center', mt: 2 }}>
+              <Button
+                variant="outlined"
+                onClick={() => void query.fetchNextPage()}
+                disabled={query.isFetchingNextPage}
+                data-testid="tasks.load-more"
+              >
+                {query.isFetchingNextPage ? 'Loading…' : 'Load more'}
+              </Button>
+            </Box>
+          )}
+        </>
       )}
 
       {openCreateDialog && <TaskCreateDialog open onClose={() => setOpenCreateDialog(false)} />}
