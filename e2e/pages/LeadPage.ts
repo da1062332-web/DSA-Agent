@@ -32,7 +32,8 @@ export class LeadPage extends BasePage {
   readonly qualifyIncomeField = this.page.locator('[data-testid="qualify.monthlyIncome"] input');
   readonly submitQualifyBtn = this.page.locator('[data-testid="qualify.submit"]');
   readonly convertBtn = this.page.locator('[data-testid="lead.action.convert"]');
-  readonly assignBtn = this.page.locator('[data-testid="lead.action.assign"]');
+  // Assign and Reassign are offered once, in the assignment banner (TC-LEAD-WF2-011, -019).
+  readonly assignBtn = this.page.locator('[data-testid="lead.action.assign-banner"]');
 
   // Follow-ups, Activities & Tasks Locators
   readonly followUpsCard = this.page.locator('[data-testid="lead.follow-ups"]');

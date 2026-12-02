@@ -4,12 +4,14 @@ import {
   Alert,
   Box,
   Button,
+  Checkbox,
   Chip,
   Dialog,
   DialogActions,
   DialogContent,
   DialogTitle,
   FormControl,
+  FormControlLabel,
   Grid,
   InputLabel,
   MenuItem,
@@ -28,7 +30,7 @@ import {
 } from '@dsa/contracts';
 import { TemplateChannelFields } from './TemplateChannelFields';
 import { TemplatePreview } from './TemplatePreview';
-import { channelFieldProblems, channelFieldsPayload } from './template-fields';
+import { channelFieldProblems, channelFieldsPayload, unknownVariables } from './template-fields';
 
 export interface TemplateEditorProps {
   open: boolean;
@@ -87,6 +89,9 @@ export function TemplateEditor({ open, onClose, onSuccess }: TemplateEditorProps
   const bodyRef = useRef<HTMLTextAreaElement | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // DEF-19: a name the CRM has no value for is flagged, and saving needs the author to say it is meant.
+  const [unknownConfirmed, setUnknownConfirmed] = useState(false);
+  const unknownVars = React.useMemo(() => unknownVariables(body), [body]);
 
   const handleAddVariable = () => {
     const trimmed = newVarName.trim();
@@ -152,6 +157,13 @@ export function TemplateEditor({ open, onClose, onSuccess }: TemplateEditorProps
 
     if (bodyVariables.undeclared.length > 0) {
       setError(`Template body uses undeclared variable(s): {{${bodyVariables.undeclared.join('}}, {{')}}}. Declare them below before approving.`);
+      return;
+    }
+
+    if (unknownVars.length > 0 && !unknownConfirmed) {
+      setError(
+        `{{${unknownVars.join('}}, {{')}}} ${unknownVars.length === 1 ? 'is not a variable' : 'are not variables'} the CRM knows. Check the spelling, or tick the box under the preview to keep ${unknownVars.length === 1 ? 'it' : 'them'}.`,
+      );
       return;
     }
 
@@ -352,6 +364,26 @@ export function TemplateEditor({ open, onClose, onSuccess }: TemplateEditorProps
               {bodyVariables.undeclared.length > 0 && (
                 <Alert severity="warning" sx={{ mb: 1.5 }}>
                   Undeclared variable(s) found in body: <strong>{bodyVariables.undeclared.map(v => `{{${v}}}`).join(', ')}</strong>. Please declare them above or remove them from the message body.
+                </Alert>
+              )}
+              {unknownVars.length > 0 && (
+                <Alert severity="warning" sx={{ mb: 1.5 }} data-testid="template.unknown-variables">
+                  <strong>{unknownVars.map((v) => `{{${v}}}`).join(', ')}</strong>{' '}
+                  {unknownVars.length === 1 ? 'is not a variable' : 'are not variables'} the CRM fills in by itself, so the preview shows{' '}
+                  {unknownVars.map((v) => `[${v}]`).join(', ')}. Check the spelling. If you meant {unknownVars.length === 1 ? 'it' : 'them'}, whoever sends
+                  this message must type the value.
+                  <FormControlLabel
+                    sx={{ display: 'block', mt: 1 }}
+                    control={
+                      <Checkbox
+                        size="small"
+                        checked={unknownConfirmed}
+                        onChange={(e) => setUnknownConfirmed(e.target.checked)}
+                        inputProps={{ 'data-testid': 'template.unknown-variables.confirm' } as React.InputHTMLAttributes<HTMLInputElement>}
+                      />
+                    }
+                    label="I meant to use these variables"
+                  />
                 </Alert>
               )}
               <TemplatePreview channel={channel} code={code} body={body} subject={subject} />

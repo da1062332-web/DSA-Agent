@@ -45,6 +45,8 @@ export interface Lender {
   updatedAt: string;
   empanelments?: Empanelment[];
   contacts?: LenderContact[];
+  /** On the list only: how many ACTIVE empanelments the lender has. */
+  activeEmpanelments?: number;
 }
 
 export interface CreateLenderInput {

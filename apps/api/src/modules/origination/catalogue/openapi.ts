@@ -80,7 +80,10 @@ export function registerOpenApi(registry: OpenAPIRegistry): void {
     summary: 'List lenders (any signed-in staff)',
     request: { query: ListQuery as never },
     responses: {
-      200: { description: 'Page of lenders', content: json(listResponse(Lender)) },
+      200: {
+        description: 'Page of lenders, each with the number of its ACTIVE empanelments',
+        content: json(listResponse(Lender.extend({ activeEmpanelments: z.number().int().min(0) }))),
+      },
       401: { description: 'UNAUTHENTICATED' },
     },
   });

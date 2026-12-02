@@ -70,10 +70,15 @@ export function ProductCataloguePage() {
   const [formAmountMax, setFormAmountMax] = useState<number>(50000000);
   const [formTenureMin, setFormTenureMin] = useState<number>(12);
   const [formTenureMax, setFormTenureMax] = useState<number>(240);
-  const [formRateText, setFormRateText] = useState<string>('8.50% - 11.00% p.a.');
-  const [formFeeText, setFormFeeText] = useState<string>('0.5% + GST');
+  // DEF-21 (re-test 2026-12-02): no made-up rate or fee is pre-filled, or it is saved as the lender's terms when nobody changes it.
+  const [formRateText, setFormRateText] = useState<string>('');
+  const [formFeeText, setFormFeeText] = useState<string>('');
   const [creating, setCreating] = useState<boolean>(false);
   const [createError, setCreateError] = useState<string | null>(null);
+  // Deactivating needs a reason (API-PRD-005); the dialog asks for it.
+  const [deactivating, setDeactivating] = useState<LoanProduct | null>(null);
+  const [deactivateReason, setDeactivateReason] = useState<string>('');
+  const [deactivateError, setDeactivateError] = useState<string | null>(null);
 
   const loadData = async () => {
     try {
@@ -167,15 +172,38 @@ export function ProductCataloguePage() {
     }
   };
 
+  const changeStatus = async (product: LoanProduct, nextStatus: ProductStatus, reason?: string) => {
+    await updateProductStatus(product.id, nextStatus, product.version, reason);
+    setSuccessMsg(`Product "${product.name}" status updated to ${nextStatus}.`);
+    await loadData();
+  };
+
   const handleToggleStatus = async (product: LoanProduct) => {
-    const nextStatus: ProductStatus = product.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE';
+    if (product.status === 'ACTIVE') {
+      setDeactivating(product);
+      setDeactivateReason('');
+      setDeactivateError(null);
+      return;
+    }
     try {
       setError(null);
-      await updateProductStatus(product.id, nextStatus);
-      setSuccessMsg(`Product "${product.name}" status updated to ${nextStatus}.`);
-      await loadData();
+      await changeStatus(product, 'ACTIVE');
     } catch (err) {
       setError(errorText(err));
+    }
+  };
+
+  const handleConfirmDeactivate = async () => {
+    if (!deactivating) return;
+    if (deactivateReason.trim().length < 2) {
+      setDeactivateError('Give a reason to deactivate the product.');
+      return;
+    }
+    try {
+      await changeStatus(deactivating, 'INACTIVE', deactivateReason.trim());
+      setDeactivating(null);
+    } catch (err) {
+      setDeactivateError(errorText(err));
     }
   };
 
@@ -467,6 +495,8 @@ export function ProductCataloguePage() {
                 <TextField
                   fullWidth
                   label="Illustrative Interest Rate"
+                  placeholder="e.g. 8.50% - 11.00% p.a."
+                  helperText="Optional. Leave empty if the lender has not given one."
                   value={formRateText}
                   onChange={(e) => setFormRateText(e.target.value)}
                 />
@@ -475,6 +505,8 @@ export function ProductCataloguePage() {
                 <TextField
                   fullWidth
                   label="Processing Fee Text"
+                  placeholder="e.g. 0.5% + GST"
+                  helperText="Optional. Leave empty if the lender has not given one."
                   value={formFeeText}
                   onChange={(e) => setFormFeeText(e.target.value)}
                 />
@@ -488,6 +520,35 @@ export function ProductCataloguePage() {
             </Button>
           </DialogActions>
         </form>
+      </Dialog>
+
+      <Dialog open={!!deactivating} onClose={() => setDeactivating(null)} maxWidth="sm" fullWidth>
+        <DialogTitle>Deactivate {deactivating?.name}</DialogTitle>
+        <DialogContent>
+          {deactivateError && (
+            <Alert severity="error" sx={{ mb: 2 }}>
+              {deactivateError}
+            </Alert>
+          )}
+          <TextField
+            autoFocus
+            fullWidth
+            required
+            multiline
+            minRows={2}
+            label="Reason"
+            value={deactivateReason}
+            onChange={(e) => setDeactivateReason(e.target.value)}
+            inputProps={{ maxLength: 200, 'data-testid': 'products.deactivate.reason' }}
+            sx={{ mt: 1 }}
+          />
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setDeactivating(null)}>Cancel</Button>
+          <Button variant="contained" color="warning" onClick={handleConfirmDeactivate} data-testid="products.deactivate.confirm">
+            Deactivate
+          </Button>
+        </DialogActions>
       </Dialog>
     </Container>
   );

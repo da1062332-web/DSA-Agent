@@ -38,8 +38,9 @@ export function targetKind(purpose: ConsentPurposeValue): TargetKind {
   }
 }
 
-/** The lender the form has always pre-filled for a lender or agency target. A bureau has NO default: the person must choose. */
-export const DEFAULT_LENDER_TARGET = 'LENDER_HDFC_01';
+// No target is pre-filled for any purpose: the person chooses the lender, agency or bureau. The form used to pre-fill 'LENDER_HDFC_01', which is
+// not a lender of any tenant, so a consent to share with a lender could be saved without anyone choosing one (manual test report 2026-12-02,
+// CONS-01 / DEF-11).
 
 export const isBureau = (value: string): value is CreditBureau =>
   (CREDIT_BUREAUS as readonly string[]).includes(value);
@@ -49,9 +50,8 @@ export const isConsentPurpose = (value: string): value is ConsentPurposeValue =>
 
 /**
  * The target to hold after the person changes the purpose. A target belongs to ONE purpose and is never carried to another: a bureau chosen
- * for BUREAU_PULL is dropped when the purpose changes, and a lender typed for SHARE_WITH_LENDER does not stay behind for CONTACT. The one
- * carry-over that existed before is kept: a lender or agency target stays when the person moves between those two, and an empty one gets the
- * pre-filled lender.
+ * for BUREAU_PULL is dropped when the purpose changes, a lender chosen for SHARE_WITH_LENDER does not stay behind for CONTACT, and a lender is
+ * not an agency: every change of purpose starts with an empty target.
  */
 export function targetAfterPurposeChange(
   from: ConsentPurposeValue,
@@ -59,11 +59,7 @@ export function targetAfterPurposeChange(
   current: string,
 ): string {
   if (from === to) return current;
-  const toKind = targetKind(to);
-  if (toKind === 'NONE' || toKind === 'BUREAU') return '';
-  const fromKind = targetKind(from);
-  const carried = fromKind === 'LENDER' || fromKind === 'AGENCY' ? current : '';
-  return carried || DEFAULT_LENDER_TARGET;
+  return '';
 }
 
 export interface ConsentFormValues {

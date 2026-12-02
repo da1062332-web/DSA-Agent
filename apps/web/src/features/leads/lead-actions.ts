@@ -8,7 +8,7 @@ export interface LeadActions {
   markInProgress: boolean; // T-LEAD-02 from NEW or CONTACT_ATTEMPTED, needs lead.update
   qualify: boolean; // T-LEAD-04 from an open, unqualified state, needs lead.qualify
   disqualify: boolean; // T-LEAD-05 from any state that is not closed, needs lead.qualify
-  reopen: boolean; // T-LEAD-06 from DISQUALIFIED or NOT_CONTACTABLE, needs lead.reopen
+  reopen: boolean; // T-LEAD-06 from DISQUALIFIED or NOT_CONTACTABLE, needs lead.reopen, or lead.update when the user holds no lead.reopen
   archive: boolean; // T-LEAD-07, needs lead.archive (SUB-LEAD.10)
   restore: boolean; // API-LEAD-014 from ARCHIVED, needs lead.archive
   convert: boolean; // API-LEAD-007 from QUALIFIED, needs application.create
@@ -19,14 +19,32 @@ export interface LeadActions {
 const CLOSED = ['CONVERTED', 'MERGED', 'ARCHIVED'];
 const OPEN = ['NEW', 'CONTACT_ATTEMPTED', 'IN_PROGRESS', 'QUALIFIED'];
 
+/** Each lead id once, in the order given (TC-LEAD-WF2-018: a lead listed twice is shown once). */
+export function distinctIds(ids: readonly string[] | null | undefined): string[] {
+  return Array.from(new Set(ids ?? []));
+}
+
+/**
+ * True when the lead's owner already holds a relationship manager role. TC-LEAD-WF2-010: such a lead is already with the RM, so
+ * "Hand over to RM" is not offered again.
+ */
+export function ownerIsRelationshipManager(roles: readonly string[] | undefined): boolean {
+  return (roles ?? []).some((role) => role.toLowerCase().includes('relationship'));
+}
+
 export function leadActions(state: string, can: (code: string) => boolean): LeadActions {
   const early = state === 'NEW' || state === 'CONTACT_ATTEMPTED';
+  const contacted = state === 'CONTACT_ATTEMPTED' || state === 'IN_PROGRESS';
   return {
     attemptContact: early && can('lead.update'),
     markInProgress: early && can('lead.update'),
-    qualify: (early || state === 'IN_PROGRESS') && can('lead.qualify'),
-    disqualify: !CLOSED.includes(state) && state !== 'DISQUALIFIED' && can('lead.qualify'),
-    reopen: (state === 'DISQUALIFIED' || state === 'NOT_CONTACTABLE') && can('lead.reopen'),
+    // TC-LEAD-WF2-017: qualifying and disqualifying need contact to have been attempted, so not from a NEW lead.
+    qualify: contacted && can('lead.qualify'),
+    disqualify: (contacted || state === 'QUALIFIED') && can('lead.qualify'),
+    // The API (leads/authz-helper.ts requireLeadAccess) accepts lead.update when the user holds no lead.reopen. Asking for lead.reopen
+    // alone hid the button from users the API lets reopen (manual test report 2026-12-02, LEAD-09 / DEF-01).
+    reopen:
+      (state === 'DISQUALIFIED' || state === 'NOT_CONTACTABLE') && (can('lead.reopen') || can('lead.update')),
     archive: !CLOSED.includes(state) && can('lead.archive'),
     restore: state === 'ARCHIVED' && can('lead.archive'),
     convert: state === 'QUALIFIED' && can('application.create'),

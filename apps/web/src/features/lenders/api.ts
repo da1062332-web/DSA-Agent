@@ -38,6 +38,31 @@ export async function fetchLenderById(id: string): Promise<Lender> {
   return apiFetch<Lender>(`/v1/lenders/${id}`);
 }
 
+/** The lender's empanelments (GET /v1/lenders/{id}/empanelments). The lender resource itself does not carry them. */
+export async function fetchLenderEmpanelments(lenderId: string): Promise<Empanelment[]> {
+  const res = await apiFetch<{ data: Empanelment[] }>(`/v1/lenders/${lenderId}/empanelments`);
+  return res.data ?? [];
+}
+
+/** The lender's current contacts (GET /v1/lenders/{id}/contacts). The lender resource itself does not carry them. */
+export async function fetchLenderContacts(lenderId: string): Promise<LenderContact[]> {
+  const res = await apiFetch<{ data: LenderContact[] }>(`/v1/lenders/${lenderId}/contacts`);
+  return res.data ?? [];
+}
+
+/**
+ * A lender with its empanelments and contacts, read in parallel. Manual test report 2026-12-02, LND-01 / DEF-06: the page read
+ * `lender.empanelments` and `lender.contacts` from GET /v1/lenders/{id}, which has neither, so what was saved never appeared.
+ */
+export async function fetchLenderWithDetails(id: string): Promise<Lender> {
+  const [lender, empanelments, contacts] = await Promise.all([
+    fetchLenderById(id),
+    fetchLenderEmpanelments(id),
+    fetchLenderContacts(id),
+  ]);
+  return { ...lender, empanelments, contacts };
+}
+
 export async function createLender(input: CreateLenderInput): Promise<Lender> {
   return apiFetch<Lender>('/v1/lenders', {
     method: 'POST',

@@ -3,7 +3,7 @@ import { Box, CircularProgress, Container } from '@mui/material';
 import { useSearchParams } from 'react-router-dom';
 import { PLATFORM_TENANT_ID } from '@dsa/contracts';
 import { useMe } from '../../api/useMe';
-import { ACTIVE_ROLE_KEY } from '../../auth/session-prefs';
+import { ACTIVE_ROLE_KEY, writeActiveRole } from '../../auth/session-prefs';
 import { HomePage } from '../../shell/HomePage';
 import { AdminDashboard } from './AdminDashboard';
 import { ComplianceDashboard } from './ComplianceDashboard';
@@ -45,7 +45,7 @@ export function RoleDashboardRouter() {
   const handleRoleChange = (role: DashboardRole) => {
     setActiveRole(role);
     if (typeof window !== 'undefined') {
-      localStorage.setItem(ACTIVE_ROLE_KEY, role);
+      writeActiveRole(role);
     }
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev);

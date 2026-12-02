@@ -284,6 +284,19 @@ export const ROLE_GRANTS_M124: Record<string, string[]> = {
   ...Object.fromEntries(SUPPORT_REPORTERS.map((role) => [role, ['support_ticket.create']])),
 };
 
+// What migration M-139 (manual test report 2026-12-02, owner Prathamesh) grants. Additive; a test compares this list with the migration's rows
+// and with tools/sql/0139/verify.sql. M-034 and M-085 granted these only to the roles of the tenants that existed when they ran (and partly to role
+// codes nobody creates), and this seed never had them, so a tenant provisioned from it could not open complaints or reopen a lead.
+export const ROLE_GRANTS_M139: Record<string, string[]> = {
+  'ROLE-TENANT-ADMIN': ['complaint.create', 'complaint.read', 'complaint.manage'],
+  'ROLE-ORG-OWNER': ['complaint.create', 'complaint.read', 'complaint.manage', 'lead.reopen'],
+  'ROLE-BRANCH-MGR': ['complaint.create', 'complaint.read', 'complaint.manage', 'lead.reopen'],
+  'ROLE-TEAM-MGR': ['complaint.create', 'complaint.read', 'complaint.manage', 'lead.reopen'],
+  'ROLE-COMPLIANCE': ['complaint.create', 'complaint.read', 'complaint.manage'],
+  'ROLE-RM': ['complaint.create', 'complaint.read'],
+  'ROLE-SALES-EXEC': ['complaint.create', 'complaint.read'],
+};
+
 /** M-156 (P3-01 follow-up, 2026-12-01): the telecaller calls and hands over; the RM or a manager qualifies or disqualifies. */
 export const ROLE_GRANT_TRIMS_M156: Record<string, string[]> = {
   'ROLE-SALES-EXEC': ['lead.qualify'],
@@ -374,6 +387,7 @@ export const ROLES: RoleSeed[] = BASE_ROLES.map((r) => ({
       ...(ROLE_GRANTS_M130[r.code] ?? []),
       ...(ROLE_GRANTS_M136[r.code] ?? []),
       ...(ROLE_GRANTS_M124[r.code] ?? []),
+      ...(ROLE_GRANTS_M139[r.code] ?? []),
     ]),
   ]
     .filter((p) => !(ROLE_GRANT_TRIMS[r.code] ?? []).includes(p))

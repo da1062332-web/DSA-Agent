@@ -20,12 +20,13 @@ import {
   useMediaQuery,
   useTheme,
 } from '@mui/material';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Link as RouterLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { ApiError, errorText, registerStepUpRefusedHandler } from '../api/client';
 import { PLATFORM_TENANT_ID } from '@dsa/contracts';
 import { hasPermission, mfaRequired, useMe, useTenant } from '../api/useMe';
 import { useAuth } from '../auth/AuthProvider';
+import { readActiveRole, subscribeActiveRole } from '../auth/session-prefs';
 import { StepUpProvider } from '../auth/StepUpProvider';
 import { RouteAccessProvider } from './RouteAccess';
 import { mfaProjectState } from '../auth/mfa-project';
@@ -79,6 +80,8 @@ export function AppLayout() {
   const navigate = useNavigate();
   const { session, aal, signOut } = useAuth();
   const me = useMe();
+  // The dashboard view picked in the role switcher, so the header names the role being looked at (DEF-13).
+  const pickedRole = useSyncExternalStore(subscribeActiveRole, readActiveRole, () => null);
   // P3-02 (Dipanshu): with no signal the shell switches to field mode (at once on open, after a few seconds on a page in use).
   const offline = useOfflineFor();
   // The API's setting (GET /public/v1/auth/config). With second factors off for the project, no second step applies (see mfa-flow.ts).
@@ -291,7 +294,11 @@ export function AppLayout() {
   if (isConnectorLogin && location.pathname !== CONNECTOR_PORTAL_PATH)
     return <Navigate to={CONNECTOR_PORTAL_PATH} replace />;
 
-  const roleLabel = resolveUserRoles(me.data).map((role) => ROLE_LABELS[role])[0];
+  // The role picked in the dashboard switcher when the person holds it, otherwise their highest-priority role (DEF-13: the header kept
+  // saying "Telecaller" after another view was chosen).
+  const heldRoles = resolveUserRoles(me.data);
+  const shownRole = heldRoles.find((r) => r === pickedRole) ?? heldRoles[0];
+  const roleLabel = shownRole ? ROLE_LABELS[shownRole] : undefined;
   const isAdmin =
     hasPermission(me.data, 'config.manage') ||
     hasPermission(me.data, 'user.manage') ||

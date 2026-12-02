@@ -8,7 +8,6 @@ import {
   ALREADY_ACTIVE,
   BUREAU_REQUIRED,
   CONSENT_PURPOSE_OPTIONS,
-  DEFAULT_LENDER_TARGET,
   LENDER_OR_AGENCY_REQUIRED,
   NOT_AVAILABLE_YET,
   buildConsentPayload,
@@ -69,7 +68,7 @@ describe('P1-05 consent form: the Purpose select', () => {
 describe('P1-05 consent form: the target follows its purpose and is never carried to another', () => {
   it('P1-05 choosing BUREAU_PULL starts with NO bureau, even when a lender was pre-filled before', () => {
     expect(targetAfterPurposeChange('CONTACT', 'BUREAU_PULL', '')).toBe('');
-    expect(targetAfterPurposeChange('SHARE_WITH_LENDER', 'BUREAU_PULL', DEFAULT_LENDER_TARGET)).toBe('');
+    expect(targetAfterPurposeChange('SHARE_WITH_LENDER', 'BUREAU_PULL', 'lnd_01')).toBe('');
     expect(targetAfterPurposeChange('VERIFICATION_CHECK', 'BUREAU_PULL', 'AGENCY_X')).toBe('');
   });
 
@@ -77,8 +76,8 @@ describe('P1-05 consent form: the target follows its purpose and is never carrie
     for (const to of CONSENT_PURPOSE_OPTIONS.filter((p) => p !== 'BUREAU_PULL')) {
       const kept = targetAfterPurposeChange('BUREAU_PULL', to, 'CRIF');
       expect(kept).not.toBe('CRIF');
-      // For a lender or agency purpose the form pre-fills the lender it always pre-filled; for the others there is no target at all.
-      expect(kept).toBe(targetKind(to) === 'NONE' ? '' : DEFAULT_LENDER_TARGET);
+      // No purpose gets a pre-filled target (DEF-11): the person chooses.
+      expect(kept).toBe('');
     }
   });
 
@@ -88,11 +87,11 @@ describe('P1-05 consent form: the target follows its purpose and is never carrie
     }
   });
 
-  it('P1-05 behaviour that existed before is kept: lender and agency share their target, and an empty one gets the pre-filled lender', () => {
-    expect(targetAfterPurposeChange('SHARE_WITH_LENDER', 'VERIFICATION_CHECK', 'LENDER_X')).toBe('LENDER_X');
-    expect(targetAfterPurposeChange('VERIFICATION_CHECK', 'SHARE_WITH_LENDER', 'AGENCY_X')).toBe('AGENCY_X');
-    expect(targetAfterPurposeChange('CONTACT', 'SHARE_WITH_LENDER', '')).toBe(DEFAULT_LENDER_TARGET);
-    expect(targetAfterPurposeChange('CONTACT', 'VERIFICATION_CHECK', '')).toBe(DEFAULT_LENDER_TARGET);
+  it('TEST-UI-CONS-DEF11 no lender is pre-filled, and a lender is not carried over as an agency (manual test report 2026-12-02, DEF-11)', () => {
+    expect(targetAfterPurposeChange('SHARE_WITH_LENDER', 'VERIFICATION_CHECK', 'lnd_01')).toBe('');
+    expect(targetAfterPurposeChange('VERIFICATION_CHECK', 'SHARE_WITH_LENDER', 'AGENCY_X')).toBe('');
+    expect(targetAfterPurposeChange('CONTACT', 'SHARE_WITH_LENDER', '')).toBe('');
+    expect(targetAfterPurposeChange('CONTACT', 'VERIFICATION_CHECK', '')).toBe('');
   });
 
   it('P1-05 choosing the same purpose again changes nothing', () => {
@@ -238,7 +237,7 @@ describe('P1-05 consent form: the deep link from the Bureau card', () => {
     expect(initialConsentForm(params('record=SHARE_WITH_LENDER&bureau=CRIF'))).toEqual({
       open: true,
       purpose: 'SHARE_WITH_LENDER',
-      purposeTarget: DEFAULT_LENDER_TARGET,
+      purposeTarget: '',
     });
   });
 

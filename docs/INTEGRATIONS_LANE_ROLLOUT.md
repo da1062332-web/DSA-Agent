@@ -7,8 +7,8 @@ Owner: Prathamesh (integrations, messaging, documents and compliance lane). Writ
 
 ## 1. The rule that decides the order
 
-**Apply a migration before the code that needs it is deployed.** All seven migrations are independent of each other (each applies alone on the hosted
-schema), and all the code of the lane is on one branch, so the safe order is: **apply all seven, one at a time, verifying each, and then deploy the code once.**
+**Apply a migration before the code that needs it is deployed.** All eight migrations are independent of each other (each applies alone on the hosted
+schema), and all the code of the lane is on one branch, so the safe order is: **apply all eight, one at a time, verifying each, and then deploy the code once.**
 Code deployed before its migration fails on a missing table or column. The bank-account check refuses to send the Rs 1 when the database lacks the new check type, so a
 missed order cannot lose money there, but it does break the screen.
 
@@ -27,7 +27,7 @@ to_regclass('app.verification'), to_regclass('app.message_template'), to_regclas
 5. Check the application's secrets are set on Render: `ENCRYPTION_KEY`, `HMAC_SECRET`, `MOBILE_HMAC_SECRET` (the negative list and the duplicate checks key on them),
    and that `ENABLE_MOCK_PROVIDERS` is **not** set (the API refuses to start in production with it).
 
-## 3. The seven migrations, in order
+## 3. The eight migrations, in order
 
 | #   | Migration                                | Task  | What it adds                                                                                                                                      | How to apply                 | Verify                           | Rollback, and when it is refused                                                                                                   | Code that must wait for it                                                                            |
 | --- | ---------------------------------------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- | -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
@@ -38,6 +38,7 @@ to_regclass('app.verification'), to_regclass('app.message_template'), to_regclas
 | 5   | `0136` `fraud_check`                     | P4-16 | `negative_list`, `fraud_check`, permissions `fraud.read` and `fraud.override`, two look-back indexes on `loan_application` and `customer_address` | `apply:hosted`               | `tools/sql/0136/verify.sql`      | `tools/sql/0136/rollback.sql`. Refused while either table holds a row                                                              | The fraud check, the Risk card, the negative list                                                     |
 | 6   | `0137` `lender_api_connection`           | P4-11 | `lender_api_connection`, its status-map rule, `resolve_lender_api_entry` for the public webhook                                                   | `apply:hosted`               | `tools/sql/0137/verify.sql`      | `tools/sql/0137/rollback.sql`. Refused while any connection is active (switch each off first)                                      | The lender push, the lender webhook, the sweep                                                        |
 | 7   | `0138` `verification_bank_account_check` | P1-06 | The check type `BANK_ACCOUNT` on a verification                                                                                                   | **Batch method**             | `tools/sql/batch/138.verify.sql` | `tools/sql/batch/138.rollback.sql`. Refused while any `BANK_ACCOUNT` verification exists (a verification is immutable)             | The bank-account (penny drop) check: it also refuses to send the Rs 1 if the value is missing         |
+| 8   | `0139` `manual_test_grant_repairs`      | Manual test 2026-12-02 | `UPDATE (timezone)` on `tenant` for `dsa_app`; complaint and lead-reopen grants the tested tenant was missing (DEF-01, ADM-02) | `apply:hosted`               | `tools/sql/0139/verify.sql`      | `tools/sql/0139/rollback.sql`. CAUTION: also removes a grant that existed before 0139; take the snapshot first                     | The configuration page save (a changed time zone); the complaints screen and Reopen work as soon as it is applied |
 
 Rollbacks are for the first hours after an apply. After real data exists most of them refuse on purpose; then the objects stay and the code simply stops using them.
 
@@ -56,7 +57,7 @@ npx supabase db query --linked -f tools/sql/batch/130.rollback.sql              
 
 Check that the source SHA-256 it prints equals the entry of the migration in `supabase/migrations.lock.json` (the lock hashes with Windows line endings turned into Unix ones, so build the wrapper from a checkout with Unix line endings) before running the apply.
 
-## 5. Applying 0132, 0134, 0135, 0136 and 0137: `apply:hosted`
+## 5. Applying 0132, 0134, 0135, 0136, 0137 and 0139: `apply:hosted`
 
 The tool needs either `SUPABASE_ACCESS_TOKEN` and `SUPABASE_PROJECT_REF` (a project-scoped token) or `VERIFY_DATABASE_URL`. For each number in turn:
 

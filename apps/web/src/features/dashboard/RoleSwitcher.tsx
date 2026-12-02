@@ -46,8 +46,10 @@ export function RoleSwitcher({ availableRoles, activeRole, onRoleChange }: RoleS
           ))}
         </Select>
       </FormControl>
-      <Typography variant="caption" color="text.secondary">
-        (Multi-role Persona)
+      {/* DASH-02 (manual test report 2026-12-02): the switch changes the dashboard you look at, never what you may do. Permissions always
+          come from all of your roles together, so the same buttons work in every view. */}
+      <Typography variant="caption" color="text.secondary" data-testid="role-switcher-note">
+        Changes the dashboard only. What you may do comes from all your roles.
       </Typography>
     </Box>
   );

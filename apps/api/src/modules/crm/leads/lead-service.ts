@@ -1007,6 +1007,23 @@ export class LeadService {
       });
     }
 
+    // A disqualified or archived lead has no work left: the owner's open tasks on it (the automatic first contact, callbacks) are
+    // cancelled with the reason, in this transaction, instead of staying on their list (manual test report 2026-12-02, DEF-05).
+    // Other people's tasks on the lead are left alone, as in the telecalling handover. Reopening does not bring them back.
+    if (
+      (outcome.targetState === 'DISQUALIFIED' || outcome.targetState === 'ARCHIVED') &&
+      this.deps.taskPort?.cancelOpenTasks
+    ) {
+      await this.deps.taskPort.cancelOpenTasks(tx, ctx, {
+        linked: { type: 'LEAD', id },
+        owners: {
+          userIds: lead.owner_user_id ? [lead.owner_user_id] : [],
+          queueIds: lead.owner_queue_id ? [lead.owner_queue_id] : [],
+        },
+        reason: outcome.targetState === 'DISQUALIFIED' ? 'Lead disqualified' : 'Lead archived',
+      });
+    }
+
     // Outbox event
     await this.deps.repository.insertOutboxEvent(tx, {
       id: this.nextId('evt'),

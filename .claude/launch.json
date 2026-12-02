@@ -4,14 +4,51 @@
     {
       "name": "api",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev", "-w", "@dsa/api"],
+      "runtimeArgs": [
+        "run",
+        "dev",
+        "-w",
+        "@dsa/api"
+      ],
       "port": 3001
     },
     {
       "name": "web",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev", "-w", "@dsa/web"],
+      "runtimeArgs": [
+        "run",
+        "dev",
+        "-w",
+        "@dsa/web"
+      ],
       "port": 5173
+    },
+    {
+      "name": "bsa-api",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "tools/bsa-manual/run-local.mjs",
+        "api"
+      ],
+      "port": 3100
+    },
+    {
+      "name": "bsa-worker",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "tools/bsa-manual/run-local.mjs",
+        "worker"
+      ],
+      "port": 3199
+    },
+    {
+      "name": "bsa-web",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "tools/bsa-manual/run-local.mjs",
+        "web"
+      ],
+      "port": 5180
     }
   ]
 }

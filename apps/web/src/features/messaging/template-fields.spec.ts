@@ -1,5 +1,6 @@
 // P4-08: what the template editor and the template list know about the fields a channel adds (DLT ids, email subject), the preview with sample
 // data, and the six stage messages. Plain tests: the logic has no React in it. Synthetic data only.
+import { unknownVariables } from './template-fields';
 import {
   DEFAULT_EMAIL_SUBJECT,
   STAGE_TEMPLATE_CODES,
@@ -169,5 +170,17 @@ describe('P4-08 stage messages', () => {
       'agentName',
     ]);
     expect(stageHint('stage.lead-created', [])?.moment).toBe('a new lead is created');
+  });
+});
+
+describe('unknown variables (manual test report 2026-12-02, MSG-02 / DEF-19)', () => {
+  it('TEST-UI-MSG-VAR-01 a name the CRM has no value for is flagged, each once; known and stage variables are not', () => {
+    expect(
+      unknownVariables(
+        'Hi {{customerName}}, {{fooBar}} and {{fooBar}} again, {{ loanAmount }}, {{agentName}}',
+      ),
+    ).toEqual(['fooBar']);
+    expect(unknownVariables('Hello {{applicantName}}, status {{status}}.')).toEqual([]);
+    expect(unknownVariables('No placeholders at all.')).toEqual([]);
   });
 });
