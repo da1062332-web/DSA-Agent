@@ -24,7 +24,6 @@ import {
   ENQUIRY_OUTCOME_LABELS,
   ENQUIRY_OUTCOMES,
   freeTextNoS3,
-  istLocalToIso,
   type EnquiryOutcome,
   type LeadEnquiryHistoryEntry,
 } from '@dsa/contracts';
@@ -33,7 +32,7 @@ import { useState } from 'react';
 import { hasPermission, useMe } from '../../api/useMe';
 import { UserName } from '../../shell/display';
 import { ApiError, fetchEnquiryHistory, updateLeadEnquiry } from './api';
-import { istDateTime, pickableReasons, reasonText } from './enquiry';
+import { followUpUtc, istDateTime, notInterestedReasonText, pickableReasons } from './enquiry';
 import { callbackInPast, defaultCallback, istToday } from './TelecallerActions';
 import type { LeadResource } from './types';
 import { useReasonMasters } from './useReasonMasters';
@@ -76,7 +75,7 @@ export function EnquiryPanel({ lead, etag }: { lead: LeadResource; etag: string 
         {
           enquiryOutcome: outcome!,
           ...(outcome === 'NOT_INTERESTED' ? { reasonId } : {}),
-          ...(outcome === 'FOLLOW_UP' ? { nextFollowUpAt: istLocalToIso(date, time) } : {}),
+          ...(outcome === 'FOLLOW_UP' ? { nextFollowUpAt: followUpUtc(date, time) } : {}),
           ...(note.trim() ? { enquiryNote: note.trim() } : {}),
         },
         etag,
@@ -127,8 +126,8 @@ export function EnquiryPanel({ lead, etag }: { lead: LeadResource; etag: string 
                 }
                 label={ENQUIRY_OUTCOME_LABELS[current]}
               />
-              {current === 'NOT_INTERESTED' && reasonText(all, lead.reasonId) && (
-                <Typography variant="body2">{reasonText(all, lead.reasonId)}</Typography>
+              {current === 'NOT_INTERESTED' && notInterestedReasonText(all, lead.reasonId) && (
+                <Typography variant="body2">{notInterestedReasonText(all, lead.reasonId)}</Typography>
               )}
               {current === 'FOLLOW_UP' && lead.nextFollowUpAt && (
                 <Typography variant="body2">{istDateTime(lead.nextFollowUpAt)}</Typography>
