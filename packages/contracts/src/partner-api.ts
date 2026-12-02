@@ -81,7 +81,7 @@ export const PartnerCreateLeadSchema = z.object({
   applicant: PartnerApplicantSchema,
   consent: PartnerConsentDeclarationSchema,
   connectorId: IdSchema('con').optional(),
-  metadata: z.record(z.unknown()).optional(),
+  metadata: z.record(z.string(), z.unknown()).optional(),
 });
 export type PartnerCreateLeadInput = z.infer<typeof PartnerCreateLeadSchema>;
 
@@ -263,7 +263,7 @@ export const WebhookPayloadEnvelopeSchema = z.object({
   eventType: z.enum(WebhookEventTypes),
   occurredAt: z.string(),
   tenantId: z.string(),
-  data: z.record(z.unknown()),
+  data: z.record(z.string(), z.unknown()),
 });
 export type WebhookPayloadEnvelope = z.infer<typeof WebhookPayloadEnvelopeSchema>;
 
@@ -287,7 +287,7 @@ export type WebhookDeliveryLog = z.infer<typeof WebhookDeliveryLogSchema>;
 
 export const SandboxEchoRequestSchema = z.object({
   message: z.string().max(1000).default('ping'),
-  payload: z.record(z.unknown()).optional(),
+  payload: z.record(z.string(), z.unknown()).optional(),
 });
 export type SandboxEchoRequest = z.infer<typeof SandboxEchoRequestSchema>;
 
@@ -296,15 +296,15 @@ export const SandboxEchoResponseSchema = z.object({
   timestamp: z.string(),
   partnerId: z.string(),
   tenantId: z.string(),
-  receivedHeaders: z.record(z.string().or(z.array(z.string()))),
-  echo: z.record(z.unknown()),
+  receivedHeaders: z.record(z.string(), z.string().or(z.array(z.string()))),
+  echo: z.record(z.string(), z.unknown()),
 });
 export type SandboxEchoResponse = z.infer<typeof SandboxEchoResponseSchema>;
 
 export const SandboxSimulateEventRequestSchema = z.object({
   subscriptionId: IdSchema('whs'),
   eventType: z.enum(WebhookEventTypes),
-  customData: z.record(z.unknown()).optional(),
+  customData: z.record(z.string(), z.unknown()).optional(),
 });
 export type SandboxSimulateEventRequest = z.infer<typeof SandboxSimulateEventRequestSchema>;
 
@@ -319,4 +319,3 @@ export const SandboxSimulateEventResponseSchema = z.object({
   durationMs: z.number().int().nullable(),
 });
 export type SandboxSimulateEventResponse = z.infer<typeof SandboxSimulateEventResponseSchema>;
-

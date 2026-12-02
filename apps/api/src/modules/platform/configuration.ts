@@ -84,7 +84,7 @@ export const CalendarPut = z
   })
   .strict();
 
-export const LabelsPut = z
+const LabelsPutBase = z
   .object({
     locale: z.string().regex(/^[a-z]{2}-[A-Z]{2}$/),
     entries: z
@@ -103,10 +103,14 @@ export const LabelsPut = z
       )
       .max(500),
   })
-  .strict()
-  .refine((b) => new Set(b.entries.map((e) => e.canonicalKey)).size === b.entries.length, {
+  .strict();
+
+export const LabelsPut = LabelsPutBase.refine(
+  (b) => new Set(b.entries.map((e) => e.canonicalKey)).size === b.entries.length,
+  {
     message: 'canonicalKey must be unique',
-  });
+  },
+);
 
 export const PicklistValueCreate = z
   .object({ code: z.string().regex(/^[A-Z0-9][A-Z0-9_]{0,39}$/), label: z.string().trim().min(1).max(120) })
@@ -127,7 +131,7 @@ export const ConfigBundle = z
         }),
       )
       .max(2000),
-    labels: z.array(LabelsPut.innerType()).max(20),
+    labels: z.array(LabelsPutBase).max(20),
     calendars: z.array(CalendarPut.extend({ id: z.string() })).max(100),
     picklists: z
       .array(z.object({ category: z.string(), code: z.string(), label: z.string(), active: z.boolean() }))

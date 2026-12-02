@@ -53,7 +53,7 @@ export const CreateEmpanelmentInputSchema = z.object({
   validFrom: z.string(),
   validTo: z.string(),
   permittedCategories: z.array(z.string()).min(1),
-  permittedGeos: z.record(z.unknown()).optional().nullable(),
+  permittedGeos: z.record(z.string(), z.unknown()).optional().nullable(),
   agreementDocumentId: z.string().optional().nullable(),
   status: z.enum(EMPANELMENT_STATUSES).default('ACTIVE'),
 });
@@ -63,7 +63,7 @@ export const UpdateEmpanelmentInputSchema = z.object({
   validFrom: z.string().optional(),
   validTo: z.string().optional(),
   permittedCategories: z.array(z.string()).optional(),
-  permittedGeos: z.record(z.unknown()).optional().nullable(),
+  permittedGeos: z.record(z.string(), z.unknown()).optional().nullable(),
   agreementDocumentId: z.string().optional().nullable(),
   status: z.enum(EMPANELMENT_STATUSES).optional(),
 });
@@ -76,7 +76,7 @@ export const EmpanelmentResponseSchema = z.object({
   dsaCode: z.string(),
   validRange: z.string(),
   permittedCategories: z.array(z.string()),
-  permittedGeos: z.record(z.unknown()).optional().nullable(),
+  permittedGeos: z.record(z.string(), z.unknown()).optional().nullable(),
   agreementDocumentId: z.string().nullable(),
   status: z.enum(EMPANELMENT_STATUSES),
   lockVersion: z.number().int(),

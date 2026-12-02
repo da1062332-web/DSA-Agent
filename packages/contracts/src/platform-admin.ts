@@ -43,7 +43,7 @@ export type FeatureFlagScope = z.infer<typeof FeatureFlagScopeSchema>;
 export const FeatureFlagSchema = z.object({
   key: z.string().min(2).max(100),
   scope: FeatureFlagScopeSchema,
-  value: z.union([z.boolean(), z.record(z.unknown()), z.string(), z.number()]),
+  value: z.union([z.boolean(), z.record(z.string(), z.unknown()), z.string(), z.number()]),
   owner: z.string().min(2),
   removeBy: z.string().nullable().optional(),
   description: z.string().optional(),
@@ -56,7 +56,7 @@ export type FeatureFlag = z.infer<typeof FeatureFlagSchema>;
 
 export const UpdateFeatureFlagRequestSchema = z.object({
   scope: FeatureFlagScopeSchema.default('GLOBAL'),
-  value: z.union([z.boolean(), z.record(z.unknown()), z.string(), z.number()]),
+  value: z.union([z.boolean(), z.record(z.string(), z.unknown()), z.string(), z.number()]),
   owner: z.string().min(2).optional(),
   removeBy: z.string().nullable().optional(),
   description: z.string().optional(),
@@ -98,7 +98,7 @@ export const MasterDataItemSchema = z.object({
   id: z.string(),
   listCode: z.string().min(2).max(50),
   code: z.string().min(1).max(50),
-  attributes: z.record(z.unknown()),
+  attributes: z.record(z.string(), z.unknown()),
   version: z.number().int().positive(),
   label: z.string(),
   active: z.boolean().default(true),
@@ -110,7 +110,7 @@ export type MasterDataItem = z.infer<typeof MasterDataItemSchema>;
 export const MasterDataImportItemSchema = z.object({
   code: z.string().min(1),
   label: z.string().min(1),
-  attributes: z.record(z.unknown()).default({}),
+  attributes: z.record(z.string(), z.unknown()).default({}),
 });
 
 export const MasterDataImportRequestSchema = z.object({
@@ -144,7 +144,7 @@ export const DeadLetterItemSchema = z.object({
   id: z.string(),
   queue: z.string(),
   originalJobId: z.string(),
-  payload: z.record(z.unknown()),
+  payload: z.record(z.string(), z.unknown()),
   errorReason: z.string(),
   failedAt: z.string(),
   retryCount: z.number().int().nonnegative(),

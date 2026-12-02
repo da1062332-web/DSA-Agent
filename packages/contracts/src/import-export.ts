@@ -69,17 +69,17 @@ export const CreateImportSchema = z.object({
    * Per-target options stored with the batch. LENDER_CASE_STATUS requires `lenderId`: which bank's sheet this is
    * decides the mapping that reads it, and recording it on the batch is what makes a past import auditable.
    */
-  importOptions: z.record(z.unknown()).default({}),
+  importOptions: z.record(z.string(), z.unknown()).default({}),
 });
 export type CreateImportDto = z.infer<typeof CreateImportSchema>;
 
 export const ConfigureMappingSchema = z.object({
-  columnMapping: z.record(z.string().min(1)),
+  columnMapping: z.record(z.string(), z.string().min(1)),
 });
 export type ConfigureMappingDto = z.infer<typeof ConfigureMappingSchema>;
 
 export const CommitImportSchema = z.object({
-  importOptions: z.record(z.unknown()).default({}),
+  importOptions: z.record(z.string(), z.unknown()).default({}),
 });
 export type CommitImportDto = z.infer<typeof CommitImportSchema>;
 
@@ -119,7 +119,7 @@ export interface ExportJob {
 export const CreateExportJobSchema = z.object({
   exportType: z.string().min(2).max(50),
   fileFormat: z.enum(EXPORT_FORMATS).default('CSV'),
-  filters: z.record(z.unknown()).default({}),
+  filters: z.record(z.string(), z.unknown()).default({}),
   scopeType: z.enum(EXPORT_SCOPE_TYPES).default('TENANT'),
   scopeId: z.string().optional().nullable(),
 });

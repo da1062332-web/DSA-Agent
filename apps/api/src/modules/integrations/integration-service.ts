@@ -205,7 +205,8 @@ export class IntegrationService {
     query?: ListIntegrationsQuery,
   ): Promise<{ data: IntegrationConnection[]; meta: { total: number; nextCursor?: string } }> {
     const tenantId = ctx.principal.tenantId;
-    const limit = query?.limit ?? 50;
+    // The query is parsed by zod, which types a coerced number as unknown on input; the value is a number after parsing.
+    const limit = Number(query?.limit ?? 50);
     const fromDb = await this.inTx(ctx, async (tx) => {
       const r = await sql<Row>`
         SELECT * FROM app.integration_connection

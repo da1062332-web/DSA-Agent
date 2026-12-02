@@ -71,9 +71,11 @@ const toMoney = (rupees: string) =>
     : { amount: Number(rupees.replace(/,/g, '')).toFixed(2), currency: 'INR' as const };
 const firstIssue = (result: {
   success: boolean;
-  error?: { issues: { path: (string | number)[]; message: string }[] };
+  error?: { issues: { path: PropertyKey[]; message: string }[] };
 }) =>
-  result.success ? null : `${result.error!.issues[0]!.path.join('.')}: ${result.error!.issues[0]!.message}`;
+  result.success
+    ? null
+    : `${result.error!.issues[0]!.path.map(String).join('.')}: ${result.error!.issues[0]!.message}`;
 
 export function CustomerProfileTabs({ customerId, readOnly }: { customerId: string; readOnly: boolean }) {
   const [tab, setTab] = useState(0);

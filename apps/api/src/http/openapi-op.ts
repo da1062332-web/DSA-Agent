@@ -3,7 +3,7 @@
 // error envelope (Contracts §6).
 import { ErrorEnvelope } from '@dsa/contracts';
 import type { OpenAPIRegistry } from '@dsa/contracts/openapi';
-import { z, type AnyZodObject, type ZodTypeAny } from 'zod';
+import { z, type ZodTypeAny } from 'zod';
 
 export interface OperationSpec {
   method: 'get' | 'post' | 'put' | 'patch' | 'delete';
@@ -12,7 +12,7 @@ export interface OperationSpec {
   operationId: string;
   summary: string;
   tag: string;
-  query?: AnyZodObject;
+  query?: z.ZodObject;
   body?: ZodTypeAny;
   response?: ZodTypeAny;
   /** Success status; default 200 (201 for creating POSTs is set by the caller). */
@@ -32,7 +32,7 @@ const errors = {
 } as const;
 
 /** A JSON object whose fields are described by the linked schema in @dsa/contracts. */
-export const JsonObject = z.record(z.unknown());
+export const JsonObject = z.record(z.string(), z.unknown());
 
 export function registerOperation(registry: OpenAPIRegistry, op: OperationSpec): void {
   const params = [...op.path.matchAll(/:(\w+)/g)].map((m) => m[1]!);
