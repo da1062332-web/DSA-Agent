@@ -373,7 +373,12 @@ export function CustomerConsents({ inline = false }: { inline?: boolean } = {}):
                           size="small"
                           color="error"
                           variant="outlined"
-                          onClick={() => withdrawMutation.mutate(c.id)}
+                          onClick={() => {
+                            // CONS-02 (manual test report 2026-12-02): a withdrawal stops every use of the consent at once, so it is confirmed.
+                            if (window.confirm(`Withdraw the ${c.purpose.replace(/_/g, ' ').toLowerCase()} consent? It cannot be undone; a new consent would have to be recorded.`)) {
+                              withdrawMutation.mutate(c.id);
+                            }
+                          }}
                           disabled={withdrawMutation.isPending}
                         >
                           Withdraw
