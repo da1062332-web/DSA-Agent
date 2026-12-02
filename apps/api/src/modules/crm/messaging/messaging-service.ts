@@ -66,6 +66,8 @@ export class MessagingService {
   private static memoryTemplates = new Map<string, MessageTemplate>();
   private static memoryMessages = new Map<string, MessageRecord>();
   private static memoryPublicEntries = new Map<string, PublicEntryRecord>();
+  /** Synthetic signing secret of the unit-test-only `conn_default` connection (used only when no database is configured). */
+  static readonly TEST_DEFAULT_SIGNING_SECRET = 'whsec_synthetic_conn_default_for_unit_tests_only';
   private static memoryIdempotency = new Map<
     string,
     { status: string; responseStatus: number; responseBody: unknown; createdAt: string }
@@ -1101,13 +1103,15 @@ export class MessagingService {
       return mem;
     }
 
-    // Default test connection fallback for integration/unit tests
+    // Default test connection fallback for integration/unit tests. It has a synthetic signing secret like any real connection must (AUD-007):
+    // a test posting to it signs its body with MessagingService.TEST_DEFAULT_SIGNING_SECRET.
     if (connectionPathId === 'conn_default') {
       return {
         connectionPathId: 'conn_default',
         tenantId: 'ten_01JTESTTENANT00000000000000',
         provider,
         connectionId: 'conn_default',
+        signingSecret: MessagingService.TEST_DEFAULT_SIGNING_SECRET,
         status: 'ACTIVE',
       };
     }
@@ -1172,16 +1176,15 @@ export class MessagingService {
 
     // P3-03: the signature is CHECKED, not only required. It is the hex HMAC-SHA256 of the exact bytes received, keyed with the connection's
     // signing secret (an optional "sha256=" prefix is accepted), compared in constant time.
-    if (entry.signingSecret) {
-      if (!signature) throw AppError.of('FORBIDDEN', 'Missing required webhook signature');
-      const expected = Buffer.from(
-        crypto.createHmac('sha256', entry.signingSecret).update(rawBody ?? Buffer.from(JSON.stringify(payload))).digest('hex'),
-      );
-      const given = Buffer.from(signature.replace(/^sha256=/i, '').toLowerCase());
-      if (given.length !== expected.length || !crypto.timingSafeEqual(given, expected)) {
-        throw AppError.of('FORBIDDEN', 'The webhook signature is wrong');
-      }
-    }
+    // 9.1.2 AUD-007: fail closed. A connection with no signing secret cannot prove who is calling, so it takes no callback at all (before,
+    // it took any unsigned one). Every refusal is the same 403, so a caller cannot tell a missing secret from a wrong signature.
+    const refused = () => AppError.of('FORBIDDEN', 'The webhook signature could not be verified');
+    if (!entry.signingSecret || !signature) throw refused();
+    const expected = Buffer.from(
+      crypto.createHmac('sha256', entry.signingSecret).update(rawBody ?? Buffer.from(JSON.stringify(payload))).digest('hex'),
+    );
+    const given = Buffer.from(signature.replace(/^sha256=/i, '').toLowerCase());
+    if (given.length !== expected.length || !crypto.timingSafeEqual(given, expected)) throw refused();
 
     const { eventId, providerMessageId, status, timestamp } = payload;
     if (!eventId || !providerMessageId || !status) {

@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import express from 'express';
 import request from 'supertest';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -578,9 +579,15 @@ describe('Module 11: Messaging (MOD-MSG) API Unit & Route Tests', () => {
         timestamp: new Date().toISOString(),
       };
 
-      // Calling canonical public endpoint without any Authorization header
+      // Calling canonical public endpoint without any Authorization header. Since 9.1.2 (AUD-007) the body must carry the connection's
+      // signature: the unit-test connection conn_default has a synthetic secret.
+      const signature = crypto
+        .createHmac('sha256', MessagingService.TEST_DEFAULT_SIGNING_SECRET)
+        .update(JSON.stringify(callbackPayload))
+        .digest('hex');
       const res = await request(app)
         .post('/public/v1/webhooks/messaging/TEST_SES/conn_default')
+        .set('x-provider-signature', signature)
         .send(callbackPayload);
 
       expect(res.status).toBe(200);
