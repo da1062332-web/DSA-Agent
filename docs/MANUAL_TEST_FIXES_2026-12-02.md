@@ -50,3 +50,20 @@ rights the database does not have, and answers 500. **Apply the pending migratio
 - Static: `apps/api/test/migration-0139-grant-repairs.spec.ts` (migration, seed, verify and rollback list the same 22 grants).
 - Unit: `tx-runner.spec.ts`, `task-text-s3.spec.ts`, and web specs for product requests, duplicate wording, plain errors, unknown template
   variables, consent targets, lead reopen and the picked dashboard role.
+
+## Re-test at 16:00 and the second round
+
+`DSA-Agent_Manual_Test_Results_2026-12-02_retest.xlsx` re-ran the cases on the fixed code (still local web and API, hosted database): **32 pass,
+2 fail, 8 blocked, 7 not run, 2 out of scope** (it was 23, 9, 10, 7, 2). MSG-01, MSG-03, MSG-04 and CMP-01 to CMP-04 are still blocked only
+because migrations 0132, 0135 and 0139 are not on the hosted database yet. The second round fixes what the re-test found:
+
+| Case | What the re-test found | Fix | Owner to review |
+| --- | --- | --- | --- |
+| LND-04 (DEF-21) | A version starting tomorrow was labelled HISTORICAL while the toast said "pinned as active"; blank rate and fee were saved as the made-up defaults the form pre-filled; a date clash read `effectiveFrom: not_after_latest` | Versions read In force, Scheduled, Superseded or Retired (the API's `isCurrent` decides); the saved message says when a version comes into force; no rate or fee is pre-filled; the date clash names the latest start date; today means from now | Dev 3 |
+| LEAD-09 | After Confirm Reopen the dialog stayed open and the page said DISQUALIFIED until a reload | The page drew two Reopen dialogs on the same switch (an old merge leftover): one is removed. Every status change now shows the lead the API answered with at once | Dev 5 |
+| LEAD-11 | The call dialog still showed "Resource has been modified (ETag mismatch)."; a stale step showed "Cannot execute T-LEAD-02 from state …" | Plain words in the call dialog; a stale step reads "This lead is now …, so that step no longer applies. Reload the page"; the Refresh button shows again for both | Dev 5, Dev 1 (shared client) |
+| TASK-01 | A PAN in the title was refused with only "Request validation failed" | The dialog names each refused field and why | Dev 6 |
+| CONS-01 | The consent table showed the lender id (`lnd_…`) | Lender shown by name, bureau by its label | Dev 5 |
+
+Also merged: the 17 new `beta` commits. `shell/access.spec.ts` TEST-ACC-13 still expected Qualify on a NEW lead, which beta's TC-LEAD-WF2-017
+removed (it failed on beta too); it is updated to the new rule.
