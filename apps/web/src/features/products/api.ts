@@ -43,11 +43,55 @@ export async function fetchProductVersions(
   return apiFetch<{ data: ProductVersion[] }>(`/v1/products/${productId}/versions`);
 }
 
+/**
+ * The body POST /v1/products/{id}/versions takes (ProductVersionCreate, strict): amounts as decimal strings, tenure in months, the effective
+ * time as an ISO date-time. Manual test report 2026-12-02, LND-04 / DEF-10: the screens sent numbers, tenureMin/tenureMax and a geoRules
+ * object, so every request was refused with UNRECOGNIZED_KEYS.
+ */
+export function toVersionBody(input: CreateProductVersionInput | CreateProductInput): Record<string, unknown> {
+  const effectiveFrom = 'effectiveFrom' in input ? input.effectiveFrom : undefined;
+  const documentProfileId = 'documentProfileId' in input ? input.documentProfileId : undefined;
+  return {
+    amountMin: Number(input.amountMin).toFixed(2),
+    amountMax: Number(input.amountMax).toFixed(2),
+    currency: 'INR',
+    tenureMinMonths: Number(input.tenureMin),
+    tenureMaxMonths: Number(input.tenureMax),
+    ...(input.illustrativeRateText ? { illustrativeRateText: input.illustrativeRateText } : {}),
+    ...(input.feeText ? { feeText: input.feeText } : {}),
+    ...(documentProfileId ? { documentProfileId } : {}),
+    ...(effectiveFrom ? { effectiveFrom: toIsoDateTime(effectiveFrom) } : {}),
+  };
+}
+
+/** A date (YYYY-MM-DD, taken as the start of that day in UTC) or a date-time, as an ISO 8601 UTC date-time. */
+export function toIsoDateTime(value: string): string {
+  return /^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T00:00:00.000Z` : new Date(value).toISOString();
+}
+
+/**
+ * Creates a product and its first terms version: the product (POST /v1/products takes the product fields only), then version 1. If the
+ * terms are refused the product stays without terms, and the error says so.
+ */
 export async function createProduct(input: CreateProductInput): Promise<LoanProduct> {
-  return apiFetch<LoanProduct>('/v1/products', {
+  const product = await apiFetch<LoanProduct>('/v1/products', {
     method: 'POST',
-    body: input,
+    body: {
+      lenderId: input.lenderId,
+      name: input.name,
+      category: input.category,
+      applicantTypes: input.applicantTypes,
+      secured: input.secured,
+      ...(input.ownerUserId ? { ownerUserId: input.ownerUserId } : {}),
+    },
   });
+  try {
+    await apiFetch<ProductVersion>(`/v1/products/${product.id}/versions`, { method: 'POST', body: toVersionBody(input) });
+  } catch (err) {
+    const why = err instanceof Error ? err.message : String(err);
+    throw new Error(`The product was created, but its terms were refused: ${why} Open the product and add a version.`);
+  }
+  return product;
 }
 
 export async function createProductVersion(
@@ -56,7 +100,7 @@ export async function createProductVersion(
 ): Promise<ProductVersion> {
   return apiFetch<ProductVersion>(`/v1/products/${productId}/versions`, {
     method: 'POST',
-    body: input,
+    body: toVersionBody(input),
   });
 }
 
@@ -64,12 +108,16 @@ export async function getProductVersion(versionId: string): Promise<ProductVersi
   return apiFetch<ProductVersion>(`/v1/product-versions/${versionId}`);
 }
 
+/** API-PRD-005: needs If-Match (the product version), and a reason to deactivate. */
 export async function updateProductStatus(
   productId: string,
   status: ProductStatus,
+  version?: number,
+  reason?: string,
 ): Promise<{ id: string; status: ProductStatus }> {
   return apiFetch<{ id: string; status: ProductStatus }>(`/v1/products/${productId}/status`, {
     method: 'POST',
-    body: { status },
+    ...(version !== undefined ? { version } : {}),
+    body: reason ? { status, reason } : { status },
   });
 }
