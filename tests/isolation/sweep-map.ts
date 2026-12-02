@@ -11,6 +11,7 @@ export const SEGMENT_TABLE: Record<string, string> = {
   agents: 'app_user',
   applications: 'loan_application',
   'message-templates': 'message_template',
+  'drip-campaigns': 'drip_campaign', // P4-08 (Prathamesh)
   messages: 'message',
   'attribution-change-requests': 'attribution_change_request',
   'attribution-disputes': 'attribution_dispute',
@@ -44,6 +45,7 @@ export const SEGMENT_TABLE: Record<string, string> = {
   'evidence-packs': 'evidence_pack',
   executions: 'automation_execution',
   exports: 'export_job',
+  'fraud-checks': 'fraud_check', // P4-16 (Prathamesh)
   imports: 'import_batch',
   incidents: 'incident_record',
   invoices: 'invoice',
@@ -54,9 +56,11 @@ export const SEGMENT_TABLE: Record<string, string> = {
   'lender-statements': 'lender_statement',
   'insurance-lines': 'application_insurance_line', // P4-04 (Dipanshu)
   lenders: 'lender',
+  'negative-list': 'negative_list', // P4-16 (Prathamesh)
   organisations: 'organisation',
   'payout-batches': 'payout_batch',
   'payout-requests': 'payout_request',
+  'reason-masters': 'reason_master', // P4-01 (Bhushan)
   payouts: 'payout_request',
   'product-versions': 'loan_product_version',
   products: 'loan_product',

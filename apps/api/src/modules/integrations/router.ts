@@ -11,6 +11,8 @@ import {
 } from '@dsa/contracts';
 import type { ApiDeps } from '../types';
 import { IntegrationService } from './integration-service';
+import { registerLenderApiRoutes } from './lender-api/routes';
+import { registerFraudRoutes } from './fraud/routes';
 
 export { IntegrationService };
 
@@ -128,6 +130,10 @@ export function createRouter(deps: ApiDeps, serviceOverride?: IntegrationService
       }
     },
   );
+
+  // P4-11: the lender API connection of each lender, and the case's view of it.
+  registerLenderApiRoutes(router, deps);
+  registerFraudRoutes(router, deps);
 
   return router;
 }

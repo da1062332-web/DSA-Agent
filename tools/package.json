@@ -19,7 +19,8 @@
     "check:migrations": "tsx check-migrations-immutable.ts",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run --passWithNoTests",
-    "apply:hosted": "tsx --env-file-if-exists=../apps/api/.env.hosted apply-hosted-migration.ts"
+    "apply:hosted": "tsx --env-file-if-exists=../apps/api/.env.hosted apply-hosted-migration.ts",
+    "copy:documents-to-s3": "tsx --env-file-if-exists=../apps/api/.env copy-documents-to-s3.ts"
   },
   "dependencies": {
     "@dsa/api": "*",

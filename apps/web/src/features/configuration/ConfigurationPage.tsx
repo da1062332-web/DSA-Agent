@@ -32,6 +32,7 @@ import {
   Typography,
 } from '@mui/material';
 import { MastersPanel } from './MastersPanel';
+import { ReasonMastersPanel } from './ReasonMastersPanel';
 import { DataTable, PageHeader } from '../../ui';
 import { createBranch, fetchBranches, fetchTenantConfig, updateBranch, updateTenantConfig } from './api';
 import type {
@@ -264,11 +265,15 @@ export function ConfigurationPage() {
           <Tab label="Branch Management" />
           <Tab label="Security & Data Governance" />
           <Tab label="Business masters" data-testid="config.tab.masters" />
+          <Tab label="Reason lists" data-testid="config.tab.reasons" />
         </Tabs>
       </Paper>
 
       {/* Tab 3: Business masters (P4-06) */}
       {activeTab === 3 && <MastersPanel />}
+
+      {/* Tab 4: Reason lists (P4-01) */}
+      {activeTab === 4 && <ReasonMastersPanel />}
 
       {/* Tab 0: Organization & Operations */}
       {activeTab === 0 && config && (

@@ -78,6 +78,7 @@ export function createRouter(deps: ApiDeps): Router {
     audit: deps.audit,
     outbox: deps.outboxPort,
     connectorShare: deps.connectorSharePort,
+    connectorPayoutAccount: deps.connectorPayoutAccountPort,
   });
 
   // --- COMMISSION PLANS ---
@@ -741,7 +742,9 @@ export function createRouter(deps: ApiDeps): Router {
   router.get('/payout-batches/:id/bank-file', async (req: Request, res: Response, next) => {
     try {
       const ctx = getRequestContext(req);
-      requireAnyPermission(deps.authz, ctx, withLegacy('payout.disburse'));
+      // P3-04: payout.record_payment is the role that uploads the file to the bank, so it may download it; the
+      // existing payout.disburse keeps working rather than being replaced.
+      requireAnyPermission(deps.authz, ctx, [...withLegacy('payout.disburse'), 'payout.record_payment']);
       requireFinancialStepUp(deps.authz, ctx);
       const id = extractParam(req.params.id, 'id');
       const fileData = await deps.txRunner.withTenantTx(ctx, async (tx: Tx) => {

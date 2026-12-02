@@ -1,10 +1,13 @@
 // Telecaller actions on a lead (owner: Bhushan; task P3-01). "Log call" opens the call outcome dialog (API-LEAD-015): outcome, note,
-// reason, and for a callback the date and time in India time, which becomes a reminder task. "Hand over to RM" (API-LEAD-016) gives
+// reason (Not interested picks it from the tenant's list, P4-01; Wrong number and Other take short text), and for a callback the date
+// and time in India time, which becomes a reminder task. "Hand over to RM" (API-LEAD-016) gives
 // the lead to a relationship manager of its branch with one follow-up task due tomorrow; its Idempotency-Key is fixed per lead version,
 // so a double click creates one task.
 import {
   Alert,
+  Box,
   Button,
+  CircularProgress,
   Dialog,
   DialogActions,
   DialogContent,
@@ -12,19 +15,23 @@ import {
   MenuItem,
   Stack,
   TextField,
+  Typography,
 } from '@mui/material';
 import { freeTextNoS3, istLocalToIso } from '@dsa/contracts';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
 import { newIdempotencyKey } from '../../api/client';
 import {
   ApiError,
   handoverLead,
   logCallOutcome,
+  revealLeadPhone,
   type CallOutcomeResponse,
   type HandoverResponse,
 } from './api';
+import { pickableReasons } from './enquiry';
 import type { LeadResource } from './types';
+import { useReasonMasters } from './useReasonMasters';
 
 export const CALL_OUTCOMES: { value: string; label: string }[] = [
   { value: 'INTERESTED', label: 'Interested' },
@@ -37,7 +44,8 @@ export const CALL_OUTCOMES: { value: string; label: string }[] = [
   { value: 'WRONG_NUMBER', label: 'Wrong number' },
   { value: 'OTHER', label: 'Other' },
 ];
-const NEEDS_REASON = ['NOT_INTERESTED', 'WRONG_NUMBER', 'OTHER'];
+/** Outcomes that take a short typed reason. Not interested takes a reason from the list instead (P4-01). */
+const NEEDS_REASON = ['WRONG_NUMBER', 'OTHER'];
 const OPEN_STATES = ['NEW', 'CONTACT_ATTEMPTED', 'IN_PROGRESS', 'QUALIFIED'];
 
 /** Today in India (YYYY-MM-DD), the earliest callback date the dialog offers. */
@@ -88,6 +96,10 @@ export function CallOutcomeDialog({
   const [outcome, setOutcome] = useState('');
   const [note, setNote] = useState('');
   const [reason, setReason] = useState('');
+  const [reasonId, setReasonId] = useState('');
+  const reasons = useReasonMasters();
+  const notInterestedReasons = pickableReasons(reasons.data ?? [], ['NOT_INTERESTED']);
+  const qc = useQueryClient();
   const [date, setDate] = useState(() => defaultCallback().date);
   const [time, setTime] = useState(() => defaultCallback().time);
   // Each opening proposes a fresh callback time, so a dialog left mounted never offers one that has passed.
@@ -101,6 +113,8 @@ export function CallOutcomeDialog({
   const key = useMemo(() => newIdempotencyKey(), [open, etag]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const save = useMutation({
+    // The dialog shows its own error and the page its own confirmation, so no app-wide toast as well.
+    meta: { silent: true },
     mutationFn: () =>
       logCallOutcome(
         lead.id,
@@ -108,6 +122,7 @@ export function CallOutcomeDialog({
           outcomeCode: outcome,
           ...(note.trim() ? { note: note.trim() } : {}),
           ...(NEEDS_REASON.includes(outcome) && reason.trim() ? { reason: reason.trim() } : {}),
+          ...(outcome === 'NOT_INTERESTED' && reasonId ? { reasonId } : {}),
           ...(outcome === 'CALLBACK_REQUESTED' ? { callbackAt: istLocalToIso(date, time) } : {}),
         },
         etag,
@@ -117,11 +132,14 @@ export function CallOutcomeDialog({
       setOutcome('');
       setNote('');
       setReason('');
+      setReasonId('');
+      void qc.invalidateQueries({ queryKey: ['lead-enquiry-history', lead.id] });
       onLogged(result);
     },
   });
 
   const callbackMissing = outcome === 'CALLBACK_REQUESTED' && (!date || !time);
+  const reasonMissing = outcome === 'NOT_INTERESTED' && !reasonId;
   const callbackPast = outcome === 'CALLBACK_REQUESTED' && callbackInPast(date, time);
   // The same check the API runs (freeTextNoS3, the one definition in @dsa/contracts), shown while typing.
   const noteHasId = !!note.trim() && freeTextNoS3(note);
@@ -170,6 +188,29 @@ export function CallOutcomeDialog({
               />
             </Stack>
           )}
+          {outcome === 'NOT_INTERESTED' && (
+            <TextField
+              select
+              required
+              label="Why not interested?"
+              value={reasonId}
+              onChange={(e) => setReasonId(e.target.value)}
+              helperText={
+                reasons.isError
+                  ? 'The reason list could not be loaded.'
+                  : !notInterestedReasons.length && !reasons.isLoading
+                    ? 'No active reasons. An administrator can add them under Configuration > Reason lists.'
+                    : undefined
+              }
+              inputProps={{ 'data-testid': 'leads.call-outcome.reason-id' }}
+            >
+              {notInterestedReasons.map((r) => (
+                <MenuItem key={r.id} value={r.id}>
+                  {r.label}
+                </MenuItem>
+              ))}
+            </TextField>
+          )}
           {NEEDS_REASON.includes(outcome) && (
             <TextField
               label="Reason"
@@ -196,7 +237,15 @@ export function CallOutcomeDialog({
         <Button onClick={onClose}>Cancel</Button>
         <Button
           variant="contained"
-          disabled={!outcome || callbackMissing || callbackPast || noteHasId || reasonHasId || save.isPending}
+          disabled={
+            !outcome ||
+            callbackMissing ||
+            callbackPast ||
+            reasonMissing ||
+            noteHasId ||
+            reasonHasId ||
+            save.isPending
+          }
           onClick={() => save.mutate()}
           data-testid="leads.call-outcome.save"
         >
@@ -207,7 +256,98 @@ export function CallOutcomeDialog({
   );
 }
 
-/** "Log call" and "Hand over to RM" for an open lead. The caller wraps it in its lead.update check. */
+/** +919876530104 -> "+91 98765 30104"; other numbers are shown as stored. */
+export function formatIndianMobile(e164: string): string {
+  const m = /^\+91(\d{5})(\d{5})$/.exec(e164);
+  return m ? `+91 ${m[1]} ${m[2]}` : e164;
+}
+
+/**
+ * There is no integrated dialler: "Call" shows the lead's full number (API-LEAD-017, audited) so the telecaller can dial it on
+ * their own phone, then "Log outcome" opens the call outcome dialog. The number lives only in this dialog's state while it is
+ * open; it is never cached or written to the page.
+ */
+export function CallLeadDialog({
+  lead,
+  open,
+  onClose,
+  onLogOutcome,
+}: {
+  lead: LeadResource;
+  open: boolean;
+  onClose: () => void;
+  onLogOutcome: () => void;
+}) {
+  const [copied, setCopied] = useState(false);
+  const reveal = useMutation({ mutationFn: () => revealLeadPhone(lead.id), meta: { silent: true } });
+  const { mutate, reset } = reveal;
+  useEffect(() => {
+    if (open) {
+      setCopied(false);
+      mutate();
+    } else {
+      reset(); // forget the number as soon as the dialog closes
+    }
+  }, [open, lead.id, mutate, reset]);
+
+  const phone = reveal.data;
+  return (
+    <Dialog open={open} onClose={onClose} fullWidth maxWidth="xs" data-testid="leads.call-dialog">
+      <DialogTitle>Call {lead.fullName}</DialogTitle>
+      <DialogContent>
+        {reveal.isPending && (
+          <Box sx={{ display: 'flex', justifyContent: 'center', py: 3 }}>
+            <CircularProgress size={28} />
+          </Box>
+        )}
+        {reveal.isError && <Alert severity="error">{errorText(reveal.error)}</Alert>}
+        {phone && (
+          <Stack spacing={2} alignItems="center" sx={{ py: 1 }}>
+            <Typography
+              variant="h5"
+              component="p"
+              fontWeight={600}
+              sx={{ fontVariantNumeric: 'tabular-nums', letterSpacing: '0.02em' }}
+              data-testid="leads.call-dialog.number"
+            >
+              {formatIndianMobile(phone.mobile)}
+            </Typography>
+            <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap" justifyContent="center">
+              <Button variant="contained" href={phone.telUri} data-testid="leads.call-dialog.dial">
+                Call on phone
+              </Button>
+              <Button
+                variant="outlined"
+                onClick={() => {
+                  void navigator.clipboard?.writeText(phone.mobile).then(() => setCopied(true));
+                }}
+                data-testid="leads.call-dialog.copy"
+              >
+                {copied ? 'Copied' : 'Copy number'}
+              </Button>
+            </Stack>
+            <Typography variant="body2" color="text.secondary" textAlign="center">
+              Dial from your phone. When the call ends, log the outcome so the lead moves on.
+            </Typography>
+          </Stack>
+        )}
+      </DialogContent>
+      <DialogActions>
+        <Button onClick={onClose}>Close</Button>
+        <Button
+          variant="contained"
+          disabled={!phone}
+          onClick={onLogOutcome}
+          data-testid="leads.call-dialog.log-outcome"
+        >
+          Log outcome
+        </Button>
+      </DialogActions>
+    </Dialog>
+  );
+}
+
+/** "Call", "Log call" and "Hand over to RM" for an open lead. The caller wraps it in its lead.update check. */
 export function TelecallerActions({
   lead,
   etag,
@@ -222,9 +362,11 @@ export function TelecallerActions({
   onError: (message: string) => void;
 }) {
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [callOpen, setCallOpen] = useState(false);
   // Fixed per lead version: pressing Handover twice replays the first press (one task).
   const handoverKey = useMemo(() => newIdempotencyKey(), [lead.id, etag]); // eslint-disable-line react-hooks/exhaustive-deps
   const handover = useMutation({
+    meta: { silent: true },
     mutationFn: () => handoverLead(lead.id, {}, etag, handoverKey),
     onSuccess: onHandedOver,
     onError: (err) => onError(errorText(err)),
@@ -232,7 +374,10 @@ export function TelecallerActions({
   if (!OPEN_STATES.includes(lead.state)) return null;
   return (
     <>
-      <Button variant="contained" onClick={() => setDialogOpen(true)} data-testid="leads.action.log-call">
+      <Button variant="contained" onClick={() => setCallOpen(true)} data-testid="leads.action.call">
+        Call
+      </Button>
+      <Button variant="outlined" onClick={() => setDialogOpen(true)} data-testid="leads.action.log-call">
         Log call
       </Button>
       <Button
@@ -244,6 +389,15 @@ export function TelecallerActions({
       >
         Hand over to RM
       </Button>
+      <CallLeadDialog
+        lead={lead}
+        open={callOpen}
+        onClose={() => setCallOpen(false)}
+        onLogOutcome={() => {
+          setCallOpen(false);
+          setDialogOpen(true);
+        }}
+      />
       <CallOutcomeDialog
         lead={lead}
         etag={etag}

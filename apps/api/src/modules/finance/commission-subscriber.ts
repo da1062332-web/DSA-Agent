@@ -47,6 +47,7 @@ export function createCommissionSubscriber(
     audit: deps.audit,
     outbox: deps.outboxPort,
     connectorShare: deps.connectorSharePort,
+    connectorPayoutAccount: deps.connectorPayoutAccountPort,
   });
 
   return async (ctx: RequestContext, event: DomainEventEnvelope): Promise<void> => {

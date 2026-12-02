@@ -43,6 +43,16 @@ describe('Module 26 — Workforce (MOD-WRK)', () => {
     ],
   });
 
+  // P3-04. A team manager, as distinct from the TENANT-scoped manager above: attendance.manage at TEAM scope means
+  // the people they manage, not everyone in the tenant.
+  const userTeamManagerA = testPrincipal({
+    id: 'usr_team_mgr_01',
+    tenantId: tenantA,
+    primaryBranchId: 'br_mumbai',
+    managedTeamMemberIds: ['usr_agent_01'],
+    grants: [{ code: 'attendance.manage', scope: 'TEAM', branchIds: [] }],
+  });
+
   const userTenantB = testPrincipal({
     id: 'usr_agent_b1',
     tenantId: tenantB,
@@ -154,6 +164,107 @@ describe('Module 26 — Workforce (MOD-WRK)', () => {
       const attB = await request(appTenantB).get('/v1/attendance');
       expect(attB.status).toBe(200);
       expect(attB.body.records.length).toBe(0);
+    });
+  });
+  describe('P3-04: geo check-in', () => {
+    it('TEST-WRK-0142-01 stores the location when the staff member consented', async () => {
+      const app = getApp(userAgentA1);
+
+      const res = await request(app)
+        .post('/v1/attendance/check-in')
+        .send({
+          locationConsent: true,
+          location: { latitude: 19.076, longitude: 72.8777, accuracyM: 18.4 },
+        });
+
+      expect(res.status).toBe(201);
+      expect(res.body.latitude).toBe(19.076);
+      expect(res.body.longitude).toBe(72.8777);
+      expect(res.body.accuracyM).toBe(18.4);
+      expect(res.body.locationConsentAt).not.toBeNull();
+    });
+
+    it('TEST-WRK-0142-02 stores no location when there is no consent, even if coordinates are sent', async () => {
+      const app = getApp(userAgentA1);
+
+      // A client bug, or someone replaying a request. The check-in still succeeds, because refusing it would stop
+      // someone starting their day over a field they did not control; the coordinate is simply dropped. The database
+      // would refuse it anyway (attendance_location_consent_check).
+      const res = await request(app)
+        .post('/v1/attendance/check-in')
+        .send({ location: { latitude: 19.076, longitude: 72.8777 } });
+
+      expect(res.status).toBe(201);
+      expect(res.body.latitude).toBeNull();
+      expect(res.body.longitude).toBeNull();
+      expect(res.body.accuracyM).toBeNull();
+      expect(res.body.locationConsentAt).toBeNull();
+    });
+
+    it('TEST-WRK-0142-03 records the consent even when no fix came back', async () => {
+      const app = getApp(userAgentA1);
+
+      // Consented in a basement. That they agreed is worth keeping: it is what a later coordinate is allowed against.
+      const res = await request(app).post('/v1/attendance/check-in').send({ locationConsent: true });
+
+      expect(res.status).toBe(201);
+      expect(res.body.locationConsentAt).not.toBeNull();
+      expect(res.body.latitude).toBeNull();
+    });
+
+    it('TEST-WRK-0142-04 a check-in without any location still succeeds', async () => {
+      const app = getApp(userAgentA2);
+      const res = await request(app).post('/v1/attendance/check-in').send({ notes: 'Desk' });
+      expect(res.status).toBe(201);
+      expect(res.body.latitude).toBeNull();
+      expect(res.body.locationConsentAt).toBeNull();
+    });
+
+    it('TEST-WRK-0142-05 refuses a coordinate outside the possible range', async () => {
+      const app = getApp(userAgentA1);
+      const res = await request(app)
+        .post('/v1/attendance/check-in')
+        .send({ locationConsent: true, location: { latitude: 919.076, longitude: 72.8777 } });
+      expect(res.status).toBe(422);
+      expect(res.body.error.code).toBe('VALIDATION_ERROR');
+    });
+
+    it('TEST-WRK-0142-06 a TEAM-scoped manager reads their own team and nobody else', async () => {
+      // usr_agent_01 is managed by this manager; usr_agent_02 is not.
+      await request(getApp(userAgentA1)).post('/v1/attendance/check-in');
+      await request(getApp(userAgentA2)).post('/v1/attendance/check-in');
+
+      const res = await request(getApp(userTeamManagerA)).get('/v1/attendance');
+
+      expect(res.status).toBe(200);
+      const seen = (res.body.records as { userId: string }[]).map((r) => r.userId).sort();
+      // Before P3-04 any attendance.manage grant read every row in the tenant, so this manager saw usr_agent_02's
+      // movements too — which is exactly what a location on the row makes worth reading.
+      expect(seen).toEqual(['usr_agent_01']);
+    });
+
+    it('TEST-WRK-0142-07 a TENANT-scoped manager still reads everyone', async () => {
+      await request(getApp(userAgentA1)).post('/v1/attendance/check-in');
+      await request(getApp(userAgentA2)).post('/v1/attendance/check-in');
+
+      const res = await request(getApp(userManagerA)).get('/v1/attendance');
+
+      expect(res.status).toBe(200);
+      const seen = (res.body.records as { userId: string }[]).map((r) => r.userId).sort();
+      expect(seen).toEqual(['usr_agent_01', 'usr_agent_02']);
+    });
+
+    it("TEST-WRK-0142-08 a manager's own tab is scoped by the caller, not widened by their grant", async () => {
+      await request(getApp(userAgentA1)).post('/v1/attendance/check-in');
+      await request(getApp(userManagerA)).post('/v1/attendance/check-in');
+
+      // The screen asks for its own id on the "My attendance" tab; the API must honour the narrower filter rather
+      // than returning everything the grant would allow.
+      const res = await request(getApp(userManagerA)).get(`/v1/attendance?userId=${userManagerA.id}`);
+
+      expect(res.status).toBe(200);
+      const seen = (res.body.records as { userId: string }[]).map((r) => r.userId);
+      expect(seen).toEqual([userManagerA.id]);
     });
   });
 });

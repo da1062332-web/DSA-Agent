@@ -1,7 +1,19 @@
 // apps/api/src/modules/crm/workforce/repository.ts — Module 26: Workforce persistence
-import { AppError, type Tx } from '@dsa/contracts';
+import { AppError, dateToDateOnly, type Tx } from '@dsa/contracts';
 import { sql } from 'kysely';
 import type { AttendanceRecord } from './types';
+
+/**
+ * P3-04: `userIds` scopes a list to a set of people, which is what a TEAM-scoped grant means. `userId` stays for the
+ * single-user case the screens already use. Both given, both apply.
+ */
+export interface AttendanceFilter {
+  userId?: string;
+  userIds?: string[];
+  date?: string;
+  fromDate?: string;
+  toDate?: string;
+}
 
 export interface WorkforceRepository {
   getAttendanceRecord(
@@ -22,7 +34,7 @@ export interface WorkforceRepository {
   listAttendanceRecords(
     tx: Tx,
     tenantId: string,
-    filter?: { userId?: string; date?: string; fromDate?: string; toDate?: string },
+    filter?: AttendanceFilter,
   ): Promise<AttendanceRecord[]>;
 }
 
@@ -50,10 +62,12 @@ export class SqlWorkforceRepository implements WorkforceRepository {
       INSERT INTO attendance_record (
         id, tenant_id, user_id, date, check_in, check_out,
         status, notes, correction_of, approved_by,
+        latitude, longitude, accuracy_m, location_consent_at,
         lock_version, created_at, created_by, updated_at, updated_by
       ) VALUES (
         ${record.id}, ${record.tenantId}, ${record.userId}, ${record.date}::date, ${record.checkIn}, ${record.checkOut},
         ${record.status}, ${record.notes}, ${record.correctionOf}, ${record.approvedBy},
+        ${record.latitude}, ${record.longitude}, ${record.accuracyM}, ${record.locationConsentAt},
         ${record.lockVersion}, ${record.createdAt}, ${record.createdBy}, ${record.updatedAt}, ${record.updatedBy}
       )
     `.execute(tx);
@@ -87,7 +101,7 @@ export class SqlWorkforceRepository implements WorkforceRepository {
   async listAttendanceRecords(
     tx: Tx,
     tenantId: string,
-    filter?: { userId?: string; date?: string; fromDate?: string; toDate?: string },
+    filter?: AttendanceFilter,
   ): Promise<AttendanceRecord[]> {
     let query = sql<any>`
       SELECT a.*, u.display_name as user_name
@@ -98,6 +112,13 @@ export class SqlWorkforceRepository implements WorkforceRepository {
 
     if (filter?.userId) {
       query = sql<any>`${query} AND a.user_id = ${filter.userId}`;
+    }
+    if (filter?.userIds) {
+      // An empty set matches nobody rather than everybody: a manager who manages no one sees no one else's rows.
+      query =
+        filter.userIds.length === 0
+          ? sql<any>`${query} AND false`
+          : sql<any>`${query} AND a.user_id = ANY(${sql.val(filter.userIds)})`;
     }
     if (filter?.date) {
       query = sql<any>`${query} AND a.date = ${filter.date}::date`;
@@ -119,7 +140,9 @@ export class SqlWorkforceRepository implements WorkforceRepository {
       id: r.id,
       tenantId: r.tenant_id,
       userId: r.user_id,
-      date: typeof r.date === 'string' ? r.date.slice(0, 10) : new Date(r.date).toISOString().slice(0, 10),
+      // dateToDateOnly, never toISOString().slice(0, 10): a Postgres `date` arrives as a Date at LOCAL midnight, so
+      // east of UTC the ISO form reports the previous day and an attendance row reads as yesterday's.
+      date: typeof r.date === 'string' ? r.date.slice(0, 10) : dateToDateOnly(new Date(r.date)),
       checkIn: r.check_in ? new Date(r.check_in).toISOString() : null,
       checkOut: r.check_out ? new Date(r.check_out).toISOString() : null,
       status: r.status,
@@ -132,6 +155,11 @@ export class SqlWorkforceRepository implements WorkforceRepository {
       updatedAt: new Date(r.updated_at).toISOString(),
       updatedBy: r.updated_by,
       userName: r.user_name ?? undefined,
+      // numeric comes back as a string from pg, so these are converted rather than passed through.
+      latitude: r.latitude === null || r.latitude === undefined ? null : Number(r.latitude),
+      longitude: r.longitude === null || r.longitude === undefined ? null : Number(r.longitude),
+      accuracyM: r.accuracy_m === null || r.accuracy_m === undefined ? null : Number(r.accuracy_m),
+      locationConsentAt: r.location_consent_at ? new Date(r.location_consent_at).toISOString() : null,
     };
   }
 }
@@ -183,12 +211,13 @@ export class InMemoryWorkforceRepository implements WorkforceRepository {
   async listAttendanceRecords(
     _tx: Tx,
     tenantId: string,
-    filter?: { userId?: string; date?: string; fromDate?: string; toDate?: string },
+    filter?: AttendanceFilter,
   ): Promise<AttendanceRecord[]> {
     const list: AttendanceRecord[] = [];
     for (const rec of this.attendance.values()) {
       if (rec.tenantId === tenantId) {
         if (filter?.userId && rec.userId !== filter.userId) continue;
+        if (filter?.userIds && !filter.userIds.includes(rec.userId)) continue;
         if (filter?.date && rec.date !== filter.date) continue;
         if (filter?.fromDate && rec.date < filter.fromDate) continue;
         if (filter?.toDate && rec.date > filter.toDate) continue;

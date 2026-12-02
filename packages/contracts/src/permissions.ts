@@ -175,6 +175,9 @@ export const PERMISSION_CODES = [
   // Added 2026-11-28 (additive; migration M-130, P1-05 credit-bureau soft pull, owner Prathamesh).
   'credit_report.pull',
   'credit_report.read',
+  // Added 2026-12-01 (additive; migration M-136, P4-16 fraud and risk check, owner Prathamesh).
+  'fraud.read',
+  'fraud.override',
 ] as const;
 
 export type PermissionCode = (typeof PERMISSION_CODES)[number];

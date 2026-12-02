@@ -1,6 +1,12 @@
 // OpenAPI paths for crm/leads (Contracts §1), registered by src/openapi.ts. Request schemas are the ones the routes
 // validate with. Every /v1 operation here needs an isolation case naming its operationId (tests/isolation/cases).
-import { CallOutcomeInputSchema, LeadHandoverInputSchema } from '@dsa/contracts';
+import {
+  CallOutcomeInputSchema,
+  LeadHandoverInputSchema,
+  ReasonMasterCreateSchema,
+  ReasonMasterListQuerySchema,
+  ReasonMasterPatchSchema,
+} from '@dsa/contracts';
 import type { OpenAPIRegistry } from '@dsa/contracts/openapi';
 import { registerOperation } from '../../../http/openapi-op';
 import {
@@ -113,5 +119,51 @@ export function registerPaths(registry: OpenAPIRegistry): void {
     body: LeadHandoverInputSchema,
     idempotent: true,
     ifMatch: true,
+  });
+  registerOperation(registry, {
+    method: 'post',
+    path: '/v1/leads/:id/phone-reveal',
+    operationId: 'API-LEAD-017',
+    summary:
+      'Show the full mobile number of an open lead to the person about to call it; audited, no-store (lead.update, contact consent)',
+    tag,
+  });
+  // P4-01 reason masters and the follow-up thread (reason-masters.ts).
+  registerOperation(registry, {
+    method: 'get',
+    path: '/v1/reason-masters',
+    operationId: 'API-RSN-001',
+    summary:
+      'The tenant reason lists (not interested, disqualified, qualified not converted, lender rejected); retired ones with includeRetired=true',
+    tag,
+    query: ReasonMasterListQuerySchema,
+  });
+  registerOperation(registry, {
+    method: 'post',
+    path: '/v1/reason-masters',
+    operationId: 'API-RSN-002',
+    summary: 'Add a reason to one of the lists (config.manage); at most 50 per list',
+    tag,
+    body: ReasonMasterCreateSchema,
+    status: 201,
+    idempotent: true,
+  });
+  registerOperation(registry, {
+    method: 'patch',
+    path: '/v1/reason-masters/:id',
+    operationId: 'API-RSN-003',
+    summary:
+      'Rename, reorder, retire or reactivate a reason (config.manage); a retired reason stays on old leads but cannot be picked',
+    tag,
+    body: ReasonMasterPatchSchema,
+    ifMatch: true,
+  });
+  registerOperation(registry, {
+    method: 'get',
+    path: '/v1/leads/:id/enquiry-history',
+    operationId: 'API-LEAD-018',
+    summary:
+      'The follow-up thread of a lead: enquiry outcomes and disqualifications with their reasons (lead.read)',
+    tag,
   });
 }

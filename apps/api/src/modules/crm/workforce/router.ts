@@ -25,7 +25,7 @@ export function createRouter(deps: ApiDeps): Router {
       }
 
       const record = await deps.txRunner.withTenantTx(ctx, async (tx) => {
-        return service.checkIn(tx, ctx, parsed.data.notes);
+        return service.checkIn(tx, ctx, parsed.data);
       });
 
       return res.status(201).json(record);

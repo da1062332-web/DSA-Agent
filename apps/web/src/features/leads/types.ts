@@ -44,6 +44,10 @@ export interface LeadResource {
   qualRequestedAmount: { amount: string; currency: string } | null;
   qualTenureMonths?: number | null;
   disqualificationReason: string | null;
+  /** P4-01: INTERESTED, NOT_INTERESTED or FOLLOW_UP; null until recorded. */
+  enquiryOutcome?: 'INTERESTED' | 'NOT_INTERESTED' | 'FOLLOW_UP' | null;
+  /** P4-01: the reason (reason master id) picked for Not interested or the disqualification. */
+  reasonId?: string | null;
   lockVersion: number;
   createdAt: string;
   updatedAt: string;

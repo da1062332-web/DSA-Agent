@@ -19,6 +19,17 @@ export interface ConsentPort {
     tx: Tx,
     q: { customerId: string; purpose: ConsentPurpose; purposeTarget?: string },
   ): Promise<{ consentId: string } | null>;
+  /**
+   * Withdraws every ACTIVE consent of the given purposes held by the customer, by any lead that converted into the customer, or by the named
+   * lead (P3-03, additive 2026-11-30): a customer who replied STOP to a WhatsApp message. It is the system acting for the customer, so it
+   * needs no permission of the caller, but it runs in the caller's transaction and writes the audit event and the outbox event itself.
+   * Returns the ids it withdrew (none is not an error). Consents of other tenants are never touched.
+   */
+  withdrawActive(
+    tx: Tx,
+    ctx: RequestContext,
+    q: { customerId?: string; leadId?: string; purposes: readonly ConsentPurpose[]; reason: string },
+  ): Promise<{ consentIds: string[] }>;
 }
 
 export interface Party {

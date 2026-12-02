@@ -1,6 +1,6 @@
 // apps/web/src/features/workforce/api.ts — Module 26: Workforce API client (attendance). Capacity, availability and delegations were removed with task P0-02.
 import { ApiError as SharedApiError, apiRequest, type ApiRequest } from '../../api/client';
-import type { AttendanceRecord } from './types';
+import type { AttendanceRecord, CheckInRequest } from './types';
 
 
 export class ApiError extends Error {
@@ -42,10 +42,18 @@ export async function getMyTodayAttendance(): Promise<AttendanceRecord | null> {
   return res.data.attendance;
 }
 
-export async function checkIn(notes?: string): Promise<AttendanceRecord> {
+/**
+ * P3-04. `locationConsent` is what lets the coordinate be stored at all; sending a location without it is dropped by
+ * the API and refused by the database, so the screen never sends one.
+ */
+export async function checkIn(input: CheckInRequest = {}): Promise<AttendanceRecord> {
   const res = await request<AttendanceRecord>('/v1/attendance/check-in', {
     method: 'POST',
-    body: JSON.stringify({ notes }),
+    body: JSON.stringify({
+      notes: input.notes,
+      locationConsent: input.locationConsent,
+      location: input.locationConsent ? input.location : undefined,
+    }),
   });
   return res.data;
 }

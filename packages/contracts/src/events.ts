@@ -62,10 +62,31 @@ export const DOMAIN_EVENT_TYPES = [
   'bank_analysis.submitted',
   'bank_analysis.completed',
   'bank_analysis.failed',
+  // Added 2026-11-30 (P3-03, Prathamesh; Contracts §15): a provider receipt moved a message forward, a customer replied, and a customer
+  // opted out (STOP). IDs and the new status only: never a mobile number or any text of a reply.
+  'message.status_changed',
+  'message.reply_received',
+  'message.opted_out',
+  // Added 2026-11-30 (P4-08, Prathamesh; Contracts section 15): a drip campaign was created, changed, activated or paused. IDs and the status only.
+  'drip_campaign.created',
+  'drip_campaign.updated',
+  'drip_campaign.activated',
+  'drip_campaign.paused',
   // Added 2026-12-01 (P3-01, Bhushan; Contracts §15): a telecaller logged a call outcome on a lead, and handed a lead to the
   // branch relationship manager.
   'lead.call_logged',
   'lead.handed_over',
+  // Added 2026-12-01 (P4-07, Prathamesh; Contracts section 15): a document version was scanned (MOD-DOC has emitted this since 2026-10-19 without
+  // registering it, so no subscriber could name it in a type-safe comparison), and the masked fields of a version were read. IDs and a status only.
+  'document.scanned',
+  'document.extracted',
+  // Added 2026-12-01 (P4-16, Prathamesh; Contracts section 15): an application was checked for fraud and risk, and a HIGH result was overridden.
+  // IDs, the band and whether the application was put on hold: never an identifier of the applicant.
+  'fraud_check.completed',
+  'fraud_check.overridden',
+  // Added 2026-12-02 (P4-01, Bhushan; Contracts §15): an enquiry outcome (interested, not interested, follow up) or a disqualification
+  // with its reason was recorded on a lead. IDs, the outcome and the reason code only; never a name, mobile or note.
+  'lead.enquiry_recorded',
 ] as const;
 export type DomainEventType = (typeof DOMAIN_EVENT_TYPES)[number];
 

@@ -26,6 +26,7 @@ import type { Product, ProductVersion } from '../admin/ProductsPage';
 import type { Application } from './ApplicationsPage';
 import { OwnersCard } from './ApplicationFileCards';
 import { BankingCard } from './BankingCard';
+import { RiskCard } from '../fraud/RiskCard'; // P4-16 (Prathamesh)
 import { StatusLinkCard } from './StatusLinkCard';
 import { UserName } from '../../shell/display';
 import { AppButton } from '../../ui';
@@ -137,6 +138,10 @@ export function ApplicationDetailPage() {
       {/* P4-15: the bank-statement analysis of the file. */}
       <Box sx={{ mt: 2.5 }}>
         <BankingCard applicationId={a.id} />
+      </Box>
+      {/* P4-16: the fraud and risk check of the file (draws nothing without fraud.read). */}
+      <Box sx={{ mt: 2.5 }}>
+        <RiskCard applicationId={a.id} />
       </Box>
       <Box sx={{ mt: 2.5 }}>
         <Section title="Status history" testId="application.activity-history">

@@ -1,4 +1,4 @@
-import type { Page, Locator } from '@playwright/test';
+import type { BrowserContext, Page, Locator } from '@playwright/test';
 import crypto from 'node:crypto';
 
 const dynamicStaffUsers: any[] = [];
@@ -1240,12 +1240,59 @@ export function createMockJwt(persona: PersonaConfig, aal: 'aal1' | 'aal2' = 'aa
   return `${signingInput}.${signature}`;
 }
 
+const sealedContexts = new WeakSet<BrowserContext>();
+
+/**
+ * Seals the suites off from real servers. The web app may be configured to call a deployed API (VITE_API_BASE_URL), so an API call a
+ * test did not mock used to reach that server with the test's fake token, get 401, and sign the persona out half way through a test
+ * (the "lost sign-in" failures in suite 06). Any /v1 call no page route handles now gets a harmless answer here instead: an empty
+ * list for a collection, 404 for a single record or a write. Context routes rank below page routes in Playwright, so every mock a
+ * test or setupPersonaSession registers still wins. Supabase auth calls are left alone (they have their own mocks).
+ */
+async function sealUnmockedApiCalls(context: BrowserContext): Promise<void> {
+  if (sealedContexts.has(context)) return;
+  sealedContexts.add(context);
+  await context.route(
+    (url) => /\/(platform\/|public\/)?v1\//.test(url.pathname) && !url.hostname.endsWith('supabase.co'),
+    async (route) => {
+      const req = route.request();
+      const url = new URL(req.url());
+      const last = url.pathname.split('/').filter(Boolean).pop() ?? '';
+      const isRecord = /^[a-z]+_[A-Za-z0-9_]+$/.test(last);
+      console.warn(`[e2e] unmocked API call answered by the safety net: ${req.method()} ${url.pathname}${url.search}`);
+      if (req.method() === 'GET' && !isRecord) {
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ data: [], meta: { nextCursor: null, limit: 50 } }),
+        });
+        return;
+      }
+      await route.fulfill({
+        status: 404,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          error: {
+            code: 'NOT_FOUND',
+            message: 'Not mocked in this e2e test.',
+            httpStatus: 404,
+            correlationId: 'e2e-unmocked',
+            details: [],
+            retryable: false,
+          },
+        }),
+      });
+    },
+  );
+}
+
 export async function setupPersonaSession(
   page: Page,
   persona: PersonaConfig,
   aal: 'aal1' | 'aal2' = 'aal2',
   seedStorage = true,
 ) {
+  await sealUnmockedApiCalls(page.context());
   const token = createMockJwt(persona, aal);
   const tenantId = persona.tenantId || 'ten_01M595WCNH6H3ZMCVS70XH9GAN';
   const sessionData = {
@@ -1636,6 +1683,10 @@ export async function setupPersonaSession(
           status: 'ACTIVE',
         }),
       });
+    } else if (!new URL(url).pathname.replace(/\/$/, '').endsWith('/v1/customers')) {
+      // A customer this helper does not know (or one of its sub-resources): let the test's own mock answer it. Answering every
+      // customer URL with the demo list used to hide a test's mocked customer (suite 06, TC-RM-05 showed an empty name).
+      await route.fallback();
     } else {
       await route.fulfill({
         status: 200,

@@ -1,5 +1,8 @@
 // apps/api/src/modules/crm/leads/telecalling.ts — owner: Bhushan (task P3-01 of the multi-lender plan; migration 0116).
-// The telecaller's two actions on a lead:
+// The telecaller's actions on a lead (there is no integrated dialler: the telecaller dials on their own phone):
+//   API-LEAD-017 POST /v1/leads/{id}/phone-reveal    lead.update on the open lead; active CONTACT or LOAN_PROCESSING consent
+//     Returns the full mobile number once, for the person about to call. Lists and the lead resource stay masked. Audited
+//     (lead.phone_revealed, never the number), Cache-Control no-store.
 //   API-LEAD-015 POST /v1/leads/{id}/call-outcomes   lead.update on the lead; If-Match; Idempotency-Key
 //     Records a CALL activity with the outcome (ActivityPort), counts the attempt, moves NEW to CONTACT_ATTEMPTED when the
 //     customer was not reached (T-LEAD-01) or NEW/CONTACT_ATTEMPTED to IN_PROGRESS when they were (T-LEAD-02), and for
@@ -27,7 +30,15 @@ import { idempotencyKey, ifMatchVersion, requireCtx } from '../../../http/reques
 import type { ApiDeps } from '../../types';
 import { requireLeadAccess } from './authz-helper';
 import type { LeadService } from './lead-service';
+import { pickReason } from './reasons';
 import type { LeadRepository, LeadRow } from './repository';
+
+/** P4-01: the enquiry outcome a call outcome records on the lead (other outcomes leave it unchanged). */
+const ENQUIRY_FOR_CALL: Partial<Record<string, 'INTERESTED' | 'NOT_INTERESTED' | 'FOLLOW_UP'>> = {
+  INTERESTED: 'INTERESTED',
+  NOT_INTERESTED: 'NOT_INTERESTED',
+  CALLBACK_REQUESTED: 'FOLLOW_UP',
+};
 
 const OPEN_STATES: LeadRow['state'][] = ['NEW', 'CONTACT_ATTEMPTED', 'IN_PROGRESS', 'QUALIFIED'];
 /** The role that receives a handed-over lead. */
@@ -69,6 +80,7 @@ async function openLeadFor(repo: LeadRepository, tx: Tx, ctx: RequestContext, id
 const FIELD_LABELS: Record<string, string> = {
   note: 'Note',
   reason: 'Reason',
+  reasonId: 'Reason',
   callbackAt: 'Callback time',
   outcomeCode: 'Outcome',
   durationSeconds: 'Call duration',
@@ -154,7 +166,25 @@ export function registerTelecallingRoutes(
             }
           }
 
-          const note = [input.reason ? `Reason: ${input.reason}` : null, input.note ?? null]
+          // P4-01: Not interested carries a reason from the tenant's list (active, of the NOT_INTERESTED type).
+          const reason = input.reasonId
+            ? await pickReason(
+                repo,
+                tx,
+                ctx,
+                input.reasonId,
+                ['NOT_INTERESTED'],
+                'reasonId',
+                lead.reason_id ?? null,
+              )
+            : null;
+          const enquiryOutcome = ENQUIRY_FOR_CALL[input.outcomeCode] ?? null;
+
+          const note = [
+            reason ? `Reason: ${reason.label}` : null,
+            input.reason ? `Reason: ${input.reason}` : null,
+            input.note ?? null,
+          ]
             .filter(Boolean)
             .join('\n');
           const { activityId } = await activityPort.record(tx, ctx, {
@@ -172,9 +202,21 @@ export function registerTelecallingRoutes(
             contact_attempts: (lead.contact_attempts ?? 0) + 1,
             ...(move ? { state: move.state } : {}),
             ...(callbackAt ? { next_follow_up_at: callbackAt } : {}),
+            ...(enquiryOutcome ? { enquiry_outcome: enquiryOutcome, reason_id: reason?.id ?? null } : {}),
             updated_by: ctx.principal.id,
           });
           if (!updated) throw AppError.of('VERSION_CONFLICT', 'The lead changed while the call was logged.');
+          if (enquiryOutcome) {
+            await service.recordEnquiry(tx, ctx, lead, updated, {
+              outcome: enquiryOutcome,
+              reason,
+              nextFollowUpAt: enquiryOutcome === 'FOLLOW_UP' ? callbackAt : null,
+              // The thread keeps up to 500 characters; the full note stays on the CALL activity.
+              note: input.note ? input.note.slice(0, 500) : null,
+              source: 'CALL_OUTCOME',
+              activityId,
+            });
+          }
 
           if (move) {
             await repo.insertLeadStatusHistory(tx, {
@@ -228,6 +270,7 @@ export function registerTelecallingRoutes(
               outcomeCode: input.outcomeCode,
               activityId,
               callbackTaskId: callback?.taskId ?? null,
+              ...(enquiryOutcome ? { enquiryOutcome, reasonId: reason?.id ?? null } : {}),
             },
             permissionUsed: 'lead.update',
           });
@@ -248,6 +291,53 @@ export function registerTelecallingRoutes(
     res.set('ETag', `"${result.body.lockVersion}"`);
     if (result.replayed) res.set('Idempotent-Replayed', 'true');
     res.status(result.status).json(result.body);
+  });
+
+  // API-LEAD-017
+  router.post('/leads/:id/phone-reveal', async (req, res) => {
+    const ctx = requireCtx(req);
+    const id = req.params.id;
+    const body = await deps.txRunner.withTenantTx(ctx, async (tx) => {
+      const lead = await repo.findLeadById(tx, ctx.principal.tenantId, id);
+      // Whoever may log a call on the lead may see its number: the owner, a member of its queue, or a manager in scope.
+      requireLeadAccess(ctx, 'lead.update', lead);
+      if (!OPEN_STATES.includes(lead.state)) {
+        throw AppError.of(
+          'INVALID_STATE',
+          `A ${lead.state} lead is not called, so its number is not shown.`,
+          [{ field: 'state', issue: 'LEAD_NOT_OPEN' }],
+        );
+      }
+      const consents = await repo.listConsentsBySubject(tx, ctx.principal.tenantId, 'LEAD', lead.id);
+      const canContact = consents.some(
+        (c) =>
+          c.status === 'ACTIVE' &&
+          ['CONTACT', 'LOAN_PROCESSING'].includes(c.purpose) &&
+          (!c.expires_at || new Date(c.expires_at).getTime() > ctx.now.getTime()),
+      );
+      if (!canContact) {
+        throw AppError.of(
+          'CONSENT_REQUIRED',
+          'This lead has no active consent to be contacted, so the number is not shown.',
+          [{ field: 'consent', issue: 'CONTACT_CONSENT_MISSING' }],
+        );
+      }
+      await deps.audit.record(tx, ctx, {
+        action: 'lead.phone_revealed',
+        entityType: 'lead',
+        entityId: lead.id,
+        after: { purpose: 'CALL' },
+        permissionUsed: 'lead.update',
+      });
+      return {
+        leadId: lead.id,
+        mobile: lead.mobile_e164,
+        telUri: `tel:${lead.mobile_e164}`,
+        revealedAt: ctx.now.toISOString(),
+      };
+    });
+    res.set('Cache-Control', 'no-store');
+    res.status(200).json(body);
   });
 
   // API-LEAD-016

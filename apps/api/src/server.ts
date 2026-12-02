@@ -21,6 +21,7 @@ import { redactSecrets, registerDatabaseUrl, registerSecrets } from './http/reda
 import { supabaseAuth } from './http/supabase-auth';
 import { createDb } from './kernel-min/db';
 import { checkDatabase } from './startup-check';
+import { documentScannerBootProblem } from './document-guard';
 import { createTxRunner } from './kernel-min/tx-runner';
 import { OutboxRelay } from './modules/platform/outbox-relay';
 import { createWebhookDeliveryHandler, WEBHOOK_DELIVERY_JOB } from './modules/partner-api/webhooks';
@@ -39,6 +40,15 @@ import {} from './modules/origination/applications/documents';
 import { createAutoReviewHandler } from './modules/origination/applications/auto-review';
 import { AUTO_REVIEW_JOB } from './modules/origination/applications/auto-review-rules';
 import { globalJobQueue } from './modules/platform/job-queue';
+import { STAGE_MESSAGE_JOB, createStageMessageJobHandler } from './modules/crm/messaging/stage-messages';
+import { DRIP_STEP_JOB, createDripStepJobHandler } from './modules/crm/messaging/drip-engine';
+import {
+  DOCUMENT_EXTRACT_JOB,
+  createExtractionJobHandler,
+} from './modules/origination/document-jobs/extraction-jobs';
+import { LENDER_API_PUSH_JOB, createLenderApiPushHandler } from './modules/integrations/lender-api/push';
+import { LENDER_API_SWEEP_JOB, createLenderApiSweepHandler } from './modules/integrations/lender-api/poll';
+import { FRAUD_CHECK_JOB, createFraudCheckHandler } from './modules/integrations/fraud/jobs';
 
 // The HTTP API never holds the service-role key (ADR-SB-02, Architecture B): only the provisioning worker does. It is removed from this
 // process before anything else reads the environment.
@@ -131,6 +141,12 @@ if (config.NODE_ENV === 'production' && config.DOCUMENT_STORE === 'local') {
     'DOCUMENT_STORE is local: document files are on this machine only and are lost on a redeploy. Set DOCUMENT_STORE=s3.',
   );
 }
+// P4-07: in production the malware scanner must answer before the API starts (config.ts has already required it and a bucket).
+const scannerProblem = await documentScannerBootProblem(config);
+if (scannerProblem) {
+  logger.fatal(scannerProblem);
+  process.exit(1);
+}
 // Staff invitations are recorded here and sent by the provisioning worker (tools/provisioning-worker.ts), a separate process.
 const deps = createProductionDeps(txRunner, {
   documentLinkSecret: signingSecret,
@@ -142,6 +158,18 @@ globalJobQueue.registerHandler(WEBHOOK_DELIVERY_JOB, createWebhookDeliveryHandle
 globalJobQueue.registerHandler(BANK_ANALYSIS_POLL_JOB, createBankAnalysisPollHandler(deps)); // P4-15
 // Automatic credit review (migration 0155): checks a file at Credit review and marks it ready when every check passes.
 globalJobQueue.registerHandler(AUTO_REVIEW_JOB, createAutoReviewHandler(deps));
+// P4-08: one stage message (SMS, email or WhatsApp) for one event; the handler sends it through the guarded messaging service.
+globalJobQueue.registerHandler(STAGE_MESSAGE_JOB, createStageMessageJobHandler(deps));
+// P4-08: one step of one drip enrolment; it re-checks every stop condition before it sends.
+globalJobQueue.registerHandler(DRIP_STEP_JOB, createDripStepJobHandler(deps));
+// P4-07: reads one clean PAN card or bank statement and keeps only its masked fields; a tenant with no text-reading connection is skipped.
+globalJobQueue.registerHandler(DOCUMENT_EXTRACT_JOB, createExtractionJobHandler(deps));
+// P4-11: pushes one submitted case to the lender's partner API; a lender that does not answer is tried again, and a job that keeps failing stays FAILED.
+globalJobQueue.registerHandler(LENDER_API_PUSH_JOB, createLenderApiPushHandler(deps));
+// P4-11: asks each active lender about its open cases (the fallback to its webhook), a page at a time, and books its own next run.
+globalJobQueue.registerHandler(LENDER_API_SWEEP_JOB, createLenderApiSweepHandler(deps));
+// P4-16: checks one application for fraud and risk (the internal checks, the fraud vendor when connected, the hold on HIGH); a vendor that did not answer books one more attempt.
+globalJobQueue.registerHandler(FRAUD_CHECK_JOB, createFraudCheckHandler(deps));
 
 const app = createApp({
   deps,

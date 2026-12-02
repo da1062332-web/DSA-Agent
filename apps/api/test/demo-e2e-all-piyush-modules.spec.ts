@@ -768,15 +768,21 @@ describe('DSA CRM — Comprehensive End-to-End Demo Data Verification for All Pi
       expect(repeatRes.status).toBe(200);
       expect(repeatRes.body.id).toBe(messageId);
 
-      // Step 4: Webhook receipt via canonical public webhook route updates status
+      // Step 4: Webhook receipt via canonical public webhook route updates status. Since 9.1.2 (AUD-007) the callback must be signed with
+      // the connection's secret; conn_default is the unit-test connection with a synthetic one.
+      const receipt = {
+        eventId: 'wh_evt_demo_01',
+        providerMessageId: messageId,
+        status: 'DELIVERED',
+        timestamp: new Date().toISOString(),
+      };
       const webhookRes = await request(msgApp)
         .post('/public/v1/webhooks/messaging/TEST_SES/conn_default')
-        .send({
-          eventId: 'wh_evt_demo_01',
-          providerMessageId: messageId,
-          status: 'DELIVERED',
-          timestamp: new Date().toISOString(),
-        });
+        .set(
+          'x-provider-signature',
+          crypto.createHmac('sha256', MessagingService.TEST_DEFAULT_SIGNING_SECRET).update(JSON.stringify(receipt)).digest('hex'),
+        )
+        .send(receipt);
 
       expect(webhookRes.status).toBe(200);
       expect(webhookRes.body.received).toBe(true);

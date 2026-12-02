@@ -2,7 +2,7 @@
 // .10), assignment (CMP-LEAD.05.2 assign dialog), duplicate flag, and its activity and follow-up tasks.
 import { useState } from 'react';
 import { useNavigate, useParams, Link as RouterLink } from 'react-router-dom';
-import { PREFERRED_LANGUAGE_LABELS, type PreferredLanguage } from '@dsa/contracts';
+import { DISQUALIFY_REASON_TYPES, PREFERRED_LANGUAGE_LABELS, type PreferredLanguage } from '@dsa/contracts';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   Alert,
@@ -24,6 +24,7 @@ import {
   FormControlLabel,
   Grid,
   InputLabel,
+  Menu,
   MenuItem,
   Select,
   Stack,
@@ -46,6 +47,9 @@ import {
 } from './api';
 import { leadActions } from './lead-actions';
 import { LeadFollowUps } from './LeadFollowUps';
+import { EnquiryPanel } from './EnquiryPanel';
+import { groupedLabel, pickableReasons, reasonText } from './enquiry';
+import { useReasonMasters } from './useReasonMasters';
 import { TelecallerActions } from './TelecallerActions';
 import { useToast } from '../../shell/toast';
 import { UserSelect } from '../../shell/selectors';
@@ -54,6 +58,13 @@ import { PageHeader, AppButton } from '../../ui';
 import type { ConversionResponse } from './types';
 import { NotSet } from '../../ui/NotSet';
 import { RecordLink } from '../../ui/RecordLink';
+
+/** "Created 1 Dec 2026", or null when the value is missing or not a date. */
+function readableDate(value: string | null | undefined, format: Intl.DateTimeFormatOptions, label: string): string | null {
+  if (!value) return null;
+  const d = new Date(value);
+  return Number.isNaN(d.getTime()) ? null : `${label} ${d.toLocaleString('en-IN', format)}`;
+}
 
 export function LeadDetail() {
   const { id } = useParams<{ id: string }>();
@@ -75,7 +86,11 @@ export function LeadDetail() {
   const [qualifyErrors, setQualifyErrors] = useState<{ tenure?: string; amount?: string; income?: string }>({});
 
   const [disqualifyOpen, setDisqualifyOpen] = useState(false);
-  const [disqualificationReason, setDisqualificationReason] = useState('NOT_INTERESTED');
+  // P4-01: the reason comes from the tenant's lists (Disqualified or Not interested); the API derives the coarse code.
+  const [disqualifyReasonId, setDisqualifyReasonId] = useState('');
+  const reasonMasters = useReasonMasters();
+  const allReasons = reasonMasters.data ?? [];
+  const disqualifyReasons = pickableReasons(allReasons, DISQUALIFY_REASON_TYPES);
 
   const [reopenOpen, setReopenOpen] = useState(false);
   const [reopenReason, setReopenReason] = useState('CUSTOMER_REQUESTED');
@@ -112,6 +127,7 @@ export function LeadDetail() {
   };
 
   const [archiveOpen, setArchiveOpen] = useState(false);
+  const [moreAnchor, setMoreAnchor] = useState<HTMLElement | null>(null);
   const [restoreOpen, setRestoreOpen] = useState(false);
   const [restoreReason, setRestoreReason] = useState('');
 
@@ -151,7 +167,9 @@ export function LeadDetail() {
       setDisqualifyOpen(false);
       setReopenOpen(false);
       setArchiveOpen(false);
+      setDisqualifyReasonId('');
       queryClient.invalidateQueries({ queryKey: ['lead', id] });
+      queryClient.invalidateQueries({ queryKey: ['lead-enquiry-history', id] });
     },
     onError: (err) => {
       if (err instanceof ApiError) {
@@ -294,9 +312,13 @@ export function LeadDetail() {
         subtitle={
           <>
             <Typography component="span" display="block" variant="body2" color="text.secondary">
-              Created {new Date(lead.createdAt).toLocaleDateString('en-IN', { dateStyle: 'medium' })}
-              {' · '}updated{' '}
-              {new Date(lead.updatedAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}
+              {/* A missing or unreadable date is left out rather than shown as "Invalid Date". */}
+              {[
+                readableDate(lead.createdAt, { dateStyle: 'medium' }, 'Created'),
+                readableDate(lead.updatedAt, { dateStyle: 'medium', timeStyle: 'short' }, 'updated'),
+              ]
+                .filter(Boolean)
+                .join(' · ')}
             </Typography>
             {lead.duplicateFlag !== 'NONE' && (
               <Typography component="span" display="block" variant="body2" color="warning.main" data-testid="lead.duplicate-candidates">
@@ -354,34 +376,6 @@ export function LeadDetail() {
                 />
               </Can>
             )}
-            {actions.attemptContact && (
-              <Can permission="lead.update">
-                <Button
-                  variant="outlined"
-                  color="primary"
-                  disabled={isTransitionPending}
-                  onClick={() => transitionMutation.mutate({ transitionCode: 'T-LEAD-01' })}
-                  data-testid="lead.action.attempt-contact"
-                >
-                  Attempt Contact
-                </Button>
-              </Can>
-            )}
-
-            {actions.markInProgress && (
-              <Can permission="lead.update">
-                <Button
-                  variant="outlined"
-                  color="info"
-                  disabled={isTransitionPending}
-                  onClick={() => transitionMutation.mutate({ transitionCode: 'T-LEAD-02' })}
-                  data-testid="lead.action.in-progress"
-                >
-                  Mark In Progress
-                </Button>
-              </Can>
-            )}
-
             {actions.qualify && (
               <Can permission="lead.qualify">
                 <AppButton
@@ -482,6 +476,46 @@ export function LeadDetail() {
               >
                 Archive
               </AppButton>
+            )}
+
+            {/* Status-only changes without a call record. Log call moves the state by itself, so these sit in a menu instead of
+                the main row (P3-01); the test ids are unchanged. */}
+            {(actions.attemptContact || actions.markInProgress) && hasPermission(me.data, 'lead.update') && (
+              <>
+                <AppButton
+                  variant="ghost"
+                  disabled={isTransitionPending}
+                  onClick={(e) => setMoreAnchor(e.currentTarget)}
+                  aria-haspopup="menu"
+                  data-testid="lead.action.more"
+                >
+                  More
+                </AppButton>
+                <Menu anchorEl={moreAnchor} open={!!moreAnchor} onClose={() => setMoreAnchor(null)}>
+                  {actions.attemptContact && (
+                    <MenuItem
+                      onClick={() => {
+                        setMoreAnchor(null);
+                        transitionMutation.mutate({ transitionCode: 'T-LEAD-01' });
+                      }}
+                      data-testid="lead.action.attempt-contact"
+                    >
+                      Mark contact attempted
+                    </MenuItem>
+                  )}
+                  {actions.markInProgress && (
+                    <MenuItem
+                      onClick={() => {
+                        setMoreAnchor(null);
+                        transitionMutation.mutate({ transitionCode: 'T-LEAD-02' });
+                      }}
+                      data-testid="lead.action.in-progress"
+                    >
+                      Mark in progress
+                    </MenuItem>
+                  )}
+                </Menu>
+              </>
             )}
 
             {canComplain && (
@@ -790,8 +824,8 @@ export function LeadDetail() {
                     <Typography variant="caption" color="text.secondary">
                       Disqualification Reason
                     </Typography>
-                    <Typography variant="body1" color="error">
-                      {lead.disqualificationReason}
+                    <Typography variant="body1" color="error" data-testid="lead.disqualification-reason">
+                      {reasonText(allReasons, lead.reasonId) ?? lead.disqualificationReason}
                     </Typography>
                   </Box>
                 )}
@@ -962,6 +996,11 @@ export function LeadDetail() {
             </Card>
           </Grid>
         )}
+
+        {/* Enquiry outcome and follow-up thread (P4-01) */}
+        <Grid item xs={12}>
+          <EnquiryPanel lead={lead} etag={etag ?? `"${lead.lockVersion}"`} />
+        </Grid>
 
         {/* Activity and follow-up tasks (QA Modules 06, 07) */}
         <Grid item xs={12}>
@@ -1200,18 +1239,28 @@ export function LeadDetail() {
             <InputLabel id="disqual-reason-label">Disqualification Reason</InputLabel>
             <Select
               labelId="disqual-reason-label"
-              value={disqualificationReason}
+              value={disqualifyReasonId}
               label="Disqualification Reason"
-              onChange={(e) => setDisqualificationReason(e.target.value)}
+              onChange={(e) => setDisqualifyReasonId(e.target.value)}
               data-testid="disqualify.reason"
             >
-              <MenuItem value="NOT_INTERESTED">Not Interested</MenuItem>
-              <MenuItem value="NOT_ELIGIBLE">Not Eligible</MenuItem>
-              <MenuItem value="DUPLICATE">Duplicate</MenuItem>
-              <MenuItem value="UNREACHABLE">Unreachable</MenuItem>
-              <MenuItem value="OTHER">Other</MenuItem>
+              {disqualifyReasons.map((r) => (
+                <MenuItem key={r.id} value={r.id}>
+                  {groupedLabel(r, true)}
+                </MenuItem>
+              ))}
             </Select>
           </FormControl>
+          {reasonMasters.isError && (
+            <Alert severity="error" sx={{ mt: 2 }}>
+              The reason list could not be loaded.
+            </Alert>
+          )}
+          {!reasonMasters.isLoading && !reasonMasters.isError && !disqualifyReasons.length && (
+            <Alert severity="info" sx={{ mt: 2 }}>
+              No active reasons. An administrator can add them under Configuration &gt; Reason lists.
+            </Alert>
+          )}
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setDisqualifyOpen(false)}>Cancel</Button>
@@ -1221,10 +1270,10 @@ export function LeadDetail() {
             onClick={() =>
               transitionMutation.mutate({
                 transitionCode: 'T-LEAD-05',
-                disqualificationReason,
+                reasonId: disqualifyReasonId,
               })
             }
-            disabled={transitionMutation.isPending}
+            disabled={!disqualifyReasonId || transitionMutation.isPending}
             data-testid="disqualify.submit"
           >
             Confirm Disqualification

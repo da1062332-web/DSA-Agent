@@ -26,6 +26,15 @@ import {
 import {
 } from './modules/origination/applications/documents';
 import { globalJobQueue } from './modules/platform/job-queue';
+import { STAGE_MESSAGE_JOB, createStageMessageJobHandler } from './modules/crm/messaging/stage-messages';
+import { DRIP_STEP_JOB, createDripStepJobHandler } from './modules/crm/messaging/drip-engine';
+import {
+  DOCUMENT_EXTRACT_JOB,
+  createExtractionJobHandler,
+} from './modules/origination/document-jobs/extraction-jobs';
+import { LENDER_API_PUSH_JOB, createLenderApiPushHandler } from './modules/integrations/lender-api/push';
+import { LENDER_API_SWEEP_JOB, createLenderApiSweepHandler } from './modules/integrations/lender-api/poll';
+import { FRAUD_CHECK_JOB, createFraudCheckHandler } from './modules/integrations/fraud/jobs';
 import {
   LENDER_CASE_STALENESS_JOB,
   createStalenessJobHandler,
@@ -80,6 +89,18 @@ globalJobQueue.registerHandler(BANK_ANALYSIS_POLL_JOB, createBankAnalysisPollHan
 // registering it here is all the worker does; the first run is booked by the first lender status import that
 // commits for a tenant (ensureStalenessJobScheduled), which keeps the worker out of enumerating tenants.
 globalJobQueue.registerHandler(LENDER_CASE_STALENESS_JOB, createStalenessJobHandler(deps));
+// P4-08: one stage message (SMS, email or WhatsApp) for one event; the handler sends it through the guarded messaging service.
+globalJobQueue.registerHandler(STAGE_MESSAGE_JOB, createStageMessageJobHandler(deps));
+// P4-08: one step of one drip enrolment; it re-checks every stop condition before it sends.
+globalJobQueue.registerHandler(DRIP_STEP_JOB, createDripStepJobHandler(deps));
+// P4-07: reads one clean PAN card or bank statement and keeps only its masked fields; a tenant with no text-reading connection is skipped.
+globalJobQueue.registerHandler(DOCUMENT_EXTRACT_JOB, createExtractionJobHandler(deps));
+// P4-11: pushes one submitted case to the lender's partner API; a lender that does not answer is tried again, and a job that keeps failing stays FAILED.
+globalJobQueue.registerHandler(LENDER_API_PUSH_JOB, createLenderApiPushHandler(deps));
+// P4-11: asks each active lender about its open cases (the fallback to its webhook), a page at a time, and books its own next run.
+globalJobQueue.registerHandler(LENDER_API_SWEEP_JOB, createLenderApiSweepHandler(deps));
+// P4-16: checks one application for fraud and risk (the internal checks, the fraud vendor when connected, the hold on HIGH); a vendor that did not answer books one more attempt.
+globalJobQueue.registerHandler(FRAUD_CHECK_JOB, createFraudCheckHandler(deps));
 
 void checkDatabase(db, config.DATABASE_URL).then((status) => {
   if (!status.connected) {

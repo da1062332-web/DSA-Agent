@@ -23,16 +23,38 @@ import { createTaskPort } from './modules/crm/tasks/task-port';
 import { createActivityPort } from './modules/crm/activities/activity-port';
 import { IntegrationRegistry } from './modules/integrations/integration-registry';
 import { createBureauPullPort } from './modules/integrations/bureau-port';
+import { createWhatsAppProviderPort } from './modules/integrations/whatsapp-port';
+import { createChannelProviderPort } from './modules/integrations/channel-port';
+import { createStageMessageSubscriber } from './modules/crm/messaging/stage-messages';
+import { createDripSubscriber } from './modules/crm/messaging/drip-engine';
+import { createExtractionSubscriber } from './modules/origination/document-jobs/extraction-jobs';
+import { createTemplateMessagePort } from './modules/crm/messaging/template-message-port';
+import {
+  createAadhaarMaskingPort,
+  createTesseractEngine,
+} from './modules/origination/applications/aadhaar-mask';
+import { createDocumentOcrPort } from './modules/integrations/document-ocr-port';
+import { createDigiLockerPort } from './modules/integrations/digilocker-port';
 import { createKycCheckPort } from './modules/integrations/kyc-port';
 import { createBankAnalysisPort } from './modules/integrations/bank-analysis-port';
 import { createBankAnalysisWebhookSubscriber } from './modules/origination/applications/bank-analyses';
 import { createApplicationPort } from './modules/origination/applications/application-port';
 import { createCommissionPort } from './modules/finance/commission-port';
 import { createConnectorSharePort } from './modules/origination/connectors/share-port';
+import { createConnectorPayoutAccountPort } from './modules/origination/connectors/payout-account-port';
 import { createApplicationSubjectPort } from './modules/origination/applications/subject-port';
 import { createLenderPort } from './modules/origination/catalogue/lender-port';
 import { createLenderPolicyPort } from './modules/origination/catalogue/lender-policy-port';
 import { createLenderCaseStatusPort } from './modules/origination/lender-cases/status-port';
+import { createLenderCaseApiPort } from './modules/origination/lender-cases/api-port';
+import { createLenderPackPort } from './modules/origination/applications/lender-pack';
+import { createLenderApiPort } from './modules/integrations/lender-api-port';
+import { createLenderApiPushSubscriber } from './modules/integrations/lender-api/push';
+import { createLenderApiWebhookSubscriber } from './modules/integrations/lender-api/webhook';
+import { createFraudStageSubscriber } from './modules/integrations/fraud/jobs';
+import { createFraudVendorPort } from './modules/integrations/fraud-vendor-port';
+import { createFraudSubjectPort } from './modules/origination/verifications/fraud-subject';
+import { createApplicationHoldPort } from './modules/origination/applications/application-hold-port';
 import { createSanctionTranchePort } from './modules/origination/sanctions/tranche-port';
 import { SanctionService } from './modules/origination/sanctions/service';
 import { SqlSanctionRepository } from './modules/origination/sanctions/repository';
@@ -73,11 +95,14 @@ export function createProductionDeps(
   const enqueueJob: ApiDeps['enqueueJob'] = (tx, tenantId, jobType, payload, runAt) =>
     globalJobQueue.enqueue(tx, ids.next('job'), tenantId, jobType, payload, runAt);
   const consentPort = createConsentPort();
+  const whatsappPort = createWhatsAppProviderPort({ registry: new IntegrationRegistry() });
+  const channelPort = createChannelProviderPort({ registry: new IntegrationRegistry() });
   const taskPortForCases = taskPort;
 
-  return {
+  const authz = createAuthz();
+  const deps: ApiDeps = {
     txRunner,
-    authz: createAuthz(),
+    authz,
     audit,
     ids,
     userDirectory,
@@ -91,6 +116,7 @@ export function createProductionDeps(
     commissionPort: createCommissionPort(),
     // P2-03: finance pays a connector its own share of a commission through this port, never by reading the connector table.
     connectorSharePort: createConnectorSharePort(),
+    connectorPayoutAccountPort: createConnectorPayoutAccountPort(),
     // P1-07: a bank's status sheet moves cases and records tranches only through these two ports, inside the
     // batch's own transaction, so it takes the same path as a person's click: same rules, audit and outbox.
     // (Wording note: do not start a sentence in this file with the word that begins an ES module statement.
@@ -130,6 +156,29 @@ export function createProductionDeps(
     bankAnalysisPort: createBankAnalysisPort({ registry: new IntegrationRegistry() }),
     // Credit-bureau pulls (POST /v1/customers/{id}/credit-reports) run through this port; without it they fail closed (503).
     bureauPort: createBureauPullPort({ registry: new IntegrationRegistry() }),
+    // WhatsApp template sends and template approval lookups (P3-03) go through this port; without it WhatsApp is "not configured".
+    whatsappPort,
+    // SMS and email (P4-08) go through this port; without it those channels are "not configured".
+    channelPort,
+    // P4-07: text reading, DigiLocker and Aadhaar covering. The covering runs in this process on a local engine; no Aadhaar picture goes to a vendor.
+    documentOcrPort: createDocumentOcrPort({ registry: new IntegrationRegistry() }),
+    digiLockerPort: createDigiLockerPort({ registry: new IntegrationRegistry() }),
+    aadhaarMasker: createAadhaarMaskingPort(createTesseractEngine()),
+    // P4-11: a submitted case is pushed to a lender's partner API, and its status read back, through these ports; without them the push fails closed.
+    lenderApiPort: createLenderApiPort({ registry: new IntegrationRegistry() }),
+    lenderCaseApiPort: createLenderCaseApiPort({
+      repository: new SqlLenderCaseRepository(),
+      consentPort,
+      applicationPort,
+      taskPort: taskPortForCases,
+    }),
+    // P4-16: the fraud and risk check reads the application and its customer, asks a connected fraud vendor, and holds the application through these ports;
+    // without the first and the last the check is refused (503), and without the vendor only the internal checks run.
+    fraudSubjectPort: createFraudSubjectPort({ authz }),
+    fraudVendorPort: createFraudVendorPort({ registry: new IntegrationRegistry() }),
+    applicationHoldPort: createApplicationHoldPort({ audit }),
+    // The automation step SEND_TEMPLATE_MESSAGE sends through this port; without it the step fails closed.
+    templateMessagePort: createTemplateMessagePort({ txRunner, whatsappPort, channelPort, consentPort }),
     dataSharingPort: new PostgresDataSharingPort(),
     documentLinkSecret: options.documentLinkSecret,
     // Document files: an S3-compatible bucket and clamd when configured (config.ts), else local disk and the signature check.
@@ -138,6 +187,9 @@ export function createProductionDeps(
     documentScanner: options.documentScanner,
     enqueueJob,
   };
+  // The pack builder needs the finished deps (the document store and the scanner), so this port is added once they exist.
+  deps.lenderPackPort = createLenderPackPort(deps);
+  return deps;
 }
 
 /** The outbox relay's subscribers: automation triggers today. Each is idempotent per event id. */
@@ -152,6 +204,7 @@ export function createOutboxSubscribers(deps: ApiDeps): OutboxSubscriber[] {
       decisionPort: deps.decisionPort,
       taskPort: deps.taskPort,
       userDirectoryPort: deps.userDirectory,
+      templateMessagePort: deps.templateMessagePort,
     }),
   });
   return [
@@ -166,5 +219,17 @@ export function createOutboxSubscribers(deps: ApiDeps): OutboxSubscriber[] {
     createCommissionSubscriber(deps),
     // P4-15: a verified bank-analysis provider webhook updates its analysis (fail closed on an unrecognised result).
     createBankAnalysisWebhookSubscriber(deps),
+    // P4-08: the customer is told at each stage (a STAGE_MESSAGE job per matching channel), only for a tenant that switched it on.
+    createStageMessageSubscriber(deps),
+    // P4-08: a new lead is enrolled in the active drip campaigns, and a reply, an opt-out or a consent withdrawal stops a running enrolment at once.
+    createDripSubscriber(deps),
+    // P4-07: a PAN card or a bank statement that has just been scanned clean is read, and its masked fields kept, by a DOCUMENT_EXTRACT job.
+    createExtractionSubscriber(deps),
+    // P4-11: a case submitted by the API channel is pushed to the lender's partner API by a LENDER_API_PUSH job.
+    createLenderApiPushSubscriber(deps),
+    // P4-11: a lender's verified, stored status update moves its case through the same service a person's click uses.
+    createLenderApiWebhookSubscriber(deps),
+    // P4-16: an application that reaches review, or is ready for a lender, is checked for fraud and risk by a FRAUD_CHECK job.
+    createFraudStageSubscriber(deps),
   ];
 }

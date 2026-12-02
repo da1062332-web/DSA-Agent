@@ -4,6 +4,10 @@ import type { MessageRecord, MessageTemplate } from '@dsa/contracts';
 import { ApiError, apiFetch, errorText } from '../../api/client';
 import { hasPermission, useMe } from '../../api/useMe';
 import { isSimulatedProvider } from './simulated';
+import { TemplateProviderCell } from './TemplateProviderCell';
+import { TemplateRegistrationCell } from './TemplateRegistrationCell';
+import { CampaignsTab } from './CampaignsTab';
+import { describeSyncError } from './whatsapp-template';
 import { TemplateEditor } from './TemplateEditor';
 import { MessageComposer } from './MessageComposer';
 import { Can } from '../../shell/Can';
@@ -76,6 +80,17 @@ export function MessagingPage({ defaultTab = 0 }: MessagingPageProps) {
     }
   };
 
+  // P3-03: asks the provider whether it has approved a WhatsApp template and shows its answer. A failure changes nothing.
+  const checkProvider = async (t: MessageTemplate) => {
+    setActionError(null);
+    try {
+      const updated = await apiFetch<MessageTemplate>(`/v1/message-templates/${t.id}/provider-sync`, { method: 'POST' });
+      setTemplates((prev) => prev.map((x) => (x.id === updated.id ? updated : x)));
+    } catch (err) {
+      setActionError(describeSyncError(err));
+    }
+  };
+
   const handleTemplateCreated = (tmpl: MessageTemplate) => {
     setTemplates((prev) => [tmpl, ...prev]);
   };
@@ -99,6 +114,16 @@ export function MessagingPage({ defaultTab = 0 }: MessagingPageProps) {
       render: (t) => (
         <Chip size="small" label={t.status} color={t.status === 'APPROVED' ? 'success' : t.status === 'DRAFT' ? 'warning' : 'default'} />
       ),
+    },
+    {
+      id: 'provider',
+      header: 'Provider approval',
+      render: (t) => <TemplateProviderCell template={t} canManage={canApprove} onCheck={checkProvider} />,
+    },
+    {
+      id: 'registration',
+      header: 'Registration',
+      render: (t) => <TemplateRegistrationCell template={t} />,
     },
     {
       id: 'approve',
@@ -172,7 +197,7 @@ export function MessagingPage({ defaultTab = 0 }: MessagingPageProps) {
         <Chip
           size="small"
           label={m.status}
-          color={isSimulatedProvider(m.provider) ? 'warning' : m.status === 'SENT' || m.status === 'DELIVERED' ? 'success' : m.status === 'BLOCKED' ? 'error' : 'warning'}
+          color={isSimulatedProvider(m.provider) ? 'warning' : m.status === 'SENT' || m.status === 'DELIVERED' || m.status === 'READ' ? 'success' : m.status === 'BLOCKED' ? 'error' : 'warning'}
         />
       ),
     },
@@ -242,6 +267,7 @@ export function MessagingPage({ defaultTab = 0 }: MessagingPageProps) {
           <Tab label="Message Templates" />
           <Tab label="Dispatch & Send Guard" />
           <Tab label="Delivery History" />
+          <Tab label="Campaigns" data-testid="messaging.tab.campaigns" />
         </Tabs>
       </Box>
 
@@ -273,6 +299,9 @@ export function MessagingPage({ defaultTab = 0 }: MessagingPageProps) {
           />
         </DetailCard>
       )}
+
+      {/* Tab 3: Drip campaigns (P4-08) */}
+      {tabIndex === 3 && <CampaignsTab templates={templates} canManage={canApprove} />}
 
       <TemplateEditor
         open={editorOpen}

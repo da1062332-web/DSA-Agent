@@ -216,6 +216,8 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: 'Configuration', to: '/config', anyOf: opens('settings.manage') },
       { label: 'Audit', to: '/audit', anyOf: ['audit.read', 'audit.export_evidence'] },
       { label: 'Privacy and consent', to: '/privacy', anyOf: opens('privacy.read') },
+      // P4-16: who the organisation will not take on (mobile numbers, e-mail addresses, PANs, employers).
+      { label: 'Negative list', to: '/fraud/negative-list', anyOf: ['fraud.read'] },
       { label: 'Security', to: '/account/security' },
       {
         label: 'Integrations',

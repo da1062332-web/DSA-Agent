@@ -308,10 +308,10 @@ test.describe('Spec 17: Notion Master End-to-End Golden Path (All Roles)', () =>
       // Navigate to detail page
       await page.goto(`/leads/${LEAD_ID}`);
       await leadPage.showBanner('Step 3b: Attempt Contact', 'Triggering first customer outreach attempt');
-      if (await leadPage.attemptContactBtn.isVisible()) {
+      if ((await leadPage.attemptContactBtn.isVisible()) || (await leadPage.moreBtn.isVisible())) {
         await leadPage.attemptContact();
       }
-      if (await leadPage.inProgressBtn.isVisible()) {
+      if ((await leadPage.inProgressBtn.isVisible()) || (await leadPage.moreBtn.isVisible())) {
         await leadPage.markInProgress();
       }
 
