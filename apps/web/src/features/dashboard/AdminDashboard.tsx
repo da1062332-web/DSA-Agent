@@ -37,7 +37,9 @@ export function AdminDashboard({ role }: AdminDashboardProps) {
   const me = useMe();
   const [dateScope, setDateScope] = useState<DateRangeScope>('month');
 
-  const isOwner = role === 'ROLE-ORG-OWNER' || me.data?.roles?.includes('ROLE-ORG-OWNER');
+  // The view picked in the role switcher decides the title; only without one does a held owner role (DEF-13: Tenant administrator chosen,
+  // 'Organisation Owner' shown).
+  const isOwner = role ? role === 'ROLE-ORG-OWNER' : !!me.data?.roles?.includes('ROLE-ORG-OWNER');
   const roleTitle = isOwner ? 'Organisation Owner' : 'Tenant Admin';
   const platformRealm = me.data?.tenantId === PLATFORM_TENANT_ID;
 
