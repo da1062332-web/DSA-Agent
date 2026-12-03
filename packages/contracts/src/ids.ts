@@ -174,6 +174,9 @@ export const ID_PREFIXES = [
   // P4-02 (migration 0114): lead-source connector, lead-source event.
   'lsc',
   'lse',
+  // P4-03 (migration 0115): customer duplicate review, dedupe result.
+  'cdr',
+  'ddr',
 ] as const;
 export type IdPrefix = (typeof ID_PREFIXES)[number];
 

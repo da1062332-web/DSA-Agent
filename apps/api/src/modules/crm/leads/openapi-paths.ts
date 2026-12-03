@@ -60,7 +60,8 @@ export function registerPaths(registry: OpenAPIRegistry): void {
     method: 'get',
     path: '/v1/duplicate-reviews',
     operationId: 'API-LEAD-008',
-    summary: 'Duplicate review queue (lead.merge; cursor)',
+    summary:
+      'Duplicate review queue (lead.merge; cursor): lead pairs, or customer pairs (subject=CUSTOMER, same PAN), with the match reasons',
     tag,
     query: DuplicateReviewQuery,
   });
@@ -68,7 +69,8 @@ export function registerPaths(registry: OpenAPIRegistry): void {
     method: 'post',
     path: '/v1/duplicate-reviews/:id/resolution',
     operationId: 'API-LEAD-009',
-    summary: 'Merge (the other lead becomes MERGED) or dismiss a duplicate pair, with a reason (lead.merge)',
+    summary:
+      'Merge (the other lead becomes MERGED) or dismiss a lead pair; confirm or dismiss a customer pair (never merged); with a reason (lead.merge)',
     tag,
     body: DuplicateResolution,
     idempotent: true,
@@ -175,7 +177,8 @@ export function registerPaths(registry: OpenAPIRegistry): void {
     method: 'get',
     path: '/v1/lead-sources',
     operationId: 'API-LSC-001',
-    summary: 'The lead-capture connectors of the tenant, with their webhook path and last event (integration.manage or integration.read)',
+    summary:
+      'The lead-capture connectors of the tenant, with their webhook path and last event (integration.manage or integration.read)',
     tag,
   });
   registerOperation(registry, {
@@ -193,7 +196,8 @@ export function registerPaths(registry: OpenAPIRegistry): void {
     method: 'patch',
     path: '/v1/lead-sources/:id',
     operationId: 'API-LSC-003',
-    summary: 'Change a connector: name, branch, default product and campaign, notice version, field mapping, active (integration.manage)',
+    summary:
+      'Change a connector: name, branch, default product and campaign, notice version, field mapping, active (integration.manage)',
     tag,
     body: LeadSourceConnectorPatchSchema,
     ifMatch: true,
@@ -211,7 +215,8 @@ export function registerPaths(registry: OpenAPIRegistry): void {
     method: 'get',
     path: '/v1/lead-sources/:id/events',
     operationId: 'API-LSC-005',
-    summary: 'The latest events of a connector: created leads and rejected events with their errors (integration.manage or integration.read)',
+    summary:
+      'The latest events of a connector: created leads and rejected events with their errors (integration.manage or integration.read)',
     tag,
     query: LeadSourceEventQuerySchema,
   });
@@ -228,7 +233,8 @@ export function registerPaths(registry: OpenAPIRegistry): void {
     method: 'get',
     path: '/public/v1/lead-sources/:connectorId/events',
     operationId: 'API-LSC-007',
-    summary: 'Facebook webhook subscription handshake: answers hub.challenge when hub.verify_token is the connector id',
+    summary:
+      'Facebook webhook subscription handshake: answers hub.challenge when hub.verify_token is the connector id',
     tag,
     public: true,
   });

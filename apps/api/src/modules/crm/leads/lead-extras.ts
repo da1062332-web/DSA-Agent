@@ -9,7 +9,14 @@
 //   API-LEAD-014 POST /v1/leads/{id}/restore                 lead.archive; If-Match; back to the state it was archived from
 // Every change writes the lead history, an outbox event and an audit event in the same transaction.
 import crypto from 'node:crypto';
-import { AppError, freeTextNoS3, type PermissionCode, type RequestContext, type Tx } from '@dsa/contracts';
+import {
+  AppError,
+  freeTextNoS3,
+  type DuplicateReviewResource,
+  type PermissionCode,
+  type RequestContext,
+  type Tx,
+} from '@dsa/contracts';
 import { withIdempotency } from '@dsa/kernel';
 import express, { type Router } from 'express';
 import { sql } from 'kysely';
@@ -28,6 +35,7 @@ import { isLeadInScope, requireLeadAccess, requirePermission } from './authz-hel
 import type { LeadService } from './lead-service';
 import type { LeadRepository, LeadRow } from './repository';
 import { CreateLeadInputSchema } from './types';
+import { listCustomerReviews, resolveCustomerReview } from './customer-duplicates';
 
 type Row = Record<string, unknown>;
 const OPEN_STATES = ['NEW', 'CONTACT_ATTEMPTED', 'IN_PROGRESS', 'QUALIFIED'];
@@ -71,14 +79,18 @@ export const PublicApplySubmission = z
   .strict();
 
 export const DuplicateReviewQuery = z.object({
-  status: z.enum(['OPEN', 'MERGED', 'DISMISSED']).default('OPEN'),
+  /** P4-03: LEAD pairs (default) or CUSTOMER pairs (same PAN); both are decided on the same screen. */
+  subject: z.enum(['LEAD', 'CUSTOMER']).default('LEAD'),
+  /** MERGED is for lead pairs, CONFIRMED for customer pairs. */
+  status: z.enum(['OPEN', 'MERGED', 'DISMISSED', 'CONFIRMED']).default('OPEN'),
   limit: z.coerce.number().int().min(1).max(200).default(50),
   cursor: z.string().optional(),
 });
 
 export const DuplicateResolution = z
   .object({
-    action: z.enum(['MERGE', 'DISMISS']),
+    /** MERGE or DISMISS a lead pair; CONFIRM (the same person, nothing merged) or DISMISS a customer pair (P4-03). */
+    action: z.enum(['MERGE', 'DISMISS', 'CONFIRM']),
     /** For MERGE: the lead that stays. The other one becomes MERGED. Default: the older lead. */
     survivorId: z.string().min(3).max(64).optional(),
     reason: safeText(200),
@@ -171,13 +183,16 @@ function requireBranch(ctx: RequestContext, code: PermissionCode, branchId: stri
   }
 }
 
-const toReview = (r: Row) => ({
+const toReview = (r: Row): DuplicateReviewResource => ({
   id: String(r.id),
+  subjectType: 'LEAD',
   leftId: String(r.left_id),
   rightId: String(r.right_id),
-  classification: String(r.classification),
-  status: String(r.status),
-  resolution: (r.resolution as string | null) ?? null,
+  classification: r.classification as DuplicateReviewResource['classification'],
+  // P4-03 (M-115): why the pair was flagged; every review written before 0115 came from the mobile alone.
+  matchReasons: (r.match_reasons as DuplicateReviewResource['matchReasons'] | undefined) ?? ['MOBILE'],
+  status: r.status as DuplicateReviewResource['status'],
+  resolution: (r.resolution as DuplicateReviewResource['resolution']) ?? null,
   survivorId: (r.survivor_id as string | null) ?? null,
   resolvedBy: (r.resolved_by as string | null) ?? null,
   resolvedAt: r.resolved_at ? new Date(String(r.resolved_at)).toISOString() : null,
@@ -262,6 +277,19 @@ export function registerLeadExtraRoutes(
     const q = DuplicateReviewQuery.parse(req.query);
     const after = decodeCursor(q.cursor);
     const page = await deps.txRunner.withTenantTx(ctx, async (tx) => {
+      if (q.subject === 'CUSTOMER') {
+        const c = await listCustomerReviews(deps, tx, ctx, { status: q.status, limit: q.limit, after });
+        return {
+          data: c.rows,
+          meta: {
+            nextCursor:
+              c.more && c.last
+                ? encodeCursor(new Date(String(c.last.created_at)).toISOString(), String(c.last.id))
+                : null,
+            limit: q.limit,
+          },
+        };
+      }
       const r = await sql<Row>`
         select d.*, l.branch_id, l.owner_user_id, l.owner_queue_id, l.tenant_id as lead_tenant_id
           from duplicate_review d join lead l on l.id = d.right_id
@@ -306,6 +334,16 @@ export function registerLeadExtraRoutes(
         ctx,
         { key, method: 'POST', path: `/v1/duplicate-reviews/${req.params.id}/resolution`, body: input },
         async () => {
+          // P4-03: a customer pair (cdr_) is confirmed or dismissed, never merged.
+          if (String(req.params.id).startsWith('cdr_')) {
+            const body = await resolveCustomerReview(deps, tx, ctx, String(req.params.id), input);
+            return { status: 200, body, resourceRef: String(req.params.id) };
+          }
+          if (input.action === 'CONFIRM') {
+            throw AppError.of('VALIDATION_ERROR', 'A lead pair is merged or dismissed.', [
+              { field: 'action', issue: 'CONFIRM_ONLY_FOR_CUSTOMERS' },
+            ]);
+          }
           const r =
             await sql<Row>`select * from duplicate_review where id = ${req.params.id} for update`.execute(tx);
           const review = r.rows[0];

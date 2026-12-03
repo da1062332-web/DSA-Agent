@@ -12,6 +12,7 @@ import {
 import { Router, type Request, type Response } from 'express';
 import type { ZodError } from 'zod';
 import type { ApiDeps } from '../../types';
+import { registerDedupeResultRoutes } from './dedupe-results';
 import { SqlLenderCaseRepository, type LenderCaseRepository } from './repository';
 import { LenderCaseService } from './service';
 
@@ -326,6 +327,9 @@ export function createRouter(deps: ApiDeps): Router {
   router.post('/lender-queries/:id/responses', handleQueryResponse);
   router.post('/lender-cases/:id/responses', handleQueryResponse);
   router.post('/lender-cases/:id/queries/responses', handleQueryResponse);
+
+  // P4-03 (Bhushan): the lender's dedupe answers on a case, and every match for the deal (API-DDP-001, API-DDP-002).
+  registerDedupeResultRoutes(router, deps);
 
   return router;
 }

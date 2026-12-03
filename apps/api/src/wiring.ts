@@ -53,6 +53,7 @@ import { createLenderApiPushSubscriber } from './modules/integrations/lender-api
 import { createLenderApiWebhookSubscriber } from './modules/integrations/lender-api/webhook';
 import { createFraudStageSubscriber } from './modules/integrations/fraud/jobs';
 import { createLeadScoreSubscriber } from './modules/crm/leads/lead-score';
+import { createCustomerDuplicateSubscriber } from './modules/crm/leads/customer-duplicates';
 import { createFraudVendorPort } from './modules/integrations/fraud-vendor-port';
 import { createFraudSubjectPort } from './modules/origination/verifications/fraud-subject';
 import { createApplicationHoldPort } from './modules/origination/applications/application-hold-port';
@@ -234,5 +235,7 @@ export function createOutboxSubscribers(deps: ApiDeps): OutboxSubscriber[] {
     createFraudStageSubscriber(deps),
     // P4-02: a lead's score (0-100, with its reasons) follows every change of the lead and its calls; best effort.
     createLeadScoreSubscriber(deps),
+    // P4-03: a PAN held by two customers becomes one customer-to-customer duplicate review per pair (idempotent on the pair).
+    createCustomerDuplicateSubscriber(deps),
   ];
 }
