@@ -110099,7 +110099,7 @@ paths:
       parameters:
         - schema:
             type: string
-            enum: &a220
+            enum:
               - OPEN
               - IN_PROGRESS
               - RESOLVED
@@ -110109,7 +110109,7 @@ paths:
           in: query
         - schema:
             type: string
-            enum: &a219
+            enum:
               - P1
               - P2
               - P3
@@ -110170,7 +110170,7 @@ paths:
                           type: string
                         referenceType:
                           type: string
-                          enum: &a221
+                          enum:
                             - LEAD
                             - CUSTOMER
                             - LOAN_APPLICATION
@@ -110187,7 +110187,7 @@ paths:
                             - "null"
                         issueType:
                           type: string
-                          enum: &a222
+                          enum:
                             - BUG
                             - DATA_FIX
                             - ACCESS
@@ -110196,10 +110196,17 @@ paths:
                             - OTHER
                         priority:
                           type: string
-                          enum: *a219
+                          enum:
+                            - P1
+                            - P2
+                            - P3
                         status:
                           type: string
-                          enum: *a220
+                          enum:
+                            - OPEN
+                            - IN_PROGRESS
+                            - RESOLVED
+                            - CLOSED
                         title:
                           type: string
                         description:
@@ -110505,7 +110512,13 @@ paths:
               properties:
                 referenceType:
                   type: string
-                  enum: *a221
+                  enum:
+                    - LEAD
+                    - CUSTOMER
+                    - LOAN_APPLICATION
+                    - LENDER_CASE
+                    - LENDER
+                    - GENERAL
                 referenceId:
                   type:
                     - string
@@ -110519,10 +110532,19 @@ paths:
                   pattern: ^[A-Z][A-Z0-9_]{0,59}$
                 issueType:
                   type: string
-                  enum: *a222
+                  enum:
+                    - BUG
+                    - DATA_FIX
+                    - ACCESS
+                    - LENDER_INTEGRATION
+                    - HOW_TO
+                    - OTHER
                 priority:
                   type: string
-                  enum: *a219
+                  enum:
+                    - P1
+                    - P2
+                    - P3
                   default: P3
                 title:
                   type: string
@@ -110550,7 +110572,13 @@ paths:
                     type: string
                   referenceType:
                     type: string
-                    enum: *a221
+                    enum:
+                      - LEAD
+                      - CUSTOMER
+                      - LOAN_APPLICATION
+                      - LENDER_CASE
+                      - LENDER
+                      - GENERAL
                   referenceId:
                     type:
                       - string
@@ -110561,13 +110589,26 @@ paths:
                       - "null"
                   issueType:
                     type: string
-                    enum: *a222
+                    enum:
+                      - BUG
+                      - DATA_FIX
+                      - ACCESS
+                      - LENDER_INTEGRATION
+                      - HOW_TO
+                      - OTHER
                   priority:
                     type: string
-                    enum: *a219
+                    enum:
+                      - P1
+                      - P2
+                      - P3
                   status:
                     type: string
-                    enum: *a220
+                    enum:
+                      - OPEN
+                      - IN_PROGRESS
+                      - RESOLVED
+                      - CLOSED
                   title:
                     type: string
                   description:
@@ -111384,7 +111425,13 @@ paths:
                     type: string
                   referenceType:
                     type: string
-                    enum: *a221
+                    enum:
+                      - LEAD
+                      - CUSTOMER
+                      - LOAN_APPLICATION
+                      - LENDER_CASE
+                      - LENDER
+                      - GENERAL
                   referenceId:
                     type:
                       - string
@@ -111395,13 +111442,26 @@ paths:
                       - "null"
                   issueType:
                     type: string
-                    enum: *a222
+                    enum:
+                      - BUG
+                      - DATA_FIX
+                      - ACCESS
+                      - LENDER_INTEGRATION
+                      - HOW_TO
+                      - OTHER
                   priority:
                     type: string
-                    enum: *a219
+                    enum:
+                      - P1
+                      - P2
+                      - P3
                   status:
                     type: string
-                    enum: *a220
+                    enum:
+                      - OPEN
+                      - IN_PROGRESS
+                      - RESOLVED
+                      - CLOSED
                   title:
                     type: string
                   description:
@@ -111696,7 +111756,10 @@ paths:
               properties:
                 priority:
                   type: string
-                  enum: *a219
+                  enum:
+                    - P1
+                    - P2
+                    - P3
                 assigneeId:
                   type:
                     - string
@@ -111705,7 +111768,13 @@ paths:
                   maxLength: 64
                 issueType:
                   type: string
-                  enum: *a222
+                  enum:
+                    - BUG
+                    - DATA_FIX
+                    - ACCESS
+                    - LENDER_INTEGRATION
+                    - HOW_TO
+                    - OTHER
               additionalProperties: false
       responses:
         "200":
@@ -111719,7 +111788,13 @@ paths:
                     type: string
                   referenceType:
                     type: string
-                    enum: *a221
+                    enum:
+                      - LEAD
+                      - CUSTOMER
+                      - LOAN_APPLICATION
+                      - LENDER_CASE
+                      - LENDER
+                      - GENERAL
                   referenceId:
                     type:
                       - string
@@ -111730,13 +111805,26 @@ paths:
                       - "null"
                   issueType:
                     type: string
-                    enum: *a222
+                    enum:
+                      - BUG
+                      - DATA_FIX
+                      - ACCESS
+                      - LENDER_INTEGRATION
+                      - HOW_TO
+                      - OTHER
                   priority:
                     type: string
-                    enum: *a219
+                    enum:
+                      - P1
+                      - P2
+                      - P3
                   status:
                     type: string
-                    enum: *a220
+                    enum:
+                      - OPEN
+                      - IN_PROGRESS
+                      - RESOLVED
+                      - CLOSED
                   title:
                     type: string
                   description:
@@ -112038,7 +112126,11 @@ paths:
               properties:
                 toStatus:
                   type: string
-                  enum: *a220
+                  enum:
+                    - OPEN
+                    - IN_PROGRESS
+                    - RESOLVED
+                    - CLOSED
                 rootCause:
                   type: string
                   minLength: 5
@@ -112058,7 +112150,13 @@ paths:
                     type: string
                   referenceType:
                     type: string
-                    enum: *a221
+                    enum:
+                      - LEAD
+                      - CUSTOMER
+                      - LOAN_APPLICATION
+                      - LENDER_CASE
+                      - LENDER
+                      - GENERAL
                   referenceId:
                     type:
                       - string
@@ -112069,13 +112167,26 @@ paths:
                       - "null"
                   issueType:
                     type: string
-                    enum: *a222
+                    enum:
+                      - BUG
+                      - DATA_FIX
+                      - ACCESS
+                      - LENDER_INTEGRATION
+                      - HOW_TO
+                      - OTHER
                   priority:
                     type: string
-                    enum: *a219
+                    enum:
+                      - P1
+                      - P2
+                      - P3
                   status:
                     type: string
-                    enum: *a220
+                    enum:
+                      - OPEN
+                      - IN_PROGRESS
+                      - RESOLVED
+                      - CLOSED
                   title:
                     type: string
                   description:

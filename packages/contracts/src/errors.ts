@@ -1,3 +1,4 @@
+import './zod-openapi';
 // packages/contracts/src/errors.ts — owner: Dev 1 — frozen at Gate 1 (Contracts §6)
 import { z } from 'zod';
 
