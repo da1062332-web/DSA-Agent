@@ -279,15 +279,11 @@ export function IdentityTab({ customerId, readOnly }: { customerId: string; read
   const save = useMutation({
     mutationFn: (payload: { pan?: string; dateOfBirth?: string }) =>
       saveCustomerIdentity(customerId, payload, q.data?.etag ?? '"0"'),
-    onSuccess: (r) => {
+    onSuccess: () => {
       setPan('');
       setDob('');
-      setMessage({
-        ok: true,
-        text: r.identity.possibleDuplicatePan
-          ? 'Saved. Another customer has the same PAN: it is flagged for duplicate review, nothing was merged.'
-          : 'Saved.',
-      });
+      // A same-PAN match is shown by the standing warning below (identity.possibleDuplicatePan), so it is not repeated here.
+      setMessage({ ok: true, text: 'Saved.' });
       qc.invalidateQueries({ queryKey: ['customer-identity', customerId] });
     },
     onError: (err) =>
