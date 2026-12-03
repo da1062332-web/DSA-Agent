@@ -140,7 +140,7 @@ export function LeadList() {
       // TC-LEAD-WF2-012: the owner is shown in the list, not only through the filter.
       id: 'owner',
       header: 'Owner',
-      accessor: (lead) => <UserName id={lead.ownerUserId} fallback="Unassigned" />,
+      accessor: (lead) => <UserName id={lead.ownerUserId} fallback={lead.ownerQueueId ? 'Team queue' : 'Unassigned'} />,
     },
     {
       id: 'actions',

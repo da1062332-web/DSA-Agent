@@ -175,7 +175,9 @@ export function LeadDetail() {
       if (!id || !etag) throw new Error('Missing lead ID or ETag');
       return assignLead(id, variables, etag);
     },
-    onSuccess: () => {
+    onSuccess: (result) => {
+      // TC-LEAD-WF2-024: show the owner the API answered with at once, so the Assigned chip turns green without a reload; the read below confirms it.
+      queryClient.setQueryData(['lead', id], result);
       setSuccessMessage('Lead assigned successfully.');
       setErrorMessage(null);
       setAssignOpen(false);
@@ -579,13 +581,13 @@ export function LeadDetail() {
             <Box sx={{ mt: 0.5, display: 'flex', alignItems: 'center', gap: 1 }}>
               <Chip
                 size="small"
-                label={lead.ownerUserId ? 'Assigned' : 'Unassigned'}
+                label={lead.ownerUserId ? 'Assigned' : lead.ownerQueueId ? 'Team queue' : 'Unassigned'}
                 color={lead.ownerUserId ? 'success' : 'default'}
                 variant={lead.ownerUserId ? 'filled' : 'outlined'}
                 sx={{ fontWeight: 600, height: 22 }}
               />
               <Typography variant="body1" fontWeight={700}>
-                <UserName id={lead.ownerUserId} fallback="Unassigned" />
+                <UserName id={lead.ownerUserId} fallback={lead.ownerQueueId ? 'Team queue' : 'Unassigned'} />
               </Typography>
             </Box>
           </Grid>
@@ -903,7 +905,7 @@ export function LeadDetail() {
                     Current Assignee
                   </Typography>
                   <Box sx={{ mt: 0.5 }}>
-                    <UserName id={lead.ownerUserId} fallback="Unassigned" typographyProps={{ variant: 'body1', fontWeight: 600 }} />
+                    <UserName id={lead.ownerUserId} fallback={lead.ownerQueueId ? 'Team queue' : 'Unassigned'} typographyProps={{ variant: 'body1', fontWeight: 600 }} />
                   </Box>
                 </Box>
                 {latestAssignment && (
@@ -940,7 +942,7 @@ export function LeadDetail() {
                   <Typography variant="caption" color="text.secondary">
                     Owner Queue ID
                   </Typography>
-                  <Typography variant="body1">{lead.ownerQueueId || <NotSet />}</Typography>
+                  <Typography variant="body1">{lead.ownerQueueId ? 'Team queue' : <NotSet />}</Typography>
                 </Box>
                 <Box>
                   <Typography variant="caption" color="text.secondary">
@@ -985,7 +987,7 @@ export function LeadDetail() {
                     >
                       <Box>
                         <Typography variant="body1" fontWeight="medium">
-                          Assigned To: <UserName id={asg.toUserId} fallback={asg.toQueueId ? `Queue (${asg.toQueueId})` : 'Unassigned'} />
+                          Assigned To: <UserName id={asg.toUserId} fallback={asg.toQueueId ? 'Team queue' : 'Unassigned'} />
                           {asg.fromUserId && (
                             <Typography component="span" variant="body2" color="text.secondary">
                               {' '}(reassigned from <UserName id={asg.fromUserId} fallback="Unassigned" />)
