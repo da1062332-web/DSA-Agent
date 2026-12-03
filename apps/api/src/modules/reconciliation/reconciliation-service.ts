@@ -13,6 +13,7 @@ import { createHash } from 'node:crypto';
 import { ulid } from 'ulid';
 import { hashLoanAccount, loanAccountHashCandidates, maskCustomerName } from './crypto';
 import { parseCsvFeed, parseMt940Feed } from './statement-parser';
+import { sweepUnpaidCalculations } from './unpaid-sweep'; // P2-02 (Devyani)
 import { parseMappedCsvFeed } from './mapped-statement-parser'; // P2-02 (Devyani)
 import type { StatementMappingRepository } from './statement-mapping-service'; // P2-02 (Devyani)
 
@@ -291,6 +292,8 @@ export class ReconciliationService {
     matchedCount: number;
     varianceCount: number;
     unmatchedCount: number;
+    /** P2-02: calculations this lender owed for the statement's month and did not pay at all. */
+    unpaidCount: number;
     matches: ReconciliationMatchResponse[];
   }> {
     this.assertPermission(ctx, 'finance.reconcile');
@@ -417,13 +420,28 @@ export class ReconciliationService {
       }
     }
 
-    const finalStatus = varianceCount === 0 && unmatchedCount === 0 ? 'MATCHED' : 'PARTIALLY_MATCHED';
+    // P2-02: walking the lines finds a payment that is short or unexpected. It cannot find commission the lender
+    // never paid at all, because nothing arrives for it. This walks the other way, over the calculations.
+    const { unpaidCount } = await sweepUnpaidCalculations(tx, ctx, statement, {
+      insertReconciliationException: (t, row) => this.deps.repository.insertReconciliationException(t, row),
+      nextId: (prefix) => this.nextId(prefix),
+      // Only a repository that can read the calculations sweeps them; an in-memory one skips it. See UnpaidSweepDeps.
+      findUnpaid: this.deps.repository.findUnpaidCalculations
+        ? (t, tenant, lender, period) =>
+            this.deps.repository.findUnpaidCalculations!(t, tenant, lender, period)
+        : undefined,
+    });
+
+    // A statement that settles only part of what was earned is not MATCHED, however cleanly its own lines matched.
+    const finalStatus =
+      varianceCount === 0 && unmatchedCount === 0 && unpaidCount === 0 ? 'MATCHED' : 'PARTIALLY_MATCHED';
     await this.deps.repository.updateLenderStatementStatus(tx, tenantId, statementId, finalStatus);
 
     return {
       matchedCount,
       varianceCount,
       unmatchedCount,
+      unpaidCount,
       matches: createdMatches.map((m) => this.toMatchResponse(m)),
     };
   }
