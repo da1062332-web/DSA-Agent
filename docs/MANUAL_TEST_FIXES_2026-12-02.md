@@ -105,3 +105,15 @@ above; AUTH-03 and AUTH-04 still need a second device and a one-hour wait. Two m
 
 The LND-01 note ("Lender API connection: migration not applied on hosted") is migration 0137, already in the hosted apply list.
 Test: `apps/web/src/features/leads/lead-final-retest.spec.tsx`.
+
+## Re-test 4 on 3 December (11:30, migration 0139 on hosted)
+
+`DSA-Agent_Manual_Test_Results_2026-12-03_retest4.xlsx`: **42 pass, 1 fail, 4 blocked, 2 not run, 2 out of scope.** With 0139 on the hosted
+database, CMP-01 to CMP-04 pass. LEAD-09, LEAD-10 and LND-04 confirm the third round. One minor note, fixed:
+
+| Case | What re-test 4 found | Fix | Owner to review |
+| --- | --- | --- | --- |
+| CMP-01 | The complaint form's application picker showed raw ids ("App #app_01M8…") | The shared picker read an `applicantName` the list API never sends. It now looks the customer up by `customerId` and reads "Ravi Kumar · PL · APP-05AGSYZT"; without a known customer it still shows the loan-file number, never the raw id. Lists and pages (`ApplicationName`) use the same APP-XXXXXXXX number as the loan file | Dev 1 (shell) |
+
+Still open, none of it code: MSG-01 (fail), MSG-03 and MSG-04 need migrations **0132 and 0135** on the hosted database; AUTH-02 and AUTH-05 need
+two-step sign-in on that project; AUTH-03 and AUTH-04 need a second device and a one-hour wait. Test: `apps/web/src/shell/application-label.spec.ts`.
