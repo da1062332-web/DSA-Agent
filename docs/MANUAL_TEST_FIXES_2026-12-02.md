@@ -117,3 +117,22 @@ database, CMP-01 to CMP-04 pass. LEAD-09, LEAD-10 and LND-04 confirm the third r
 
 Still open, none of it code: MSG-01 (fail), MSG-03 and MSG-04 need migrations **0132 and 0135** on the hosted database; AUTH-02 and AUTH-05 need
 two-step sign-in on that project; AUTH-03 and AUTH-04 need a second device and a one-hour wait. Test: `apps/web/src/shell/application-label.spec.ts`.
+
+## Re-tests 5 to 7 on 3 December (12:00 to 12:25)
+
+`..._retest5.xlsx`: 42 pass (MSG-01 still failed: 0132 and 0135 not yet on hosted). Migrations **0132 and 0135 were then applied to hosted**;
+`..._retest6.xlsx`: 43 pass, MSG-01 passes. `..._retest7.xlsx`: **44 pass, 1 fail, 4 blocked** of 49 (ELG-01 and CPT-01 out of scope).
+What was left, and what this round does:
+
+| Case | What re-test 7 found | Fix | Owner to review |
+| --- | --- | --- | --- |
+| MSG-03, MSG-04 (DEF-22) | Blocked: the Dispatch tab has no Dispatch Message button. It needs `message.send`, which M-006 and M-045 gave only to the roles of the tenants that existed then; the seed never had it | Migration **0161** grants `message.send` to the seven roles M-045 named (DSA owner, Tenant admin, Branch manager, Team manager, RM, Telecaller, Loan operations) in every tenant; the seed has the same list (`ROLE_GRANTS_M161`). **Who gets it is to confirm** | Dev 1 (roles), Vaibhav |
+| AUTH-03 (DEF-23) | Fail: after "Sign out other devices" the other browser kept working until its token expired (up to an hour); the API checked only the signature and expiry | Migration **0162** adds `app.auth_session_active`, and the API asks it whether the token's session still exists: a signed-out session gets 401 at once, and the web app signs that browser out. An open session is remembered for 5 seconds. Without 0162 the API logs a warning and skips the check | Dev 1 (auth) |
+| AUTH-02, AUTH-05 | Blocked: `SUPABASE_MFA_ENABLED=false` in the local `apps/api/.env` | Set to `true` in that local file (not in the repository); the API must be restarted. Two-step sign-in (TOTP) must be on in the Supabase project (Authentication, Multi-Factor). Render is unchanged | Vaibhav (environment) |
+| DEF-12 | The shared password of the demo and pilot accounts was in the repository (the demo manual, the Playwright journeys, scripts that reset hosted accounts) | Removed. The Playwright sign-in is mocked, so it types a synthetic `DEMO_PASSWORD`; scripts that sign in for real read the password from the environment. A guard test refuses any new one (`tools/no-shared-password.spec.ts`). **The password is still in the git history: change it on every account that used it** | Vaibhav, Dev 4 (e2e) |
+| Housekeeping | `supabase/MANIFEST.md` still said 0132 and 0135 were not applied | Marked applied (2026-12-03); 0139's applied note fixed; rows for 0161 and 0162 | Dev 1 (manifest) |
+
+Apply order on hosted: **0162 before the API code of this change** (the API tolerates its absence, but the check does nothing without it), and 0161 at
+any time. Both with `npm run apply:hosted -w @dsa/tools -- <n> --confirm` (`docs/INTEGRATIONS_LANE_ROLLOUT.md`). Tests: `migration-0161-message-send-grants.spec.ts`,
+`session-revocation.spec.ts`, `manual-report-2026-12-03-retest7.int.spec.ts` (real Postgres), `verify-token.spec.ts` (TEST-KRN-102-17),
+`tools/no-shared-password.spec.ts`.
