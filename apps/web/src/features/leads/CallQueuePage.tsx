@@ -48,7 +48,7 @@ const stateLabel = (state: string) => {
 
 /**
  * Calling order. Bucket 0: a callback that is due now or overdue (earliest first). Bucket 1: a NEW lead never called (HIGH priority
- * first, then oldest). Bucket 2: everything else (earliest follow-up first; no follow-up last, then oldest).
+ * first, then the best score (P4-02), then oldest). Bucket 2: everything else (earliest follow-up first; no follow-up last, then oldest).
  */
 export function orderCallQueue(leads: LeadResource[], now: Date): LeadResource[] {
   const t = (s: string | null) => (s ? Date.parse(s) : Number.POSITIVE_INFINITY);
@@ -65,6 +65,9 @@ export function orderCallQueue(leads: LeadResource[], now: Date): LeadResource[]
     if (ba === 1) {
       const p = (PRIORITY_RANK[a.priority] ?? 1) - (PRIORITY_RANK[b.priority] ?? 1);
       if (p !== 0) return p;
+      // P4-02: among new leads of the same priority, the best score first (unscored last).
+      const s = (b.score ?? -1) - (a.score ?? -1);
+      if (s !== 0) return s;
     } else {
       const f = t(a.nextFollowUpAt) - t(b.nextFollowUpAt);
       if (f !== 0 && !Number.isNaN(f)) return f;

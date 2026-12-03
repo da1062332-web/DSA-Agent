@@ -48,6 +48,9 @@ export interface LeadResource {
   enquiryOutcome?: 'INTERESTED' | 'NOT_INTERESTED' | 'FOLLOW_UP' | null;
   /** P4-01: the reason (reason master id) picked for Not interested or the disqualification. */
   reasonId?: string | null;
+  /** P4-02: 0-100, null until scored; scoreReasons explains every point. */
+  score?: number | null;
+  scoreReasons?: { code: string; points: number; label: string }[];
   lockVersion: number;
   createdAt: string;
   updatedAt: string;

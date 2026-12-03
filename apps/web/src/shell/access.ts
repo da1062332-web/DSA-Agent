@@ -228,6 +228,8 @@ export const NAV_GROUPS: NavGroup[] = [
         to: '/integrations',
         anyOf: ['integration.read', 'integration.manage', 'config.manage'],
       },
+      // P4-02: ad-platform webhooks (Facebook, Google Ads, JustDial) that create scored leads.
+      { label: 'Lead sources', to: '/settings/lead-sources', anyOf: ['integration.manage', 'integration.read'] },
       {
         label: 'Import and export',
         to: '/admin/import-export',
@@ -823,6 +825,15 @@ export const ALL_SEARCHABLE_ITEMS: SearchableItem[] = [
     anyOf: ['integration.read', 'integration.manage', 'config.manage'],
     description: 'Lender APIs, document OCR, bureaus, and external webhooks',
     keywords: ['webhooks', 'api connectors', 'third party services'],
+  },
+  {
+    id: 'lead-sources',
+    label: 'Lead sources',
+    category: 'Governance & Administration',
+    to: '/settings/lead-sources',
+    anyOf: ['integration.manage', 'integration.read'],
+    description: 'Facebook, Google Ads and JustDial lead forms: webhook URL, secret and field mapping',
+    keywords: ['facebook', 'google ads', 'justdial', 'webhook', 'lead capture', 'lead score'],
   },
   {
     id: 'import-export',

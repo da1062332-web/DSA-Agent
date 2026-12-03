@@ -1,14 +1,28 @@
 import { describe, expect, it } from 'vitest';
-import { distinctIds, leadActions, offerHandover, ownerIsRelationshipManager } from './lead-actions';
+import { isEligibleLeadAssignee, leadActions, offerHandover, ownerIsRelationshipManager } from './lead-actions';
 
-describe('distinctIds: a lead listed twice is one possible match (TC-LEAD-WF2-018)', () => {
-  it('keeps each lead id once, in order', () => {
-    expect(distinctIds(['lead_A', 'lead_A', 'lead_B'])).toEqual(['lead_A', 'lead_B']);
+describe('isEligibleLeadAssignee: who the Assign picker offers (TC-LEAD-WF2-021)', () => {
+  it('offers a telecaller, so routed telecallers can be assigned', () => {
+    expect(isEligibleLeadAssignee({ assignedRoles: ['Telecaller'], primaryBranchId: 'br_1' }, 'br_1')).toBe(true);
   });
 
-  it('returns an empty list when there are no candidates', () => {
-    expect(distinctIds(undefined)).toEqual([]);
-    expect(distinctIds(null)).toEqual([]);
+  it('offers a relationship manager and a branch manager', () => {
+    expect(isEligibleLeadAssignee({ assignedRoles: ['Relationship manager'] }, 'br_1')).toBe(true);
+    expect(isEligibleLeadAssignee({ assignedRoles: ['Branch manager'] }, 'br_1')).toBe(true);
+  });
+
+  it('hides a user from another branch unless tenant-wide', () => {
+    expect(isEligibleLeadAssignee({ assignedRoles: ['Telecaller'], primaryBranchId: 'br_2' }, 'br_1')).toBe(false);
+    expect(isEligibleLeadAssignee({ assignedRoles: ['Tenant administrator'], primaryBranchId: 'br_2' }, 'br_1')).toBe(true);
+  });
+
+  it('hides a user whose roles do not include a lead role', () => {
+    expect(isEligibleLeadAssignee({ assignedRoles: ['Rule approver'] }, 'br_1')).toBe(false);
+  });
+
+  it('offers a user whose roles are not loaded', () => {
+    expect(isEligibleLeadAssignee({ assignedRoles: [] }, 'br_1')).toBe(true);
+    expect(isEligibleLeadAssignee({}, undefined)).toBe(true);
   });
 });
 

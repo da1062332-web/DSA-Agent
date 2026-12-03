@@ -26,6 +26,9 @@ export interface LeadRow {
   enquiry_outcome?: string | null;
   /** M-113 (P4-01): the reason_master row picked for NOT_INTERESTED or a disqualification. */
   reason_id?: string | null;
+  /** M-114 (P4-02): 0-100 and its reasons; absent on rows read before the columns existed. Written only by lead-score.ts. */
+  score?: number | null;
+  score_reasons?: unknown;
   source: string;
   sub_source: string | null;
   campaign: string | null;
@@ -221,6 +224,9 @@ export interface ListLeadsParams {
   isTenantWide?: boolean;
   limit: number;
   cursor?: string;
+  /** P4-02: '-score' orders by score (unscored last), then newest. Only then is the score column read, so the default list works
+   *  on a database without migration 0114. */
+  sort?: '-createdAt' | '-score';
 }
 
 export interface LeadRepository {
@@ -346,14 +352,21 @@ export class SqlLeadRepository implements LeadRepository {
     // Decoding cursor
     let cursorCreatedAt: string | null = null;
     let cursorId: string | null = null;
+    let cursorScore = -1;
+    const byScore = params.sort === '-score';
     if (params.cursor) {
-      let decoded: { k?: unknown; id?: unknown } | null = null;
+      let decoded: { k?: unknown; id?: unknown; s?: unknown } | null = null;
       try {
         decoded = JSON.parse(Buffer.from(params.cursor, 'base64url').toString('utf8'));
       } catch {
         decoded = null;
       }
-      if (!decoded || typeof decoded.k !== 'string' || typeof decoded.id !== 'string') {
+      if (
+        !decoded ||
+        typeof decoded.k !== 'string' ||
+        typeof decoded.id !== 'string' ||
+        (byScore && typeof decoded.s !== 'number')
+      ) {
         // A malformed cursor is the caller's mistake: 422, never a silent restart at page one.
         throw AppError.of('VALIDATION_ERROR', 'Invalid pagination cursor', [
           { field: 'cursor', issue: 'INVALID_CURSOR' },
@@ -361,6 +374,7 @@ export class SqlLeadRepository implements LeadRepository {
       }
       cursorCreatedAt = decoded.k;
       cursorId = decoded.id;
+      if (byScore) cursorScore = decoded.s as number;
     }
 
     const stateFilter = params.state ? params.state.split(',') : null;
@@ -385,10 +399,12 @@ export class SqlLeadRepository implements LeadRepository {
       }
       ${
         cursorCreatedAt && cursorId
-          ? sql`AND (created_at, id) < (${new Date(cursorCreatedAt)}, ${cursorId})`
+          ? byScore
+            ? sql`AND (coalesce(score, -1), created_at, id) < (${cursorScore}, ${new Date(cursorCreatedAt)}, ${cursorId})`
+            : sql`AND (created_at, id) < (${new Date(cursorCreatedAt)}, ${cursorId})`
           : sql``
       }
-      ORDER BY created_at DESC, id DESC
+      ${byScore ? sql`ORDER BY coalesce(score, -1) DESC, created_at DESC, id DESC` : sql`ORDER BY created_at DESC, id DESC`}
       LIMIT ${fetchLimit}
     `;
 
@@ -401,7 +417,11 @@ export class SqlLeadRepository implements LeadRepository {
     if (hasMore && leads.length > 0) {
       const last = leads[leads.length - 1]!;
       nextCursor = Buffer.from(
-        JSON.stringify({ k: new Date(last.created_at).toISOString(), id: last.id }),
+        JSON.stringify({
+          k: new Date(last.created_at).toISOString(),
+          id: last.id,
+          ...(byScore ? { s: last.score ?? -1 } : {}),
+        }),
       ).toString('base64url');
     }
 
@@ -728,7 +748,11 @@ export class InMemoryLeadRepository implements LeadRepository {
       });
     }
 
+    const byScore = params.sort === '-score';
+    const scoreOf = (l: LeadRow) => (byScore ? (l.score ?? -1) : 0);
     all.sort((a, b) => {
+      const s = scoreOf(b) - scoreOf(a);
+      if (s !== 0) return s;
       const diff = b.created_at.getTime() - a.created_at.getTime();
       return diff !== 0 ? diff : b.id.localeCompare(a.id);
     });
@@ -738,7 +762,10 @@ export class InMemoryLeadRepository implements LeadRepository {
         const decoded = JSON.parse(Buffer.from(params.cursor, 'base64url').toString('utf8'));
         const cursorTime = new Date(decoded.k).getTime();
         const cursorId = decoded.id;
+        const cursorScore = byScore ? Number(decoded.s) : 0;
         const idx = all.findIndex((l) => {
+          const s = scoreOf(l);
+          if (s !== cursorScore) return s < cursorScore;
           const lTime = l.created_at.getTime();
           return lTime < cursorTime || (lTime === cursorTime && l.id < cursorId);
         });
@@ -754,9 +781,9 @@ export class InMemoryLeadRepository implements LeadRepository {
     let nextCursor: string | null = null;
     if (hasMore && leads.length > 0) {
       const last = leads[leads.length - 1]!;
-      nextCursor = Buffer.from(JSON.stringify({ k: last.created_at.toISOString(), id: last.id })).toString(
-        'base64url',
-      );
+      nextCursor = Buffer.from(
+        JSON.stringify({ k: last.created_at.toISOString(), id: last.id, ...(byScore ? { s: scoreOf(last) } : {}) }),
+      ).toString('base64url');
     }
 
     return { leads, nextCursor };

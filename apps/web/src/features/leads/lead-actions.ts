@@ -19,9 +19,36 @@ export interface LeadActions {
 const CLOSED = ['CONVERTED', 'MERGED', 'ARCHIVED'];
 const OPEN = ['NEW', 'CONTACT_ATTEMPTED', 'IN_PROGRESS', 'QUALIFIED'];
 
-/** Each lead id once, in the order given (TC-LEAD-WF2-018: a lead listed twice is shown once). */
-export function distinctIds(ids: readonly string[] | null | undefined): string[] {
-  return Array.from(new Set(ids ?? []));
+export interface AssigneeCandidate {
+  assignedRoles?: readonly string[] | null;
+  primaryBranchId?: string | null;
+}
+
+/**
+ * Who the Assign and Reassign pickers offer for a lead. A user from another branch is hidden unless tenant-wide. A user with no roles
+ * loaded is offered. Otherwise the user must hold a sales, telecaller, relationship manager, manager or admin role.
+ * TC-LEAD-WF2-021: the telecaller role is named "Telecaller", so it has to be listed here, or routed telecallers cannot be assigned.
+ */
+export function isEligibleLeadAssignee(user: AssigneeCandidate, leadBranchId: string | null | undefined): boolean {
+  const roles = (user.assignedRoles ?? []).map((r) => r.toLowerCase());
+  const isTenantWide = roles.some((r) => r.includes('owner') || r.includes('tenant administrator') || r.includes('tenant admin'));
+  if (leadBranchId && user.primaryBranchId && user.primaryBranchId !== leadBranchId && !isTenantWide) {
+    return false;
+  }
+  if (roles.length === 0) return true;
+  return roles.some(
+    (r) =>
+      r.includes('sales') ||
+      r.includes('telecaller') ||
+      r.includes('relationship') ||
+      r.includes('rm') ||
+      r.includes('team manager') ||
+      r.includes('team mgr') ||
+      r.includes('branch manager') ||
+      r.includes('branch mgr') ||
+      r.includes('owner') ||
+      r.includes('admin'),
+  );
 }
 
 /**
