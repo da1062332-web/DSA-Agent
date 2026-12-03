@@ -306,6 +306,52 @@ describe('Module 11: Messaging (MOD-MSG) API Unit & Route Tests', () => {
       expect(testEmailAdapter.getSentMessages().length).toBe(0);
     });
 
+    it('DEF-24 reports QUIET_HOURS, not PROVIDER_NOT_CONFIGURED, when no provider is set up (policy checks run first)', async () => {
+      testEmailAdapter.setConfigured(false);
+      // Create service with quiet hours enforced (current time 23:00 IST)
+      const quietGuard = new SendEligibilityGuard({
+        bypassQuietHoursForTest: false,
+        quietHoursStartHour: 21,
+        quietHoursEndHour: 9,
+      });
+
+      const quietMessagingService = new MessagingService(undefined, quietGuard);
+      quietMessagingService.setAdapter('EMAIL', testEmailAdapter);
+
+      const app = express();
+      app.use(express.json());
+      app.use((req, _res, next) => {
+        req.ctx = {
+          principal: testPrincipal({
+            tenantId: tenantA,
+            grants: [{ code: 'message.send', scope: 'TENANT', branchIds: [] }],
+          }),
+          correlationId: 'corr_test_quiet_no_provider',
+          now: new Date('2026-10-12T23:30:00+05:30'), // 11:30 PM (inside quiet hours)
+        };
+        next();
+      });
+      app.use('/v1', createRouter(createTestDeps({ txRunner: dummyTxRunner }), quietMessagingService));
+      app.use(errorHandler());
+
+      const res = await request(app)
+        .post('/v1/messages')
+        .set('Idempotency-Key', 'idem_send_quiet_no_provider')
+        .send({
+          subjectType: 'LEAD',
+          subjectId: 'lead_01J00000000000000000000001',
+          channel: 'EMAIL',
+          templateCode: 'loan_status_update',
+          recipient: { email: 'borrower@example.com' },
+          variables: { applicantName: 'Amit', status: 'In Review' },
+        });
+
+      expect(res.status).toBe(422);
+      expect(res.body.error.code).toBe('SEND_BLOCKED');
+      expect(res.body.error.details[0].issue).toBe('QUIET_HOURS');
+      expect(testEmailAdapter.getSentMessages().length).toBe(0);
+    });
+
     it('evaluates quiet hours using tenant-configured timezone rather than global hard-coding', async () => {
       // Configure tenant A in 'America/New_York' timezone
       const nyGuard = new SendEligibilityGuard({

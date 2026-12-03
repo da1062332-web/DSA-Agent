@@ -14,7 +14,7 @@ import { createRouter as createNotificationsRouter } from '../src/modules/crm/no
 import { NotificationStreamHub } from '../src/modules/crm/notifications/stream-hub';
 import { SendEligibilityGuard } from '../src/modules/crm/messaging/send-guard';
 import { ConfiguredTestAdapter } from '../src/modules/crm/messaging/channel-adapter';
-import type { TxRunner, RequestContext } from '@dsa/contracts';
+import type { MessageTemplate, TxRunner, RequestContext } from '@dsa/contracts';
 
 describe('Cross-Module Interactions & Regression Suite (MOD-ACT, MOD-MSG, MOD-NTF)', () => {
   const tenantA = 'ten_01JTESTTENANT00000000000000';
@@ -212,19 +212,26 @@ describe('Cross-Module Interactions & Regression Suite (MOD-ACT, MOD-MSG, MOD-NT
       }),
     );
 
-    // Register a valid template first
-    const templateRes = await request(app)
-      .post('/v1/message-templates')
-      .set('Idempotency-Key', 'idem_tmpl_cmi_1')
-      .send({
-        code: 'tmpl_cmi_loan',
-        channel: 'EMAIL',
-        category: 'TRANSACTIONAL',
-        body: 'Hello {{name}}',
-        variables: [{ name: 'name', required: true }],
-        status: 'APPROVED',
-      });
-    expect(templateRes.status).toBe(201);
+    // An approved template, seeded: POST /v1/message-templates ignores a requested status and keeps a new template DRAFT until a
+    // second person approves it (maker-checker). Before DEF-24 (2026-12-03) the provider check ran first and hid that this test's
+    // template was never approved; the policy checks now run first, so the template must really be APPROVED.
+    MessagingService.seedTemplate({
+      id: 'tmpl_01J00000000000000000000C04' as MessageTemplate['id'],
+      tenantId: tenantA,
+      code: 'tmpl_cmi_loan',
+      channel: 'EMAIL',
+      language: 'en',
+      category: 'TRANSACTIONAL',
+      body: 'Hello {{name}}',
+      variables: [{ name: 'name', required: true }],
+      version: 1,
+      status: 'APPROVED',
+      lockVersion: 0,
+      createdAt: new Date().toISOString(),
+      createdBy: userA,
+      updatedAt: new Date().toISOString(),
+      updatedBy: userA,
+    });
 
     // Attempt dispatch with unconfigured provider -> must fail closed with 422
     const sendRes = await request(app)
