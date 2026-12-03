@@ -40,9 +40,12 @@ export async function fetchLeads(params: {
   ownerUserId?: string;
   cursor?: string;
   limit?: number;
+  /** P4-02: '-score' lists the best leads first. */
+  sort?: '-createdAt' | '-score';
 }): Promise<LeadListResponse> {
   const query = new URLSearchParams();
   if (params.state) query.set('filter[state]', params.state);
+  if (params.sort) query.set('sort', params.sort);
   if (params.ownerUserId) query.set('filter[ownerUserId]', params.ownerUserId);
   if (params.cursor) query.set('cursor', params.cursor);
   if (params.limit) query.set('limit', params.limit.toString());

@@ -23,6 +23,10 @@ export const LEAD_SOURCES = [
   { value: 'CAMPAIGN', label: 'Campaign' },
   { value: 'API', label: 'API' },
   { value: 'OTHER', label: 'Other' },
+  // P4-02: the ad platforms a lead-source connector receives from (Settings > Lead sources).
+  { value: 'FACEBOOK', label: 'Facebook' },
+  { value: 'GOOGLE_ADS', label: 'Google Ads' },
+  { value: 'JUSTDIAL', label: 'JustDial' },
 ] as const;
 
 export const CONSENT_PURPOSES = [

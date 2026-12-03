@@ -7,6 +7,7 @@ import {
   PreferredLanguageSchema,
   ReasonIdSchema,
   type EnquiryOutcome,
+  type LeadScoreReason,
   type Money,
 } from '@dsa/contracts';
 import { z } from 'zod';
@@ -15,7 +16,19 @@ export const PRODUCT_CATEGORIES = ['PL', 'BL', 'MSME', 'LAP', 'HL', 'VL', 'GL', 
 export type ProductCategory = (typeof PRODUCT_CATEGORIES)[number];
 export const ProductCategorySchema = z.enum(PRODUCT_CATEGORIES);
 
-export const LEAD_SOURCES = ['WALK_IN', 'PHONE', 'WEBSITE', 'REFERRAL', 'CAMPAIGN', 'API', 'OTHER'] as const;
+export const LEAD_SOURCES = [
+  'WALK_IN',
+  'PHONE',
+  'WEBSITE',
+  'REFERRAL',
+  'CAMPAIGN',
+  'API',
+  'OTHER',
+  // P4-02 (migration 0114): the ad platforms a lead-source connector receives from.
+  'FACEBOOK',
+  'GOOGLE_ADS',
+  'JUSTDIAL',
+] as const;
 export type LeadSource = (typeof LEAD_SOURCES)[number];
 export const LeadSourceSchema = z.enum(LEAD_SOURCES);
 
@@ -182,6 +195,8 @@ export const LeadListQuerySchema = CursorQuery.extend({
   ownerUserId: z.string().optional(),
   'filter[branchId]': z.string().optional(),
   branchId: z.string().optional(),
+  /** P4-02: -score lists the best leads first (score, then newest); the default is newest first. */
+  sort: z.enum(['-createdAt', '-score']).optional(),
 });
 export type LeadListQuery = z.infer<typeof LeadListQuerySchema>;
 
@@ -222,6 +237,9 @@ export interface MaskedLeadResource {
   enquiryOutcome: EnquiryOutcome | null;
   /** P4-01 (M-113): the reason picked for NOT_INTERESTED or the disqualification. */
   reasonId: string | null;
+  /** P4-02 (M-114): 0-100, null until scored; scoreReasons explains every point. */
+  score: number | null;
+  scoreReasons: LeadScoreReason[];
   lockVersion: number;
   createdAt: string;
   updatedAt: string;

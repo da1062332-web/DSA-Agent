@@ -3,6 +3,10 @@
 import {
   CallOutcomeInputSchema,
   LeadHandoverInputSchema,
+  LeadSourceConnectorCreateSchema,
+  LeadSourceConnectorPatchSchema,
+  LeadSourceEventQuerySchema,
+  LeadSourceSecretRotateSchema,
   ReasonMasterCreateSchema,
   ReasonMasterListQuerySchema,
   ReasonMasterPatchSchema,
@@ -165,5 +169,67 @@ export function registerPaths(registry: OpenAPIRegistry): void {
     summary:
       'The follow-up thread of a lead: enquiry outcomes and disqualifications with their reasons (lead.read)',
     tag,
+  });
+  // P4-02 lead-capture connectors (lead-sources.ts).
+  registerOperation(registry, {
+    method: 'get',
+    path: '/v1/lead-sources',
+    operationId: 'API-LSC-001',
+    summary: 'The lead-capture connectors of the tenant, with their webhook path and last event (integration.manage or integration.read)',
+    tag,
+  });
+  registerOperation(registry, {
+    method: 'post',
+    path: '/v1/lead-sources',
+    operationId: 'API-LSC-002',
+    summary:
+      'Create a lead-capture connector (integration.manage). A generated signing secret is in this answer only; Facebook takes the app secret',
+    tag,
+    body: LeadSourceConnectorCreateSchema,
+    status: 201,
+    idempotent: true,
+  });
+  registerOperation(registry, {
+    method: 'patch',
+    path: '/v1/lead-sources/:id',
+    operationId: 'API-LSC-003',
+    summary: 'Change a connector: name, branch, default product and campaign, notice version, field mapping, active (integration.manage)',
+    tag,
+    body: LeadSourceConnectorPatchSchema,
+    ifMatch: true,
+  });
+  registerOperation(registry, {
+    method: 'post',
+    path: '/v1/lead-sources/:id/secret',
+    operationId: 'API-LSC-004',
+    summary: 'Replace the signing secret (integration.manage); a generated secret is in this answer only',
+    tag,
+    body: LeadSourceSecretRotateSchema,
+    ifMatch: true,
+  });
+  registerOperation(registry, {
+    method: 'get',
+    path: '/v1/lead-sources/:id/events',
+    operationId: 'API-LSC-005',
+    summary: 'The latest events of a connector: created leads and rejected events with their errors (integration.manage or integration.read)',
+    tag,
+    query: LeadSourceEventQuerySchema,
+  });
+  registerOperation(registry, {
+    method: 'post',
+    path: '/public/v1/lead-sources/:connectorId/events',
+    operationId: 'API-LSC-006',
+    summary:
+      'An ad platform posts a lead (signed per provider; 401 and nothing stored when not verified). Kept once per event id; the lead is created, consent source-declared, and scored',
+    tag,
+    public: true,
+  });
+  registerOperation(registry, {
+    method: 'get',
+    path: '/public/v1/lead-sources/:connectorId/events',
+    operationId: 'API-LSC-007',
+    summary: 'Facebook webhook subscription handshake: answers hub.challenge when hub.verify_token is the connector id',
+    tag,
+    public: true,
   });
 }

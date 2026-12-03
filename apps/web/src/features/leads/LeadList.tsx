@@ -14,6 +14,7 @@ import {
 import { UserPicker } from '../admin/components';
 import { Can } from '../../shell/Can';
 import { fetchLeads } from './api';
+import { LeadScoreBadge } from './LeadScoreBadge';
 import { duplicateFlagLabel, moneyLabel, productLabel, sentenceCase } from './lead-labels';
 import type { LeadResource } from './types';
 import {
@@ -31,15 +32,19 @@ export function LeadList() {
   const [ownerFilter, setOwnerFilter] = useState<string>('');
   const [appliedState, setAppliedState] = useState<string>('');
   const [appliedOwner, setAppliedOwner] = useState<string>('');
+  // P4-02: newest first (default) or the best score first.
+  const [sort, setSort] = useState<'-createdAt' | '-score'>('-createdAt');
+  const [appliedSort, setAppliedSort] = useState<'-createdAt' | '-score'>('-createdAt');
   const [cursor, setCursor] = useState<string | undefined>(undefined);
   const [cursorHistory, setCursorHistory] = useState<string[]>([]);
 
   const { data, isLoading, isError, error, refetch } = useQuery({
-    queryKey: ['leads', appliedState, appliedOwner, cursor],
+    queryKey: ['leads', appliedState, appliedOwner, appliedSort, cursor],
     queryFn: () =>
       fetchLeads({
         state: appliedState || undefined,
         ownerUserId: appliedOwner || undefined,
+        sort: appliedSort === '-score' ? '-score' : undefined,
         cursor,
         limit: 15,
       }),
@@ -48,6 +53,7 @@ export function LeadList() {
   const handleFilterApply = () => {
     setAppliedState(stateFilter);
     setAppliedOwner(ownerFilter);
+    setAppliedSort(sort);
     setCursor(undefined);
     setCursorHistory([]);
   };
@@ -57,6 +63,8 @@ export function LeadList() {
     setOwnerFilter('');
     setAppliedState('');
     setAppliedOwner('');
+    setSort('-createdAt');
+    setAppliedSort('-createdAt');
     setCursor(undefined);
     setCursorHistory([]);
   };
@@ -96,6 +104,12 @@ export function LeadList() {
           )}
         </Box>
       ),
+    },
+    {
+      // P4-02: 0-100; hover for the reasons.
+      id: 'score',
+      header: 'Score',
+      accessor: (lead) => <LeadScoreBadge lead={lead} />,
     },
     {
       id: 'mobileMasked',
@@ -231,6 +245,21 @@ export function LeadList() {
                 <MenuItem value="CONVERTED">{sentenceCase('CONVERTED')}</MenuItem>
                 <MenuItem value="DISQUALIFIED">{sentenceCase('DISQUALIFIED')}</MenuItem>
                 <MenuItem value="NOT_CONTACTABLE">{sentenceCase('NOT_CONTACTABLE')}</MenuItem>
+              </Select>
+            </FormControl>
+
+            <FormControl size="small" sx={{ minWidth: 170 }}>
+              <InputLabel id="lead-sort-label">Order</InputLabel>
+              <Select
+                labelId="lead-sort-label"
+                value={sort}
+                label="Order"
+                onChange={(e) => setSort(e.target.value as '-createdAt' | '-score')}
+                data-testid="leads.filter.sort"
+                sx={{ borderRadius: 2 }}
+              >
+                <MenuItem value="-createdAt">Newest first</MenuItem>
+                <MenuItem value="-score">Best score first</MenuItem>
               </Select>
             </FormControl>
 

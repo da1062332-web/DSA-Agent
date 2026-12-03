@@ -52,6 +52,7 @@ import { createLenderApiPort } from './modules/integrations/lender-api-port';
 import { createLenderApiPushSubscriber } from './modules/integrations/lender-api/push';
 import { createLenderApiWebhookSubscriber } from './modules/integrations/lender-api/webhook';
 import { createFraudStageSubscriber } from './modules/integrations/fraud/jobs';
+import { createLeadScoreSubscriber } from './modules/crm/leads/lead-score';
 import { createFraudVendorPort } from './modules/integrations/fraud-vendor-port';
 import { createFraudSubjectPort } from './modules/origination/verifications/fraud-subject';
 import { createApplicationHoldPort } from './modules/origination/applications/application-hold-port';
@@ -231,5 +232,7 @@ export function createOutboxSubscribers(deps: ApiDeps): OutboxSubscriber[] {
     createLenderApiWebhookSubscriber(deps),
     // P4-16: an application that reaches review, or is ready for a lender, is checked for fraud and risk by a FRAUD_CHECK job.
     createFraudStageSubscriber(deps),
+    // P4-02: a lead's score (0-100, with its reasons) follows every change of the lead and its calls; best effort.
+    createLeadScoreSubscriber(deps),
   ];
 }

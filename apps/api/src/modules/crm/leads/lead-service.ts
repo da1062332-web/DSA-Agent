@@ -112,6 +112,12 @@ export class LeadService {
         (lead.disqualification_reason as MaskedLeadResource['disqualificationReason']) ?? null,
       enquiryOutcome: (lead.enquiry_outcome as MaskedLeadResource['enquiryOutcome']) ?? null,
       reasonId: lead.reason_id ?? null,
+      score: lead.score ?? null,
+      scoreReasons: Array.isArray(lead.score_reasons)
+        ? (lead.score_reasons as MaskedLeadResource['scoreReasons'])
+        : typeof lead.score_reasons === 'string'
+          ? (JSON.parse(lead.score_reasons) as MaskedLeadResource['scoreReasons'])
+          : [],
       lockVersion: lead.lock_version,
       createdAt: new Date(lead.created_at).toISOString(),
       updatedAt: new Date(lead.updated_at).toISOString(),
@@ -615,6 +621,7 @@ export class LeadService {
       isTenantWide: scope.isTenantWide,
       limit: query.limit,
       cursor: query.cursor,
+      sort: query.sort,
     });
 
     return {
