@@ -67,3 +67,41 @@ because migrations 0132, 0135 and 0139 are not on the hosted database yet. The s
 
 Also merged: the 17 new `beta` commits. `shell/access.spec.ts` TEST-ACC-13 still expected Qualify on a NEW lead, which beta's TC-LEAD-WF2-017
 removed (it failed on beta too); it is updated to the new rule.
+
+## Re-test 2 on 3 December and the third round
+
+`DSA-Agent_Manual_Test_Results_2026-12-03_retest2.xlsx` re-ran the cases at 09:10 on 3 December (local web and API, hosted database):
+**33 pass, 1 fail, 8 blocked, 7 not run, 2 out of scope.** Nothing that passed before fails now. What is left, and what this round did:
+
+| Case | Status in re-test 2 | What this round did | Owner to review |
+| --- | --- | --- | --- |
+| LEAD-09 | Pass, "two toasts for one action" | The lead page showed the shared toast ("Lead status updated.") and its own banner ("Lead lifecycle state updated successfully.") for one action. Every write on the page now gives one toast that names the new state ("Lead moved to New."); a refusal shows once, in the page's alert with Refresh | Dev 5 |
+| LND-04 | Pass, "header shows 'Variable / Floating' and 'As applicable'" | The product header shows Not set, as the version table does | Dev 3 |
+| AUTH-03 | Not Run (needs a second device) | Code review found a defect: "Sign out other devices" said it worked whatever happened (Supabase reports a failure in `error`, and the page turned a thrown error into the same success text), and it also removed this device's stored session, so this device was signed out at the next reload. It now says it worked only when Supabase confirms it, and this device stays signed in. Removing an authenticator had the same false success; fixed too | Dev 1 |
+| RBAC-01, RBAC-02, RBAC-03, RBAC-05 | Not Run (no sales account on hosted) | Covered by automated tests with the real sales role: the seed's ROLE-SALES-EXEC grants at OWN scope, resolved from the database by the production resolver. `/v1/config` and `/v1/roles` answer 403; a lead in another branch is 404 (their own lead opens); adding a lender or product and calculating commission are 403 for sales and for a user with no permission, and allowed for `lender.manage`, `product.manage`, `commission.calculate` and the old `config.manage`. On the web, a sales user gets no administration menu item or Settings card, and the route guard refuses every administration address | Dev 1 (access), Dev 3 (catalogue), finance lane (commission) |
+| DASH-01 | Not Run (no single-role sales account) | Already covered: `RoleDashboardRouter.spec.tsx` "renders SalesExecDashboard for ROLE-SALES-EXEC" | Dev 1 |
+| AUTH-04 | Not Run (needs a one-hour wait) | Covered by a test: a 401 for an expired or revoked token signs the person out (the AuthProvider then opens /login); a step-up request, 403 or 404 does not. The "/v1/me 500" note in this row is the same text carried from the first run; it was not seen again after the TxRunner retry | Dev 1 |
+| MSG-01 (Fail), MSG-03, MSG-04, CMP-01 to CMP-04 (Blocked) | Waiting for the hosted database | No code change needed. They fail only because migrations 0132, 0135 and 0139 are not on the hosted database. Locally, with every migration, the template save (TEST-MTR-MSG-01), the complaint grants (TEST-MTR-M139-01, `grievances.int.spec.ts`) and the dispatch refusals (`messaging.spec.ts`) pass | Whoever holds the hosted credentials |
+| AUTH-02, AUTH-05 | Blocked (MFA is off on the hosted project) | No code change needed. The MFA-on paths are covered by `mfa-flow.spec.ts` and `auth-guard.spec.ts`; a manual run needs MFA switched on for that project | Vaibhav (environment) |
+| USR-02 | Pass, open decision | Unchanged: provisioning creates the tenant admin role editable (`is_template = false`) on purpose; marking standard roles as templates would make them uneditable. Dev 1 decides | Dev 1 |
+
+`pk` was first fast-forwarded to `origin/beta` (9 commits, including zod 4); no merge commit was needed.
+
+New tests: `apps/api/test/manual-report-2026-12-03.int.spec.ts` (5 live cases, TEST-MTR2-RBAC-*), `apps/web/src/shell/sales-access-mtr.spec.ts`,
+`apps/web/src/api/session-expiry.spec.ts`, `apps/web/src/auth/sign-out-others.spec.ts`, `apps/web/src/features/leads/lead-toast.spec.ts` and
+TEST-UI-PRD-VER-06.
+
+## Final re-test on 3 December (10:20 to 10:40)
+
+`DSA-Agent_Manual_Test_Results_2026-12-03_final.xlsx` re-ran the cases after the zod 4 update: **38 pass, 1 fail, 8 blocked, 2 not run,
+2 out of scope.** RBAC-01, 02, 03, 05 and DASH-01 now pass by hand too (run as a single-role RM account, `rm@qloax.com`, since the sales account
+was not used; the API tests above cover the sales role itself). The fail and the 8 blocked rows are the hosted migrations and the MFA setting
+above; AUTH-03 and AUTH-04 still need a second device and a one-hour wait. Two minor notes, fixed:
+
+| Case | What the final re-test found | Fix | Owner to review |
+| --- | --- | --- | --- |
+| LEAD-09 | After Disqualify the cancelled first-contact task still showed as open in the lead's task panel until a reload | A state change reads the task panel and the timeline again | Dev 5 |
+| LEAD-10 | The list showed `CONVERTED` while the filter and the lead page say "Converted" | The list's state badge uses the same words; its colour still comes from the state | Dev 5 |
+
+The LND-01 note ("Lender API connection: migration not applied on hosted") is migration 0137, already in the hosted apply list.
+Test: `apps/web/src/features/leads/lead-final-retest.spec.tsx`.
