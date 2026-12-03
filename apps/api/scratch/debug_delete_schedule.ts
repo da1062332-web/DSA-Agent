@@ -18,7 +18,8 @@ async function main() {
   const loginRes = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
     method: 'POST',
     headers: { apikey: SUPABASE_ANON_KEY, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email: 'admin@dsa.com', password: 'admin@123' }),
+    // DEF-12: no password in the repository. Set DEBUG_ADMIN_PASSWORD for the account you sign in with.
+    body: JSON.stringify({ email: 'admin@dsa.com', password: process.env.DEBUG_ADMIN_PASSWORD ?? '' }),
   });
   const { access_token } = await loginRes.json();
 
