@@ -30,7 +30,15 @@ import { idempotencyKey, ifMatchVersion, requireCtx } from '../../../http/reques
 import type { ApiDeps } from '../../types';
 import { requireLeadAccess } from './authz-helper';
 import type { LeadService } from './lead-service';
+import { pickReason } from './reasons';
 import type { LeadRepository, LeadRow } from './repository';
+
+/** P4-01: the enquiry outcome a call outcome records on the lead (other outcomes leave it unchanged). */
+const ENQUIRY_FOR_CALL: Partial<Record<string, 'INTERESTED' | 'NOT_INTERESTED' | 'FOLLOW_UP'>> = {
+  INTERESTED: 'INTERESTED',
+  NOT_INTERESTED: 'NOT_INTERESTED',
+  CALLBACK_REQUESTED: 'FOLLOW_UP',
+};
 
 const OPEN_STATES: LeadRow['state'][] = ['NEW', 'CONTACT_ATTEMPTED', 'IN_PROGRESS', 'QUALIFIED'];
 /** The role that receives a handed-over lead. */
@@ -72,6 +80,7 @@ async function openLeadFor(repo: LeadRepository, tx: Tx, ctx: RequestContext, id
 const FIELD_LABELS: Record<string, string> = {
   note: 'Note',
   reason: 'Reason',
+  reasonId: 'Reason',
   callbackAt: 'Callback time',
   outcomeCode: 'Outcome',
   durationSeconds: 'Call duration',
@@ -82,7 +91,7 @@ const FIELD_LABELS: Record<string, string> = {
  * Parses a body and, when it is refused, says which field and why ("Note must not contain identity, account or date-of-birth
  * values") instead of the generic "Request validation failed.", which is all the shared handler can say for a custom check.
  */
-export function parseInput<T>(schema: z.ZodType<T, z.ZodTypeDef, unknown>, body: unknown): T {
+export function parseInput<T>(schema: z.ZodType<T, unknown>, body: unknown): T {
   const result = schema.safeParse(body ?? {});
   if (result.success) return result.data;
   const first = result.error.issues[0]!;
@@ -157,7 +166,25 @@ export function registerTelecallingRoutes(
             }
           }
 
-          const note = [input.reason ? `Reason: ${input.reason}` : null, input.note ?? null]
+          // P4-01: Not interested carries a reason from the tenant's list (active, of the NOT_INTERESTED type).
+          const reason = input.reasonId
+            ? await pickReason(
+                repo,
+                tx,
+                ctx,
+                input.reasonId,
+                ['NOT_INTERESTED'],
+                'reasonId',
+                lead.reason_id ?? null,
+              )
+            : null;
+          const enquiryOutcome = ENQUIRY_FOR_CALL[input.outcomeCode] ?? null;
+
+          const note = [
+            reason ? `Reason: ${reason.label}` : null,
+            input.reason ? `Reason: ${input.reason}` : null,
+            input.note ?? null,
+          ]
             .filter(Boolean)
             .join('\n');
           const { activityId } = await activityPort.record(tx, ctx, {
@@ -175,9 +202,21 @@ export function registerTelecallingRoutes(
             contact_attempts: (lead.contact_attempts ?? 0) + 1,
             ...(move ? { state: move.state } : {}),
             ...(callbackAt ? { next_follow_up_at: callbackAt } : {}),
+            ...(enquiryOutcome ? { enquiry_outcome: enquiryOutcome, reason_id: reason?.id ?? null } : {}),
             updated_by: ctx.principal.id,
           });
           if (!updated) throw AppError.of('VERSION_CONFLICT', 'The lead changed while the call was logged.');
+          if (enquiryOutcome) {
+            await service.recordEnquiry(tx, ctx, lead, updated, {
+              outcome: enquiryOutcome,
+              reason,
+              nextFollowUpAt: enquiryOutcome === 'FOLLOW_UP' ? callbackAt : null,
+              // The thread keeps up to 500 characters; the full note stays on the CALL activity.
+              note: input.note ? input.note.slice(0, 500) : null,
+              source: 'CALL_OUTCOME',
+              activityId,
+            });
+          }
 
           if (move) {
             await repo.insertLeadStatusHistory(tx, {
@@ -231,6 +270,7 @@ export function registerTelecallingRoutes(
               outcomeCode: input.outcomeCode,
               activityId,
               callbackTaskId: callback?.taskId ?? null,
+              ...(enquiryOutcome ? { enquiryOutcome, reasonId: reason?.id ?? null } : {}),
             },
             permissionUsed: 'lead.update',
           });

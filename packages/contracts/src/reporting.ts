@@ -35,10 +35,10 @@ export const MetricDefinitionDtoSchema = z.object({
   aggregationType: AggregationTypeEnum,
   sourceDomain: z.string().min(1).max(50),
   version: z.number().int().positive().default(1),
-  formula: z.record(z.unknown()).default({}),
+  formula: z.record(z.string(), z.unknown()).default({}),
   dateBasis: z.enum(['CREATED_AT', 'UPDATED_AT', 'EVENT_AT', 'DISBURSED_AT']).default('CREATED_AT'),
   grain: z.enum(['DAILY', 'WEEKLY', 'MONTHLY', 'QUARTERLY']).default('DAILY'),
-  filters: z.record(z.unknown()).default({}),
+  filters: z.record(z.string(), z.unknown()).default({}),
   owner: z.string().default('SYSTEM'),
   effectiveFrom: z.string().datetime().optional(),
   createdAt: z.string().datetime(),
@@ -341,7 +341,7 @@ export const ReportCatalogueItemSchema = z.object({
 export type ReportCatalogueItem = z.infer<typeof ReportCatalogueItemSchema>;
 
 export const CreateReportRunDtoSchema = z.object({
-  parameters: z.record(z.unknown()).default({}),
+  parameters: z.record(z.string(), z.unknown()).default({}),
   format: z.enum(['CSV', 'XLSX', 'JSON']).default('CSV'),
 });
 export type CreateReportRunDto = z.infer<typeof CreateReportRunDtoSchema>;
@@ -351,9 +351,9 @@ export const ReportRunDtoSchema = z.object({
   tenantId: z.string(),
   reportCode: z.string(),
   status: z.enum(['PENDING', 'RUNNING', 'COMPLETED', 'FAILED']),
-  parameters: z.record(z.unknown()),
+  parameters: z.record(z.string(), z.unknown()),
   rowCount: z.number(),
-  resultSummary: z.record(z.unknown()),
+  resultSummary: z.record(z.string(), z.unknown()),
   createdBy: z.string(),
   createdAt: z.string().datetime(),
   completedAt: z.string().datetime().nullable(),
@@ -372,7 +372,7 @@ export type ExportStatus = z.infer<typeof ExportStatusEnum>;
 export const CreateExportDtoSchema = z.object({
   exportType: z.string().min(2).max(50),
   fileFormat: ExportFileFormatEnum.default('CSV'),
-  filters: z.record(z.unknown()).default({}),
+  filters: z.record(z.string(), z.unknown()).default({}),
   scopeType: z.enum(['TENANT', 'BRANCH', 'USER']).default('TENANT'),
   scopeId: z.string().optional(),
 });
@@ -386,7 +386,7 @@ export const ExportJobDtoSchema = z.object({
   scopeId: z.string().nullable(),
   exportType: z.string(),
   fileFormat: ExportFileFormatEnum,
-  filters: z.record(z.unknown()),
+  filters: z.record(z.string(), z.unknown()),
   rowCount: z.number(),
   fileKey: z.string().nullable(),
   status: ExportStatusEnum,
@@ -403,7 +403,7 @@ export type ScheduleFrequency = z.infer<typeof ScheduleFrequencyEnum>;
 export const CreateReportScheduleDtoSchema = z.object({
   reportCode: z.string().min(3).max(50),
   frequency: ScheduleFrequencyEnum,
-  filters: z.record(z.unknown()).default({}),
+  filters: z.record(z.string(), z.unknown()).default({}),
   recipientEmails: z.array(z.string().email()).min(1),
   recipientScope: z.enum(['TENANT', 'BRANCH']).default('TENANT'),
 });
@@ -414,7 +414,7 @@ export const ReportScheduleDtoSchema = z.object({
   tenantId: z.string(),
   reportCode: z.string(),
   frequency: ScheduleFrequencyEnum,
-  filters: z.record(z.unknown()),
+  filters: z.record(z.string(), z.unknown()),
   recipientEmails: z.array(z.string()),
   recipientScope: z.enum(['TENANT', 'BRANCH']),
   createdBy: z.string(),

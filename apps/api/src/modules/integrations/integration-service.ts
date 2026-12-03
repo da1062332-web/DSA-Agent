@@ -205,7 +205,8 @@ export class IntegrationService {
     query?: ListIntegrationsQuery,
   ): Promise<{ data: IntegrationConnection[]; meta: { total: number; nextCursor?: string } }> {
     const tenantId = ctx.principal.tenantId;
-    const limit = query?.limit ?? 50;
+    // The query is parsed by zod, which types a coerced number as unknown on input; the value is a number after parsing.
+    const limit = Number(query?.limit ?? 50);
     const fromDb = await this.inTx(ctx, async (tx) => {
       const r = await sql<Row>`
         SELECT * FROM app.integration_connection
@@ -295,10 +296,7 @@ export class IntegrationService {
     // 2. Validate credentialRef belongs to context tenant
     const credMatch = input.credentialRef.match(/^vault:\/\/tenants\/([a-zA-Z0-9_-]+)\//);
     if (credMatch && credMatch[1] !== tenantId) {
-      throw AppError.of(
-        'FORBIDDEN',
-        `Tenant mismatch: credentialRef belongs to ${credMatch[1]}, but context tenant is ${tenantId}`,
-      );
+      throw AppError.of('FORBIDDEN', 'The credential reference does not belong to this tenant.');
     }
 
     // 3. Validate provider against adapter implementation if present

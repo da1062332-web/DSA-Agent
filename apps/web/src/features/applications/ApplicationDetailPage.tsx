@@ -26,12 +26,14 @@ import type { Product, ProductVersion } from '../admin/ProductsPage';
 import type { Application } from './ApplicationsPage';
 import { OwnersCard } from './ApplicationFileCards';
 import { BankingCard } from './BankingCard';
+import { RiskCard } from '../fraud/RiskCard'; // P4-16 (Prathamesh)
 import { StatusLinkCard } from './StatusLinkCard';
 import { UserName } from '../../shell/display';
 import { AppButton } from '../../ui';
 import { JOURNEY, journeyState, selectedStageIndex } from './loan-file';
 import { CompleteApplication } from './file/CompleteApplication';
 import { LoanFileHeader } from './file/LoanFileHeader';
+import { ReportProblemButton } from '../support/ReportProblemButton'; // P4-12 (Dipanshu)
 import { OverviewPanel } from './file/OverviewPanel';
 import { Section } from './file/parts';
 import { StatusTimeline, type StatusHistoryEntry } from './file/StatusTimeline';
@@ -108,6 +110,10 @@ export function ApplicationDetailPage() {
   return (
     <Box data-testid="application.file">
       <LoanFileHeader app={a} journey={journey} />
+      {/* P4-12 (Dipanshu): report a system problem against this file and the stage it is at. */}
+      <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: -1, mb: 1 }}>
+        <ReportProblemButton referenceType="LOAN_APPLICATION" referenceId={a.id} stage={a.status} />
+      </Box>
       {banners}
       <OverviewPanel
         app={a}
@@ -137,6 +143,10 @@ export function ApplicationDetailPage() {
       {/* P4-15: the bank-statement analysis of the file. */}
       <Box sx={{ mt: 2.5 }}>
         <BankingCard applicationId={a.id} />
+      </Box>
+      {/* P4-16: the fraud and risk check of the file (draws nothing without fraud.read). */}
+      <Box sx={{ mt: 2.5 }}>
+        <RiskCard applicationId={a.id} />
       </Box>
       <Box sx={{ mt: 2.5 }}>
         <Section title="Status history" testId="application.activity-history">

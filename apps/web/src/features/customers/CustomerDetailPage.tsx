@@ -26,6 +26,7 @@ import {
   Typography,
 } from '@mui/material';
 import { getCustomer, updateCustomer, ApiError } from './api';
+import { plainErrorMessage } from '../../api/client';
 import { CustomerProfileTabs } from './CustomerProfileTabs';
 import { BureauCard } from '../verifications/bureau/BureauCard';
 import { WhatsAppThread } from '../messaging/WhatsAppThread';
@@ -39,6 +40,7 @@ import { STATUS_LABELS } from '../applications/rules';
 import type { Application } from '../applications/ApplicationsPage';
 import { NotSet } from '../../ui/NotSet';
 import { RecordLink } from '../../ui/RecordLink';
+import { ReportProblemButton } from '../support/ReportProblemButton'; // P4-12 (Dipanshu)
 
 export function CustomerDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -79,7 +81,7 @@ export function CustomerDetailPage() {
     },
     onError: (err) => {
       if (err instanceof ApiError) {
-        setErrorMessage(`${err.code}: ${err.message}`);
+        setErrorMessage(plainErrorMessage(err.code, err.message));
       } else {
         setErrorMessage((err as Error).message);
       }
@@ -155,6 +157,8 @@ export function CustomerDetailPage() {
         }
         actions={
           <Stack direction="row" spacing={1.5}>
+            {/* P4-12 (Dipanshu): report a system problem against this customer. */}
+            <ReportProblemButton referenceType="CUSTOMER" referenceId={customer.id} />
             <Can action="customer.update">
               <Button variant="outlined" onClick={handleOpenEdit}>
                 Edit Profile

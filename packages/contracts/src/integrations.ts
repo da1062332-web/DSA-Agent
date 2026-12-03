@@ -73,7 +73,7 @@ export const IntegrationConnectionSchema = z.object({
       /^vault:\/\/tenants\/[a-zA-Z0-9_-]+\/(sandbox|production)\/[a-zA-Z0-9_-]+\/credentials$/,
       'credentialRef must be a valid tenant vault URI (e.g., vault://tenants/{tenant_id}/{env}/{provider}/credentials)',
     ),
-  config: z.record(z.unknown()),
+  config: z.record(z.string(), z.unknown()),
   status: IntegrationStatusSchema,
   health: HealthCheckResultSchema.nullable().optional(),
   // P3-03 (additive): the path a provider calls back on for a WhatsApp connection, for example
@@ -116,7 +116,7 @@ export const ConfigureIntegrationRequestSchema = z.object({
       /^vault:\/\/tenants\/[a-zA-Z0-9_-]+\/(sandbox|production)\/[a-zA-Z0-9_-]+\/credentials$/,
       'credentialRef must be a valid tenant vault URI',
     ),
-  config: z.record(z.unknown()).refine(
+  config: z.record(z.string(), z.unknown()).refine(
     (obj) => {
       for (const key of Object.keys(obj)) {
         if (FORBIDDEN_SECRET_KEY_REGEX.test(key)) {
@@ -229,7 +229,8 @@ export const STANDARD_CAPABILITY_DESCRIPTORS: CapabilityDescriptor[] = [
     capability: 'BANKING.ANALYSE',
     displayName: 'Bank Statement Analysis',
     category: 'BANKING',
-    description: 'Asynchronous bank-statement analysis: average balance, salary, EMI debits, bounces and cash-deposit share',
+    description:
+      'Asynchronous bank-statement analysis: average balance, salary, EMI debits, bounces and cash-deposit share',
     requiredConfigFields: [],
     dataClassification: 'S3',
     supportedProviders: ['MOCK_BANKING'],
@@ -241,7 +242,8 @@ export const STANDARD_CAPABILITY_DESCRIPTORS: CapabilityDescriptor[] = [
     // P1-05 (2026-11-28). No bureau vendor is chosen yet: CRIF is a placeholder provider id until it is. The request carries a PAN and a
     // date of birth, which the vendor receives and nothing here stores. Optional configuration: timeoutMs and unitCostAmount (what one
     // pull costs, a decimal string such as "45.00"; when absent no cost is recorded).
-    description: 'Soft pull of a credit-bureau summary (score, active accounts, monthly EMIs, days past due, enquiries) with the customer’s consent',
+    description:
+      'Soft pull of a credit-bureau summary (score, active accounts, monthly EMIs, days past due, enquiries) with the customer’s consent',
     requiredConfigFields: ['apiEndpoint'],
     dataClassification: 'S3',
     supportedProviders: ['CRIF', 'MOCK'],
@@ -252,7 +254,8 @@ export const STANDARD_CAPABILITY_DESCRIPTORS: CapabilityDescriptor[] = [
     capability: 'STORAGE.DOC_OCR',
     displayName: 'Document Text Reading (OCR)',
     category: 'STORAGE',
-    description: 'Reads the text of a scanned PAN card or bank statement page so the masked fields can be filled in',
+    description:
+      'Reads the text of a scanned PAN card or bank statement page so the masked fields can be filled in',
     requiredConfigFields: [],
     dataClassification: 'S3',
     supportedProviders: ['GOOGLE_VISION', 'MOCK'],
@@ -262,7 +265,8 @@ export const STANDARD_CAPABILITY_DESCRIPTORS: CapabilityDescriptor[] = [
     capability: 'VERIFICATION.DIGILOCKER',
     displayName: 'DigiLocker Document Pull',
     category: 'VERIFICATION',
-    description: 'Fetches an issued document from DigiLocker for a customer who authorised it; the file then goes through the same scan and storage as an upload',
+    description:
+      'Fetches an issued document from DigiLocker for a customer who authorised it; the file then goes through the same scan and storage as an upload',
     requiredConfigFields: ['apiEndpoint'],
     dataClassification: 'S3',
     supportedProviders: ['DIGILOCKER', 'MOCK'],
@@ -274,10 +278,24 @@ export const STANDARD_CAPABILITY_DESCRIPTORS: CapabilityDescriptor[] = [
     capability: 'LENDER.CASE_STATUS',
     displayName: 'Lender API Case Status',
     category: 'LENDER',
-    description: 'Pushes a submitted case to a lender with a partner API and receives its status updates (a signed webhook, with polling as the fallback)',
+    description:
+      'Pushes a submitted case to a lender with a partner API and receives its status updates (a signed webhook, with polling as the fallback)',
     requiredConfigFields: ['apiEndpoint'],
     dataClassification: 'S3',
     supportedProviders: ['LENDER_REST', 'MOCK'],
+  },
+  {
+    // P4-16 (additive, 2026-12-01). A fraud vendor's view of an application, asked after the internal checks (same mobile, e-mail, PAN or address on
+    // several applications, the negative list, a name that does not match KYC). It receives a name, a mobile number, an e-mail address and a pincode,
+    // never a PAN, an Aadhaar number or a document; it answers a band and a count of signals. A vendor that does not answer is never read as a pass.
+    capability: 'FRAUD.CHECK',
+    displayName: 'Fraud and Risk Check',
+    category: 'FRAUD',
+    description:
+      'Asks a fraud vendor to rate an application LOW, MEDIUM or HIGH risk after the internal checks have run',
+    requiredConfigFields: ['apiEndpoint'],
+    dataClassification: 'S2',
+    supportedProviders: ['FRAUD_REST', 'MOCK'],
   },
   {
     capability: 'STORAGE.DOC_SCAN',

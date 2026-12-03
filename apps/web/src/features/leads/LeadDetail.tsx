@@ -2,7 +2,7 @@
 // .10), assignment (CMP-LEAD.05.2 assign dialog), duplicate flag, and its activity and follow-up tasks.
 import { useState } from 'react';
 import { useNavigate, useParams, Link as RouterLink } from 'react-router-dom';
-import { PREFERRED_LANGUAGE_LABELS, type PreferredLanguage } from '@dsa/contracts';
+import { DISQUALIFY_REASON_TYPES, PREFERRED_LANGUAGE_LABELS, type PreferredLanguage } from '@dsa/contracts';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   Alert,
@@ -34,7 +34,7 @@ import {
 import { hasPermission, moduleEnabled, useMe } from '../../api/useMe';
 import { Can } from '../../shell/Can';
 import { UserPicker } from '../admin/components';
-import type { UserSummary } from '../admin/api';
+import { useLookup, type UserSummary } from '../admin/api';
 import {
   fetchLeadById,
   fetchLeadAssignments,
@@ -45,16 +45,31 @@ import {
   rerouteLead,
   ApiError,
 } from './api';
-import { leadActions } from './lead-actions';
+import { isStaleRecordText, plainErrorMessage } from '../../api/client';
+import { isEligibleLeadAssignee, leadActions, offerHandover } from './lead-actions';
+import { duplicateFlagLabel, moneyLabel, productLabel, sentenceCase, sourceLabel } from './lead-labels';
 import { LeadFollowUps } from './LeadFollowUps';
+import { EnquiryPanel } from './EnquiryPanel';
+import { groupedLabel, istDateTime, pickableReasons, reasonText } from './enquiry';
+import { useReasonMasters } from './useReasonMasters';
 import { TelecallerActions } from './TelecallerActions';
 import { useToast } from '../../shell/toast';
 import { UserSelect } from '../../shell/selectors';
-import { CustomerName, ConnectorName, UserName, displayEmail, displayMobile } from '../../shell/display';
+import { CustomerName, ConnectorName, LeadName, UserName, displayEmail, displayMobile } from '../../shell/display';
+import { duplicateCandidates } from './duplicate-text';
 import { PageHeader, AppButton } from '../../ui';
-import type { ConversionResponse } from './types';
+import type { ConversionResponse, LeadResource } from './types';
+import { applicationNumber } from '../applications/loan-file';
 import { NotSet } from '../../ui/NotSet';
 import { RecordLink } from '../../ui/RecordLink';
+import { ReportProblemButton } from '../support/ReportProblemButton'; // P4-12 (Dipanshu)
+
+/** "Created 1 Dec 2026", or null when the value is missing or not a date. */
+function readableDate(value: string | null | undefined, format: Intl.DateTimeFormatOptions, label: string): string | null {
+  if (!value) return null;
+  const d = new Date(value);
+  return Number.isNaN(d.getTime()) ? null : `${label} ${d.toLocaleString('en-IN', format)}`;
+}
 
 export function LeadDetail() {
   const { id } = useParams<{ id: string }>();
@@ -76,7 +91,11 @@ export function LeadDetail() {
   const [qualifyErrors, setQualifyErrors] = useState<{ tenure?: string; amount?: string; income?: string }>({});
 
   const [disqualifyOpen, setDisqualifyOpen] = useState(false);
-  const [disqualificationReason, setDisqualificationReason] = useState('NOT_INTERESTED');
+  // P4-01: the reason comes from the tenant's lists (Disqualified or Not interested); the API derives the coarse code.
+  const [disqualifyReasonId, setDisqualifyReasonId] = useState('');
+  const reasonMasters = useReasonMasters();
+  const allReasons = reasonMasters.data ?? [];
+  const disqualifyReasons = pickableReasons(allReasons, DISQUALIFY_REASON_TYPES);
 
   const [reopenOpen, setReopenOpen] = useState(false);
   const [reopenReason, setReopenReason] = useState('CUSTOMER_REQUESTED');
@@ -87,30 +106,11 @@ export function LeadDetail() {
   const [assignReason, setAssignReason] = useState('MANUAL');
   const [transferOpenTasks, setTransferOpenTasks] = useState(true);
 
-  const isLeadEligible = (u: UserSummary) => {
-    const isTenantWide = u.assignedRoles?.some((r: string) => {
-      const lr = r.toLowerCase();
-      return lr.includes('owner') || lr.includes('tenant administrator') || lr.includes('tenant admin');
-    });
-    if (lead?.branchId && u.primaryBranchId && u.primaryBranchId !== lead.branchId && !isTenantWide) {
-      return false;
-    }
-    if (!u.assignedRoles || u.assignedRoles.length === 0) return true;
-    return u.assignedRoles.some((r: string) => {
-      const lr = r.toLowerCase();
-      return (
-        lr.includes('sales') ||
-        lr.includes('relationship') ||
-        lr.includes('rm') ||
-        lr.includes('team manager') ||
-        lr.includes('team mgr') ||
-        lr.includes('branch manager') ||
-        lr.includes('branch mgr') ||
-        lr.includes('owner') ||
-        lr.includes('admin')
-      );
-    });
-  };
+  // Same cached user list as the Assign picker; used to see whether the lead's owner is already a relationship manager (TC-LEAD-WF2-010).
+  const usersLookup = useLookup<UserSummary>('/v1/users', { status: 'ACTIVE' });
+
+  // TC-LEAD-WF2-021: the rule lives in lead-actions.ts so it can be tested; telecallers are offered.
+  const isLeadEligible = (u: UserSummary) => isEligibleLeadAssignee(u, lead?.branchId);
 
   const [archiveOpen, setArchiveOpen] = useState(false);
   const [moreAnchor, setMoreAnchor] = useState<HTMLElement | null>(null);
@@ -146,18 +146,23 @@ export function LeadDetail() {
       if (!id || !etag) throw new Error('Missing lead ID or ETag');
       return transitionLead(id, variables, etag);
     },
-    onSuccess: () => {
+    onSuccess: (result) => {
+      // Show the lead the API answered with at once, so the page and its buttons follow the new state without a reload (re-test
+      // 2026-12-02, LEAD-09: after Reopen the page still said DISQUALIFIED); the read below then confirms it.
+      queryClient.setQueryData(['lead', id], result);
       setSuccessMessage('Lead lifecycle state updated successfully.');
       setErrorMessage(null);
       setQualifyOpen(false);
       setDisqualifyOpen(false);
       setReopenOpen(false);
       setArchiveOpen(false);
+      setDisqualifyReasonId('');
       queryClient.invalidateQueries({ queryKey: ['lead', id] });
+      queryClient.invalidateQueries({ queryKey: ['lead-enquiry-history', id] });
     },
     onError: (err) => {
       if (err instanceof ApiError) {
-        setErrorMessage(`${err.code}: ${err.message}`);
+        setErrorMessage(plainErrorMessage(err.code, err.message));
       } else {
         setErrorMessage((err as Error).message);
       }
@@ -179,7 +184,7 @@ export function LeadDetail() {
     },
     onError: (err) => {
       if (err instanceof ApiError) {
-        setErrorMessage(`${err.code}: ${err.message}`);
+        setErrorMessage(plainErrorMessage(err.code, err.message));
       } else {
         setErrorMessage((err as Error).message);
       }
@@ -196,11 +201,22 @@ export function LeadDetail() {
       setConversionResult(result);
       setSuccessMessage('Lead converted successfully into customer and loan application!');
       setErrorMessage(null);
+      // The lead is CONVERTED as soon as the call succeeds: show that at once, so the Convert and Disqualify buttons go away without a
+      // reload (manual test report 2026-12-02, DEF-16), then read the lead again for its new version.
+      queryClient.setQueryData<{ lead: LeadResource; etag: string }>(['lead', id], (old) =>
+        old
+          ? {
+              ...old,
+              lead: { ...old.lead, state: 'CONVERTED', customerId: result.customerId, applicationId: result.applicationId },
+            }
+          : old,
+      );
       queryClient.invalidateQueries({ queryKey: ['lead', id] });
+      queryClient.invalidateQueries({ queryKey: ['leads'] });
     },
     onError: (err) => {
       if (err instanceof ApiError) {
-        setErrorMessage(`${err.code}: ${err.message}`);
+        setErrorMessage(plainErrorMessage(err.code, err.message));
       } else {
         setErrorMessage((err as Error).message);
       }
@@ -220,7 +236,7 @@ export function LeadDetail() {
       queryClient.invalidateQueries({ queryKey: ['lead', id] });
     },
     onError: (err) =>
-      setErrorMessage(err instanceof ApiError ? `${err.code}: ${err.message}` : (err as Error).message),
+      setErrorMessage(err instanceof ApiError ? plainErrorMessage(err.code, err.message) : (err as Error).message),
   });
 
   const rerouteMutation = useMutation({
@@ -234,7 +250,7 @@ export function LeadDetail() {
       queryClient.invalidateQueries({ queryKey: ['lead', id] });
     },
     onError: (err) =>
-      setErrorMessage(err instanceof ApiError ? `${err.code}: ${err.message}` : (err as Error).message),
+      setErrorMessage(err instanceof ApiError ? plainErrorMessage(err.code, err.message) : (err as Error).message),
   });
 
   if (isLoading) {
@@ -280,12 +296,12 @@ export function LeadDetail() {
         badge={
           <Stack direction="row" spacing={1} alignItems="center">
             <Chip
-              label={lead.state}
+              label={sentenceCase(lead.state)}
               color={lead.state === 'QUALIFIED' ? 'success' : lead.state === 'CONVERTED' ? 'primary' : 'info'}
             />
             {lead.duplicateFlag !== 'NONE' && (
               <Chip
-                label={`Duplicate: ${lead.duplicateFlag}`}
+                label={duplicateFlagLabel(lead.duplicateFlag)}
                 color="warning"
                 variant="outlined"
                 data-testid="lead.duplicate-flag"
@@ -296,21 +312,31 @@ export function LeadDetail() {
         subtitle={
           <>
             <Typography component="span" display="block" variant="body2" color="text.secondary">
-              Created {new Date(lead.createdAt).toLocaleDateString('en-IN', { dateStyle: 'medium' })}
-              {' · '}updated{' '}
-              {new Date(lead.updatedAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}
+              {/* A missing or unreadable date is left out rather than shown as "Invalid Date". */}
+              {[
+                readableDate(lead.createdAt, { dateStyle: 'medium' }, 'Created'),
+                readableDate(lead.updatedAt, { dateStyle: 'medium', timeStyle: 'short' }, 'updated'),
+              ]
+                .filter(Boolean)
+                .join(' · ')}
             </Typography>
             {lead.duplicateFlag !== 'NONE' && (
               <Typography component="span" display="block" variant="body2" color="warning.main" data-testid="lead.duplicate-candidates">
                 May duplicate:{' '}
-                {(lead.duplicateCandidateIds ?? []).length === 0
+                {/* One link per distinct lead, named (DEF-17, manual test report 2026-12-02: two "Possible match" links opened the same
+                    lead). */}
+                {duplicateCandidates(lead.id, lead.duplicateCandidateIds).length === 0
                   ? 'an existing lead'
-                  : (lead.duplicateCandidateIds ?? []).map((c, i) => (
+                  : duplicateCandidates(lead.id, lead.duplicateCandidateIds).map((c, i) => (
                       <span key={c}>
                         {i > 0 && ', '}
-                        <RecordLink to={`/leads/${c}`}>
-                          Possible match {i + 1}
-                        </RecordLink>
+                        <LeadName
+                          id={c}
+                          linkToLead
+                          showCategory={false}
+                          typographyProps={{ component: 'span', variant: 'body2' }}
+                          fallback={<RecordLink to={`/leads/${c}`}>Possible match {i + 1}</RecordLink>}
+                        />
                       </span>
                     ))}
                 {canMerge && (
@@ -327,12 +353,20 @@ export function LeadDetail() {
         }
         actions={
           <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap">
+            {/* P4-12 (Dipanshu): report a system problem against this lead and its state. */}
+            <ReportProblemButton referenceType="LEAD" referenceId={lead.id} stage={lead.state} />
             {/* P3-01: the telecaller's call outcome and handover to the branch RM. */}
             {etag && (
               <Can permission="lead.update">
                 <TelecallerActions
                   lead={lead}
                   etag={etag}
+                  canLogCall={!!lead.ownerUserId}
+                  canHandOver={offerHandover({
+                    ownerUserId: lead.ownerUserId,
+                    me: me.data,
+                    ownerRoleNames: usersLookup.data?.find((u) => u.id === lead.ownerUserId)?.assignedRoles,
+                  })}
                   onLogged={(result) => {
                     setErrorMessage(null);
                     setSuccessMessage(
@@ -422,20 +456,10 @@ export function LeadDetail() {
               </AppButton>
             )}
 
-            {actions.assign && (
-              <Can permission="lead.assign">
-                <AppButton
-                  variant="outlined"
-                  disabled={isTransitionPending}
-                  onClick={() => setAssignOpen(true)}
-                  data-testid="lead.action.assign"
-                >
-                  {lead.ownerUserId ? 'Reassign' : 'Assign'}
-                </AppButton>
-              </Can>
-            )}
+            {/* TC-LEAD-WF2-011 and -019: Assign and Reassign are offered once, in the assignment banner below, not in the action bar. */}
 
-            {actions.reroute && (
+            {/* TC-LEAD-WF2-013: re-running routing on an owned lead can remove its owner. An owned lead is changed with Reassign instead. */}
+            {actions.reroute && !lead.ownerUserId && (
               <AppButton
                 variant="ghost"
                 disabled={isTransitionPending}
@@ -522,7 +546,7 @@ export function LeadDetail() {
           severity="error"
           sx={{ mb: 3 }}
           action={
-            errorMessage.includes('VERSION_CONFLICT') ? (
+            isStaleRecordText(errorMessage) ? (
               <Button color="inherit" size="small" onClick={() => refetch()}>
                 Refresh
               </Button>
@@ -573,6 +597,8 @@ export function LeadDetail() {
             <Typography variant="body1" fontWeight={600} sx={{ mt: 0.5 }}>
               {latestAssignment ? (
                 <UserName id={latestAssignment.actor} fallback="System" />
+              ) : lead.ownerUserId && !assignmentsQuery.isLoading ? (
+                'At creation'
               ) : (
                 '—'
               )}
@@ -585,10 +611,14 @@ export function LeadDetail() {
             </Typography>
             <Box sx={{ mt: 0.5, display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
               <Typography variant="body2" color="text.primary">
-                {latestAssignment ? new Date(latestAssignment.assignedAt).toLocaleString() : '—'}
+                {latestAssignment
+                  ? istDateTime(latestAssignment.assignedAt)
+                  : lead.ownerUserId && !assignmentsQuery.isLoading
+                    ? istDateTime(lead.createdAt)
+                    : '—'}
               </Typography>
               {latestAssignment?.reasonCode && (
-                <Chip size="small" label={latestAssignment.reasonCode} sx={{ height: 20, fontSize: '0.7rem' }} />
+                <Chip size="small" label={sentenceCase(latestAssignment.reasonCode)} sx={{ height: 20, fontSize: '0.7rem' }} />
               )}
             </Box>
           </Grid>
@@ -624,9 +654,12 @@ export function LeadDetail() {
                   Customer Created / Linked:
                 </Typography>
                 <Typography variant="body1" fontWeight="medium">
-                  <RecordLink to={`/customers/${conversionResult.customerId}`}>
-                    {conversionResult.customerNumber || 'Open customer'}
-                  </RecordLink>
+                  {/* The conversion answer carries ids only: the customer is shown by name, the application by its number. */}
+                  {conversionResult.customerNumber ? (
+                    <RecordLink to={`/customers/${conversionResult.customerId}`}>{conversionResult.customerNumber}</RecordLink>
+                  ) : (
+                    <CustomerName id={conversionResult.customerId} linkToProfile typographyProps={{ fontWeight: 'bold' }} />
+                  )}
                 </Typography>
                 <Button
                   component={RouterLink}
@@ -645,7 +678,7 @@ export function LeadDetail() {
                 </Typography>
                 <Typography variant="body1" fontWeight="medium">
                   <RecordLink to={`/applications/${conversionResult.applicationId}`}>
-                    {conversionResult.applicationNumber || 'Open application'}
+                    {conversionResult.applicationNumber || applicationNumber(conversionResult.applicationId)}
                   </RecordLink>
                 </Typography>
               </Grid>
@@ -755,30 +788,28 @@ export function LeadDetail() {
                   <Typography variant="caption" color="text.secondary">
                     Product Category
                   </Typography>
-                  <Typography variant="body1">{lead.productCategory}</Typography>
+                  <Typography variant="body1">{productLabel(lead.productCategory)}</Typography>
                 </Box>
                 <Box>
                   <Typography variant="caption" color="text.secondary">
                     Indicative Amount
                   </Typography>
                   <Typography variant="body1">
-                    {lead.indicativeAmount
-                      ? `${lead.indicativeAmount.currency} ${lead.indicativeAmount.amount}`
-                      : <NotSet />}
+                    {moneyLabel(lead.indicativeAmount) ?? <NotSet />}
                   </Typography>
                 </Box>
                 <Box>
                   <Typography variant="caption" color="text.secondary">
                     Priority
                   </Typography>
-                  <Typography variant="body1">{lead.priority}</Typography>
+                  <Typography variant="body1">{sentenceCase(lead.priority)}</Typography>
                 </Box>
                 {lead.qualApplicantType && (
                   <Box>
                     <Typography variant="caption" color="text.secondary">
                       Applicant Type (Qualified)
                     </Typography>
-                    <Typography variant="body1">{lead.qualApplicantType}</Typography>
+                    <Typography variant="body1">{sentenceCase(lead.qualApplicantType)}</Typography>
                   </Box>
                 )}
                 {lead.qualRequestedAmount && (
@@ -787,7 +818,7 @@ export function LeadDetail() {
                       Requested Amount (Qualified)
                     </Typography>
                     <Typography variant="body1">
-                      {lead.qualRequestedAmount.currency} {lead.qualRequestedAmount.amount}
+                      {moneyLabel(lead.qualRequestedAmount)}
                     </Typography>
                   </Box>
                 )}
@@ -804,8 +835,8 @@ export function LeadDetail() {
                     <Typography variant="caption" color="text.secondary">
                       Disqualification Reason
                     </Typography>
-                    <Typography variant="body1" color="error">
-                      {lead.disqualificationReason}
+                    <Typography variant="body1" color="error" data-testid="lead.disqualification-reason">
+                      {reasonText(allReasons, lead.reasonId) ?? sentenceCase(lead.disqualificationReason)}
                     </Typography>
                   </Box>
                 )}
@@ -827,7 +858,7 @@ export function LeadDetail() {
                   <Typography variant="caption" color="text.secondary">
                     Source
                   </Typography>
-                  <Typography variant="body1">{lead.source}</Typography>
+                  <Typography variant="body1">{sourceLabel(lead.source)}</Typography>
                 </Box>
                 <Box>
                   <Typography variant="caption" color="text.secondary">
@@ -850,7 +881,7 @@ export function LeadDetail() {
                     Referred At
                   </Typography>
                   <Typography variant="body1">
-                    {lead.referredAt ? new Date(lead.referredAt).toLocaleString() : <NotSet />}
+                    {lead.referredAt ? istDateTime(lead.referredAt) : <NotSet />}
                   </Typography>
                 </Box>
               </Stack>
@@ -890,7 +921,7 @@ export function LeadDetail() {
                         Last Assigned At
                       </Typography>
                       <Typography variant="body1">
-                        {new Date(latestAssignment.assignedAt).toLocaleString()}
+                        {istDateTime(latestAssignment.assignedAt)}
                       </Typography>
                     </Box>
                     {latestAssignment.reasonCode && (
@@ -899,7 +930,7 @@ export function LeadDetail() {
                           Assignment Reason
                         </Typography>
                         <Typography variant="body1">
-                          {latestAssignment.reasonCode}
+                          {sentenceCase(latestAssignment.reasonCode)}
                         </Typography>
                       </Box>
                     )}
@@ -921,7 +952,7 @@ export function LeadDetail() {
                   <Typography variant="caption" color="text.secondary">
                     Created At
                   </Typography>
-                  <Typography variant="body1">{new Date(lead.createdAt).toLocaleString()}</Typography>
+                  <Typography variant="body1">{istDateTime(lead.createdAt)}</Typography>
                 </Box>
               </Stack>
             </CardContent>
@@ -963,11 +994,11 @@ export function LeadDetail() {
                         </Typography>
                         <Typography variant="caption" color="text.secondary" display="block">
                           Assigned by: <strong><UserName id={asg.actor} fallback="System" /></strong>
-                          {asg.reasonCode ? ` · Reason: ${asg.reasonCode}` : ''}
+                          {asg.reasonCode ? ` · Reason: ${sentenceCase(asg.reasonCode)}` : ''}
                         </Typography>
                       </Box>
                       <Typography variant="body2" color="text.secondary">
-                        {new Date(asg.assignedAt).toLocaleString()}
+                        {istDateTime(asg.assignedAt)}
                       </Typography>
                     </Box>
                   ))}
@@ -976,6 +1007,11 @@ export function LeadDetail() {
             </Card>
           </Grid>
         )}
+
+        {/* Enquiry outcome and follow-up thread (P4-01) */}
+        <Grid item xs={12}>
+          <EnquiryPanel lead={lead} etag={etag ?? `"${lead.lockVersion}"`} />
+        </Grid>
 
         {/* Activity and follow-up tasks (QA Modules 06, 07) */}
         <Grid item xs={12}>
@@ -1214,18 +1250,28 @@ export function LeadDetail() {
             <InputLabel id="disqual-reason-label">Disqualification Reason</InputLabel>
             <Select
               labelId="disqual-reason-label"
-              value={disqualificationReason}
+              value={disqualifyReasonId}
               label="Disqualification Reason"
-              onChange={(e) => setDisqualificationReason(e.target.value)}
+              onChange={(e) => setDisqualifyReasonId(e.target.value)}
               data-testid="disqualify.reason"
             >
-              <MenuItem value="NOT_INTERESTED">Not Interested</MenuItem>
-              <MenuItem value="NOT_ELIGIBLE">Not Eligible</MenuItem>
-              <MenuItem value="DUPLICATE">Duplicate</MenuItem>
-              <MenuItem value="UNREACHABLE">Unreachable</MenuItem>
-              <MenuItem value="OTHER">Other</MenuItem>
+              {disqualifyReasons.map((r) => (
+                <MenuItem key={r.id} value={r.id}>
+                  {groupedLabel(r, true)}
+                </MenuItem>
+              ))}
             </Select>
           </FormControl>
+          {reasonMasters.isError && (
+            <Alert severity="error" sx={{ mt: 2 }}>
+              The reason list could not be loaded.
+            </Alert>
+          )}
+          {!reasonMasters.isLoading && !reasonMasters.isError && !disqualifyReasons.length && (
+            <Alert severity="info" sx={{ mt: 2 }}>
+              No active reasons. An administrator can add them under Configuration &gt; Reason lists.
+            </Alert>
+          )}
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setDisqualifyOpen(false)}>Cancel</Button>
@@ -1235,10 +1281,10 @@ export function LeadDetail() {
             onClick={() =>
               transitionMutation.mutate({
                 transitionCode: 'T-LEAD-05',
-                disqualificationReason,
+                reasonId: disqualifyReasonId,
               })
             }
-            disabled={transitionMutation.isPending}
+            disabled={!disqualifyReasonId || transitionMutation.isPending}
             data-testid="disqualify.submit"
           >
             Confirm Disqualification
@@ -1310,42 +1356,6 @@ export function LeadDetail() {
             data-testid="assign.submit"
           >
             {lead.ownerUserId ? 'Reassign Lead' : 'Assign Lead'}
-          </Button>
-        </DialogActions>
-      </Dialog>
-
-      {/* Reopen Dialog (T-LEAD-06) */}
-      <Dialog open={reopenOpen} onClose={() => setReopenOpen(false)} maxWidth="xs" fullWidth>
-        <DialogTitle>Reopen Lead</DialogTitle>
-        <DialogContent>
-          <DialogContentText sx={{ mb: 2 }}>
-            The lead goes back to NEW. Say why it is reopened.
-          </DialogContentText>
-          <TextField
-            select
-            fullWidth
-            label="Reason"
-            value={reopenReason}
-            onChange={(e) => setReopenReason(e.target.value)}
-            inputProps={{ 'data-testid': 'reopen.reason' }}
-          >
-            <MenuItem value="CUSTOMER_RECONTACTED">Customer got back in touch</MenuItem>
-            <MenuItem value="NEW_INFORMATION">New information</MenuItem>
-            <MenuItem value="DISQUALIFIED_IN_ERROR">Disqualified in error</MenuItem>
-            <MenuItem value="OTHER">Other</MenuItem>
-          </TextField>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setReopenOpen(false)}>Cancel</Button>
-          <Button
-            variant="contained"
-            disabled={transitionMutation.isPending}
-            onClick={() =>
-              transitionMutation.mutate({ transitionCode: 'T-LEAD-06', reasonCode: reopenReason })
-            }
-            data-testid="reopen.submit"
-          >
-            Reopen
           </Button>
         </DialogActions>
       </Dialog>

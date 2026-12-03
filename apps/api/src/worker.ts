@@ -34,10 +34,12 @@ import {
 } from './modules/origination/document-jobs/extraction-jobs';
 import { LENDER_API_PUSH_JOB, createLenderApiPushHandler } from './modules/integrations/lender-api/push';
 import { LENDER_API_SWEEP_JOB, createLenderApiSweepHandler } from './modules/integrations/lender-api/poll';
+import { FRAUD_CHECK_JOB, createFraudCheckHandler } from './modules/integrations/fraud/jobs';
 import {
   LENDER_CASE_STALENESS_JOB,
   createStalenessJobHandler,
 } from './modules/origination/lender-cases/staleness-job';
+import { SUPPORT_SLA_JOB, createSupportSlaJobHandler } from './modules/support/sla-job'; // P4-12 (Dipanshu)
 
 // Remove provisioning secrets from memory
 scrubProvisioningSecrets();
@@ -98,6 +100,11 @@ globalJobQueue.registerHandler(DOCUMENT_EXTRACT_JOB, createExtractionJobHandler(
 globalJobQueue.registerHandler(LENDER_API_PUSH_JOB, createLenderApiPushHandler(deps));
 // P4-11: asks each active lender about its open cases (the fallback to its webhook), a page at a time, and books its own next run.
 globalJobQueue.registerHandler(LENDER_API_SWEEP_JOB, createLenderApiSweepHandler(deps));
+// P4-16: checks one application for fraud and risk (the internal checks, the fraud vendor when connected, the hold on HIGH); a vendor that did not answer books one more attempt.
+globalJobQueue.registerHandler(FRAUD_CHECK_JOB, createFraudCheckHandler(deps));
+// P4-12 (Dipanshu): marks support tickets past their due time and raises each breach once (a task or an alert); booked for the
+// earliest due time by ticket create and re-prioritise, and books its own next run the same way.
+globalJobQueue.registerHandler(SUPPORT_SLA_JOB, createSupportSlaJobHandler(deps));
 
 void checkDatabase(db, config.DATABASE_URL).then((status) => {
   if (!status.connected) {

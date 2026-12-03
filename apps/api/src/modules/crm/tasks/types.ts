@@ -1,6 +1,10 @@
 // apps/api/src/modules/crm/tasks/types.ts — owner: Dev 6 (MOD-08 Tasks)
-import type { SlaClass } from '@dsa/contracts';
+import { freeTextNoS3, type SlaClass } from '@dsa/contracts';
 import { z } from 'zod';
+
+/** Free text a person types on a task: refused when it holds a PAN, an Aadhaar or account number, or a date of birth (TEST-SECRETS-06). */
+const NO_S3 = 'must not contain a PAN, Aadhaar or account number, or a date of birth';
+const taskText = (schema: z.ZodString) => schema.refine((s) => !freeTextNoS3(s), NO_S3);
 
 export const TaskTypeEnum = z.enum([
   'FOLLOW_UP',
@@ -81,10 +85,9 @@ export interface TaskRow {
 export const CreateTaskInputSchema = z
   .object({
     type: TaskTypeEnum,
-    title: z
-      .string()
-      .min(3, 'Title must be at least 3 characters')
-      .max(200, 'Title cannot exceed 200 characters'),
+    title: taskText(
+      z.string().min(3, 'Title must be at least 3 characters').max(200, 'Title cannot exceed 200 characters'),
+    ),
     ownerUserId: z.string().min(1).optional(),
     ownerQueueId: z.string().min(1).optional(),
     linkedType: TaskLinkedTypeEnum,
@@ -135,13 +138,14 @@ export type UpdateTaskInput = z.infer<typeof UpdateTaskInputSchema>;
 /** API-TASK-004 Complete Task Input */
 export const CompleteTaskInputSchema = z.object({
   outcomeCode: TaskOutcomeCodeEnum.optional(),
-  completionNote: z.string().max(2000).optional(),
+  // DEF-08 (manual test report 2026-12-02): a note holding a PAN was accepted and stored.
+  completionNote: taskText(z.string().max(2000)).optional(),
   nextAction: z
     .object({
       createFollowUp: z.boolean(),
       followUpType: TaskTypeEnum.default('FOLLOW_UP'),
       followUpDueAt: z.string().datetime({ offset: true }),
-      followUpTitle: z.string().min(3).max(200).optional(),
+      followUpTitle: taskText(z.string().min(3).max(200)).optional(),
     })
     .optional(),
 });

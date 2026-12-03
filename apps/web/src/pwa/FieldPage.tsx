@@ -20,11 +20,19 @@ import {
   Toolbar,
   Typography,
 } from '@mui/material';
-import { ACTIVITY_KINDS, ACTIVITY_OUTCOME_CODES } from '@dsa/contracts';
-import { useState } from 'react';
-import { Link as RouterLink, Navigate } from 'react-router-dom';
+import {
+  ACTIVITY_KINDS,
+  ACTIVITY_OUTCOME_CODES,
+  PREFERRED_LANGUAGES,
+  PREFERRED_LANGUAGE_LABELS,
+} from '@dsa/contracts';
+import { useEffect, useState } from 'react';
+import { Link as RouterLink, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
 import { PRODUCT_CATEGORIES } from '../features/leads/validation';
+import { useConnection, type Connection } from './connectivity';
+import { fieldReturnPath } from './field-redirect';
+import { clearLeadDraft, draftFromFieldLead, fieldLeadFromDraft, holdLeadDraft } from './lead-draft';
 import { enqueue } from './offline-queue';
 import { PushOptIn } from './PushOptIn';
 import { browserSyncDeps, ownerOf, syncNow } from './runtime';
@@ -48,6 +56,8 @@ const EMPTY_LEAD: FieldLeadForm = {
   productCategory: 'PL',
   amount: '',
   pincode: '',
+  email: '',
+  preferredLanguage: '',
   consent: false,
 };
 const emptyActivity = (): FieldActivityForm => ({
@@ -69,13 +79,17 @@ function useSaved() {
   };
 }
 
-function LeadForm({ online }: { online: boolean }) {
+/** `carried`: the lead half-typed on /leads/new when the signal went; edits here go back to it until the lead is saved. */
+function LeadForm({ online, carried }: { online: boolean; carried: FieldLeadForm | null }) {
   const { session } = useAuth();
-  const [f, setF] = useState<FieldLeadForm>(EMPTY_LEAD);
+  const [f, setF] = useState<FieldLeadForm>(carried ?? EMPTY_LEAD);
   const [errors, setErrors] = useState<Errors<FieldLeadForm>>({});
   const saved = useSaved();
-  const set = (k: keyof FieldLeadForm) => (e: React.ChangeEvent<HTMLInputElement>) =>
-    setF({ ...f, [k]: k === 'consent' ? e.target.checked : e.target.value });
+  const set = (k: keyof FieldLeadForm) => (e: React.ChangeEvent<HTMLInputElement>) => {
+    const next = { ...f, [k]: k === 'consent' ? e.target.checked : e.target.value };
+    setF(next);
+    if (carried) holdLeadDraft(session?.user.id, draftFromFieldLead(next));
+  };
 
   const save = async () => {
     const found = checkLead(f);
@@ -89,6 +103,7 @@ function LeadForm({ online }: { online: boolean }) {
       label: `Lead: ${f.fullName.trim()}`,
     });
     setF(EMPTY_LEAD);
+    clearLeadDraft(); // saved here, so /leads/new starts empty again
     saved.show(online);
     if (online) void syncNow();
   };
@@ -100,6 +115,11 @@ function LeadForm({ online }: { online: boolean }) {
       onSubmit={(e) => (e.preventDefault(), void save())}
       data-testid="field.lead"
     >
+      {carried && !saved.saved && (
+        <Alert severity="info" data-testid="field.lead.carried">
+          Carried over from the lead you were typing. Ask the customer to confirm consent, then save.
+        </Alert>
+      )}
       {saved.saved && (
         <Alert severity="success" onClose={saved.clear} data-testid="field.lead.saved">
           {saved.saved}
@@ -144,6 +164,30 @@ function LeadForm({ online }: { online: boolean }) {
         helperText={errors.amount}
         inputProps={{ inputMode: 'numeric', 'data-testid': 'field.lead.amount' }}
       />
+      <TextField
+        label="Email (optional)"
+        type="email"
+        value={f.email}
+        onChange={set('email')}
+        error={!!errors.email}
+        helperText={errors.email}
+        inputProps={{ inputMode: 'email', autoCapitalize: 'none', 'data-testid': 'field.lead.email' }}
+      />
+      <TextField
+        select
+        label="Preferred language (optional)"
+        value={f.preferredLanguage}
+        onChange={set('preferredLanguage')}
+        helperText="Sends the lead to a telecaller who speaks it"
+        inputProps={{ 'data-testid': 'field.lead.preferredLanguage' }}
+      >
+        <MenuItem value="">Not asked</MenuItem>
+        {PREFERRED_LANGUAGES.map((code) => (
+          <MenuItem key={code} value={code}>
+            {PREFERRED_LANGUAGE_LABELS[code]}
+          </MenuItem>
+        ))}
+      </TextField>
       <TextField
         label="Pincode (optional)"
         value={f.pincode}
@@ -316,10 +360,29 @@ function ActivityForm({ online }: { online: boolean }) {
   );
 }
 
+const NETWORK_CHIP: Record<Connection, { label: string; color: 'success' | 'warning' | 'error' }> = {
+  ONLINE: { label: 'Online', color: 'success' },
+  NO_SIGNAL: { label: 'Offline', color: 'warning' },
+  SERVER_DOWN: { label: 'CRM unreachable', color: 'error' },
+};
+
 export function FieldPage() {
   const { session } = useAuth();
   const q = useOfflineQueue();
+  const connection = useConnection();
+  const navigate = useNavigate();
+  // "Open CRM" pressed with no signal: the CRM cannot load, so say so and open it by itself once the signal is back.
+  const [crmWaiting, setCrmWaiting] = useState(false);
   const [tab, setTab] = useState<'lead' | 'activity'>('lead');
+  // Set when the shell switched here because the signal went: the page to go back to, offered once the signal returns.
+  const state = useLocation().state as { from?: string } | null;
+  const switchedHere = !!state?.from;
+  const backTo = fieldReturnPath(state);
+  // Read once: the lead half-typed on /leads/new, when that is where the shell switched from.
+  const [carried] = useState(() => fieldLeadFromDraft(session?.user.id, state?.from));
+  useEffect(() => {
+    if (crmWaiting && connection !== 'NO_SIGNAL') navigate(backTo, { state: { fromField: true } });
+  }, [crmWaiting, connection, backTo, navigate]);
   if (session === undefined)
     return (
       <Box sx={{ display: 'grid', placeItems: 'center', minHeight: '100vh' }}>
@@ -337,15 +400,21 @@ export function FieldPage() {
           </Typography>
           <Chip
             size="small"
-            label={q.online ? 'Online' : 'Offline'}
-            color={q.online ? 'success' : 'warning'}
+            label={NETWORK_CHIP[connection].label}
+            color={NETWORK_CHIP[connection].color}
             data-testid="field.network"
           />
           {/* White on the blue bar: the theme gives buttons slate text and outlined buttons a white fill, either of which makes
               this unreadable here, so both are set explicitly. */}
           <Button
             component={RouterLink}
-            to="/"
+            to={backTo}
+            state={{ fromField: true }}
+            onClick={(e: React.MouseEvent) => {
+              if (connection !== 'NO_SIGNAL') return;
+              e.preventDefault(); // the CRM cannot load with no signal; the shell would only send it back here
+              setCrmWaiting(true);
+            }}
             variant="outlined"
             size="small"
             sx={{
@@ -361,6 +430,49 @@ export function FieldPage() {
         </Toolbar>
       </AppBar>
       <Box sx={{ maxWidth: 560, mx: 'auto', p: 2 }}>
+        {crmWaiting && connection === 'NO_SIGNAL' && (
+          <Alert
+            severity="info"
+            sx={{ mb: 2 }}
+            onClose={() => setCrmWaiting(false)}
+            data-testid="field.crmWaiting"
+          >
+            The CRM needs a connection. It will open by itself as soon as the signal is back.
+          </Alert>
+        )}
+        {connection === 'SERVER_DOWN' && (
+          <Alert severity="error" sx={{ mb: 2 }} data-testid="field.serverDown">
+            The internet is working, but the CRM server is not answering. What you save here is kept on this
+            phone and sent once the server is back.
+          </Alert>
+        )}
+        {connection === 'NO_SIGNAL' && switchedHere && (
+          <Alert severity="warning" sx={{ mb: 2 }} data-testid="field.switched">
+            No signal, so the CRM switched to field mode. What you save here is kept on this phone and sent
+            when the signal returns.
+          </Alert>
+        )}
+        {connection === 'ONLINE' && switchedHere && (
+          <Alert
+            severity="success"
+            sx={{ mb: 2 }}
+            action={
+              <Button
+                component={RouterLink}
+                to={backTo}
+                state={{ fromField: true }}
+                color="inherit"
+                size="small"
+                data-testid="field.back"
+              >
+                Back to CRM
+              </Button>
+            }
+            data-testid="field.signalBack"
+          >
+            Signal is back.
+          </Alert>
+        )}
         <SyncStatusBar />
         {q.online && (
           <Paper variant="outlined" sx={{ p: 2, mb: 2 }}>
@@ -372,7 +484,11 @@ export function FieldPage() {
             <Tab value="lead" label="New lead" data-testid="field.tab.lead" />
             <Tab value="activity" label="Log activity" data-testid="field.tab.activity" />
           </Tabs>
-          {tab === 'lead' ? <LeadForm online={q.online} /> : <ActivityForm online={q.online} />}
+          {tab === 'lead' ? (
+            <LeadForm online={q.online} carried={carried} />
+          ) : (
+            <ActivityForm online={q.online} />
+          )}
         </Paper>
       </Box>
     </Box>

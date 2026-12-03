@@ -233,6 +233,7 @@ export const PERMISSION_GROUPS: readonly PermissionModuleGroup[] = [
         label: 'Credit bureau reports',
         codes: ['credit_report.pull', 'credit_report.read'],
       },
+      { id: 'fraud-check', label: 'Fraud and risk check', codes: ['fraud.read', 'fraud.override'] },
     ],
   },
   {
@@ -382,6 +383,8 @@ export const PERMISSION_GROUPS: readonly PermissionModuleGroup[] = [
         codes: ['user.read', 'user.invite', 'user.offboard', 'user.manage'],
       },
       { id: 'roles', label: 'Roles', codes: ['role.read', 'role.manage'] },
+      // P4-12 (Dipanshu): staff report problems; admins and owners work them.
+      { id: 'support-desk', label: 'Support desk', codes: ['support_ticket.create', 'support_ticket.manage'] },
     ],
   },
   {

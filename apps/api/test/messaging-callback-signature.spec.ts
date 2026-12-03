@@ -87,10 +87,59 @@ describe('P3-03 the signature of a generic provider callback is checked, not onl
     }
   });
 
-  it('TEST-MSG-WA-102 a connection with no signing secret still takes an unsigned callback, as before', async () => {
-    const res = await post(makeApp(), '/public/v1/webhooks/messaging/TEST_SES/conn_default', PAYLOAD);
+  it('TEST-MSG-WA-102 (9.1.2 AUD-007) a connection with no signing secret takes no callback at all, unsigned or with any signature: 403', async () => {
+    MessagingService.registerPublicEntry({
+      connectionPathId: 'conn_nosecret',
+      tenantId: TENANT,
+      provider: 'TEST_SES',
+      connectionId: 'conn_nosecret',
+      status: 'ACTIVE',
+    });
+    const app = makeApp();
+    const path = '/public/v1/webhooks/messaging/TEST_SES/conn_nosecret';
+    for (const signature of [
+      undefined,
+      '',
+      'anything',
+      hmac('', JSON.stringify(PAYLOAD)),
+      hmac(SECRET, JSON.stringify(PAYLOAD)),
+    ]) {
+      const res = await post(app, path, PAYLOAD, signature);
+      expect(res.status, String(signature)).toBe(403);
+      expect(res.body.error.code, String(signature)).toBe('FORBIDDEN');
+    }
+  });
+
+  it('TEST-MSG-WA-105 (9.1.2 AUD-007) a refused callback changes nothing: the same event, correctly signed afterwards, is processed fresh', async () => {
+    const app = makeApp();
+    const path = '/public/v1/webhooks/messaging/TEST_SES/conn_signed';
+    const forged = { ...PAYLOAD, eventId: 'wh_evt_forged_001' };
+    expect((await post(app, path, forged, 'forged')).status).toBe(403);
+    const res = await post(app, path, forged, hmac(SECRET, JSON.stringify(forged)));
     expect(res.status).toBe(200);
-    expect(res.body.received).toBe(true);
+    expect(res.body).toMatchObject({ received: true, processed: true, deduplicated: false });
+  });
+
+  it('TEST-MSG-WA-106 (9.1.2 AUD-007) every refusal reads the same, so a caller cannot tell a missing secret from a wrong signature', async () => {
+    MessagingService.registerPublicEntry({
+      connectionPathId: 'conn_nosecret',
+      tenantId: TENANT,
+      provider: 'TEST_SES',
+      connectionId: 'conn_nosecret',
+      status: 'ACTIVE',
+    });
+    const app = makeApp();
+    const messages = new Set<string>();
+    for (const [path, signature] of [
+      ['/public/v1/webhooks/messaging/TEST_SES/conn_nosecret', undefined],
+      ['/public/v1/webhooks/messaging/TEST_SES/conn_signed', undefined],
+      ['/public/v1/webhooks/messaging/TEST_SES/conn_signed', 'wrong'],
+    ] as const) {
+      const res = await post(app, path, PAYLOAD, signature);
+      expect(res.status).toBe(403);
+      messages.add(res.body.error.message);
+    }
+    expect(messages.size).toBe(1);
   });
 
   it('TEST-MSG-WA-103 an unknown path or the wrong provider for a path is still 404, signed or not', async () => {

@@ -1,5 +1,46 @@
 import { describe, expect, it } from 'vitest';
-import { leadActions } from './lead-actions';
+import { isEligibleLeadAssignee, leadActions, offerHandover, ownerIsRelationshipManager } from './lead-actions';
+
+describe('isEligibleLeadAssignee: who the Assign picker offers (TC-LEAD-WF2-021)', () => {
+  it('offers a telecaller, so routed telecallers can be assigned', () => {
+    expect(isEligibleLeadAssignee({ assignedRoles: ['Telecaller'], primaryBranchId: 'br_1' }, 'br_1')).toBe(true);
+  });
+
+  it('offers a relationship manager and a branch manager', () => {
+    expect(isEligibleLeadAssignee({ assignedRoles: ['Relationship manager'] }, 'br_1')).toBe(true);
+    expect(isEligibleLeadAssignee({ assignedRoles: ['Branch manager'] }, 'br_1')).toBe(true);
+  });
+
+  it('hides a user from another branch unless tenant-wide', () => {
+    expect(isEligibleLeadAssignee({ assignedRoles: ['Telecaller'], primaryBranchId: 'br_2' }, 'br_1')).toBe(false);
+    expect(isEligibleLeadAssignee({ assignedRoles: ['Tenant administrator'], primaryBranchId: 'br_2' }, 'br_1')).toBe(true);
+  });
+
+  it('hides a user whose roles do not include a lead role', () => {
+    expect(isEligibleLeadAssignee({ assignedRoles: ['Rule approver'] }, 'br_1')).toBe(false);
+  });
+
+  it('offers a user whose roles are not loaded', () => {
+    expect(isEligibleLeadAssignee({ assignedRoles: [] }, 'br_1')).toBe(true);
+    expect(isEligibleLeadAssignee({}, undefined)).toBe(true);
+  });
+});
+
+describe('ownerIsRelationshipManager: hand over hidden when the RM already holds the lead (TC-LEAD-WF2-010)', () => {
+  it('is true for an owner with the Relationship manager role', () => {
+    expect(ownerIsRelationshipManager(['Relationship manager'])).toBe(true);
+  });
+
+  it('is false for a telecaller or branch manager owner', () => {
+    expect(ownerIsRelationshipManager(['Sales executive'])).toBe(false);
+    expect(ownerIsRelationshipManager(['Branch manager'])).toBe(false);
+  });
+
+  it('is false when the owner or roles are unknown', () => {
+    expect(ownerIsRelationshipManager(undefined)).toBe(false);
+    expect(ownerIsRelationshipManager([])).toBe(false);
+  });
+});
 
 describe('leadActions: reopen capability (LEAD-09)', () => {
   it('offers reopen for DISQUALIFIED lead when user has lead.reopen permission', () => {
@@ -12,7 +53,12 @@ describe('leadActions: reopen capability (LEAD-09)', () => {
     expect((actions as unknown as { reopen: boolean }).reopen).toBe(true);
   });
 
-  it('denies reopen if user lacks lead.reopen permission', () => {
+  it('offers reopen with lead.update alone, as the API accepts it (manual test report 2026-12-02, LEAD-09)', () => {
+    const actions = leadActions('DISQUALIFIED', (code) => code === 'lead.update');
+    expect(actions.reopen).toBe(true);
+  });
+
+  it('denies reopen if user lacks lead.reopen and lead.update', () => {
     const actions = leadActions('DISQUALIFIED', () => false);
     expect((actions as unknown as { reopen: boolean }).reopen).toBe(false);
   });
@@ -20,5 +66,50 @@ describe('leadActions: reopen capability (LEAD-09)', () => {
   it('denies reopen if lead is in open state (e.g. NEW or IN_PROGRESS)', () => {
     const actions = leadActions('NEW', () => true);
     expect((actions as unknown as { reopen: boolean }).reopen).toBe(false);
+  });
+});
+
+describe('leadActions: qualify and disqualify need contact first (TC-LEAD-WF2-017)', () => {
+  const allowed = () => true;
+
+  it('hides qualify and disqualify on a NEW lead', () => {
+    const actions = leadActions('NEW', allowed);
+    expect(actions.qualify).toBe(false);
+    expect(actions.disqualify).toBe(false);
+  });
+
+  it('shows qualify and disqualify once contact has been attempted', () => {
+    expect(leadActions('CONTACT_ATTEMPTED', allowed).qualify).toBe(true);
+    expect(leadActions('CONTACT_ATTEMPTED', allowed).disqualify).toBe(true);
+    expect(leadActions('IN_PROGRESS', allowed).qualify).toBe(true);
+    expect(leadActions('IN_PROGRESS', allowed).disqualify).toBe(true);
+  });
+
+  it('still allows disqualify on a QUALIFIED lead', () => {
+    expect(leadActions('QUALIFIED', allowed).disqualify).toBe(true);
+  });
+
+  it('still needs lead.qualify permission', () => {
+    expect(leadActions('IN_PROGRESS', () => false).qualify).toBe(false);
+  });
+});
+
+describe('offerHandover: no "Hand over to RM" on a lead the RM already holds (TC-LEAD-WF2-010)', () => {
+  const rm = { id: 'usr_rm', roles: ['ROLE-RM'] };
+  const telecaller = { id: 'usr_tc', roles: ['ROLE-TELECALLER'] };
+
+  it('TC-LEAD-WF2-010 is hidden on the signed-in RM own lead even when the user list is not readable', () => {
+    expect(offerHandover({ ownerUserId: 'usr_rm', me: rm, ownerRoleNames: undefined })).toBe(false);
+  });
+
+  it('TC-LEAD-WF2-010 is hidden when the user list shows the owner is a relationship manager', () => {
+    expect(
+      offerHandover({ ownerUserId: 'usr_rm', me: telecaller, ownerRoleNames: ['Relationship Manager'] }),
+    ).toBe(false);
+  });
+
+  it('TC-LEAD-WF2-010 is offered on the telecaller own lead and on an unowned lead', () => {
+    expect(offerHandover({ ownerUserId: 'usr_tc', me: telecaller, ownerRoleNames: undefined })).toBe(true);
+    expect(offerHandover({ ownerUserId: null, me: rm, ownerRoleNames: undefined })).toBe(true);
   });
 });

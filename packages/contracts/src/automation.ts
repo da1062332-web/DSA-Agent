@@ -124,7 +124,7 @@ export const StepDefinitionSchema = z
     name: z.string().min(1).max(200),
     type: StepTypeSchema,
     isSkippable: z.boolean().default(false),
-    config: z.record(z.unknown()),
+    config: z.record(z.string(), z.unknown()),
   })
   .superRefine((step, ctx) => {
     // Validate step-specific configuration rules
@@ -287,7 +287,7 @@ export const AutomationExecutionSchema = z.object({
   subjectId: z.string(),
   status: ExecutionStatusSchema,
   currentStepIndex: z.number().int().nonnegative(),
-  context: z.record(z.unknown()),
+  context: z.record(z.string(), z.unknown()),
   dryRun: z.boolean().default(false),
   workerId: z.string().nullable().optional(),
   leaseExpiresAt: z.string().nullable().optional(),
@@ -316,8 +316,8 @@ export const AutomationStepExecutionSchema = z.object({
   stepId: z.string(),
   stepType: StepTypeSchema,
   status: StepExecutionStatusSchema,
-  inputSnapshot: z.record(z.unknown()).nullable().optional(),
-  outputSnapshot: z.record(z.unknown()).nullable().optional(),
+  inputSnapshot: z.record(z.string(), z.unknown()).nullable().optional(),
+  outputSnapshot: z.record(z.string(), z.unknown()).nullable().optional(),
   errorCode: z.string().nullable().optional(),
   errorMessage: z.string().nullable().optional(),
   errorClassification: ErrorClassificationSchema.nullable().optional(),
@@ -340,7 +340,7 @@ export const ScheduledTriggerSchema = z.object({
   nextRunAt: z.string(),
   lastRunAt: z.string().nullable().optional(),
   status: z.enum(['ACTIVE', 'PAUSED', 'EXHAUSTED']),
-  payload: z.record(z.unknown()),
+  payload: z.record(z.string(), z.unknown()),
   createdAt: z.string(),
 });
 export type ScheduledTrigger = z.infer<typeof ScheduledTriggerSchema>;
@@ -351,7 +351,7 @@ export const DeadLetterRecordSchema = z.object({
   executionId: IdSchema('wfe'),
   stepExecutionId: IdSchema('wfse'),
   reason: z.string(),
-  errorDetails: z.record(z.unknown()),
+  errorDetails: z.record(z.string(), z.unknown()),
   resolutionStatus: z.enum(['OPEN', 'RESOLVED', 'IGNORED']),
   resolvedBy: z.string().nullable().optional(),
   resolvedAt: z.string().nullable().optional(),
@@ -392,7 +392,7 @@ export type ReviewVersionActionInput = z.infer<typeof ReviewVersionActionSchema>
 export const ExecuteAutomationSchema = z.object({
   subjectType: WfaEntityTypeSchema,
   subjectId: z.string().min(1),
-  triggerPayload: z.record(z.unknown()).default({}),
+  triggerPayload: z.record(z.string(), z.unknown()).default({}),
   dryRun: z.boolean().default(false),
 });
 export type ExecuteAutomationInput = z.infer<typeof ExecuteAutomationSchema>;

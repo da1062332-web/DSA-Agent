@@ -1,3 +1,4 @@
+import './zod-openapi';
 // packages/contracts/src/pagination.ts — owner: Dev 1 — frozen at Gate 1
 // Lists return { data: [...], meta: { nextCursor, limit } } (ADR-4D-07). The cursor is base64url of
 // {"k": <last sort value>, "id": <last id>}; sorting is always stable on (sort field, id) — Contracts §5.

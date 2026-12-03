@@ -32,6 +32,7 @@ import * as imports from './platform/imports/router';
 import * as reconciliation from './reconciliation/router';
 import * as workforce from './crm/workforce/router';
 import * as invoices from './invoices/router';
+import * as support from './support/router';
 import type { ApiModule } from './types';
 
 export const apiModules: readonly ApiModule[] = [
@@ -69,5 +70,7 @@ export const apiModules: readonly ApiModule[] = [
   { name: 'partner-api', owner: 'Vaibhav', createRouter: partnerApi.createRouter },
   { name: 'audit', owner: 'Vaibhav', createRouter: audit.createRouter },
   { name: 'reconciliation', owner: 'Devyani', createRouter: reconciliation.createRouter },
+  // P4-12 internal support desk (agreed in the multi-lender plan; moved from Vaibhav to Dipanshu).
+  { name: 'support', owner: 'Dipanshu', createRouter: support.createRouter },
 ];
 // rules/engine (Dipanshu, with packages/bre-core) has no router: the engine is in-process behind DecisionPort.

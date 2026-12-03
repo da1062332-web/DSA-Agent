@@ -256,6 +256,47 @@ export const ROLE_GRANTS_M130: Record<string, string[]> = {
   'ROLE-RM': ['credit_report.read'],
 };
 
+// What migration M-136 (P4-16 fraud and risk check, owner Prathamesh) grants. Additive; a test compares this list with the migration's rows and with
+// tools/sql/0136/verify.sql. Seeing a check and the negative list needs fraud.read; overriding a HIGH result and keeping the negative list needs fraud.override.
+export const ROLE_GRANTS_M136: Record<string, string[]> = {
+  'ROLE-ORG-OWNER': ['fraud.read', 'fraud.override'],
+  'ROLE-COMPLIANCE': ['fraud.read', 'fraud.override'],
+  'ROLE-LOAN-OPS': ['fraud.read'],
+};
+
+// What migration M-124 (P4-12 internal support desk, owner Dipanshu) grants. Additive; a test compares this list with the migration's rows
+// and with tools/sql/batch/124.verify.sql. Every staff role reports problems; the Tenant administrator and the DSA owner work them.
+const SUPPORT_REPORTERS = [
+  'ROLE-BRANCH-MGR',
+  'ROLE-TEAM-MGR',
+  'ROLE-RM',
+  'ROLE-SALES-EXEC',
+  'ROLE-LOAN-OPS',
+  'ROLE-COMPLIANCE',
+  'ROLE-POLICY-MGR',
+  'ROLE-FINANCE-EXEC',
+  'ROLE-FINANCE-APPROVER',
+  'ROLE-AUDITOR',
+] as const;
+export const ROLE_GRANTS_M124: Record<string, string[]> = {
+  'ROLE-TENANT-ADMIN': ['support_ticket.create', 'support_ticket.manage'],
+  'ROLE-ORG-OWNER': ['support_ticket.create', 'support_ticket.manage'],
+  ...Object.fromEntries(SUPPORT_REPORTERS.map((role) => [role, ['support_ticket.create']])),
+};
+
+// What migration M-139 (manual test report 2026-12-02, owner Prathamesh) grants. Additive; a test compares this list with the migration's rows
+// and with tools/sql/0139/verify.sql. M-034 and M-085 granted these only to the roles of the tenants that existed when they ran (and partly to role
+// codes nobody creates), and this seed never had them, so a tenant provisioned from it could not open complaints or reopen a lead.
+export const ROLE_GRANTS_M139: Record<string, string[]> = {
+  'ROLE-TENANT-ADMIN': ['complaint.create', 'complaint.read', 'complaint.manage'],
+  'ROLE-ORG-OWNER': ['complaint.create', 'complaint.read', 'complaint.manage', 'lead.reopen'],
+  'ROLE-BRANCH-MGR': ['complaint.create', 'complaint.read', 'complaint.manage', 'lead.reopen'],
+  'ROLE-TEAM-MGR': ['complaint.create', 'complaint.read', 'complaint.manage', 'lead.reopen'],
+  'ROLE-COMPLIANCE': ['complaint.create', 'complaint.read', 'complaint.manage'],
+  'ROLE-RM': ['complaint.create', 'complaint.read'],
+  'ROLE-SALES-EXEC': ['complaint.create', 'complaint.read'],
+};
+
 /** M-156 (P3-01 follow-up, 2026-12-01): the telecaller calls and hands over; the RM or a manager qualifies or disqualifies. */
 export const ROLE_GRANT_TRIMS_M156: Record<string, string[]> = {
   'ROLE-SALES-EXEC': ['lead.qualify'],
@@ -344,6 +385,9 @@ export const ROLES: RoleSeed[] = BASE_ROLES.map((r) => ({
       ...(ROLE_GRANTS_M106[r.code] ?? []),
       ...(ROLE_GRANTS_M133[r.code] ?? []),
       ...(ROLE_GRANTS_M130[r.code] ?? []),
+      ...(ROLE_GRANTS_M136[r.code] ?? []),
+      ...(ROLE_GRANTS_M124[r.code] ?? []),
+      ...(ROLE_GRANTS_M139[r.code] ?? []),
     ]),
   ]
     .filter((p) => !(ROLE_GRANT_TRIMS[r.code] ?? []).includes(p))

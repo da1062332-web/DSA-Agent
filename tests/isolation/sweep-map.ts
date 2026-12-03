@@ -46,6 +46,7 @@ export const SEGMENT_TABLE: Record<string, string> = {
   executions: 'automation_execution',
   exports: 'export_job',
   fees: 'lender_fee_record', // P4-09 (Devyani) — /lender-cases/{id}/fees/{feeId}
+  'fraud-checks': 'fraud_check', // P4-16 (Prathamesh)
   imports: 'import_batch',
   incidents: 'incident_record',
   invoices: 'invoice',
@@ -55,10 +56,14 @@ export const SEGMENT_TABLE: Record<string, string> = {
   'lender-queries': 'lender_query',
   'lender-statements': 'lender_statement',
   'insurance-lines': 'application_insurance_line', // P4-04 (Dipanshu)
+  'support-tickets': 'support_ticket', // P4-12 (Dipanshu)
   lenders: 'lender',
+  'negative-list': 'negative_list', // P4-16 (Prathamesh)
   organisations: 'organisation',
   'payout-batches': 'payout_batch',
   'payout-requests': 'payout_request',
+  'reason-masters': 'reason_master', // P4-01 (Bhushan)
+  'lead-sources': 'lead_source_connector', // P4-02 (Bhushan)
   payouts: 'payout_request',
   'product-versions': 'loan_product_version',
   products: 'loan_product',

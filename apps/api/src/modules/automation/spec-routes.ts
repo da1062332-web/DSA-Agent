@@ -33,7 +33,7 @@ export const AutomationDryRun = z
   .object({
     subjectType: z.string().min(2).max(40),
     subjectId: z.string().min(3).max(64),
-    triggerPayload: z.record(z.unknown()).default({}),
+    triggerPayload: z.record(z.string(), z.unknown()).default({}),
   })
   .strict();
 export const AutomationIntervention = z

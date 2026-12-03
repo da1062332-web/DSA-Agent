@@ -1,12 +1,34 @@
 // apps/api/src/modules/crm/leads/types.ts — owner: Dev 5 (MOD-04 Leads)
-import { CursorQuery, MoneySchema, PreferredLanguageSchema, type Money } from '@dsa/contracts';
+import {
+  CursorQuery,
+  EnquiryNoteSchema,
+  EnquiryOutcomeSchema,
+  MoneySchema,
+  PreferredLanguageSchema,
+  ReasonIdSchema,
+  type EnquiryOutcome,
+  type LeadScoreReason,
+  type Money,
+} from '@dsa/contracts';
 import { z } from 'zod';
 
 export const PRODUCT_CATEGORIES = ['PL', 'BL', 'MSME', 'LAP', 'HL', 'VL', 'GL', 'EL', 'OTHER'] as const;
 export type ProductCategory = (typeof PRODUCT_CATEGORIES)[number];
 export const ProductCategorySchema = z.enum(PRODUCT_CATEGORIES);
 
-export const LEAD_SOURCES = ['WALK_IN', 'PHONE', 'WEBSITE', 'REFERRAL', 'CAMPAIGN', 'API', 'OTHER'] as const;
+export const LEAD_SOURCES = [
+  'WALK_IN',
+  'PHONE',
+  'WEBSITE',
+  'REFERRAL',
+  'CAMPAIGN',
+  'API',
+  'OTHER',
+  // P4-02 (migration 0114): the ad platforms a lead-source connector receives from.
+  'FACEBOOK',
+  'GOOGLE_ADS',
+  'JUSTDIAL',
+] as const;
 export type LeadSource = (typeof LEAD_SOURCES)[number];
 export const LeadSourceSchema = z.enum(LEAD_SOURCES);
 
@@ -91,7 +113,7 @@ export const CreateLeadInputSchema = z.object({
   source: LeadSourceSchema,
   subSource: z.string().max(100).nullable().optional(),
   campaign: z.string().max(100).nullable().optional(),
-  utm: z.record(z.unknown()).nullable().optional(),
+  utm: z.record(z.string(), z.unknown()).nullable().optional(),
   connectorId: z.string().nullable().optional(),
   priority: LeadPrioritySchema.optional().default('MEDIUM'),
   tags: z.array(z.string()).optional().default([]),
@@ -118,6 +140,11 @@ export const UpdateLeadInputSchema = z.object({
   qualTenureMonths: z.number().int().min(1).max(480).nullable().optional(),
   qualPurposeCode: z.string().nullable().optional(),
   preferredLanguage: PreferredLanguageSchema.nullable().optional(),
+  /** P4-01: the enquiry outcome. NOT_INTERESTED needs reasonId (a NOT_INTERESTED reason); FOLLOW_UP needs nextFollowUpAt. */
+  enquiryOutcome: EnquiryOutcomeSchema.optional(),
+  reasonId: ReasonIdSchema.nullable().optional(),
+  /** P4-01: a short note kept on the follow-up thread with the outcome. */
+  enquiryNote: EnquiryNoteSchema.optional(),
 });
 export type UpdateLeadInput = z.infer<typeof UpdateLeadInputSchema>;
 
@@ -125,6 +152,8 @@ export const LeadTransitionInputSchema = z.object({
   transitionCode: z.enum(['T-LEAD-01', 'T-LEAD-02', 'T-LEAD-04', 'T-LEAD-05', 'T-LEAD-06', 'T-LEAD-07']),
   reasonCode: z.string().nullable().optional(),
   disqualificationReason: DisqualificationReasonSchema.nullable().optional(),
+  /** P4-01: T-LEAD-05 only. A DISQUALIFIED or NOT_INTERESTED reason; disqualificationReason is then derived from it. */
+  reasonId: ReasonIdSchema.optional(),
   nextFollowUpAt: z.string().datetime().nullable().optional(),
   qualification: z
     .object({
@@ -166,6 +195,8 @@ export const LeadListQuerySchema = CursorQuery.extend({
   ownerUserId: z.string().optional(),
   'filter[branchId]': z.string().optional(),
   branchId: z.string().optional(),
+  /** P4-02: -score lists the best leads first (score, then newest); the default is newest first. */
+  sort: z.enum(['-createdAt', '-score']).optional(),
 });
 export type LeadListQuery = z.infer<typeof LeadListQuerySchema>;
 
@@ -202,6 +233,13 @@ export interface MaskedLeadResource {
   qualTenureMonths: number | null;
   qualPurposeCode: string | null;
   disqualificationReason: DisqualificationReason | null;
+  /** P4-01 (M-113): INTERESTED, NOT_INTERESTED or FOLLOW_UP; null until recorded. */
+  enquiryOutcome: EnquiryOutcome | null;
+  /** P4-01 (M-113): the reason picked for NOT_INTERESTED or the disqualification. */
+  reasonId: string | null;
+  /** P4-02 (M-114): 0-100, null until scored; scoreReasons explains every point. */
+  score: number | null;
+  scoreReasons: LeadScoreReason[];
   lockVersion: number;
   createdAt: string;
   updatedAt: string;

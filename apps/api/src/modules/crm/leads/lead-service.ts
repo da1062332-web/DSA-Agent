@@ -1,6 +1,8 @@
 // apps/api/src/modules/crm/leads/lead-service.ts — owner: Dev 5 (MOD-04 Leads)
 import {
   AppError,
+  coarseDisqualificationReason,
+  DISQUALIFY_REASON_TYPES,
   type ApplicationPort,
   type AuditPort,
   type DecisionPort,
@@ -26,8 +28,12 @@ import {
   normalizeMobile,
   validatePincode,
 } from './normalizer';
-import type { LeadAssignmentRow, LeadRepository, LeadRow } from './repository';
+import { assertFollowUpTime, pickReason } from './reasons';
+import type { LeadAssignmentRow, LeadRepository, LeadRow, ReasonRow } from './repository';
 import { validateLeadTransition } from './state-machine';
+
+/** P4-01: the states in which an enquiry outcome may be recorded. */
+const ENQUIRY_OPEN_STATES: LeadRow['state'][] = ['NEW', 'CONTACT_ATTEMPTED', 'IN_PROGRESS', 'QUALIFIED'];
 
 function parseLockVersion(ifMatch: string): number {
   const cleaned = ifMatch.replace(/^W\//, '').replace(/^"|"$/g, '');
@@ -104,6 +110,14 @@ export class LeadService {
       qualPurposeCode: lead.qual_purpose_code,
       disqualificationReason:
         (lead.disqualification_reason as MaskedLeadResource['disqualificationReason']) ?? null,
+      enquiryOutcome: (lead.enquiry_outcome as MaskedLeadResource['enquiryOutcome']) ?? null,
+      reasonId: lead.reason_id ?? null,
+      score: lead.score ?? null,
+      scoreReasons: Array.isArray(lead.score_reasons)
+        ? (lead.score_reasons as MaskedLeadResource['scoreReasons'])
+        : typeof lead.score_reasons === 'string'
+          ? (JSON.parse(lead.score_reasons) as MaskedLeadResource['scoreReasons'])
+          : [],
       lockVersion: lead.lock_version,
       createdAt: new Date(lead.created_at).toISOString(),
       updatedAt: new Date(lead.updated_at).toISOString(),
@@ -607,6 +621,7 @@ export class LeadService {
       isTenantWide: scope.isTenantWide,
       limit: query.limit,
       cursor: query.cursor,
+      sort: query.sort,
     });
 
     return {
@@ -686,6 +701,10 @@ export class LeadService {
     if (input.qualTenureMonths !== undefined) updates.qual_tenure_months = input.qualTenureMonths;
     if (input.qualPurposeCode !== undefined) updates.qual_purpose_code = input.qualPurposeCode;
 
+    // P4-01: the enquiry outcome, with its reason (NOT_INTERESTED) or follow-up time (FOLLOW_UP).
+    const enquiry = await this.enquiryUpdates(tx, ctx, lead, input);
+    Object.assign(updates, enquiry.updates);
+
     const updated = await this.deps.repository.updateLead(
       tx,
       ctx.principal.tenantId,
@@ -695,6 +714,16 @@ export class LeadService {
     );
     if (!updated) {
       throw AppError.of('VERSION_CONFLICT', 'Failed to update lead due to concurrent modification.');
+    }
+
+    if (input.enquiryOutcome !== undefined) {
+      await this.recordEnquiry(tx, ctx, lead, updated, {
+        outcome: input.enquiryOutcome,
+        reason: enquiry.reason,
+        nextFollowUpAt: input.enquiryOutcome === 'FOLLOW_UP' ? (updated.next_follow_up_at ?? null) : null,
+        note: input.enquiryNote ?? null,
+        source: 'LEAD_UPDATE',
+      });
     }
 
     const resource = this.toResource(updated);
@@ -712,6 +741,146 @@ export class LeadService {
     });
 
     return { resource, etag: `"${updated.lock_version}"` };
+  }
+
+  /**
+   * P4-01: checks an enquiry outcome on a lead update and returns the columns it sets. A reason or note without an outcome is
+   * refused; NOT_INTERESTED needs an active NOT_INTERESTED reason; INTERESTED and FOLLOW_UP clear the reason; FOLLOW_UP needs a
+   * future nextFollowUpAt in the same request. Only an open lead takes an outcome.
+   */
+  private async enquiryUpdates(
+    tx: Tx,
+    ctx: RequestContext,
+    lead: LeadRow,
+    input: UpdateLeadInput,
+  ): Promise<{ updates: Partial<LeadRow>; reason: ReasonRow | null }> {
+    const outcome = input.enquiryOutcome;
+    if (outcome === undefined) {
+      if (input.reasonId !== undefined || input.enquiryNote !== undefined) {
+        throw AppError.of('VALIDATION_ERROR', 'A reason or note is recorded with an enquiry outcome.', [
+          { field: 'enquiryOutcome', issue: 'REQUIRED' },
+        ]);
+      }
+      return { updates: {}, reason: null };
+    }
+    if (!ENQUIRY_OPEN_STATES.includes(lead.state)) {
+      throw AppError.of('INVALID_STATE', `A ${lead.state} lead takes no enquiry outcome.`, [
+        { field: 'state', issue: 'LEAD_NOT_OPEN' },
+      ]);
+    }
+    let reason: ReasonRow | null = null;
+    if (outcome === 'NOT_INTERESTED') {
+      if (!input.reasonId) {
+        throw AppError.of('VALIDATION_ERROR', 'Choose why the customer is not interested.', [
+          { field: 'reasonId', issue: 'REQUIRED' },
+        ]);
+      }
+      reason = await pickReason(
+        this.deps.repository,
+        tx,
+        ctx,
+        input.reasonId,
+        ['NOT_INTERESTED'],
+        'reasonId',
+        lead.reason_id ?? null,
+      );
+    } else if (input.reasonId) {
+      throw AppError.of('VALIDATION_ERROR', 'A reason is recorded only with Not interested.', [
+        { field: 'reasonId', issue: 'NOT_ALLOWED' },
+      ]);
+    }
+    if (outcome === 'FOLLOW_UP') {
+      if (!input.nextFollowUpAt) {
+        throw AppError.of('VALIDATION_ERROR', 'A follow-up needs a date and time.', [
+          { field: 'nextFollowUpAt', issue: 'REQUIRED' },
+        ]);
+      }
+      assertFollowUpTime(new Date(input.nextFollowUpAt), ctx.now);
+    }
+    return { updates: { enquiry_outcome: outcome, reason_id: reason?.id ?? null }, reason };
+  }
+
+  /**
+   * P4-01: appends the follow-up thread row and the lead.enquiry_recorded event (no personal data), in the caller's transaction.
+   * A FOLLOW_UP from the lead form also creates one FOLLOW_UP task for the lead owner, due at the follow-up time; its idempotency
+   * key carries the lead version, so a retried request creates one task.
+   */
+  async recordEnquiry(
+    tx: Tx,
+    ctx: RequestContext,
+    before: LeadRow,
+    after: LeadRow,
+    entry: {
+      outcome: 'INTERESTED' | 'NOT_INTERESTED' | 'FOLLOW_UP' | 'DISQUALIFIED';
+      reason: ReasonRow | null;
+      nextFollowUpAt: Date | null;
+      note: string | null;
+      source: 'LEAD_UPDATE' | 'CALL_OUTCOME' | 'TRANSITION';
+      activityId?: string | null;
+    },
+  ): Promise<string> {
+    const id = this.nextId('leh');
+    const nextFollowUpAt = entry.nextFollowUpAt ? new Date(entry.nextFollowUpAt) : null;
+    await this.deps.repository.insertEnquiryHistory(tx, {
+      id,
+      tenant_id: ctx.principal.tenantId,
+      lead_id: after.id,
+      outcome: entry.outcome,
+      reason_id: entry.reason?.id ?? null,
+      next_follow_up_at: nextFollowUpAt,
+      note: entry.note,
+      source: entry.source,
+      activity_id: entry.activityId ?? null,
+      actor: ctx.principal.id,
+      occurred_at: ctx.now,
+    });
+    let followUpTaskId: string | null = null;
+    if (
+      entry.source === 'LEAD_UPDATE' &&
+      entry.outcome === 'FOLLOW_UP' &&
+      nextFollowUpAt &&
+      this.deps.taskPort
+    ) {
+      const task = await this.deps.taskPort.createTask(tx, ctx, {
+        type: 'FOLLOW_UP',
+        title: `Follow up: ${after.full_name}`,
+        owner: { userId: after.owner_user_id ?? ctx.principal.id },
+        linked: { type: 'LEAD', id: after.id, branchId: after.branch_id },
+        priority: after.priority,
+        dueAt: nextFollowUpAt.toISOString(),
+        idempotencyKey: `lead_${after.id}:enquiry-follow-up:v${before.lock_version}`,
+      });
+      followUpTaskId = task.taskId;
+    }
+    await this.deps.repository.insertOutboxEvent(tx, {
+      id: this.nextId('evt'),
+      tenant_id: ctx.principal.tenantId,
+      event_type: 'lead.enquiry_recorded',
+      event_version: 1,
+      subject_type: 'LEAD',
+      subject_id: after.id,
+      payload: {
+        leadId: after.id,
+        entryId: id,
+        outcome: entry.outcome,
+        reasonId: entry.reason?.id ?? null,
+        reasonType: entry.reason?.reason_type ?? null,
+        reasonCode: entry.reason?.code ?? null,
+        source: entry.source,
+        followUpTaskId,
+      },
+      correlation_id: ctx.correlationId,
+      chain_depth: 0,
+      created_at: ctx.now,
+    });
+    return id;
+  }
+
+  /** API-LEAD-018: the lead's follow-up thread, newest first (lead.read on the lead). */
+  async listEnquiryHistory(tx: Tx, ctx: RequestContext, id: string, limit: number) {
+    const lead = await this.deps.repository.findLeadById(tx, ctx.principal.tenantId, id);
+    requireLeadAccess(ctx, 'lead.read', lead);
+    return this.deps.repository.listEnquiryHistory(tx, ctx.principal.tenantId, id, limit);
   }
 
   /**
@@ -759,9 +928,53 @@ export class LeadService {
       throw AppError.of('NOT_FOUND', 'Lead not found');
     }
 
+    // P4-01: a reason picked from the tenant's lists, for Disqualify only. The lead.disqualification_reason (fixed list since
+    // 0003) is derived from it unless the caller names one.
+    let reason: ReasonRow | null = null;
+    if (input.reasonId !== undefined) {
+      if (input.transitionCode !== 'T-LEAD-05') {
+        throw AppError.of(
+          'VALIDATION_ERROR',
+          'A reason from the reason lists goes only with Disqualify (T-LEAD-05).',
+          [{ field: 'reasonId', issue: 'NOT_ALLOWED' }],
+        );
+      }
+      requireLeadAccess(ctx, 'lead.qualify', lead);
+      reason = await pickReason(
+        this.deps.repository,
+        tx,
+        ctx,
+        input.reasonId,
+        DISQUALIFY_REASON_TYPES,
+        'reasonId',
+        lead.reason_id ?? null,
+      );
+    }
+    const effectiveInput: LeadTransitionInput = reason
+      ? {
+          ...input,
+          disqualificationReason:
+            input.disqualificationReason ??
+            coarseDisqualificationReason(
+              reason.reason_type as 'DISQUALIFIED' | 'NOT_INTERESTED',
+              reason.code,
+            ),
+        }
+      : input;
+
     // Validate transition & retrieve required permission
-    const outcome = validateLeadTransition(lead, input);
+    const outcome = validateLeadTransition(lead, effectiveInput);
     requireLeadAccess(ctx, outcome.requiredPermission, lead);
+    if (reason) {
+      outcome.updates.reason_id = reason.id;
+      if (reason.reason_type === 'NOT_INTERESTED') outcome.updates.enquiry_outcome = 'NOT_INTERESTED';
+    }
+    // Reopening clears the loss reason with the disqualification (the thread keeps it). Written only when set, so a database
+    // without migration 0113 still reopens.
+    if (outcome.transitionCode === 'T-LEAD-06' && (lead.reason_id || lead.enquiry_outcome)) {
+      outcome.updates.reason_id = null;
+      outcome.updates.enquiry_outcome = null;
+    }
 
     // ETag concurrency check
     const expectedLockVersion = parseLockVersion(ifMatch);
@@ -787,10 +1000,36 @@ export class LeadService {
       from_state: lead.state,
       to_state: outcome.targetState,
       transition_code: outcome.transitionCode,
-      reason_code: input.reasonCode ?? input.disqualificationReason ?? null,
+      reason_code: reason?.code ?? input.reasonCode ?? effectiveInput.disqualificationReason ?? null,
       actor: ctx.principal.id,
       occurred_at: now,
     });
+    if (reason) {
+      await this.recordEnquiry(tx, ctx, lead, updated, {
+        outcome: 'DISQUALIFIED',
+        reason,
+        nextFollowUpAt: null,
+        note: null,
+        source: 'TRANSITION',
+      });
+    }
+
+    // A disqualified or archived lead has no work left: the owner's open tasks on it (the automatic first contact, callbacks) are
+    // cancelled with the reason, in this transaction, instead of staying on their list (manual test report 2026-12-02, DEF-05).
+    // Other people's tasks on the lead are left alone, as in the telecalling handover. Reopening does not bring them back.
+    if (
+      (outcome.targetState === 'DISQUALIFIED' || outcome.targetState === 'ARCHIVED') &&
+      this.deps.taskPort?.cancelOpenTasks
+    ) {
+      await this.deps.taskPort.cancelOpenTasks(tx, ctx, {
+        linked: { type: 'LEAD', id },
+        owners: {
+          userIds: lead.owner_user_id ? [lead.owner_user_id] : [],
+          queueIds: lead.owner_queue_id ? [lead.owner_queue_id] : [],
+        },
+        reason: outcome.targetState === 'DISQUALIFIED' ? 'Lead disqualified' : 'Lead archived',
+      });
+    }
 
     // Outbox event
     await this.deps.repository.insertOutboxEvent(tx, {

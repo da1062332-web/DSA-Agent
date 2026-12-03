@@ -1,3 +1,4 @@
+import './zod-openapi';
 // packages/contracts/src/money.ts — owner: Dev 1 — frozen at Gate 1
 // Money is always { amount: "300000.00", currency: "INR" }: the amount is a decimal string, never a JSON number
 // (Contracts §5). Pattern from Contracts §4.1: amount ^\d{1,16}\.\d{2}$ ; currency ^[A-Z]{3}$.

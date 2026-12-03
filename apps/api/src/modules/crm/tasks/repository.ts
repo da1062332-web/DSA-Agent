@@ -241,8 +241,16 @@ export class SqlTaskRepository implements TaskRepository {
                   )`
                 : sql``
         }
-        ${cursorDate && cursorId ? sql`AND (due_at, id) < (${cursorDate}, ${cursorId})` : sql``}
-      ORDER BY due_at ASC, id ASC
+        ${
+          // The list runs oldest due first, so the next page is the rows AFTER the cursor (manual test report 2026-12-02, DEF-07:
+          // with `<` every "Load more" returned page 1 again).
+          // The cursor carries the due time to the millisecond (a JavaScript Date), while the column keeps microseconds: compare and sort
+          // at the same millisecond precision, or the last task of a page comes back at the top of the next one.
+          cursorDate && cursorId
+            ? sql`AND (date_trunc('milliseconds', due_at), id) > (${cursorDate}, ${cursorId})`
+            : sql``
+        }
+      ORDER BY date_trunc('milliseconds', due_at) ASC, id ASC
       LIMIT ${fetchLimit}
     `.execute(tx);
 

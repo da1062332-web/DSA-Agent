@@ -157,6 +157,8 @@ export const ID_PREFIXES = [
   // P4-04 (migration 0123): balance-transfer detail, insurance line.
   'btd',
   'ins',
+  // P4-12 (migration 0124): support ticket.
+  'stk',
   // P4-10 (migration 0144): post-sanction condition, OTC/PDD item, final offer.
   'scnd',
   'opdd',
@@ -165,6 +167,15 @@ export const ID_PREFIXES = [
   'lac',
   // P4-09 (migration 0143): a fee a lender charged on a case.
   'lfee',
+  // P4-16 (migration 0136): a fraud check of an application, and an entry of the negative list.
+  'frc',
+  'nlt',
+  // P4-01 (migration 0113): reason master, lead enquiry history (the follow-up thread).
+  'rsn',
+  'leh',
+  // P4-02 (migration 0114): lead-source connector, lead-source event.
+  'lsc',
+  'lse',
 ] as const;
 export type IdPrefix = (typeof ID_PREFIXES)[number];
 

@@ -8,7 +8,7 @@ export interface LeadActions {
   markInProgress: boolean; // T-LEAD-02 from NEW or CONTACT_ATTEMPTED, needs lead.update
   qualify: boolean; // T-LEAD-04 from an open, unqualified state, needs lead.qualify
   disqualify: boolean; // T-LEAD-05 from any state that is not closed, needs lead.qualify
-  reopen: boolean; // T-LEAD-06 from DISQUALIFIED or NOT_CONTACTABLE, needs lead.reopen
+  reopen: boolean; // T-LEAD-06 from DISQUALIFIED or NOT_CONTACTABLE, needs lead.reopen, or lead.update when the user holds no lead.reopen
   archive: boolean; // T-LEAD-07, needs lead.archive (SUB-LEAD.10)
   restore: boolean; // API-LEAD-014 from ARCHIVED, needs lead.archive
   convert: boolean; // API-LEAD-007 from QUALIFIED, needs application.create
@@ -19,14 +19,77 @@ export interface LeadActions {
 const CLOSED = ['CONVERTED', 'MERGED', 'ARCHIVED'];
 const OPEN = ['NEW', 'CONTACT_ATTEMPTED', 'IN_PROGRESS', 'QUALIFIED'];
 
+export interface AssigneeCandidate {
+  assignedRoles?: readonly string[] | null;
+  primaryBranchId?: string | null;
+}
+
+/**
+ * Who the Assign and Reassign pickers offer for a lead. A user from another branch is hidden unless tenant-wide. A user with no roles
+ * loaded is offered. Otherwise the user must hold a sales, telecaller, relationship manager, manager or admin role.
+ * TC-LEAD-WF2-021: the telecaller role is named "Telecaller", so it has to be listed here, or routed telecallers cannot be assigned.
+ */
+export function isEligibleLeadAssignee(user: AssigneeCandidate, leadBranchId: string | null | undefined): boolean {
+  const roles = (user.assignedRoles ?? []).map((r) => r.toLowerCase());
+  const isTenantWide = roles.some((r) => r.includes('owner') || r.includes('tenant administrator') || r.includes('tenant admin'));
+  if (leadBranchId && user.primaryBranchId && user.primaryBranchId !== leadBranchId && !isTenantWide) {
+    return false;
+  }
+  if (roles.length === 0) return true;
+  return roles.some(
+    (r) =>
+      r.includes('sales') ||
+      r.includes('telecaller') ||
+      r.includes('relationship') ||
+      r.includes('rm') ||
+      r.includes('team manager') ||
+      r.includes('team mgr') ||
+      r.includes('branch manager') ||
+      r.includes('branch mgr') ||
+      r.includes('owner') ||
+      r.includes('admin'),
+  );
+}
+
+/**
+ * True when the lead's owner already holds a relationship manager role. TC-LEAD-WF2-010: such a lead is already with the RM, so
+ * "Hand over to RM" is not offered again.
+ */
+export function ownerIsRelationshipManager(roles: readonly string[] | undefined): boolean {
+  return (roles ?? []).some((role) => role.toLowerCase().includes('relationship'));
+}
+
+/** The role code the API hands a lead over to (HANDOVER_ROLE in crm/leads/telecalling.ts). /v1/me lists role codes. */
+const RM_ROLE_CODE = 'ROLE-RM';
+
+/**
+ * Whether "Hand over to RM" is offered (TC-LEAD-WF2-010). Not when the lead is already with a relationship manager. When the
+ * signed-in user owns the lead, their own role codes from /v1/me decide: an RM cannot read the user list, so the owner's role
+ * names from /v1/users are missing for them, and the button used to show on the RM's own lead.
+ */
+export function offerHandover(input: {
+  ownerUserId: string | null | undefined;
+  me: { id: string; roles?: readonly string[] } | undefined;
+  ownerRoleNames: readonly string[] | undefined;
+}): boolean {
+  const { ownerUserId, me, ownerRoleNames } = input;
+  if (ownerUserId && me && ownerUserId === me.id && (me.roles ?? []).includes(RM_ROLE_CODE)) return false;
+  return !ownerIsRelationshipManager(ownerRoleNames);
+}
+
 export function leadActions(state: string, can: (code: string) => boolean): LeadActions {
   const early = state === 'NEW' || state === 'CONTACT_ATTEMPTED';
+  const contacted = state === 'CONTACT_ATTEMPTED' || state === 'IN_PROGRESS';
   return {
     attemptContact: early && can('lead.update'),
     markInProgress: early && can('lead.update'),
-    qualify: (early || state === 'IN_PROGRESS') && can('lead.qualify'),
-    disqualify: !CLOSED.includes(state) && state !== 'DISQUALIFIED' && can('lead.qualify'),
-    reopen: (state === 'DISQUALIFIED' || state === 'NOT_CONTACTABLE') && can('lead.reopen'),
+    // TC-LEAD-WF2-017: qualifying and disqualifying need contact to have been attempted, so not from a NEW lead.
+    qualify: contacted && can('lead.qualify'),
+    disqualify: (contacted || state === 'QUALIFIED') && can('lead.qualify'),
+    // The API (leads/authz-helper.ts requireLeadAccess) accepts lead.update when the user holds no lead.reopen. Asking for lead.reopen
+    // alone hid the button from users the API lets reopen (manual test report 2026-12-02, LEAD-09 / DEF-01).
+    reopen:
+      (state === 'DISQUALIFIED' || state === 'NOT_CONTACTABLE') && (can('lead.reopen') || can('lead.update')),
     archive: !CLOSED.includes(state) && can('lead.archive'),
     restore: state === 'ARCHIVED' && can('lead.archive'),
     convert: state === 'QUALIFIED' && can('application.create'),

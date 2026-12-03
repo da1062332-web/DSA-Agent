@@ -155,6 +155,39 @@ export const ACCESS_DENIED_TEXT =
 export const MODULE_NOT_ENABLED_TEXT =
   'This feature is not enabled for your organisation. Ask your administrator if you need it.';
 
+/**
+ * Shown when a save is refused because someone changed the record first (VERSION_CONFLICT, 409). The API's own text ("ETag mismatch") is
+ * technical (manual test report 2026-12-02, DEF-18).
+ */
+export const VERSION_CONFLICT_TEXT =
+  'Someone else changed this record while you had it open. Reload the page to see their change, then try again.';
+
+/** The lead state machine's refusal of a step that no longer applies, e.g. "Cannot execute T-LEAD-02 from state 'QUALIFIED'. …". */
+const STALE_LEAD_STEP = /^Cannot execute T-LEAD-\d+ from (?:terminal\/closed )?state '([A-Z_]+)'/;
+
+/** A step refused because the lead moved on in another tab or by another person (re-test 2026-12-02, LEAD-11). */
+export const staleLeadStepText = (state: string): string =>
+  `This lead is now ${state.replace(/_/g, ' ').toLowerCase()}, so that step no longer applies. Reload the page to see the latest.`;
+
+/** The message a person reads for an API error code and message: plain words for the codes that have them, otherwise the API's message. */
+export function plainErrorMessage(code: string, message: string): string {
+  if (code === 'FORBIDDEN') return ACCESS_DENIED_TEXT;
+  if (code === 'MODULE_NOT_ENABLED') return MODULE_NOT_ENABLED_TEXT;
+  if (code === 'VERSION_CONFLICT') return VERSION_CONFLICT_TEXT;
+  const stale = code === 'INVALID_TRANSITION' ? STALE_LEAD_STEP.exec(message) : null;
+  if (stale) return staleLeadStepText(stale[1]!);
+  return message;
+}
+
+/** True for the plain texts that mean "the record changed: reload" (the screen then offers a Refresh). */
+export function isStaleRecordText(text: string): boolean {
+  return text === VERSION_CONFLICT_TEXT || /^This lead is now .+ Reload the page to see the latest\.$/.test(text);
+}
+
+/** An error carrying an API code, from the shared client or from a feature's own ApiError class. */
+const coded = (err: unknown): err is { code: string; message: string } =>
+  err instanceof Error && typeof (err as { code?: unknown }).code === 'string';
+
 const INTERNAL_CLASS_PATTERNS = [
   /System\.(Xml|IO|Data|Web|Net|Collections|Runtime|Threading|Security)/i,
   /XmlElement/i,
@@ -172,12 +205,14 @@ function sanitizeErrorMessage(msg: string): string {
 /** A readable message for an error, including field details from VALIDATION_ERROR. */
 export function errorText(err: unknown): string {
   if (!(err instanceof ApiError)) {
+    // A feature's own ApiError (leads, tasks, customers) carries the code too: the same plain words apply to it.
+    if (coded(err)) return sanitizeErrorMessage(plainErrorMessage(err.code, err.message));
     const raw = err instanceof Error ? err.message : 'Something went wrong.';
     return sanitizeErrorMessage(raw);
   }
-  if (err.code === 'FORBIDDEN') return ACCESS_DENIED_TEXT;
-  // A module the tenant has not switched on is a plan matter, not the user's permission: say that, not the internal module code.
-  if (err.code === 'MODULE_NOT_ENABLED') return MODULE_NOT_ENABLED_TEXT;
+  // FORBIDDEN, MODULE_NOT_ENABLED (a plan matter, not the user's permission), VERSION_CONFLICT and a stale lead step get plain words.
+  const plain = plainErrorMessage(err.code, err.message);
+  if (plain !== err.message) return plain;
   const rawMsg = sanitizeErrorMessage(err.message);
   const fields = err.details.filter((d) => d.field).map((d) => `${d.field}: ${d.issue.toLowerCase()}`);
   const ref = err.correlationId ? ` (ref ${err.correlationId})` : '';

@@ -23,6 +23,9 @@ import type {
   LenderApiPort,
   LenderCaseApiPort,
   LenderPackPort,
+  FraudSubjectPort,
+  FraudVendorPort,
+  ApplicationHoldPort,
   ChannelProviderPort,
   DigiLockerPort,
   DocumentOcrPort,
@@ -100,6 +103,12 @@ export interface ApiDeps {
   lenderCaseApiPort?: LenderCaseApiPort;
   /** The ZIP of a lender case's frozen package, for the push (P4-11); implemented beside the pack download. */
   lenderPackPort?: LenderPackPort;
+  /** What the fraud check may read about an application and its customer (P4-16). Without it the check is refused (503). */
+  fraudSubjectPort?: FraudSubjectPort;
+  /** Asks a connected fraud vendor for its view of an application (P4-16). Without it only the internal checks run. */
+  fraudVendorPort?: FraudVendorPort;
+  /** Puts an application on hold, and lifts a hold the fraud check put (P4-16); implemented in applications. Without it the check is refused (503). */
+  applicationHoldPort?: ApplicationHoldPort;
   /** Sends one tenant template to one customer through the send-guard (P4-08). Used by the automation step SEND_TEMPLATE_MESSAGE, which fails closed without it. */
   templateMessagePort?: TemplateMessagePort;
   taskPort?: TaskPort;

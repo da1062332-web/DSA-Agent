@@ -103,7 +103,11 @@ describe('P4-04 product variants against PostgreSQL', () => {
   it('TEST-VAR-INT-001 an application created without a variant is FRESH, and so is every older file', async () => {
     const res = await create({});
     expect(res.status).toBe(201);
-    expect(res.body).toMatchObject({ productVariant: 'FRESH', topUpOfApplicationId: null, balanceTransfer: null });
+    expect(res.body).toMatchObject({
+      productVariant: 'FRESH',
+      topUpOfApplicationId: null,
+      balanceTransfer: null,
+    });
     const old = await request(app()).get(`/v1/applications/${PARENT}`);
     expect(old.body).toMatchObject({ productVariant: 'FRESH', balanceTransfer: null });
   });
@@ -112,14 +116,18 @@ describe('P4-04 product variants against PostgreSQL', () => {
     const res = await create({ productVariant: 'BALANCE_TRANSFER', balanceTransfer: bt });
     expect(res.status).toBe(201);
     expect(res.body.balanceTransfer).toEqual(bt);
-    const audit = await env.admin.query(`select after from app.audit_event where entity_id = $1 and action = 'application.variant_changed'`, [
-      res.body.id,
-    ]);
+    const audit = await env.admin.query(
+      `select after from app.audit_event where entity_id = $1 and action = 'application.variant_changed'`,
+      [res.body.id],
+    );
     expect(JSON.stringify(audit.rows)).not.toContain('Synthetic Finance'); // amounts and the lender stay out of the audit row
 
     for (const body of [
       { productVariant: 'BALANCE_TRANSFER', balanceTransfer: { ...bt, loanAccountNumber: '004512345678' } },
-      { productVariant: 'BALANCE_TRANSFER', balanceTransfer: { ...bt, existingLenderName: 'Bank 004512345678' } },
+      {
+        productVariant: 'BALANCE_TRANSFER',
+        balanceTransfer: { ...bt, existingLenderName: 'Bank 004512345678' },
+      },
       { productVariant: 'BALANCE_TRANSFER' },
       { balanceTransfer: bt },
     ]) {
@@ -128,7 +136,9 @@ describe('P4-04 product variants against PostgreSQL', () => {
       expect(bad.body.error.code).toBe('VALIDATION_ERROR');
     }
     const [{ count }] = (
-      await env.admin.query(`select count(*)::int as count from app.application_transfer_detail where existing_lender_name like 'Bank 0%'`)
+      await env.admin.query(
+        `select count(*)::int as count from app.application_transfer_detail where existing_lender_name like 'Bank 0%'`,
+      )
     ).rows;
     expect(count).toBe(0);
   });
@@ -150,7 +160,10 @@ describe('P4-04 product variants against PostgreSQL', () => {
 
   it('TEST-VAR-INT-004 editing: switching to a balance transfer adds the loan, switching back to fresh removes it', async () => {
     const created = await create({});
-    let res = await patch(created.body.id, created.body.version, { productVariant: 'BALANCE_TRANSFER', balanceTransfer: bt });
+    let res = await patch(created.body.id, created.body.version, {
+      productVariant: 'BALANCE_TRANSFER',
+      balanceTransfer: bt,
+    });
     expect(res.status).toBe(200);
     expect(res.body.balanceTransfer).toEqual(bt);
     res = await patch(created.body.id, res.body.version, { balanceTransfer: { ...bt, monthsPaid: 19 } });
@@ -158,21 +171,44 @@ describe('P4-04 product variants against PostgreSQL', () => {
     res = await patch(created.body.id, res.body.version, { productVariant: 'FRESH' });
     expect(res.status).toBe(200);
     expect(res.body).toMatchObject({ productVariant: 'FRESH', balanceTransfer: null });
-    const left = await env.admin.query(`select id from app.application_transfer_detail where application_id = $1`, [created.body.id]);
+    const left = await env.admin.query(
+      `select id from app.application_transfer_detail where application_id = $1`,
+      [created.body.id],
+    );
     expect(left.rows).toEqual([]);
-    const bad = await patch(created.body.id, res.body.version, { productVariant: 'TOP_UP', topUpOfApplicationId: FOREIGN });
+    const bad = await patch(created.body.id, res.body.version, {
+      productVariant: 'TOP_UP',
+      topUpOfApplicationId: FOREIGN,
+    });
     expect(bad.status).toBe(422);
   });
 
   it('TEST-VAR-INT-005 insurance lines: added with their commission category, listed, removed (row kept), read by ApplicationPort', async () => {
     const created = await create({});
     const add = (body: Record<string, unknown>) =>
-      request(app()).post(`/v1/applications/${created.body.id}/insurance-lines`).set('Idempotency-Key', `idem-ins-${++n}`).send(body);
-    const line = await add({ insuranceType: 'CREDIT_LIFE', premium: { amount: '8500.00', currency: 'INR' }, provider: 'Synthetic Life' });
+      request(app())
+        .post(`/v1/applications/${created.body.id}/insurance-lines`)
+        .set('Idempotency-Key', `idem-ins-${++n}`)
+        .send(body);
+    const line = await add({
+      insuranceType: 'CREDIT_LIFE',
+      premium: { amount: '8500.00', currency: 'INR' },
+      provider: 'Synthetic Life',
+    });
     expect(line.status).toBe(201);
-    expect(line.body).toMatchObject({ commissionCategory: 'INS_CREDIT_LIFE', premium: { amount: '8500.00', currency: 'INR' } });
-    await add({ insuranceType: 'HEALTH', premium: { amount: '4200.00', currency: 'INR' }, provider: 'Synthetic Health' });
-    expect((await add({ insuranceType: 'MOTOR', premium: { amount: '1.00', currency: 'INR' }, provider: 'X Ins' })).status).toBe(422);
+    expect(line.body).toMatchObject({
+      commissionCategory: 'INS_CREDIT_LIFE',
+      premium: { amount: '8500.00', currency: 'INR' },
+    });
+    await add({
+      insuranceType: 'HEALTH',
+      premium: { amount: '4200.00', currency: 'INR' },
+      provider: 'Synthetic Health',
+    });
+    expect(
+      (await add({ insuranceType: 'MOTOR', premium: { amount: '1.00', currency: 'INR' }, provider: 'X Ins' }))
+        .status,
+    ).toBe(422);
 
     const ctx = {
       principal: testPrincipal({ tenantId: env.A.tenantId, id: env.A.userIds[0] }),
@@ -184,16 +220,27 @@ describe('P4-04 product variants against PostgreSQL', () => {
     );
     expect(lines.map((l) => l.commissionCategory)).toEqual(['INS_CREDIT_LIFE', 'INS_HEALTH']);
 
-    expect((await request(app()).delete(`/v1/applications/${created.body.id}/insurance-lines/${line.body.id}`)).status).toBe(204);
-    expect((await request(app()).delete(`/v1/applications/${created.body.id}/insurance-lines/${line.body.id}`)).status).toBe(404);
+    expect(
+      (await request(app()).delete(`/v1/applications/${created.body.id}/insurance-lines/${line.body.id}`))
+        .status,
+    ).toBe(204);
+    expect(
+      (await request(app()).delete(`/v1/applications/${created.body.id}/insurance-lines/${line.body.id}`))
+        .status,
+    ).toBe(404);
     const list = await request(app()).get(`/v1/applications/${created.body.id}/insurance-lines`);
     expect(list.body.data.map((l: { insuranceType: string }) => l.insuranceType)).toEqual(['HEALTH']);
-    const kept = await env.admin.query(`select removed_at from app.application_insurance_line where id = $1`, [line.body.id]);
+    const kept = await env.admin.query(
+      `select removed_at from app.application_insurance_line where id = $1`,
+      [line.body.id],
+    );
     expect(kept.rows[0]!.removed_at).not.toBeNull();
     // Another tenant can neither read nor change it.
     const b = env.appAs(env.B, [...CODES]);
     expect((await request(b).get(`/v1/applications/${created.body.id}/insurance-lines`)).status).toBe(404);
-    expect((await request(b).delete(`/v1/applications/${created.body.id}/insurance-lines/${line.body.id}`)).status).toBe(404);
+    expect(
+      (await request(b).delete(`/v1/applications/${created.body.id}/insurance-lines/${line.body.id}`)).status,
+    ).toBe(404);
   });
 
   it('TEST-VAR-INT-006 matching: a balance transfer takes its EMI off the obligations, never below zero', async () => {
@@ -216,12 +263,125 @@ describe('P4-04 product variants against PostgreSQL', () => {
     });
     const prefill = (obligations: string) =>
       createTxRunner(env.db).withTenantTx(ctx, async (tx) => {
-        const row = (await env.admin.query(`select * from app.loan_application where id = $1`, [created.body.id])).rows[0];
-        return prefillInputs(tx, ctx, row, { borrowerFinancialsPort: { getFinancials: async () => [financials(obligations)] } });
+        const row = (
+          await env.admin.query(`select * from app.loan_application where id = $1`, [created.body.id])
+        ).rows[0];
+        return prefillInputs(tx, ctx, row, {
+          borrowerFinancialsPort: { getFinancials: async () => [financials(obligations)] },
+        });
       });
     const r = await prefill('20000.00');
     expect(r.inputs.monthlyObligations).toEqual({ amount: '7500.00', currency: 'INR' });
     expect(r.sources.monthlyObligations).toBe('BALANCE_TRANSFER');
-    expect((await prefill('10000.00')).inputs.monthlyObligations).toEqual({ amount: '0.00', currency: 'INR' });
+    expect((await prefill('10000.00')).inputs.monthlyObligations).toEqual({
+      amount: '0.00',
+      currency: 'INR',
+    });
+  });
+
+  it('TEST-VAR-INT-007 a user with application.read only (the DSA owner) can read variants and insurance but every write is 403 and changes nothing', async () => {
+    // A balance-transfer file with one insurance line, made by a user who may edit.
+    const created = await create({ productVariant: 'BALANCE_TRANSFER', balanceTransfer: bt });
+    expect(created.status).toBe(201);
+    const id = created.body.id as string;
+    const line = await request(app())
+      .post(`/v1/applications/${id}/insurance-lines`)
+      .set('Idempotency-Key', `idem-ins-${++n}`)
+      .send({
+        insuranceType: 'CREDIT_LIFE',
+        premium: { amount: '8500.00', currency: 'INR' },
+        provider: 'Synthetic Life',
+      });
+    expect(line.status).toBe(201);
+    const snapshot = async () => ({
+      app: (
+        await env.admin.query(
+          `select product_variant, top_up_of_application_id, lock_version from app.loan_application where id = $1`,
+          [id],
+        )
+      ).rows,
+      transfer: (
+        await env.admin.query(
+          `select existing_lender_name, outstanding_principal::text, current_emi::text, months_paid, lock_version
+             from app.application_transfer_detail where application_id = $1`,
+          [id],
+        )
+      ).rows,
+      insurance: (
+        await env.admin.query(
+          `select id, premium::text, removed_at from app.application_insurance_line where application_id = $1 order by id`,
+          [id],
+        )
+      ).rows,
+      files: (
+        await env.admin.query(`select count(*)::int as n from app.loan_application where tenant_id = $1`, [
+          env.A.tenantId,
+        ])
+      ).rows[0],
+    });
+    const before = await snapshot();
+
+    const reader = env.appAs(env.A, ['application.read']);
+    // Reads are allowed.
+    const file = await request(reader).get(`/v1/applications/${id}`);
+    expect(file.status).toBe(200);
+    expect(file.body).toMatchObject({ productVariant: 'BALANCE_TRANSFER', balanceTransfer: bt });
+    expect((await request(reader).get(`/v1/applications/${id}/insurance-lines`)).status).toBe(200);
+    expect((await request(reader).get(`/v1/customers/${CUST}/top-up-candidates`)).status).toBe(200);
+
+    // Every write is refused, before anything is checked or written.
+    const writes: [string, request.Test][] = [
+      [
+        'create a balance-transfer application',
+        request(reader)
+          .post('/v1/applications')
+          .set('Idempotency-Key', `idem-var-ro-${++n}`)
+          .send({
+            customerId: CUST,
+            branchId: env.A.branchId,
+            productCategory: 'PL',
+            requestedAmount: { amount: '300000.00', currency: 'INR' },
+            applicantType: 'SALARIED',
+            productVariant: 'BALANCE_TRANSFER',
+            balanceTransfer: bt,
+          }),
+      ],
+      [
+        'change the variant to a top-up',
+        request(reader)
+          .patch(`/v1/applications/${id}`)
+          .set('If-Match', `"${file.body.version}"`)
+          .send({ productVariant: 'TOP_UP', topUpOfApplicationId: PARENT }),
+      ],
+      [
+        'edit the balance transfer',
+        request(reader)
+          .patch(`/v1/applications/${id}`)
+          .set('If-Match', `"${file.body.version}"`)
+          .send({ balanceTransfer: { ...bt, monthsPaid: 30 } }),
+      ],
+      [
+        'add an insurance line',
+        request(reader)
+          .post(`/v1/applications/${id}/insurance-lines`)
+          .set('Idempotency-Key', `idem-ins-ro-${++n}`)
+          .send({
+            insuranceType: 'HEALTH',
+            premium: { amount: '4200.00', currency: 'INR' },
+            provider: 'Synthetic Health',
+          }),
+      ],
+      [
+        'remove the insurance line',
+        request(reader).delete(`/v1/applications/${id}/insurance-lines/${line.body.id}`),
+      ],
+    ];
+    for (const [what, call] of writes) {
+      const res = await call;
+      expect(res.status, what).toBe(403);
+      expect(res.body.error.code, what).toBe('FORBIDDEN');
+    }
+
+    expect(await snapshot()).toEqual(before);
   });
 });

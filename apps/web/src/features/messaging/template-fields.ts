@@ -41,6 +41,14 @@ export function placeholdersIn(text: string): string[] {
   return Array.from(new Set(Array.from(text.matchAll(/\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g), (m) => m[1]!)));
 }
 
+/**
+ * The placeholders the CRM has no value for: not a common lending variable and not a stage-message variable. Such a name is usually a
+ * typing mistake (manual test report 2026-12-02, MSG-02 / DEF-19: {{fooBar}} was declared silently and only showed as [fooBar] in the preview).
+ */
+export function unknownVariables(text: string): string[] {
+  return placeholdersIn(text).filter((n) => !(n in SAMPLE_VALUES));
+}
+
 /** The body as a customer would read it, with sample data (the same filler the server uses). */
 export function previewBody(body: string): string {
   return interpolateTemplate(body, previewValues(placeholdersIn(body)));

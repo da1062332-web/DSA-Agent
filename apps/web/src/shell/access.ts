@@ -78,6 +78,8 @@ export const NAV_GROUPS: NavGroup[] = [
       },
       { label: 'Activity', to: '/activities', anyOf: opens('activity.read') },
       { label: 'Notifications', to: '/notifications' },
+      // P4-12 (Dipanshu): the problems I reported to the support desk.
+      { label: 'My support tickets', to: '/support', anyOf: ['support_ticket.create', 'support_ticket.manage'] },
     ],
   },
   {
@@ -209,6 +211,8 @@ export const NAV_GROUPS: NavGroup[] = [
       // Role administration only (task P0-07). The API still lets user.manage read roles, because assigning a role on the Users screen
       // needs the list; that is not a reason to show a branch manager the role and permission matrix.
       { label: 'Access control', to: '/roles', anyOf: ['role.read', 'role.manage'] },
+      // P4-12 (Dipanshu): the support queue, for Tenant administrators and DSA owners.
+      { label: 'Support desk', to: '/support-desk', anyOf: ['support_ticket.manage'] },
       { label: 'Organisation', to: '/admin/organisation', anyOf: opens('org.manage') },
       { label: 'Branches', to: '/admin/branches', anyOf: opens('org.manage') },
       { label: 'Teams', to: '/admin/teams', anyOf: opens('team.manage') },
@@ -216,12 +220,16 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: 'Configuration', to: '/config', anyOf: opens('settings.manage') },
       { label: 'Audit', to: '/audit', anyOf: ['audit.read', 'audit.export_evidence'] },
       { label: 'Privacy and consent', to: '/privacy', anyOf: opens('privacy.read') },
+      // P4-16: who the organisation will not take on (mobile numbers, e-mail addresses, PANs, employers).
+      { label: 'Negative list', to: '/fraud/negative-list', anyOf: ['fraud.read'] },
       { label: 'Security', to: '/account/security' },
       {
         label: 'Integrations',
         to: '/integrations',
         anyOf: ['integration.read', 'integration.manage', 'config.manage'],
       },
+      // P4-02: ad-platform webhooks (Facebook, Google Ads, JustDial) that create scored leads.
+      { label: 'Lead sources', to: '/settings/lead-sources', anyOf: ['integration.manage', 'integration.read'] },
       {
         label: 'Import and export',
         to: '/admin/import-export',
@@ -817,6 +825,15 @@ export const ALL_SEARCHABLE_ITEMS: SearchableItem[] = [
     anyOf: ['integration.read', 'integration.manage', 'config.manage'],
     description: 'Lender APIs, document OCR, bureaus, and external webhooks',
     keywords: ['webhooks', 'api connectors', 'third party services'],
+  },
+  {
+    id: 'lead-sources',
+    label: 'Lead sources',
+    category: 'Governance & Administration',
+    to: '/settings/lead-sources',
+    anyOf: ['integration.manage', 'integration.read'],
+    description: 'Facebook, Google Ads and JustDial lead forms: webhook URL, secret and field mapping',
+    keywords: ['facebook', 'google ads', 'justdial', 'webhook', 'lead capture', 'lead score'],
   },
   {
     id: 'import-export',

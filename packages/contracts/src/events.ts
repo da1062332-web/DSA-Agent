@@ -58,6 +58,11 @@ export const DOMAIN_EVENT_TYPES = [
   'application.variant_changed',
   'application.insurance_added',
   'application.insurance_removed',
+  // Added 2026-12-02 (P4-12, Dipanshu; Contracts §15): a support ticket was reported, changed status, and missed its SLA. Ids, codes and
+  // user ids only: never the ticket's free text.
+  'support_ticket.created',
+  'support_ticket.status_changed',
+  'support_ticket.sla_breached',
   // Added 2026-11-28 (P4-15, Vaibhav; Contracts §15): a bank-statement analysis sent to the provider, and its result.
   'bank_analysis.submitted',
   'bank_analysis.completed',
@@ -80,6 +85,13 @@ export const DOMAIN_EVENT_TYPES = [
   // registering it, so no subscriber could name it in a type-safe comparison), and the masked fields of a version were read. IDs and a status only.
   'document.scanned',
   'document.extracted',
+  // Added 2026-12-01 (P4-16, Prathamesh; Contracts section 15): an application was checked for fraud and risk, and a HIGH result was overridden.
+  // IDs, the band and whether the application was put on hold: never an identifier of the applicant.
+  'fraud_check.completed',
+  'fraud_check.overridden',
+  // Added 2026-12-02 (P4-01, Bhushan; Contracts §15): an enquiry outcome (interested, not interested, follow up) or a disqualification
+  // with its reason was recorded on a lead. IDs, the outcome and the reason code only; never a name, mobile or note.
+  'lead.enquiry_recorded',
 ] as const;
 export type DomainEventType = (typeof DOMAIN_EVENT_TYPES)[number];
 
@@ -94,6 +106,6 @@ export const DomainEventEnvelope = z.object({
   // Loop prevention: 0–3, enforced by a CHECK constraint. Events emitted inside a request use chainDepth 0.
   chainDepth: z.number().int().min(0).max(3),
   subject: z.object({ type: z.string(), id: z.string() }),
-  data: z.record(z.unknown()),
+  data: z.record(z.string(), z.unknown()),
 });
 export type DomainEventEnvelope = z.infer<typeof DomainEventEnvelope>;

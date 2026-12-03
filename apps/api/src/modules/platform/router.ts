@@ -37,6 +37,7 @@ import { sql } from 'kysely';
 import { monotonicFactory } from 'ulid';
 import { decodeCursor, encodeCursor } from '../../http/request';
 import type { ApiDeps } from '../types';
+import { readOperationalSettings, writeOperationalSettings } from './operational-settings';
 import { registerOrganisationRoutes } from './organisation';
 import { registerQueueRoutes } from './queues';
 import { registerTeamRoutes } from './teams';
@@ -390,7 +391,7 @@ export function createRouter(deps: ApiDeps): Router {
         throw AppError.of(
           'VALIDATION_ERROR',
           'Invalid branch payload.',
-          parsed.error.errors.map((e) => ({
+          parsed.error.issues.map((e) => ({
             field: e.path.join('.'),
             issue: e.message,
           })),
@@ -603,7 +604,7 @@ export function createRouter(deps: ApiDeps): Router {
         throw AppError.of(
           'VALIDATION_ERROR',
           'Invalid branch update payload.',
-          parsed.error.errors.map((e) => ({
+          parsed.error.issues.map((e) => ({
             field: e.path.join('.'),
             issue: e.message,
           })),
@@ -763,13 +764,8 @@ export function createRouter(deps: ApiDeps): Router {
             status: orgRow.status,
             lockVersion: orgRow.lock_version,
           },
-          operationalSettings: {
-            defaultSlaMinutes: 15,
-            leadRoutingMode: 'ROUND_ROBIN' as const,
-            businessHoursStart: '09:30',
-            businessHoursEnd: '18:30',
-            dataRetentionDays: 365,
-          },
+          // Stored settings over the platform defaults (ADM-02: these were fixed values, so a save never showed).
+          operationalSettings: await readOperationalSettings(tx, ctx.principal.tenantId),
         };
       });
 
@@ -791,7 +787,7 @@ export function createRouter(deps: ApiDeps): Router {
         throw AppError.of(
           'VALIDATION_ERROR',
           'Invalid configuration update payload.',
-          parsed.error.errors.map((e) => ({
+          parsed.error.issues.map((e) => ({
             field: e.path.join('.'),
             issue: e.message,
           })),
@@ -845,13 +841,24 @@ export function createRouter(deps: ApiDeps): Router {
           `.execute(tx);
         }
 
+        // The page sends every field on each save. The tenant row is written only when the time zone really changes: dsa_app holds
+        // UPDATE on tenant.timezone alone (M-139), and before that grant any write to tenant failed, which made every save a 500
+        // (manual test report 2026-12-02, ADM-02).
         if (body.timezone !== undefined) {
-          await sql`
-            UPDATE app.tenant
-            SET timezone = ${body.timezone}
-            WHERE id = ${ctx.principal.tenantId}
+          const tz = await sql<{ timezone: string }>`
+            SELECT timezone FROM app.tenant WHERE id = ${ctx.principal.tenantId}
           `.execute(tx);
+          if (tz.rows[0] && tz.rows[0].timezone !== body.timezone) {
+            await sql`
+              UPDATE app.tenant
+              SET timezone = ${body.timezone}
+              WHERE id = ${ctx.principal.tenantId}
+            `.execute(tx);
+          }
         }
+
+        // Stored as tenant settings; an end of business hours before the start is refused (ADM-03).
+        const operationalSettings = await writeOperationalSettings(deps, tx, ctx, body.operationalSettings);
 
         const tenantRes = await sql<{
           id: string;
@@ -904,13 +911,7 @@ export function createRouter(deps: ApiDeps): Router {
             status: updatedOrg.status,
             lockVersion: updatedOrg.lock_version,
           },
-          operationalSettings: {
-            defaultSlaMinutes: body.operationalSettings?.defaultSlaMinutes ?? 15,
-            leadRoutingMode: body.operationalSettings?.leadRoutingMode ?? ('ROUND_ROBIN' as const),
-            businessHoursStart: body.operationalSettings?.businessHoursStart ?? '09:30',
-            businessHoursEnd: body.operationalSettings?.businessHoursEnd ?? '18:30',
-            dataRetentionDays: body.operationalSettings?.dataRetentionDays ?? 365,
-          },
+          operationalSettings,
         };
       });
 

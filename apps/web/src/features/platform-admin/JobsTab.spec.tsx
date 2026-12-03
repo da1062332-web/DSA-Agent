@@ -5,6 +5,7 @@ import type { DeadLetterItem, JobQueueInfo } from '@dsa/contracts';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import React from 'react';
 import { renderToString } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
@@ -160,7 +161,8 @@ describe('P0-05 Platform Console: the Background Jobs tab', () => {
   });
 
   it('P0-05 no sample-data flag is left in the console source: not in the page, the tab or the client types', () => {
-    const dir = path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'));
+    // fileURLToPath decodes %20 in folders such as "Qloax Intern"; the raw URL pathname does not, which broke this test on Windows.
+    const dir = path.dirname(fileURLToPath(import.meta.url));
     for (const file of ['PlatformConsolePage.tsx', 'JobsTab.tsx', 'api.ts']) {
       const source = fs.readFileSync(path.join(dir, file), 'utf8');
       expect(source, file).not.toContain('sampleData');

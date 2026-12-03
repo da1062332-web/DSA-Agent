@@ -44,6 +44,9 @@ describe('leads: option lists match the API (TEST-LEAD-WEB-001)', () => {
       'CAMPAIGN',
       'API',
       'OTHER',
+      'FACEBOOK',
+      'GOOGLE_ADS',
+      'JUSTDIAL',
     ]);
     expect(CONSENT_CHANNELS.map((c) => c.value)).toEqual([
       'IN_PERSON',

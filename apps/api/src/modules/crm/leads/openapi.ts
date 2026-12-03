@@ -86,7 +86,7 @@ export function registerOpenApi(registry: OpenAPIRegistry): void {
         content: {
           'application/json': {
             schema: z.object({
-              data: z.array(z.record(z.unknown())),
+              data: z.array(z.record(z.string(), z.unknown())),
               meta: ListMeta,
             }),
           },
@@ -113,7 +113,7 @@ export function registerOpenApi(registry: OpenAPIRegistry): void {
         },
         content: {
           'application/json': {
-            schema: z.record(z.unknown()),
+            schema: z.record(z.string(), z.unknown()),
           },
         },
       },
@@ -145,7 +145,7 @@ export function registerOpenApi(registry: OpenAPIRegistry): void {
           ETag: { schema: { type: 'string' } },
         },
         content: {
-          'application/json': { schema: z.record(z.unknown()) },
+          'application/json': { schema: z.record(z.string(), z.unknown()) },
         },
       },
       409: {
@@ -176,7 +176,7 @@ export function registerOpenApi(registry: OpenAPIRegistry): void {
       200: {
         description: 'Lead state updated',
         content: {
-          'application/json': { schema: z.record(z.unknown()) },
+          'application/json': { schema: z.record(z.string(), z.unknown()) },
         },
       },
       409: {
@@ -207,7 +207,7 @@ export function registerOpenApi(registry: OpenAPIRegistry): void {
       200: {
         description: 'Lead assigned',
         content: {
-          'application/json': { schema: z.record(z.unknown()) },
+          'application/json': { schema: z.record(z.string(), z.unknown()) },
         },
       },
       422: {

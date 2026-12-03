@@ -98,7 +98,7 @@ const COST_PATTERN = /^\d{1,16}\.\d{2}$/;
 const upper = (v: unknown) => (typeof v === 'string' ? v.trim().toUpperCase() : v);
 const BureauInputSchema = z.object({
   bureau: z.enum(['CIBIL', 'CRIF', 'EXPERIAN', 'EQUIFAX'], {
-    errorMap: () => ({ message: 'INVALID_BUREAU' }),
+    error: 'INVALID_BUREAU',
   }),
   name: z.string().trim().min(1, 'INVALID_NAME').max(120, 'INVALID_NAME'),
   pan: z.preprocess(upper, z.string().regex(/^[A-Z]{5}[0-9]{4}[A-Z]$/, 'INVALID_PAN_FORMAT')),

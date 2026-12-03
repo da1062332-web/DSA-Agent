@@ -1,3 +1,4 @@
+import type { Locator } from '@playwright/test';
 import { BasePage } from './BasePage';
 
 export interface LeadFormData {
@@ -31,7 +32,8 @@ export class LeadPage extends BasePage {
   readonly qualifyIncomeField = this.page.locator('[data-testid="qualify.monthlyIncome"] input');
   readonly submitQualifyBtn = this.page.locator('[data-testid="qualify.submit"]');
   readonly convertBtn = this.page.locator('[data-testid="lead.action.convert"]');
-  readonly assignBtn = this.page.locator('[data-testid="lead.action.assign"]');
+  // Assign and Reassign are offered once, in the assignment banner (TC-LEAD-WF2-011, -019).
+  readonly assignBtn = this.page.locator('[data-testid="lead.action.assign-banner"]');
 
   // Follow-ups, Activities & Tasks Locators
   readonly followUpsCard = this.page.locator('[data-testid="lead.follow-ups"]');
@@ -56,13 +58,21 @@ export class LeadPage extends BasePage {
   // P3-01: these status-only changes moved into the lead page's "More" menu (Log call moves the state by itself).
   readonly moreBtn = this.page.locator('[data-testid="lead.action.more"]');
 
+  /** Opens the More menu until `item` shows: the button is disabled while a change is saving, and a click then may not open it. */
+  private async openMoreFor(item: Locator): Promise<void> {
+    for (let attempt = 0; attempt < 3 && !(await item.isVisible()); attempt++) {
+      await this.moreBtn.click();
+      await item.waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
+    }
+  }
+
   async attemptContact(delayMs = 1500): Promise<void> {
-    if (!(await this.attemptContactBtn.isVisible())) await this.moreBtn.click();
+    await this.openMoreFor(this.attemptContactBtn);
     await this.click(this.attemptContactBtn, delayMs);
   }
 
   async markInProgress(delayMs = 1500): Promise<void> {
-    if (!(await this.inProgressBtn.isVisible())) await this.moreBtn.click();
+    await this.openMoreFor(this.inProgressBtn);
     await this.click(this.inProgressBtn, delayMs);
   }
 

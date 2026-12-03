@@ -1,5 +1,6 @@
 // Telecaller actions on a lead (owner: Bhushan; task P3-01). "Log call" opens the call outcome dialog (API-LEAD-015): outcome, note,
-// reason, and for a callback the date and time in India time, which becomes a reminder task. "Hand over to RM" (API-LEAD-016) gives
+// reason (Not interested picks it from the tenant's list, P4-01; Wrong number and Other take short text), and for a callback the date
+// and time in India time, which becomes a reminder task. "Hand over to RM" (API-LEAD-016) gives
 // the lead to a relationship manager of its branch with one follow-up task due tomorrow; its Idempotency-Key is fixed per lead version,
 // so a double click creates one task.
 import {
@@ -17,9 +18,9 @@ import {
   Typography,
 } from '@mui/material';
 import { freeTextNoS3, istLocalToIso } from '@dsa/contracts';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
-import { newIdempotencyKey } from '../../api/client';
+import { newIdempotencyKey, plainErrorMessage } from '../../api/client';
 import {
   ApiError,
   handoverLead,
@@ -28,7 +29,9 @@ import {
   type CallOutcomeResponse,
   type HandoverResponse,
 } from './api';
+import { pickableReasons } from './enquiry';
 import type { LeadResource } from './types';
+import { useReasonMasters } from './useReasonMasters';
 
 export const CALL_OUTCOMES: { value: string; label: string }[] = [
   { value: 'INTERESTED', label: 'Interested' },
@@ -41,7 +44,8 @@ export const CALL_OUTCOMES: { value: string; label: string }[] = [
   { value: 'WRONG_NUMBER', label: 'Wrong number' },
   { value: 'OTHER', label: 'Other' },
 ];
-const NEEDS_REASON = ['NOT_INTERESTED', 'WRONG_NUMBER', 'OTHER'];
+/** Outcomes that take a short typed reason. Not interested takes a reason from the list instead (P4-01). */
+const NEEDS_REASON = ['WRONG_NUMBER', 'OTHER'];
 const OPEN_STATES = ['NEW', 'CONTACT_ATTEMPTED', 'IN_PROGRESS', 'QUALIFIED'];
 
 /** Today in India (YYYY-MM-DD), the earliest callback date the dialog offers. */
@@ -73,8 +77,10 @@ export function callbackInPast(date: string, time: string, now = new Date()): bo
 const ID_NUMBER_TEXT =
   'Remove the PAN, Aadhaar, account number or date of birth: they must not be stored in call notes.';
 
+// A conflict or a step that no longer applies is put in plain words (re-test 2026-12-02, LEAD-11: this dialog showed
+// 'Resource has been modified (ETag mismatch).').
 const errorText = (err: unknown) =>
-  err instanceof ApiError || err instanceof Error ? err.message : 'Something went wrong. Try again.';
+  err instanceof ApiError ? plainErrorMessage(err.code, err.message) : err instanceof Error ? err.message : 'Something went wrong. Try again.';
 
 export function CallOutcomeDialog({
   lead,
@@ -92,6 +98,10 @@ export function CallOutcomeDialog({
   const [outcome, setOutcome] = useState('');
   const [note, setNote] = useState('');
   const [reason, setReason] = useState('');
+  const [reasonId, setReasonId] = useState('');
+  const reasons = useReasonMasters();
+  const notInterestedReasons = pickableReasons(reasons.data ?? [], ['NOT_INTERESTED']);
+  const qc = useQueryClient();
   const [date, setDate] = useState(() => defaultCallback().date);
   const [time, setTime] = useState(() => defaultCallback().time);
   // Each opening proposes a fresh callback time, so a dialog left mounted never offers one that has passed.
@@ -114,6 +124,7 @@ export function CallOutcomeDialog({
           outcomeCode: outcome,
           ...(note.trim() ? { note: note.trim() } : {}),
           ...(NEEDS_REASON.includes(outcome) && reason.trim() ? { reason: reason.trim() } : {}),
+          ...(outcome === 'NOT_INTERESTED' && reasonId ? { reasonId } : {}),
           ...(outcome === 'CALLBACK_REQUESTED' ? { callbackAt: istLocalToIso(date, time) } : {}),
         },
         etag,
@@ -123,11 +134,14 @@ export function CallOutcomeDialog({
       setOutcome('');
       setNote('');
       setReason('');
+      setReasonId('');
+      void qc.invalidateQueries({ queryKey: ['lead-enquiry-history', lead.id] });
       onLogged(result);
     },
   });
 
   const callbackMissing = outcome === 'CALLBACK_REQUESTED' && (!date || !time);
+  const reasonMissing = outcome === 'NOT_INTERESTED' && !reasonId;
   const callbackPast = outcome === 'CALLBACK_REQUESTED' && callbackInPast(date, time);
   // The same check the API runs (freeTextNoS3, the one definition in @dsa/contracts), shown while typing.
   const noteHasId = !!note.trim() && freeTextNoS3(note);
@@ -176,6 +190,29 @@ export function CallOutcomeDialog({
               />
             </Stack>
           )}
+          {outcome === 'NOT_INTERESTED' && (
+            <TextField
+              select
+              required
+              label="Why not interested?"
+              value={reasonId}
+              onChange={(e) => setReasonId(e.target.value)}
+              helperText={
+                reasons.isError
+                  ? 'The reason list could not be loaded.'
+                  : !notInterestedReasons.length && !reasons.isLoading
+                    ? 'No active reasons. An administrator can add them under Configuration > Reason lists.'
+                    : undefined
+              }
+              inputProps={{ 'data-testid': 'leads.call-outcome.reason-id' }}
+            >
+              {notInterestedReasons.map((r) => (
+                <MenuItem key={r.id} value={r.id}>
+                  {r.label}
+                </MenuItem>
+              ))}
+            </TextField>
+          )}
           {NEEDS_REASON.includes(outcome) && (
             <TextField
               label="Reason"
@@ -202,7 +239,15 @@ export function CallOutcomeDialog({
         <Button onClick={onClose}>Cancel</Button>
         <Button
           variant="contained"
-          disabled={!outcome || callbackMissing || callbackPast || noteHasId || reasonHasId || save.isPending}
+          disabled={
+            !outcome ||
+            callbackMissing ||
+            callbackPast ||
+            reasonMissing ||
+            noteHasId ||
+            reasonHasId ||
+            save.isPending
+          }
           onClick={() => save.mutate()}
           data-testid="leads.call-outcome.save"
         >
@@ -311,14 +356,22 @@ export function TelecallerActions({
   onLogged,
   onHandedOver,
   onError,
+  canHandOver = true,
+  canLogCall = true,
 }: {
   lead: LeadResource;
   etag: string;
   onLogged: (result: CallOutcomeResponse) => void;
   onHandedOver: (result: HandoverResponse) => void;
   onError: (message: string) => void;
+  /** False when the lead is already with a relationship manager (TC-LEAD-WF2-010). */
+  canHandOver?: boolean;
+  /** False until the lead has an owner: a call cannot be logged on an unassigned lead (TC-LEAD-WF2-020). */
+  canLogCall?: boolean;
 }) {
   const [dialogOpen, setDialogOpen] = useState(false);
+  // TC-LEAD-WF2-015: handing over moves the lead out of the telecaller's view, so it is confirmed first.
+  const [confirmHandover, setConfirmHandover] = useState(false);
   const [callOpen, setCallOpen] = useState(false);
   // Fixed per lead version: pressing Handover twice replays the first press (one task).
   const handoverKey = useMemo(() => newIdempotencyKey(), [lead.id, etag]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -331,21 +384,61 @@ export function TelecallerActions({
   if (!OPEN_STATES.includes(lead.state)) return null;
   return (
     <>
-      <Button variant="contained" onClick={() => setCallOpen(true)} data-testid="leads.action.call">
+      <Button
+        variant="contained"
+        disabled={!canLogCall}
+        onClick={() => setCallOpen(true)}
+        data-testid="leads.action.call"
+      >
         Call
-      </Button>
-      <Button variant="outlined" onClick={() => setDialogOpen(true)} data-testid="leads.action.log-call">
-        Log call
       </Button>
       <Button
         variant="outlined"
-        color="success"
-        disabled={handover.isPending}
-        onClick={() => handover.mutate()}
-        data-testid="leads.action.handover"
+        disabled={!canLogCall}
+        onClick={() => setDialogOpen(true)}
+        data-testid="leads.action.log-call"
       >
-        Hand over to RM
+        Log call
       </Button>
+      {!canLogCall && (
+        <Typography variant="caption" color="text.secondary" data-testid="leads.call-needs-owner">
+          Assign the lead before logging a call.
+        </Typography>
+      )}
+      {canHandOver && (
+        <Button
+          variant="outlined"
+          color="success"
+          disabled={handover.isPending}
+          onClick={() => setConfirmHandover(true)}
+          data-testid="leads.action.handover"
+        >
+          Hand over to RM
+        </Button>
+      )}
+      <Dialog open={confirmHandover} onClose={() => setConfirmHandover(false)} maxWidth="xs" fullWidth>
+        <DialogTitle>Hand over to the relationship manager?</DialogTitle>
+        <DialogContent>
+          <Typography variant="body2" color="text.secondary">
+            The lead moves to the branch RM and leaves your list. You can no longer call or update it after this.
+          </Typography>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setConfirmHandover(false)}>Cancel</Button>
+          <Button
+            variant="contained"
+            color="success"
+            disabled={handover.isPending}
+            onClick={() => {
+              setConfirmHandover(false);
+              handover.mutate();
+            }}
+            data-testid="leads.handover.confirm"
+          >
+            Hand over
+          </Button>
+        </DialogActions>
+      </Dialog>
       <CallLeadDialog
         lead={lead}
         open={callOpen}

@@ -22,6 +22,13 @@ export interface LeadRow {
   pincode: string | null;
   /** M-116 (P3-01): the customer's preferred language; absent on rows read before the column existed. */
   preferred_language?: string | null;
+  /** M-113 (P4-01): INTERESTED, NOT_INTERESTED or FOLLOW_UP; absent on rows read before the column existed. */
+  enquiry_outcome?: string | null;
+  /** M-113 (P4-01): the reason_master row picked for NOT_INTERESTED or a disqualification. */
+  reason_id?: string | null;
+  /** M-114 (P4-02): 0-100 and its reasons; absent on rows read before the columns existed. Written only by lead-score.ts. */
+  score?: number | null;
+  score_reasons?: unknown;
   source: string;
   sub_source: string | null;
   campaign: string | null;
@@ -85,6 +92,42 @@ export interface LeadStatusHistoryRow {
   activity_id?: string | null;
   decision_record_id?: string | null;
   occurred_at?: Date;
+}
+
+/** M-113 (P4-01): a tenant's reason (reason_master). */
+export interface ReasonRow {
+  id: string;
+  tenant_id: string;
+  reason_type: string;
+  code: string;
+  label: string;
+  active: boolean;
+  sort_order: number;
+  lock_version: number;
+  created_at: Date;
+  updated_at: Date;
+}
+
+/** M-113 (P4-01): one row of a lead's follow-up thread (lead_enquiry_history). Append-only. */
+export interface LeadEnquiryHistoryRow {
+  id: string;
+  tenant_id: string;
+  lead_id: string;
+  outcome: 'INTERESTED' | 'NOT_INTERESTED' | 'FOLLOW_UP' | 'DISQUALIFIED';
+  reason_id: string | null;
+  next_follow_up_at: Date | null;
+  note: string | null;
+  source: 'LEAD_UPDATE' | 'CALL_OUTCOME' | 'TRANSITION';
+  activity_id: string | null;
+  actor: string;
+  occurred_at: Date;
+}
+
+/** A thread row with its reason, as the lead page shows it. */
+export interface LeadEnquiryHistoryView extends LeadEnquiryHistoryRow {
+  reason_type: string | null;
+  reason_code: string | null;
+  reason_label: string | null;
 }
 
 export interface LeadAssignmentRow {
@@ -181,6 +224,9 @@ export interface ListLeadsParams {
   isTenantWide?: boolean;
   limit: number;
   cursor?: string;
+  /** P4-02: '-score' orders by score (unscored last), then newest. Only then is the score column read, so the default list works
+   *  on a database without migration 0114. */
+  sort?: '-createdAt' | '-score';
 }
 
 export interface LeadRepository {
@@ -215,6 +261,17 @@ export interface LeadRepository {
   saveIdempotency(tx: Tx, row: IdempotencyRow): Promise<void>;
   /** SUB-LEAD.04: queue duplicate pairs for review (M-074). Optional: the in-memory test repository has no queue. */
   insertDuplicateReviews?(tx: Tx, rows: DuplicateReviewRow[]): Promise<void>;
+  /** P4-01 (M-113): a reason of this tenant, retired ones included; null when unknown here. */
+  findReasonById(tx: Tx, tenantId: string, id: string): Promise<ReasonRow | null>;
+  /** P4-01 (M-113): append one row to the lead's follow-up thread. */
+  insertEnquiryHistory(tx: Tx, row: LeadEnquiryHistoryRow): Promise<void>;
+  /** P4-01 (M-113): the lead's follow-up thread, newest first, with each row's reason. */
+  listEnquiryHistory(
+    tx: Tx,
+    tenantId: string,
+    leadId: string,
+    limit: number,
+  ): Promise<LeadEnquiryHistoryView[]>;
 }
 
 export interface DuplicateReviewRow {
@@ -295,14 +352,21 @@ export class SqlLeadRepository implements LeadRepository {
     // Decoding cursor
     let cursorCreatedAt: string | null = null;
     let cursorId: string | null = null;
+    let cursorScore = -1;
+    const byScore = params.sort === '-score';
     if (params.cursor) {
-      let decoded: { k?: unknown; id?: unknown } | null = null;
+      let decoded: { k?: unknown; id?: unknown; s?: unknown } | null = null;
       try {
         decoded = JSON.parse(Buffer.from(params.cursor, 'base64url').toString('utf8'));
       } catch {
         decoded = null;
       }
-      if (!decoded || typeof decoded.k !== 'string' || typeof decoded.id !== 'string') {
+      if (
+        !decoded ||
+        typeof decoded.k !== 'string' ||
+        typeof decoded.id !== 'string' ||
+        (byScore && typeof decoded.s !== 'number')
+      ) {
         // A malformed cursor is the caller's mistake: 422, never a silent restart at page one.
         throw AppError.of('VALIDATION_ERROR', 'Invalid pagination cursor', [
           { field: 'cursor', issue: 'INVALID_CURSOR' },
@@ -310,6 +374,7 @@ export class SqlLeadRepository implements LeadRepository {
       }
       cursorCreatedAt = decoded.k;
       cursorId = decoded.id;
+      if (byScore) cursorScore = decoded.s as number;
     }
 
     const stateFilter = params.state ? params.state.split(',') : null;
@@ -334,10 +399,12 @@ export class SqlLeadRepository implements LeadRepository {
       }
       ${
         cursorCreatedAt && cursorId
-          ? sql`AND (created_at, id) < (${new Date(cursorCreatedAt)}, ${cursorId})`
+          ? byScore
+            ? sql`AND (coalesce(score, -1), created_at, id) < (${cursorScore}, ${new Date(cursorCreatedAt)}, ${cursorId})`
+            : sql`AND (created_at, id) < (${new Date(cursorCreatedAt)}, ${cursorId})`
           : sql``
       }
-      ORDER BY created_at DESC, id DESC
+      ${byScore ? sql`ORDER BY coalesce(score, -1) DESC, created_at DESC, id DESC` : sql`ORDER BY created_at DESC, id DESC`}
       LIMIT ${fetchLimit}
     `;
 
@@ -350,7 +417,11 @@ export class SqlLeadRepository implements LeadRepository {
     if (hasMore && leads.length > 0) {
       const last = leads[leads.length - 1]!;
       nextCursor = Buffer.from(
-        JSON.stringify({ k: new Date(last.created_at).toISOString(), id: last.id }),
+        JSON.stringify({
+          k: new Date(last.created_at).toISOString(),
+          id: last.id,
+          ...(byScore ? { s: last.score ?? -1 } : {}),
+        }),
       ).toString('base64url');
     }
 
@@ -399,6 +470,12 @@ export class SqlLeadRepository implements LeadRepository {
         next_follow_up_at = ${updates.next_follow_up_at !== undefined ? updates.next_follow_up_at : existing.next_follow_up_at},
         archived_at = ${updates.archived_at !== undefined ? updates.archived_at : (existing.archived_at ?? null)},
         merged_into_id = ${updates.merged_into_id !== undefined ? updates.merged_into_id : (existing.merged_into_id ?? null)},
+        ${
+          // M-113 columns are written only when the change sets them, so every other lead update still works on a database
+          // where migration 0113 is not applied yet.
+          updates.enquiry_outcome !== undefined ? sql`enquiry_outcome = ${updates.enquiry_outcome},` : sql``
+        }
+        ${updates.reason_id !== undefined ? sql`reason_id = ${updates.reason_id},` : sql``}
         lock_version = ${nextLockVersion},
         updated_at = ${now},
         updated_by = ${updates.updated_by ?? existing.updated_by}
@@ -450,6 +527,41 @@ export class SqlLeadRepository implements LeadRepository {
         ${history.occurred_at ?? new Date()}
       )
     `.execute(tx);
+  }
+
+  async findReasonById(tx: Tx, tenantId: string, id: string): Promise<ReasonRow | null> {
+    const result = await sql<ReasonRow>`
+      SELECT * FROM reason_master WHERE tenant_id = ${tenantId} AND id = ${id}
+    `.execute(tx);
+    return result.rows[0] ?? null;
+  }
+
+  async insertEnquiryHistory(tx: Tx, row: LeadEnquiryHistoryRow): Promise<void> {
+    await sql`
+      INSERT INTO lead_enquiry_history (
+        id, tenant_id, lead_id, outcome, reason_id, next_follow_up_at, note, source, activity_id, actor, occurred_at
+      ) VALUES (
+        ${row.id}, ${row.tenant_id}, ${row.lead_id}, ${row.outcome}, ${row.reason_id}, ${row.next_follow_up_at},
+        ${row.note}, ${row.source}, ${row.activity_id}, ${row.actor}, ${row.occurred_at}
+      )
+    `.execute(tx);
+  }
+
+  async listEnquiryHistory(
+    tx: Tx,
+    tenantId: string,
+    leadId: string,
+    limit: number,
+  ): Promise<LeadEnquiryHistoryView[]> {
+    const result = await sql<LeadEnquiryHistoryView>`
+      SELECT h.*, r.reason_type, r.code AS reason_code, r.label AS reason_label
+        FROM lead_enquiry_history h
+        LEFT JOIN reason_master r ON r.tenant_id = h.tenant_id AND r.id = h.reason_id
+       WHERE h.tenant_id = ${tenantId} AND h.lead_id = ${leadId}
+       ORDER BY h.occurred_at DESC, h.id DESC
+       LIMIT ${limit}
+    `.execute(tx);
+    return result.rows;
   }
 
   async insertLeadAssignment(tx: Tx, assignment: LeadAssignmentRow): Promise<void> {
@@ -577,6 +689,8 @@ export class InMemoryLeadRepository implements LeadRepository {
   readonly outboxEvents: OutboxEventRow[] = [];
   readonly auditEvents: AuditEventRow[] = [];
   readonly idempotencyRecords = new Map<string, IdempotencyRow>();
+  readonly reasons = new Map<string, ReasonRow>();
+  readonly enquiryHistory: LeadEnquiryHistoryRow[] = [];
 
   async insertLead(_tx: Tx, lead: LeadRow): Promise<void> {
     this.leads.set(lead.id, { ...lead });
@@ -634,7 +748,11 @@ export class InMemoryLeadRepository implements LeadRepository {
       });
     }
 
+    const byScore = params.sort === '-score';
+    const scoreOf = (l: LeadRow) => (byScore ? (l.score ?? -1) : 0);
     all.sort((a, b) => {
+      const s = scoreOf(b) - scoreOf(a);
+      if (s !== 0) return s;
       const diff = b.created_at.getTime() - a.created_at.getTime();
       return diff !== 0 ? diff : b.id.localeCompare(a.id);
     });
@@ -644,7 +762,10 @@ export class InMemoryLeadRepository implements LeadRepository {
         const decoded = JSON.parse(Buffer.from(params.cursor, 'base64url').toString('utf8'));
         const cursorTime = new Date(decoded.k).getTime();
         const cursorId = decoded.id;
+        const cursorScore = byScore ? Number(decoded.s) : 0;
         const idx = all.findIndex((l) => {
+          const s = scoreOf(l);
+          if (s !== cursorScore) return s < cursorScore;
           const lTime = l.created_at.getTime();
           return lTime < cursorTime || (lTime === cursorTime && l.id < cursorId);
         });
@@ -660,9 +781,9 @@ export class InMemoryLeadRepository implements LeadRepository {
     let nextCursor: string | null = null;
     if (hasMore && leads.length > 0) {
       const last = leads[leads.length - 1]!;
-      nextCursor = Buffer.from(JSON.stringify({ k: last.created_at.toISOString(), id: last.id })).toString(
-        'base64url',
-      );
+      nextCursor = Buffer.from(
+        JSON.stringify({ k: last.created_at.toISOString(), id: last.id, ...(byScore ? { s: scoreOf(last) } : {}) }),
+      ).toString('base64url');
     }
 
     return { leads, nextCursor };
@@ -706,6 +827,36 @@ export class InMemoryLeadRepository implements LeadRepository {
 
   async insertLeadStatusHistory(_tx: Tx, history: LeadStatusHistoryRow): Promise<void> {
     this.statusHistories.push({ ...history });
+  }
+
+  async findReasonById(_tx: Tx, tenantId: string, id: string): Promise<ReasonRow | null> {
+    const r = this.reasons.get(id);
+    return r && r.tenant_id === tenantId ? { ...r } : null;
+  }
+
+  async insertEnquiryHistory(_tx: Tx, row: LeadEnquiryHistoryRow): Promise<void> {
+    this.enquiryHistory.push({ ...row });
+  }
+
+  async listEnquiryHistory(
+    _tx: Tx,
+    tenantId: string,
+    leadId: string,
+    limit: number,
+  ): Promise<LeadEnquiryHistoryView[]> {
+    return this.enquiryHistory
+      .filter((h) => h.tenant_id === tenantId && h.lead_id === leadId)
+      .sort((a, b) => b.occurred_at.getTime() - a.occurred_at.getTime() || b.id.localeCompare(a.id))
+      .slice(0, limit)
+      .map((h) => {
+        const r = h.reason_id ? this.reasons.get(h.reason_id) : undefined;
+        return {
+          ...h,
+          reason_type: r?.reason_type ?? null,
+          reason_code: r?.code ?? null,
+          reason_label: r?.label ?? null,
+        };
+      });
   }
 
   async insertLeadAssignment(_tx: Tx, assignment: LeadAssignmentRow): Promise<void> {

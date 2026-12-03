@@ -32,6 +32,8 @@ const lead: FieldLeadForm = {
   productCategory: 'PL',
   amount: '300000',
   pincode: '411001',
+  email: '',
+  preferredLanguage: '',
   consent: true,
 };
 const activity: FieldActivityForm = {
@@ -47,11 +49,9 @@ const NOW = new Date('2026-11-30T12:00:00+05:30');
 describe('P3-02 field forms', () => {
   it('TEST-PWA-FIELD-001 a lead needs a name, a valid mobile and the customer consent; the body is what POST /v1/leads takes', () => {
     expect(checkLead(lead)).toEqual({});
-    expect(Object.keys(checkLead({ ...lead, fullName: 'S', mobile: '12345', consent: false })).sort()).toEqual([
-      'consent',
-      'fullName',
-      'mobile',
-    ]);
+    expect(
+      Object.keys(checkLead({ ...lead, fullName: 'S', mobile: '12345', consent: false })).sort(),
+    ).toEqual(['consent', 'fullName', 'mobile']);
     expect(checkLead({ ...lead, pincode: '0110' }).pincode).toBeTruthy();
     expect(checkLead({ ...lead, fullName: 'ABCDE1234F' }).fullName).toMatch(/PAN/);
     expect(leadBody(lead)).toEqual({
@@ -60,6 +60,8 @@ describe('P3-02 field forms', () => {
       productCategory: 'PL',
       indicativeAmount: { amount: '300000.00', currency: 'INR' },
       pincode: '411001',
+      email: null,
+      preferredLanguage: null,
       source: 'WALK_IN',
       subSource: 'FIELD_APP',
       priority: 'MEDIUM',
@@ -114,7 +116,9 @@ describe('P3-02 helpers', () => {
       severity: 'warning',
       text: 'Offline · 1 waiting — will send when signal returns',
     });
-    expect(syncBarText({ online: true, syncing: true, waiting: 2, failed: [] })?.text).toBe('Sending · 2 waiting');
+    expect(syncBarText({ online: true, syncing: true, waiting: 2, failed: [] })?.text).toBe(
+      'Sending · 2 waiting',
+    );
     expect(syncBarText({ online: true, syncing: false, waiting: 1, failed })).toEqual({
       severity: 'error',
       text: '1 could not be saved · 1 waiting',
@@ -126,7 +130,9 @@ describe('P3-02 helpers', () => {
     const key = 'BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_0QTpQtUbVlUls0VJXg7A8u-Ts1XbjhazAkj7I99e8QcYP7DkM';
     expect(vapidKeyBytes(key).length).toBe(65);
     const iphone = { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)' } as Navigator;
-    expect(pushSupport({ navigator: iphone, matchMedia: () => ({ matches: false }) as MediaQueryList })).toBe('NEEDS_INSTALL');
+    expect(pushSupport({ navigator: iphone, matchMedia: () => ({ matches: false }) as MediaQueryList })).toBe(
+      'NEEDS_INSTALL',
+    );
     const android = { userAgent: 'Android', serviceWorker: {} } as unknown as Navigator;
     expect(pushSupport({ navigator: android, PushManager: {}, Notification: {} })).toBe('SUPPORTED');
   });
@@ -149,7 +155,9 @@ describe('P3-02 field page', () => {
       </QueryClientProvider>,
     );
   const signedIn = (session: unknown) => {
-    const auth = { session, aal: undefined, recovering: false } as unknown as ReturnType<typeof AuthModule.useAuth>;
+    const auth = { session, aal: undefined, recovering: false } as unknown as ReturnType<
+      typeof AuthModule.useAuth
+    >;
     vi.mocked(AuthModule.useAuth).mockReturnValue(auth);
     vi.mocked(AuthModule.useOptionalAuth).mockReturnValue(auth);
   };
@@ -157,10 +165,18 @@ describe('P3-02 field page', () => {
   it('TEST-PWA-FIELD-008 signed in, it shows the new lead form with every field and the switch to the CRM', () => {
     signedIn({ user: { id: 'usr_rm', app_metadata: { tenant_id: 'ten_a' } } });
     const html = render();
-    for (const id of ['field', 'field.network', 'field.openCrm', 'field.tab.lead', 'field.tab.activity', 'field.lead.save']) {
+    for (const id of [
+      'field',
+      'field.network',
+      'field.openCrm',
+      'field.tab.lead',
+      'field.tab.activity',
+      'field.lead.save',
+    ]) {
       expect(html, id).toContain(`data-testid="${id}"`);
     }
-    for (const id of ['field.lead.fullName', 'field.lead.mobile', 'field.lead.consent']) expect(html).toContain(`data-testid="${id}"`);
+    for (const id of ['field.lead.fullName', 'field.lead.mobile', 'field.lead.consent'])
+      expect(html).toContain(`data-testid="${id}"`);
     expect(html).toContain('agreed, in person, to be contacted');
   });
 

@@ -23,6 +23,8 @@ import { useToast } from '../../shell/toast';
 import { PageContainer } from '../../ui';
 import { BranchSelect, ConnectorSelect } from '../admin/components';
 import { createLead, ApiError } from './api';
+import { duplicatePhrase } from './duplicate-text';
+import { useLeadDraftHandoff } from '../../pwa/lead-draft'; // P3-02 (Dipanshu)
 import {
   CONSENT_CHANNELS,
   CONSENT_PURPOSES,
@@ -39,30 +41,39 @@ export function LeadCreate() {
   const navigate = useNavigate();
   const toast = useToast();
   const me = useMe();
+  // P3-02 (Dipanshu): what is typed here carries over to field mode when the signal goes, and comes back from it.
+  const handoff = useLeadDraftHandoff();
+  const carried = handoff.initial;
 
   const [form, setForm] = useState<LeadForm>({
-    fullName: '',
-    mobile: '',
-    email: '',
-    pincode: '',
-    amount: '',
-    branchId: '',
+    fullName: carried?.fullName ?? '',
+    mobile: carried?.mobile ?? '',
+    email: carried?.email ?? '',
+    pincode: carried?.pincode ?? '',
+    amount: carried?.amount ?? '',
+    branchId: carried?.branchId ?? '',
     subSource: '',
     campaign: '',
     noticeVersion: 'v1.0',
     evidenceRef: '',
   });
-  const [productCategory, setProductCategory] = useState('PL');
+  const [productCategory, setProductCategory] = useState(carried?.productCategory || 'PL');
   const [source, setSource] = useState('WALK_IN');
   const [connectorId, setConnectorId] = useState('');
   const [priority, setPriority] = useState<'HIGH' | 'MEDIUM' | 'LOW'>('MEDIUM');
-  const [preferredLanguage, setPreferredLanguage] = useState('');
+  const [preferredLanguage, setPreferredLanguage] = useState(carried?.preferredLanguage ?? '');
   const [consentPurpose, setConsentPurpose] = useState('CONTACT');
   const [consentChannel, setConsentChannel] = useState('IN_PERSON');
 
   const [errors, setErrors] = useState<LeadFieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+
+  // P3-02 (Dipanshu): keep the handoff current (memory only).
+  useEffect(() => {
+    handoff.hold({ ...form, productCategory, preferredLanguage });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [form, productCategory, preferredLanguage]);
 
   // Default the branch to the user's own branch once it is known.
   useEffect(() => {
@@ -115,10 +126,11 @@ export function LeadCreate() {
           evidenceRef: form.evidenceRef?.trim() || null,
         },
       });
+      handoff.clear(); // P3-02 (Dipanshu): created, nothing left to carry over
       // QA Module 06 step 4: the duplicate classification is shown as soon as the lead is created.
       if (res.lead.duplicateFlag && res.lead.duplicateFlag !== 'NONE') {
         toast.warning(
-          `Lead created for ${form.fullName.trim()}, flagged as a ${res.lead.duplicateFlag.toLowerCase().replace(/_/g, ' ')} duplicate.`,
+          `Lead created for ${form.fullName.trim()}, flagged as ${duplicatePhrase(res.lead.duplicateFlag)}.`,
         );
       } else {
         toast.success(`Lead created for ${form.fullName.trim()}.`);
