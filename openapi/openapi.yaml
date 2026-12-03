@@ -142,7 +142,7 @@ components:
       properties:
         status:
           type: string
-          enum: &a211
+          enum: &a212
             - ACTIVE
             - SUSPENDED
             - OFFBOARDING
@@ -334,7 +334,7 @@ components:
               attributes:
                 type: object
                 additionalProperties: {}
-                default: &a212 {}
+                default: &a213 {}
             required:
               - code
               - label
@@ -608,7 +608,7 @@ components:
       properties:
         decision:
           type: string
-          enum: &a214
+          enum: &a215
             - APPROVED
             - DENIED
         comments:
@@ -681,7 +681,7 @@ components:
       properties:
         status:
           type: string
-          enum: &a213
+          enum: &a214
             - CANDIDATE
             - STAGING
             - PUBLISHED
@@ -964,6 +964,9 @@ components:
             - CAMPAIGN
             - API
             - OTHER
+            - FACEBOOK
+            - GOOGLE_ADS
+            - JUSTDIAL
         subSource:
           type:
             - string
@@ -1855,7 +1858,7 @@ components:
           type: string
         status:
           type: string
-          enum: &a186
+          enum: &a187
             - DRAFT
             - ACTIVE
             - PAUSED
@@ -2013,7 +2016,7 @@ components:
           type: string
         status:
           type: string
-          enum: &a187
+          enum: &a188
             - ACTIVE
             - COMPLETED
             - STOPPED
@@ -13363,7 +13366,7 @@ paths:
                     pattern: ^adj_[0-9A-HJKMNP-TV-Z]{26}$
                   adjustmentType:
                     type: string
-                    enum: &a218
+                    enum: &a219
                       - WRITE_OFF
                       - CLAWBACK
                       - CORRECTION
@@ -60575,6 +60578,1599 @@ paths:
                       - retryable
                 required:
                   - error
+  /v1/lead-sources:
+    get:
+      operationId: API-LSC-001
+      summary: The lead-capture connectors of the tenant, with their webhook path and last event (integration.manage or integration.read)
+      tags:
+        - MOD-LEAD Leads
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "403":
+          description: Missing permission
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "404":
+          description: Not found, or outside the caller tenant or scope
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "409":
+          description: Conflict (version, state or idempotency)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "422":
+          description: Validation failed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+    post:
+      operationId: API-LSC-002
+      summary: Create a lead-capture connector (integration.manage). A generated signing secret is in this answer only; Facebook takes the app secret
+      tags:
+        - MOD-LEAD Leads
+      parameters:
+        - schema:
+            type: string
+            pattern: ^[A-Za-z0-9_-]{8,128}$
+          required: true
+          name: Idempotency-Key
+          in: header
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  minLength: 3
+                  maxLength: 80
+                provider:
+                  type: string
+                  enum:
+                    - FACEBOOK
+                    - GOOGLE_ADS
+                    - JUSTDIAL
+                    - GENERIC
+                branchId:
+                  type: string
+                  minLength: 3
+                  maxLength: 64
+                productCategory:
+                  type: string
+                  enum: *a25
+                campaign:
+                  type: string
+                  minLength: 1
+                  maxLength: 100
+                noticeVersion:
+                  type: string
+                  pattern: ^[A-Za-z0-9._-]{2,40}$
+                fieldMapping:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      sourceField:
+                        type: string
+                        pattern: ^[A-Za-z0-9_.:-]{1,80}$
+                      target:
+                        type: string
+                        enum: &a186
+                          - fullName
+                          - firstName
+                          - lastName
+                          - mobile
+                          - email
+                          - pincode
+                          - productCategory
+                          - amount
+                          - campaign
+                          - preferredLanguage
+                          - consent
+                    required:
+                      - sourceField
+                      - target
+                    additionalProperties: false
+                  minItems: 1
+                  maxItems: 40
+                secret:
+                  type: string
+                  pattern: ^[A-Za-z0-9_-]{16,128}$
+              required:
+                - name
+                - provider
+                - branchId
+                - noticeVersion
+                - fieldMapping
+              additionalProperties: false
+      responses:
+        "201":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "403":
+          description: Missing permission
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "404":
+          description: Not found, or outside the caller tenant or scope
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "409":
+          description: Conflict (version, state or idempotency)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "422":
+          description: Validation failed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+  /v1/lead-sources/{id}:
+    patch:
+      operationId: API-LSC-003
+      summary: "Change a connector: name, branch, default product and campaign, notice version, field mapping, active (integration.manage)"
+      tags:
+        - MOD-LEAD Leads
+      parameters:
+        - schema:
+            type: string
+          required: true
+          name: id
+          in: path
+        - schema:
+            type: string
+          required: true
+          name: If-Match
+          in: header
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  minLength: 3
+                  maxLength: 80
+                branchId:
+                  type: string
+                  minLength: 3
+                  maxLength: 64
+                productCategory:
+                  type:
+                    - string
+                    - "null"
+                  enum: *a25
+                campaign:
+                  type:
+                    - string
+                    - "null"
+                  minLength: 1
+                  maxLength: 100
+                noticeVersion:
+                  type: string
+                  pattern: ^[A-Za-z0-9._-]{2,40}$
+                fieldMapping:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      sourceField:
+                        type: string
+                        pattern: ^[A-Za-z0-9_.:-]{1,80}$
+                      target:
+                        type: string
+                        enum: *a186
+                    required:
+                      - sourceField
+                      - target
+                    additionalProperties: false
+                  minItems: 1
+                  maxItems: 40
+                active:
+                  type: boolean
+              additionalProperties: false
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "403":
+          description: Missing permission
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "404":
+          description: Not found, or outside the caller tenant or scope
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "409":
+          description: Conflict (version, state or idempotency)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "422":
+          description: Validation failed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+  /v1/lead-sources/{id}/secret:
+    post:
+      operationId: API-LSC-004
+      summary: Replace the signing secret (integration.manage); a generated secret is in this answer only
+      tags:
+        - MOD-LEAD Leads
+      parameters:
+        - schema:
+            type: string
+          required: true
+          name: id
+          in: path
+        - schema:
+            type: string
+          required: true
+          name: If-Match
+          in: header
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                secret:
+                  type: string
+                  pattern: ^[A-Za-z0-9_-]{16,128}$
+              additionalProperties: false
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "403":
+          description: Missing permission
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "404":
+          description: Not found, or outside the caller tenant or scope
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "409":
+          description: Conflict (version, state or idempotency)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "422":
+          description: Validation failed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+  /v1/lead-sources/{id}/events:
+    get:
+      operationId: API-LSC-005
+      summary: "The latest events of a connector: created leads and rejected events with their errors (integration.manage or integration.read)"
+      tags:
+        - MOD-LEAD Leads
+      parameters:
+        - schema:
+            type: string
+          required: true
+          name: id
+          in: path
+        - schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 50
+          required: false
+          name: limit
+          in: query
+        - schema:
+            type: string
+            enum:
+              - CREATED
+              - REJECTED
+          required: false
+          name: status
+          in: query
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "403":
+          description: Missing permission
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "404":
+          description: Not found, or outside the caller tenant or scope
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "409":
+          description: Conflict (version, state or idempotency)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "422":
+          description: Validation failed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+  /public/v1/lead-sources/{connectorId}/events:
+    post:
+      operationId: API-LSC-006
+      summary: An ad platform posts a lead (signed per provider; 401 and nothing stored when not verified). Kept once per event id; the lead is created, consent source-declared, and scored
+      tags:
+        - MOD-LEAD Leads
+      security: []
+      parameters:
+        - schema:
+            type: string
+          required: true
+          name: connectorId
+          in: path
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+        "404":
+          description: Not found, or outside the caller tenant or scope
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "409":
+          description: Conflict (version, state or idempotency)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "422":
+          description: Validation failed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+    get:
+      operationId: API-LSC-007
+      summary: "Facebook webhook subscription handshake: answers hub.challenge when hub.verify_token is the connector id"
+      tags:
+        - MOD-LEAD Leads
+      security: []
+      parameters:
+        - schema:
+            type: string
+          required: true
+          name: connectorId
+          in: path
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+        "404":
+          description: Not found, or outside the caller tenant or scope
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "409":
+          description: Conflict (version, state or idempotency)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "422":
+          description: Validation failed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
   /v1/message-templates/{id}/provider-sync:
     post:
       operationId: MSG-POST-MESSAGE-TEMPLATES-PROVIDER-SYNC
@@ -60886,7 +62482,7 @@ paths:
                     type: string
                   status:
                     type: string
-                    enum: *a186
+                    enum: *a187
                   entryEventType:
                     type: string
                     enum: *a14
@@ -61164,7 +62760,7 @@ paths:
       parameters:
         - schema:
             type: string
-            enum: *a186
+            enum: *a187
           required: false
           name: status
           in: query
@@ -61430,7 +63026,7 @@ paths:
                     type: string
                   status:
                     type: string
-                    enum: *a186
+                    enum: *a187
                   entryEventType:
                     type: string
                     enum: *a14
@@ -61771,7 +63367,7 @@ paths:
                     type: string
                   status:
                     type: string
-                    enum: *a186
+                    enum: *a187
                   entryEventType:
                     type: string
                     enum: *a14
@@ -62077,7 +63673,7 @@ paths:
                     type: string
                   status:
                     type: string
-                    enum: *a186
+                    enum: *a187
                   entryEventType:
                     type: string
                     enum: *a14
@@ -62383,7 +63979,7 @@ paths:
                     type: string
                   status:
                     type: string
-                    enum: *a186
+                    enum: *a187
                   entryEventType:
                     type: string
                     enum: *a14
@@ -62667,7 +64263,7 @@ paths:
           in: path
         - schema:
             type: string
-            enum: *a187
+            enum: *a188
           required: false
           name: status
           in: query
@@ -70337,7 +71933,7 @@ paths:
                     type: string
                   environment:
                     type: string
-                    enum: &a188
+                    enum: &a189
                       - SANDBOX
                       - PRODUCTION
                   credentialsRef:
@@ -70362,7 +71958,7 @@ paths:
                     type: object
                     additionalProperties:
                       type: string
-                      enum: &a189
+                      enum: &a190
                         - SUBMITTED
                         - UNDER_PROCESSING
                         - QUERY_RAISED
@@ -70387,7 +71983,7 @@ paths:
                     type:
                       - string
                       - "null"
-                    enum: &a190
+                    enum: &a191
                       - PUSHED
                       - UPDATED
                       - NO_CHANGE
@@ -70647,7 +72243,7 @@ paths:
                   pattern: ^[A-Z][A-Z0-9_]{1,39}$
                 environment:
                   type: string
-                  enum: *a188
+                  enum: *a189
                 credentialsRef:
                   type: string
                   pattern: ^vault:\/\/tenants\/[A-Za-z0-9_-]+\/(sandbox|production)\/[A-Za-z0-9_-]+\/credentials$
@@ -70672,7 +72268,7 @@ paths:
                   type: object
                   additionalProperties:
                     type: string
-                    enum: *a189
+                    enum: *a190
                   default: {}
                 active:
                   type: boolean
@@ -70698,7 +72294,7 @@ paths:
                     type: string
                   environment:
                     type: string
-                    enum: *a188
+                    enum: *a189
                   credentialsRef:
                     type: string
                   config:
@@ -70721,7 +72317,7 @@ paths:
                     type: object
                     additionalProperties:
                       type: string
-                      enum: *a189
+                      enum: *a190
                   active:
                     type: boolean
                   webhookPath:
@@ -70734,7 +72330,7 @@ paths:
                     type:
                       - string
                       - "null"
-                    enum: *a190
+                    enum: *a191
                   version:
                     type: integer
                 required:
@@ -71240,7 +72836,7 @@ paths:
                     type:
                       - string
                       - "null"
-                    enum: *a188
+                    enum: *a189
                   lastSyncAt:
                     type:
                       - string
@@ -71249,7 +72845,7 @@ paths:
                     type:
                       - string
                       - "null"
-                    enum: *a190
+                    enum: *a191
                   statusSource:
                     type:
                       - string
@@ -71923,30 +73519,30 @@ paths:
                     type: string
                   trigger:
                     type: string
-                    enum: &a192
+                    enum: &a193
                       - MANUAL
                       - STAGE
                       - RETRY
                   status:
                     type: string
-                    enum: &a193
+                    enum: &a194
                       - COMPLETE
                       - VENDOR_ERROR
                   band:
                     type: string
-                    enum: &a191
+                    enum: &a192
                       - LOW
                       - MEDIUM
                       - HIGH
                   internalBand:
                     type: string
-                    enum: *a191
+                    enum: *a192
                   vendor:
                     type: object
                     properties:
                       status:
                         type: string
-                        enum: &a194
+                        enum: &a195
                           - NOT_CONFIGURED
                           - NO_CONSENT
                           - OK
@@ -71959,7 +73555,7 @@ paths:
                         type:
                           - string
                           - "null"
-                        enum: *a191
+                        enum: *a192
                       reference:
                         type:
                           - string
@@ -71977,7 +73573,7 @@ paths:
                       properties:
                         code:
                           type: string
-                          enum: &a195
+                          enum: &a196
                             - SAME_MOBILE
                             - SAME_EMAIL
                             - SAME_PAN
@@ -71991,7 +73587,7 @@ paths:
                             - VENDOR_UNAVAILABLE
                         severity:
                           type: string
-                          enum: &a196
+                          enum: &a197
                             - MEDIUM
                             - HIGH
                         reason:
@@ -72309,22 +73905,22 @@ paths:
                           type: string
                         trigger:
                           type: string
-                          enum: *a192
+                          enum: *a193
                         status:
                           type: string
-                          enum: *a193
+                          enum: *a194
                         band:
                           type: string
-                          enum: *a191
+                          enum: *a192
                         internalBand:
                           type: string
-                          enum: *a191
+                          enum: *a192
                         vendor:
                           type: object
                           properties:
                             status:
                               type: string
-                              enum: *a194
+                              enum: *a195
                             provider:
                               type:
                                 - string
@@ -72333,7 +73929,7 @@ paths:
                               type:
                                 - string
                                 - "null"
-                              enum: *a191
+                              enum: *a192
                             reference:
                               type:
                                 - string
@@ -72351,10 +73947,10 @@ paths:
                             properties:
                               code:
                                 type: string
-                                enum: *a195
+                                enum: *a196
                               severity:
                                 type: string
-                                enum: *a196
+                                enum: *a197
                               reason:
                                 type: string
                                 minLength: 1
@@ -72679,22 +74275,22 @@ paths:
                     type: string
                   trigger:
                     type: string
-                    enum: *a192
+                    enum: *a193
                   status:
                     type: string
-                    enum: *a193
+                    enum: *a194
                   band:
                     type: string
-                    enum: *a191
+                    enum: *a192
                   internalBand:
                     type: string
-                    enum: *a191
+                    enum: *a192
                   vendor:
                     type: object
                     properties:
                       status:
                         type: string
-                        enum: *a194
+                        enum: *a195
                       provider:
                         type:
                           - string
@@ -72703,7 +74299,7 @@ paths:
                         type:
                           - string
                           - "null"
-                        enum: *a191
+                        enum: *a192
                       reference:
                         type:
                           - string
@@ -72721,10 +74317,10 @@ paths:
                       properties:
                         code:
                           type: string
-                          enum: *a195
+                          enum: *a196
                         severity:
                           type: string
-                          enum: *a196
+                          enum: *a197
                         reason:
                           type: string
                           minLength: 1
@@ -73051,22 +74647,22 @@ paths:
                     type: string
                   trigger:
                     type: string
-                    enum: *a192
+                    enum: *a193
                   status:
                     type: string
-                    enum: *a193
+                    enum: *a194
                   band:
                     type: string
-                    enum: *a191
+                    enum: *a192
                   internalBand:
                     type: string
-                    enum: *a191
+                    enum: *a192
                   vendor:
                     type: object
                     properties:
                       status:
                         type: string
-                        enum: *a194
+                        enum: *a195
                       provider:
                         type:
                           - string
@@ -73075,7 +74671,7 @@ paths:
                         type:
                           - string
                           - "null"
-                        enum: *a191
+                        enum: *a192
                       reference:
                         type:
                           - string
@@ -73093,10 +74689,10 @@ paths:
                       properties:
                         code:
                           type: string
-                          enum: *a195
+                          enum: *a196
                         severity:
                           type: string
-                          enum: *a196
+                          enum: *a197
                         reason:
                           type: string
                           minLength: 1
@@ -73387,7 +74983,7 @@ paths:
           in: query
         - schema:
             type: string
-            enum: &a197
+            enum: &a198
               - MOBILE
               - EMAIL
               - PAN
@@ -73426,14 +75022,14 @@ paths:
                           type: string
                         kind:
                           type: string
-                          enum: *a197
+                          enum: *a198
                         displayHint:
                           type: string
                         reason:
                           type: string
                         source:
                           type: string
-                          enum: &a198
+                          enum: &a199
                             - MANUAL
                             - INDUSTRY_LIST
                         active:
@@ -73711,7 +75307,7 @@ paths:
               properties:
                 kind:
                   type: string
-                  enum: *a197
+                  enum: *a198
                 value:
                   type: string
                   minLength: 2
@@ -73737,14 +75333,14 @@ paths:
                     type: string
                   kind:
                     type: string
-                    enum: *a197
+                    enum: *a198
                   displayHint:
                     type: string
                   reason:
                     type: string
                   source:
                     type: string
-                    enum: *a198
+                    enum: *a199
                   active:
                     type: boolean
                   deactivatedAt:
@@ -74033,14 +75629,14 @@ paths:
                     type: string
                   kind:
                     type: string
-                    enum: *a197
+                    enum: *a198
                   displayHint:
                     type: string
                   reason:
                     type: string
                   source:
                     type: string
-                    enum: *a198
+                    enum: *a199
                   active:
                     type: boolean
                   deactivatedAt:
@@ -74295,7 +75891,7 @@ paths:
               properties:
                 direction:
                   type: string
-                  enum: &a199
+                  enum: &a200
                     - TO_LENDER
                     - FROM_CONNECTOR
                 number:
@@ -74596,7 +76192,7 @@ paths:
       parameters:
         - schema:
             type: string
-            enum: *a199
+            enum: *a200
           required: false
           name: direction
           in: query
@@ -76327,7 +77923,7 @@ paths:
               properties:
                 connectorType:
                   type: string
-                  enum: &a200
+                  enum: &a201
                     - INDIVIDUAL
                     - PROPRIETORSHIP
                     - PARTNERSHIP
@@ -76632,7 +78228,7 @@ paths:
           in: query
         - schema:
             type: string
-            enum: *a200
+            enum: *a201
           required: false
           name: connectorType
           in: query
@@ -85717,7 +87313,7 @@ paths:
               properties:
                 subjectType:
                   type: string
-                  enum: &a201
+                  enum: &a202
                     - CUSTOMER
                     - LOAN_APPLICATION
                     - LEAD
@@ -85727,7 +87323,7 @@ paths:
                   maxLength: 64
                 checkType:
                   type: string
-                  enum: &a202
+                  enum: &a203
                     - PAN
                     - GST
                     - CIN
@@ -85740,12 +87336,12 @@ paths:
                     - BANK_ACCOUNT
                 method:
                   type: string
-                  enum: &a204
+                  enum: &a205
                     - MANUAL
                     - PROVIDER_AUTOMATED
                 purpose:
                   type: string
-                  enum: &a205
+                  enum: &a206
                     - KYC
                     - FINANCIAL_UNDERWRITING
                     - EMPLOYMENT_CHECK
@@ -85756,7 +87352,7 @@ paths:
                   pattern: ^cnst_[0-9A-HJKMNP-TV-Z]{26}$
                 result:
                   type: string
-                  enum: &a203
+                  enum: &a204
                     - VERIFIED
                     - REJECTED
                     - FLAGGED
@@ -86050,7 +87646,7 @@ paths:
           in: query
         - schema:
             type: string
-            enum: *a201
+            enum: *a202
           required: false
           name: subjectType
           in: query
@@ -86061,19 +87657,19 @@ paths:
           in: query
         - schema:
             type: string
-            enum: *a202
+            enum: *a203
           required: false
           name: checkType
           in: query
         - schema:
             type: string
-            enum: *a203
+            enum: *a204
           required: false
           name: result
           in: query
         - schema:
             type: string
-            enum: *a204
+            enum: *a205
           required: false
           name: method
           in: query
@@ -86318,7 +87914,7 @@ paths:
                   properties:
                     subjectType:
                       type: string
-                      enum: *a201
+                      enum: *a202
                     subjectId:
                       type: string
                       minLength: 5
@@ -86332,7 +87928,7 @@ paths:
                       maxLength: 120
                     purpose:
                       type: string
-                      enum: *a205
+                      enum: *a206
                       default: KYC
                     check:
                       type: string
@@ -86351,7 +87947,7 @@ paths:
                   properties:
                     subjectType:
                       type: string
-                      enum: *a201
+                      enum: *a202
                     subjectId:
                       type: string
                       minLength: 5
@@ -86365,7 +87961,7 @@ paths:
                       maxLength: 120
                     purpose:
                       type: string
-                      enum: *a205
+                      enum: *a206
                       default: KYC
                     check:
                       type: string
@@ -86384,7 +87980,7 @@ paths:
                   properties:
                     subjectType:
                       type: string
-                      enum: *a201
+                      enum: *a202
                     subjectId:
                       type: string
                       minLength: 5
@@ -86398,7 +87994,7 @@ paths:
                       maxLength: 120
                     purpose:
                       type: string
-                      enum: *a205
+                      enum: *a206
                       default: KYC
                     check:
                       type: string
@@ -86892,7 +88488,7 @@ paths:
               properties:
                 bureau:
                   type: string
-                  enum: &a206
+                  enum: &a207
                     - CIBIL
                     - CRIF
                     - EXPERIAN
@@ -86931,12 +88527,12 @@ paths:
                     pattern: ^cnst_[0-9A-HJKMNP-TV-Z]{26}$
                   bureau:
                     type: string
-                    enum: *a206
+                    enum: *a207
                   provider:
                     type: string
                   outcome:
                     type: string
-                    enum: &a207
+                    enum: &a208
                       - SCORED
                       - NO_HISTORY
                   reportDate:
@@ -87262,7 +88858,7 @@ paths:
           in: query
         - schema:
             type: string
-            enum: *a206
+            enum: *a207
           required: false
           name: bureau
           in: query
@@ -87291,12 +88887,12 @@ paths:
                           pattern: ^cnst_[0-9A-HJKMNP-TV-Z]{26}$
                         bureau:
                           type: string
-                          enum: *a206
+                          enum: *a207
                         provider:
                           type: string
                         outcome:
                           type: string
-                          enum: *a207
+                          enum: *a208
                         reportDate:
                           type: string
                         score:
@@ -87623,7 +89219,7 @@ paths:
           in: path
         - schema:
             type: string
-            enum: *a206
+            enum: *a207
           required: false
           name: bureau
           in: query
@@ -87647,12 +89243,12 @@ paths:
                     pattern: ^cnst_[0-9A-HJKMNP-TV-Z]{26}$
                   bureau:
                     type: string
-                    enum: *a206
+                    enum: *a207
                   provider:
                     type: string
                   outcome:
                     type: string
-                    enum: *a207
+                    enum: *a208
                   reportDate:
                     type: string
                   score:
@@ -90643,7 +92239,7 @@ paths:
                 weeklyHours:
                   type: object
                   properties:
-                    MON: &a208
+                    MON: &a209
                       type: array
                       items:
                         type: object
@@ -90659,19 +92255,19 @@ paths:
                           - end
                         additionalProperties: false
                       maxItems: 4
-                    TUE: *a208
-                    WED: *a208
-                    THU: *a208
-                    FRI: *a208
-                    SAT: *a208
-                    SUN: *a208
+                    TUE: *a209
+                    WED: *a209
+                    THU: *a209
+                    FRI: *a209
+                    SAT: *a209
+                    SUN: *a209
                 holidays:
                   type: array
                   items:
                     type: string
                     pattern: ^\d{4}-\d{2}-\d{2}$
                   maxItems: 100
-                  default: &a210 []
+                  default: &a211 []
                 quietHours:
                   type:
                     - object
@@ -92706,7 +94302,7 @@ paths:
                       weeklyHours:
                         type: object
                         properties:
-                          MON: &a209
+                          MON: &a210
                             type: array
                             items:
                               type: object
@@ -92722,19 +94318,19 @@ paths:
                                 - end
                               additionalProperties: false
                             maxItems: 4
-                          TUE: *a209
-                          WED: *a209
-                          THU: *a209
-                          FRI: *a209
-                          SAT: *a209
-                          SUN: *a209
+                          TUE: *a210
+                          WED: *a210
+                          THU: *a210
+                          FRI: *a210
+                          SAT: *a210
+                          SUN: *a210
                       holidays:
                         type: array
                         items:
                           type: string
                           pattern: ^\d{4}-\d{2}-\d{2}$
                         maxItems: 100
-                        default: *a210
+                        default: *a211
                       quietHours:
                         type:
                           - object
@@ -93013,7 +94609,7 @@ paths:
       parameters:
         - schema:
             type: string
-            enum: *a211
+            enum: *a212
           required: false
           name: status
           in: query
@@ -94966,7 +96562,7 @@ paths:
                       attributes:
                         type: object
                         additionalProperties: {}
-                        default: *a212
+                        default: *a213
                     required:
                       - code
                       - label
@@ -97313,7 +98909,7 @@ paths:
               properties:
                 status:
                   type: string
-                  enum: *a213
+                  enum: *a214
                 gitTag:
                   type:
                     - string
@@ -97797,7 +99393,7 @@ paths:
               properties:
                 decision:
                   type: string
-                  enum: *a214
+                  enum: *a215
                 comments:
                   type: string
               required:
@@ -99037,20 +100633,20 @@ paths:
                 modules:
                   type: object
                   properties:
-                    MOD-WFA: &a215
+                    MOD-WFA: &a216
                       type: boolean
-                    MOD-COM: *a215
-                    MOD-PAY: *a215
-                    MOD-REC: *a215
-                    MOD-INV: *a215
-                    MOD-RPT: *a215
-                    MOD-IMP: *a215
-                    MOD-CON: *a215
-                    MOD-CPT: *a215
-                    MOD-PERF: *a215
-                    MOD-VER: *a215
-                    MOD-DSH: *a215
-                    MOD-API: *a215
+                    MOD-COM: *a216
+                    MOD-PAY: *a216
+                    MOD-REC: *a216
+                    MOD-INV: *a216
+                    MOD-RPT: *a216
+                    MOD-IMP: *a216
+                    MOD-CON: *a216
+                    MOD-CPT: *a216
+                    MOD-PERF: *a216
+                    MOD-VER: *a216
+                    MOD-DSH: *a216
+                    MOD-API: *a216
               required:
                 - modules
               additionalProperties: false
@@ -101977,7 +103573,7 @@ paths:
                   pattern: ^\d{4}-(0[1-9]|1[0-2])$
                 format:
                   type: string
-                  enum: &a216
+                  enum: &a217
                     - MT940
                     - CSV
                   default: MT940
@@ -102230,7 +103826,7 @@ paths:
                   pattern: ^\d{4}-(0[1-9]|1[0-2])$
                 format:
                   type: string
-                  enum: *a216
+                  enum: *a217
                   default: MT940
                 rawFeedContent:
                   type: string
@@ -102952,7 +104548,7 @@ paths:
           in: query
         - schema:
             type: string
-            enum: &a217
+            enum: &a218
               - SHORT_REMITTANCE
               - OVER_REMITTANCE
               - MISSING_REMITTANCE
@@ -103207,7 +104803,7 @@ paths:
                     - INVESTIGATING
                 classification:
                   type: string
-                  enum: *a217
+                  enum: *a218
                 resolutionNote:
                   type: string
                   minLength: 5
@@ -103449,7 +105045,7 @@ paths:
               properties:
                 type:
                   type: string
-                  enum: *a218
+                  enum: *a219
                 amount:
                   type: number
                   exclusiveMinimum: 0
@@ -106536,7 +108132,7 @@ paths:
       parameters:
         - schema:
             type: string
-            enum: &a220
+            enum: &a221
               - OPEN
               - IN_PROGRESS
               - RESOLVED
@@ -106546,7 +108142,7 @@ paths:
           in: query
         - schema:
             type: string
-            enum: &a219
+            enum: &a220
               - P1
               - P2
               - P3
@@ -106607,7 +108203,7 @@ paths:
                           type: string
                         referenceType:
                           type: string
-                          enum: &a221
+                          enum: &a222
                             - LEAD
                             - CUSTOMER
                             - LOAN_APPLICATION
@@ -106624,7 +108220,7 @@ paths:
                             - "null"
                         issueType:
                           type: string
-                          enum: &a222
+                          enum: &a223
                             - BUG
                             - DATA_FIX
                             - ACCESS
@@ -106633,10 +108229,10 @@ paths:
                             - OTHER
                         priority:
                           type: string
-                          enum: *a219
+                          enum: *a220
                         status:
                           type: string
-                          enum: *a220
+                          enum: *a221
                         title:
                           type: string
                         description:
@@ -106942,7 +108538,7 @@ paths:
               properties:
                 referenceType:
                   type: string
-                  enum: *a221
+                  enum: *a222
                 referenceId:
                   type:
                     - string
@@ -106956,10 +108552,10 @@ paths:
                   pattern: ^[A-Z][A-Z0-9_]{0,59}$
                 issueType:
                   type: string
-                  enum: *a222
+                  enum: *a223
                 priority:
                   type: string
-                  enum: *a219
+                  enum: *a220
                   default: P3
                 title:
                   type: string
@@ -106987,7 +108583,7 @@ paths:
                     type: string
                   referenceType:
                     type: string
-                    enum: *a221
+                    enum: *a222
                   referenceId:
                     type:
                       - string
@@ -106998,13 +108594,13 @@ paths:
                       - "null"
                   issueType:
                     type: string
-                    enum: *a222
+                    enum: *a223
                   priority:
                     type: string
-                    enum: *a219
+                    enum: *a220
                   status:
                     type: string
-                    enum: *a220
+                    enum: *a221
                   title:
                     type: string
                   description:
@@ -107821,7 +109417,7 @@ paths:
                     type: string
                   referenceType:
                     type: string
-                    enum: *a221
+                    enum: *a222
                   referenceId:
                     type:
                       - string
@@ -107832,13 +109428,13 @@ paths:
                       - "null"
                   issueType:
                     type: string
-                    enum: *a222
+                    enum: *a223
                   priority:
                     type: string
-                    enum: *a219
+                    enum: *a220
                   status:
                     type: string
-                    enum: *a220
+                    enum: *a221
                   title:
                     type: string
                   description:
@@ -108133,7 +109729,7 @@ paths:
               properties:
                 priority:
                   type: string
-                  enum: *a219
+                  enum: *a220
                 assigneeId:
                   type:
                     - string
@@ -108142,7 +109738,7 @@ paths:
                   maxLength: 64
                 issueType:
                   type: string
-                  enum: *a222
+                  enum: *a223
               additionalProperties: false
       responses:
         "200":
@@ -108156,7 +109752,7 @@ paths:
                     type: string
                   referenceType:
                     type: string
-                    enum: *a221
+                    enum: *a222
                   referenceId:
                     type:
                       - string
@@ -108167,13 +109763,13 @@ paths:
                       - "null"
                   issueType:
                     type: string
-                    enum: *a222
+                    enum: *a223
                   priority:
                     type: string
-                    enum: *a219
+                    enum: *a220
                   status:
                     type: string
-                    enum: *a220
+                    enum: *a221
                   title:
                     type: string
                   description:
@@ -108475,7 +110071,7 @@ paths:
               properties:
                 toStatus:
                   type: string
-                  enum: *a220
+                  enum: *a221
                 rootCause:
                   type: string
                   minLength: 5
@@ -108495,7 +110091,7 @@ paths:
                     type: string
                   referenceType:
                     type: string
-                    enum: *a221
+                    enum: *a222
                   referenceId:
                     type:
                       - string
@@ -108506,13 +110102,13 @@ paths:
                       - "null"
                   issueType:
                     type: string
-                    enum: *a222
+                    enum: *a223
                   priority:
                     type: string
-                    enum: *a219
+                    enum: *a220
                   status:
                     type: string
-                    enum: *a220
+                    enum: *a221
                   title:
                     type: string
                   description:

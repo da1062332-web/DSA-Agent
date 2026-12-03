@@ -10,6 +10,8 @@ import type { ApiDeps } from '../../types';
 import { registerLeadExtraRoutes } from './lead-extras';
 import { registerTelecallingRoutes } from './telecalling';
 import { registerReasonMasterRoutes } from './reason-masters';
+import { registerLeadSourceRoutes } from './lead-sources';
+import { rescoreLead } from './lead-score';
 import { LeadService } from './lead-service';
 import { SqlLeadRepository, type LeadRepository } from './repository';
 import {
@@ -91,6 +93,8 @@ export function createRouter(
   registerLeadExtraRoutes(router, deps, service, repository);
   registerTelecallingRoutes(router, deps, service, repository);
   registerReasonMasterRoutes(router, deps, service);
+  // P4-02: lead-capture connectors (Settings > Lead sources).
+  registerLeadSourceRoutes(router, deps);
 
   // API-LEAD-001: POST /v1/leads — Create Lead
   router.post('/leads', async (req: Request, res: Response) => {
@@ -156,6 +160,10 @@ export function createRouter(
     const { resource, etag } = await deps.txRunner.withTenantTx(ctx, async (tx) =>
       service.updateLead(tx, ctx, id, ifMatch, parseResult.data),
     );
+    // P4-02: an edit can change the score (email, pincode, amount, enquiry outcome) and emits no event, so rescore now. Only the
+    // score columns change, so the ETag above stays current.
+    const scored = await rescoreLead(deps, ctx.principal.tenantId, id, ctx.correlationId);
+    if (scored) Object.assign(resource, { score: scored.score, scoreReasons: scored.reasons });
 
     res.setHeader('ETag', etag);
     res.json(resource);

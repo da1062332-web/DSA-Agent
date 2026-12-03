@@ -171,6 +171,9 @@ export const ID_PREFIXES = [
   // P4-01 (migration 0113): reason master, lead enquiry history (the follow-up thread).
   'rsn',
   'leh',
+  // P4-02 (migration 0114): lead-source connector, lead-source event.
+  'lsc',
+  'lse',
 ] as const;
 export type IdPrefix = (typeof ID_PREFIXES)[number];
 

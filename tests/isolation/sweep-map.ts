@@ -62,6 +62,7 @@ export const SEGMENT_TABLE: Record<string, string> = {
   'payout-batches': 'payout_batch',
   'payout-requests': 'payout_request',
   'reason-masters': 'reason_master', // P4-01 (Bhushan)
+  'lead-sources': 'lead_source_connector', // P4-02 (Bhushan)
   payouts: 'payout_request',
   'product-versions': 'loan_product_version',
   products: 'loan_product',

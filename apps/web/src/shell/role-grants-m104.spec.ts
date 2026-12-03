@@ -45,6 +45,8 @@ describe('TEST-ACC-P0-07 migration 104 removes the screens each role does not us
         'Automation rules',
         'Integrations',
         'Invoices',
+        // P4-02: Settings > Lead sources needs integration.read or integration.manage, as Integrations does.
+        'Lead sources',
         'Reconciliation',
         'Verification workbench',
       ].sort(),
