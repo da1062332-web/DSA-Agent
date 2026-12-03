@@ -15,6 +15,7 @@ import { createNotificationSubscriber } from './modules/crm/notifications/event-
 import { createPushSubscriber } from './modules/crm/notifications/push/push-subscriber';
 import { pushTransportFromEnv } from './modules/crm/notifications/push/push-transport';
 import { createCommissionSubscriber } from './modules/finance/commission-subscriber';
+import { createClawbackSubscriber } from './modules/finance/clawback-subscriber';
 import { PostgresDataSharingPort } from './modules/compliance/data-sharing-port';
 import { createConsentPort, createPartyPort } from './modules/crm/customers/consent-port';
 import { createBorrowerFinancialsPort } from './modules/crm/customers/borrower-financials-port';
@@ -219,6 +220,9 @@ export function createOutboxSubscribers(deps: ApiDeps): OutboxSubscriber[] {
     createPushSubscriber(deps, pushTransportFromEnv()),
     // P2-01: a verified disbursement tranche is priced from the lender's payout grid without anyone pressing calculate.
     createCommissionSubscriber(deps),
+    // P2-02: a sanction cancelled inside the lender's clawback window proposes the reversal (PENDING only — SOD-07
+    // still needs a second person to approve money going back out).
+    createClawbackSubscriber(deps),
     // P4-15: a verified bank-analysis provider webhook updates its analysis (fail closed on an unrecognised result).
     createBankAnalysisWebhookSubscriber(deps),
     // P4-08: the customer is told at each stage (a STAGE_MESSAGE job per matching channel), only for a tenant that switched it on.
