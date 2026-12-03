@@ -89,6 +89,11 @@ export interface ApplicationSummary {
    * 2026-11-30 (additive and optional, Contracts §15, P2-03): commission on a verified disbursement is split up this connector's chain.
    */
   connectorId?: string | null;
+  /**
+   * The lead the application was converted from, or null when it was opened without one. Added 2026-12-03 (additive and optional,
+   * Contracts §15, P4-03): the lender case's dedupe view lists the internal matches found for that lead.
+   */
+  leadId?: string | null;
 }
 
 /**

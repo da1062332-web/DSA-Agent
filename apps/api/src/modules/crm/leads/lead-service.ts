@@ -2,7 +2,9 @@
 import {
   AppError,
   coarseDisqualificationReason,
+  DEDUPE_MATCH_REASONS as DEDUPE_REASONS,
   DISQUALIFY_REASON_TYPES,
+  type DedupeMatchReason,
   type ApplicationPort,
   type AuditPort,
   type DecisionPort,
@@ -29,11 +31,23 @@ import {
   validatePincode,
 } from './normalizer';
 import { assertFollowUpTime, pickReason } from './reasons';
+import { findDedupeCandidates } from './lead-dedupe';
 import type { LeadAssignmentRow, LeadRepository, LeadRow, ReasonRow } from './repository';
 import { validateLeadTransition } from './state-machine';
 
 /** P4-01: the states in which an enquiry outcome may be recorded. */
 const ENQUIRY_OPEN_STATES: LeadRow['state'][] = ['NEW', 'CONTACT_ATTEMPTED', 'IN_PROGRESS', 'QUALIFIED'];
+
+/** P4-03: a year of birth may not be after the current year (the schema already bounds it to 1900-2100). */
+function checkBirthYear(year: number | null | undefined, now: Date): number | null {
+  if (year == null) return null;
+  if (year > now.getUTCFullYear()) {
+    throw AppError.of('VALIDATION_ERROR', 'The year of birth cannot be in the future.', [
+      { field: 'birthYear', issue: 'IN_FUTURE' },
+    ]);
+  }
+  return year;
+}
 
 function parseLockVersion(ifMatch: string): number {
   const cleaned = ifMatch.replace(/^W\//, '').replace(/^"|"$/g, '');
@@ -86,6 +100,7 @@ export class LeadService {
         : null,
       pincode: lead.pincode,
       preferredLanguage: lead.preferred_language ?? null,
+      birthYear: lead.birth_year ?? null,
       source: lead.source,
       subSource: lead.sub_source,
       campaign: lead.campaign,
@@ -299,6 +314,7 @@ export class LeadService {
     const emailNorm = normalizeEmail(input.email);
     const emailHash = emailNorm ? computeEmailHash(tenantId, emailNorm) : null;
     const pincode = validatePincode(input.pincode);
+    const birthYear = checkBirthYear(input.birthYear, ctx.now);
 
     // Free text S3 protection
     assertNoS3Data(input.fullName, 'fullName');
@@ -325,7 +341,8 @@ export class LeadService {
           facts: {
             pair: {
               same_mobile: existingMatches.length > 0,
-              same_email: false,
+              same_email:
+                !!emailHash && existingMatches.some((m) => !!m.email_hash && m.email_hash.equals(emailHash)),
               name_similarity: '1.0',
               days_since_existing_created: 0,
               same_branch: existingMatches.some((m) => m.branch_id === input.branchId),
@@ -358,6 +375,25 @@ export class LeadService {
         for (const m of existingMatches) duplicateCandidateIds.push(m.id);
       }
     }
+
+    // P4-03 (M-115): the e-mail and the name with birth year and pincode. These only ever flag a POSSIBLE duplicate; the mobile match
+    // above keeps its own classification. Each pair carries the reasons it matched.
+    const mobileFlagged = new Set(duplicateCandidateIds);
+    const matchReasons = new Map<string, DedupeMatchReason[]>(
+      [...mobileFlagged].map((id) => [id, ['MOBILE']]),
+    );
+    const extraCandidates = await findDedupeCandidates(
+      this.deps.repository,
+      tx,
+      tenantId,
+      { fullName: input.fullName, emailHash, pincode, birthYear },
+      existingMatches,
+    );
+    for (const c of extraCandidates) {
+      matchReasons.set(c.lead.id, c.reasons);
+      if (!mobileFlagged.has(c.lead.id)) duplicateCandidateIds.push(c.lead.id);
+    }
+    if (duplicateFlag === 'NONE' && extraCandidates.length > 0) duplicateFlag = 'POSSIBLE';
 
     // Owner determination (BR-DOM-003: owner required)
     let ownerUserId: string | null = null;
@@ -397,6 +433,7 @@ export class LeadService {
       amount_currency: input.indicativeAmount?.currency ?? 'INR',
       pincode: pincode,
       preferred_language: input.preferredLanguage ?? null,
+      birth_year: birthYear,
       source: input.source,
       sub_source: input.subSource ?? null,
       campaign: input.campaign ?? null,
@@ -455,11 +492,30 @@ export class LeadService {
           tenant_id: tenantId,
           left_id: existingId,
           right_id: leadId,
-          classification: duplicateFlag as 'POSSIBLE' | 'EXACT' | 'ATTRIBUTION_CONFLICT',
+          classification: mobileFlagged.has(existingId)
+            ? (duplicateFlag as 'POSSIBLE' | 'EXACT' | 'ATTRIBUTION_CONFLICT')
+            : 'POSSIBLE',
           decision_record_id: duplicateDecisionId,
           created_by: ctx.principal.id,
+          match_reasons: matchReasons.get(existingId) ?? ['MOBILE'],
         })),
       );
+    }
+    // P4-03: the internal dedupe answer, kept with the lead (the lender case's dedupe view lists it). Ids and reasons only.
+    if (duplicateFlag !== 'NONE' && this.deps.repository.insertDedupeResult) {
+      const ids = [...new Set(duplicateCandidateIds)];
+      await this.deps.repository.insertDedupeResult(tx, {
+        id: this.nextId('ddr'),
+        tenant_id: tenantId,
+        subject_type: 'LEAD',
+        subject_id: leadId,
+        match_reasons: DEDUPE_REASONS.filter((r) =>
+          ids.some((id) => (matchReasons.get(id) ?? ['MOBILE']).includes(r)),
+        ),
+        matched_ids: ids,
+        checked_at: now,
+        recorded_by: ctx.principal.id,
+      });
     }
 
     // 2. Insert Consent Record
@@ -534,7 +590,12 @@ export class LeadService {
         event_version: 1,
         subject_type: 'LEAD',
         subject_id: leadId,
-        payload: { leadId, duplicateFlag, candidateIds: duplicateCandidateIds },
+        payload: {
+          leadId,
+          duplicateFlag,
+          candidateIds: duplicateCandidateIds,
+          matchReasons: DEDUPE_REASONS.filter((r) => [...matchReasons.values()].some((rs) => rs.includes(r))),
+        },
         correlation_id: ctx.correlationId,
         chain_depth: 0,
         created_at: now,
@@ -689,6 +750,7 @@ export class LeadService {
     }
     if (pincode !== undefined) updates.pincode = pincode;
     if (input.preferredLanguage !== undefined) updates.preferred_language = input.preferredLanguage;
+    if (input.birthYear !== undefined) updates.birth_year = checkBirthYear(input.birthYear, ctx.now);
     if (input.priority !== undefined) updates.priority = input.priority;
     if (input.tags !== undefined) updates.tags = input.tags;
     if (input.nextFollowUpAt !== undefined) {

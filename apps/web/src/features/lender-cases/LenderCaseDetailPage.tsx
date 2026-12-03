@@ -19,14 +19,16 @@ import { BankingCard } from '../applications/BankingCard';
 import { Can } from '../../shell/Can';
 import { LenderFeesCard } from './LenderFeesCard'; // P4-09 (Devyani)
 import { ReportProblemButton } from '../support/ReportProblemButton'; // P4-12 (Dipanshu)
+import { DedupePanel } from './DedupePanel'; // P4-03 (Bhushan)
 
-type TabKey = 'overview' | 'package' | 'queries' | 'history';
+type TabKey = 'overview' | 'package' | 'queries' | 'history' | 'dedupe';
 
 const TAB_LABELS: Record<TabKey, string> = {
   overview: 'Overview',
   package: 'Package & Documents',
   queries: 'Queries',
   history: 'Status History',
+  dedupe: 'Dedupe', // P4-03: every match for the deal, and the lender's dedupe answers
 };
 
 /** Shows an enum value readably, e.g. UNDER_PROCESSING → "under processing". */
@@ -330,6 +332,8 @@ export function LenderCaseDetailPage(): React.ReactElement {
           columns={queryColumns}
         />
       )}
+
+      {tab === 'dedupe' && <DedupePanel caseId={c.id} lenderId={c.lenderId} status={c.status} />}
 
       {tab === 'history' && (
         <DataTable<NonNullable<typeof historyQuery.data>[number]>
