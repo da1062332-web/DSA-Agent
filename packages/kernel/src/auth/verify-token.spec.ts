@@ -164,4 +164,17 @@ describe('createTokenVerifier', () => {
     const token = await mint({ supabaseUrl: 'http://localhost:54321' });
     expect((await verifier.verify(token)).tenantId).toBe(TENANT);
   });
+
+  it('TEST-KRN-102-17 reads the session id (session_id claim), so a signed-out session can be refused; absent, there is none (DEF-23)', async () => {
+    const SESSION = '0b7d4c1e-5a3f-4e2b-9c8d-7f6e5d4c3b2a';
+    const withSession = await new SignJWT({ role: 'authenticated', session_id: SESSION, app_metadata: { tenant_id: TENANT } })
+      .setProtectedHeader({ alg: 'HS256' })
+      .setIssuer(`${SUPABASE_URL}/auth/v1`)
+      .setAudience('authenticated')
+      .setSubject(SUB)
+      .setExpirationTime('1h')
+      .sign(new TextEncoder().encode(SECRET));
+    expect((await verifier.verify(withSession)).sessionId).toBe(SESSION);
+    expect((await verifier.verify(await mint())).sessionId).toBeUndefined();
+  });
 });

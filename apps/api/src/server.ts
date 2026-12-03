@@ -18,6 +18,7 @@ import { createApp } from './app';
 import { loadConfig, scrubProvisioningSecrets, type ApiConfig } from './config';
 import { resolveTestAuth } from './test-auth';
 import { redactSecrets, registerDatabaseUrl, registerSecrets } from './http/redact';
+import { createSessionChecker } from './http/session-check';
 import { supabaseAuth } from './http/supabase-auth';
 import { createDb } from './kernel-min/db';
 import { checkDatabase } from './startup-check';
@@ -192,6 +193,8 @@ const app = createApp({
       onEmailFallback: (userId) =>
         logger.warn({ userId }, 'identity resolved by e-mail: bind this account (tools/identity-binding.ts)'),
     }),
+    // DEF-23 (manual test re-test 7): the token of a signed-out session is refused at once, not when it expires. Needs migration 0162.
+    sessions: createSessionChecker(db, { onUnavailable: (reason) => logger.warn(reason) }),
   }),
 });
 
