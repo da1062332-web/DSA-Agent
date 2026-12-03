@@ -31,6 +31,24 @@ import { CreateLeadInputSchema } from './types';
 
 type Row = Record<string, unknown>;
 const OPEN_STATES = ['NEW', 'CONTACT_ATTEMPTED', 'IN_PROGRESS', 'QUALIFIED'];
+
+/** TC-LEAD-WF2-013 / 029: re-running routing never takes an owner off a lead. A lead a person holds is reassigned instead. */
+export function assertRerouteAllowed(lead: { owner_user_id: string | null }): void {
+  if (lead.owner_user_id)
+    throw AppError.of(
+      'INVALID_STATE',
+      'This lead already has an owner, so routing was not run. Use Reassign to change the owner.',
+    );
+}
+
+/** TC-LEAD-WF2-026: routing that cannot name a person leaves the lead as it was, so say so rather than report success. */
+export function assertRoutedToPerson(routed: { ownerUserId: string | null }): void {
+  if (!routed.ownerUserId)
+    throw AppError.of(
+      'INVALID_STATE',
+      'Routing could not pick a person for this lead, so it stays as it is. Assign it manually.',
+    );
+}
 const CATEGORIES = ['PL', 'BL', 'MSME', 'LAP', 'HL', 'VL', 'GL', 'EL', 'OTHER'] as const;
 const safeText = (max: number) =>
   z
@@ -342,6 +360,23 @@ export function registerLeadExtraRoutes(
             );
             if (!updated) throw AppError.of('VERSION_CONFLICT', 'The lead changed during the merge.');
             await history(deps, tx, ctx, merged, 'MERGED', 'T-LEAD-08', 'DUPLICATE');
+            // TC-LEAD-WF2-025: any other open pair that still points at the merged lead is closed by this merge, so no review leads to a MERGED lead.
+            const closed = await sql<{ other_id: string }>`
+              update duplicate_review
+                 set status = 'MERGED', resolution = 'MERGE', survivor_id = ${survivorId}, reason = ${input.reason},
+                     resolved_by = ${ctx.principal.id}, resolved_at = ${ctx.now}, updated_by = ${ctx.principal.id}
+               where status = 'OPEN' and id <> ${String(review.id)}
+                 and (left_id = ${merged.id} or right_id = ${merged.id})
+              returning case when left_id = ${merged.id} then right_id else left_id end as other_id`.execute(
+              tx,
+            );
+            for (const { other_id } of closed.rows) {
+              await sql`
+                update lead set duplicate_flag = 'NONE', duplicate_candidate_ids = '{}', updated_by = ${ctx.principal.id}
+                 where id = ${other_id} and state <> 'MERGED' and duplicate_flag <> 'NONE'
+                   and not exists (select 1 from duplicate_review d where d.status = 'OPEN'
+                                    and (d.left_id = ${other_id} or d.right_id = ${other_id}))`.execute(tx);
+            }
             await emit(deps, tx, ctx, 'lead.merged', merged.id, {
               leadId: merged.id,
               survivorId,
@@ -398,6 +433,7 @@ export function registerLeadExtraRoutes(
           checkVersion(lead, version);
           if (!OPEN_STATES.includes(lead.state))
             throw AppError.of('INVALID_STATE', `A ${lead.state} lead is not routed.`);
+          assertRerouteAllowed(lead);
           const routed = await service.routeNewLead(tx, ctx, {
             branchId: lead.branch_id,
             productCategory: lead.product_category,
@@ -408,6 +444,7 @@ export function registerLeadExtraRoutes(
             pincode: lead.pincode,
             preferredLanguage: lead.preferred_language ?? null,
           } as never);
+          assertRoutedToPerson(routed);
           const updated = await repo.updateLead(tx, ctx.principal.tenantId, lead.id, lead.lock_version, {
             owner_user_id: routed.ownerUserId,
             owner_queue_id: routed.ownerQueueId,

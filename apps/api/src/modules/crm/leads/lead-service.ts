@@ -440,6 +440,21 @@ export class LeadService {
     // 1. Insert Lead
     await this.deps.repository.insertLead(tx, leadRow);
 
+    // TC-LEAD-WF2-028: the first owner is an assignment too, so Assigned by, Assigned time and reason are filled from the start.
+    await this.deps.repository.insertLeadAssignment(tx, {
+      id: this.nextId('asg'),
+      tenant_id: tenantId,
+      lead_id: leadId,
+      from_user_id: null,
+      from_queue_id: null,
+      to_user_id: leadRow.owner_user_id,
+      to_queue_id: leadRow.owner_user_id ? null : leadRow.owner_queue_id,
+      reason_code: isOwnOnly ? 'MANUAL' : 'AUTO_ROUTING',
+      actor: ctx.principal.id,
+      decision_record_id: routingDecisionId,
+      assigned_at: now,
+    });
+
     // 1b. SUB-LEAD.04: each duplicate pair waits for a merge-or-dismiss decision (API-LEAD-008).
     if (duplicateFlag !== 'NONE' && this.deps.repository.insertDuplicateReviews) {
       await this.deps.repository.insertDuplicateReviews(
