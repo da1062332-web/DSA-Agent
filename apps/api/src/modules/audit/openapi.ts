@@ -42,7 +42,7 @@ export function registerOpenApi(registry: OpenAPIRegistry): void {
     responses: {
       200: {
         description: 'Audit event detail',
-        content: { 'application/json': { schema: z.record(z.unknown()) } },
+        content: { 'application/json': { schema: z.record(z.string(), z.unknown()) } },
       },
       401: { description: 'Unauthenticated' },
       403: { description: 'Forbidden (requires audit.read)' },
@@ -62,7 +62,7 @@ export function registerOpenApi(registry: OpenAPIRegistry): void {
     responses: {
       200: {
         description: 'Linked MOD-BRE decision record',
-        content: { 'application/json': { schema: z.record(z.unknown()) } },
+        content: { 'application/json': { schema: z.record(z.string(), z.unknown()) } },
       },
       401: { description: 'Unauthenticated' },
       403: { description: 'Forbidden (requires audit.read)' },
@@ -168,7 +168,7 @@ export function registerOpenApi(registry: OpenAPIRegistry): void {
     responses: {
       200: {
         description: 'Evidence pack download package',
-        content: { 'application/json': { schema: z.record(z.unknown()) } },
+        content: { 'application/json': { schema: z.record(z.string(), z.unknown()) } },
       },
       401: { description: 'Unauthenticated' },
       403: { description: 'Forbidden (requires audit.export_evidence)' },

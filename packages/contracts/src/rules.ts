@@ -85,7 +85,7 @@ export const RuleDefinitionSchema = z.object({
   priority: z.number().int().nonnegative().optional(),
   enabled: z.boolean().default(true),
   conditions: z.array(RuleConditionSchema).max(25, 'Maximum 25 conditions allowed per rule'),
-  output: z.record(z.unknown()),
+  output: z.record(z.string(), z.unknown()),
   explanation: z.string().optional(),
 });
 export type RuleDefinition = z.infer<typeof RuleDefinitionSchema>;
@@ -94,7 +94,7 @@ export const RuleSetDefinitionSchema = z.object({
   schemaVersion: z.literal(1),
   hitPolicy: z.enum(HIT_POLICIES).optional(),
   aggregator: z.enum(AGGREGATORS).optional(),
-  defaultOutput: z.record(z.unknown()).nullable().optional(),
+  defaultOutput: z.record(z.string(), z.unknown()).nullable().optional(),
   rules: z.array(RuleDefinitionSchema).max(200, 'Maximum 200 rules allowed per rule set'),
 });
 export type RuleSetDefinition = z.infer<typeof RuleSetDefinitionSchema>;
@@ -104,12 +104,12 @@ export const DecisionDefinitionResponseSchema = z.object({
   key: z.string(),
   registryVersion: z.string(),
   tier: z.enum(DECISION_TIERS),
-  inputSchema: z.record(z.unknown()),
-  outputSchema: z.record(z.unknown()),
+  inputSchema: z.record(z.string(), z.unknown()),
+  outputSchema: z.record(z.string(), z.unknown()),
   allowedHitPolicies: z.array(z.enum(HIT_POLICIES)),
   bindingMode: z.enum(['EVAL', 'EVENT', 'PIN']),
   fallbackPolicy: z.enum(FALLBACK_POLICIES),
-  fallbackOutput: z.record(z.unknown()).nullable(),
+  fallbackOutput: z.record(z.string(), z.unknown()).nullable(),
   unknownPolicy: z.enum(UNKNOWN_POLICIES),
   recordingLevel: z.enum(['ALWAYS', 'SAMPLED']),
   scopeChain: z.array(z.string()),
@@ -188,7 +188,7 @@ export const UpdateRuleSetVersionRequestSchema = z.object({
   definition: RuleSetDefinitionSchema,
   hitPolicy: z.enum(HIT_POLICIES).optional(),
   aggregator: z.enum(AGGREGATORS).optional(),
-  defaultOutput: z.record(z.unknown()).nullable().optional(),
+  defaultOutput: z.record(z.string(), z.unknown()).nullable().optional(),
   changeReason: z.string().max(500).optional(),
 });
 export type UpdateRuleSetVersionRequest = z.infer<typeof UpdateRuleSetVersionRequestSchema>;
@@ -203,7 +203,7 @@ export const RuleSetVersionResponseSchema = z.object({
   aggregator: z.enum(AGGREGATORS).nullable().optional(),
   authoringForm: z.enum(['RULES', 'DECISION_TABLE']).default('RULES'),
   definition: RuleSetDefinitionSchema,
-  defaultOutput: z.record(z.unknown()).nullable().optional(),
+  defaultOutput: z.record(z.string(), z.unknown()).nullable().optional(),
   contentHash: z.string(),
   effectiveFrom: z.string().nullable().optional(),
   effectiveTo: z.string().nullable().optional(),
@@ -253,7 +253,7 @@ export type ValidationReportResponse = z.infer<typeof ValidationReportResponseSc
 
 // Simulation Schemas
 export const CreateSimulationRequestSchema = z.object({
-  facts: z.record(z.unknown()),
+  facts: z.record(z.string(), z.unknown()),
   scope: z
     .object({
       branchId: z.string().optional(),
@@ -274,13 +274,13 @@ export const SimulationResponseSchema = z.object({
   status: z.enum(['COMPLETED', 'FAILED']),
   summary: z.object({
     status: z.enum(['OK', 'NO_MATCH', 'UNKNOWN', 'ERROR', 'TIMEOUT']),
-    outputs: z.record(z.unknown()).nullable(),
+    outputs: z.record(z.string(), z.unknown()).nullable(),
     matchedRuleUids: z.array(z.string()),
     fallbackApplied: z.boolean(),
     fallbackPolicy: z.enum(FALLBACK_POLICIES).nullable().optional(),
     errorCode: z.string().nullable().optional(),
     durationUs: z.number(),
-    trace: z.record(z.unknown()).optional(),
+    trace: z.record(z.string(), z.unknown()).optional(),
   }),
   requestedBy: z.string(),
   createdAt: z.string(),
@@ -291,7 +291,7 @@ export type SimulationResponse = z.infer<typeof SimulationResponseSchema>;
 export const VersionComparisonRequestSchema = z.object({
   baseVersionId: z.string().min(1, 'baseVersionId is required'),
   targetVersionId: z.string().min(1, 'targetVersionId is required'),
-  sampleFacts: z.array(z.record(z.unknown())).optional().default([]),
+  sampleFacts: z.array(z.record(z.string(), z.unknown())).optional().default([]),
 });
 export type VersionComparisonRequest = z.infer<typeof VersionComparisonRequestSchema>;
 
@@ -307,8 +307,8 @@ export const VersionComparisonResponseSchema = z.object({
   sampleEvaluationDifferences: z.array(
     z.object({
       sampleIndex: z.number(),
-      baseOutput: z.record(z.unknown()).nullable(),
-      targetOutput: z.record(z.unknown()).nullable(),
+      baseOutput: z.record(z.string(), z.unknown()).nullable(),
+      targetOutput: z.record(z.string(), z.unknown()).nullable(),
       different: z.boolean(),
     }),
   ),
@@ -335,19 +335,19 @@ export type ImpactAnalysisResponse = z.infer<typeof ImpactAnalysisResponseSchema
 export const CreateTestCaseRequestSchema = z.object({
   name: z.string().min(1, 'Test case name is required').max(100),
   evaluationTime: z.string().datetime().optional(),
-  scope: z.record(z.unknown()).default({}),
-  input: z.record(z.unknown()),
+  scope: z.record(z.string(), z.unknown()).default({}),
+  input: z.record(z.string(), z.unknown()),
   expectedStatus: z.enum(['OK', 'NO_MATCH', 'UNKNOWN']).default('OK'),
-  expectedOutput: z.record(z.unknown()),
+  expectedOutput: z.record(z.string(), z.unknown()),
   active: z.boolean().default(true),
 });
 export type CreateTestCaseRequest = z.infer<typeof CreateTestCaseRequestSchema>;
 
 export const UpdateTestCaseRequestSchema = z.object({
   name: z.string().min(1).max(100).optional(),
-  input: z.record(z.unknown()).optional(),
+  input: z.record(z.string(), z.unknown()).optional(),
   expectedStatus: z.enum(['OK', 'NO_MATCH', 'UNKNOWN']).optional(),
-  expectedOutput: z.record(z.unknown()).optional(),
+  expectedOutput: z.record(z.string(), z.unknown()).optional(),
   active: z.boolean().optional(),
 });
 export type UpdateTestCaseRequest = z.infer<typeof UpdateTestCaseRequestSchema>;
@@ -358,10 +358,10 @@ export const TestCaseResponseSchema = z.object({
   ruleSetId: z.string(),
   name: z.string(),
   evaluationTime: z.string(),
-  scope: z.record(z.unknown()),
-  input: z.record(z.unknown()),
+  scope: z.record(z.string(), z.unknown()),
+  input: z.record(z.string(), z.unknown()),
   expectedStatus: z.enum(['OK', 'NO_MATCH', 'UNKNOWN']),
-  expectedOutput: z.record(z.unknown()),
+  expectedOutput: z.record(z.string(), z.unknown()),
   active: z.boolean(),
   lockVersion: z.number().int(),
   createdAt: z.string(),
@@ -419,7 +419,7 @@ export const EvaluateDecisionRequestSchema = z.object({
     type: z.enum(['LEAD', 'CUSTOMER', 'LOAN_APPLICATION', 'TASK']),
     id: z.string(),
   }),
-  facts: z.record(z.unknown()),
+  facts: z.record(z.string(), z.unknown()),
   scope: z
     .object({
       branchId: z.string().optional(),
@@ -437,7 +437,7 @@ export const DecisionEvaluationResponseSchema = z.object({
   decisionKey: z.string(),
   ruleSetVersionId: z.string().nullable(),
   status: z.enum(['OK', 'NO_MATCH', 'UNKNOWN', 'ERROR', 'TIMEOUT', 'NO_VERSION']),
-  outputs: z.record(z.unknown()).nullable(),
+  outputs: z.record(z.string(), z.unknown()).nullable(),
   fallbackApplied: z.boolean(),
   fallbackPolicy: z.enum(FALLBACK_POLICIES).nullable().optional(),
   errorCode: z.string().nullable().optional(),
@@ -458,8 +458,8 @@ export const DecisionRecordResponseSchema = z.object({
   evaluationTime: z.string(),
   idempotencyKey: z.string(),
   inputHash: z.string(),
-  inputSnapshot: z.record(z.unknown()),
-  outputs: z.record(z.unknown()).nullable(),
+  inputSnapshot: z.record(z.string(), z.unknown()),
+  outputs: z.record(z.string(), z.unknown()).nullable(),
   matchedRuleUids: z.array(z.string()),
   missingFields: z.array(z.string()),
   status: z.enum(['OK', 'NO_MATCH', 'UNKNOWN', 'ERROR', 'TIMEOUT', 'NO_VERSION']),

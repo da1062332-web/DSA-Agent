@@ -208,7 +208,7 @@ export type AdjustmentResponse = z.infer<typeof AdjustmentResponseSchema>;
 export const CreateRecalculationProposalInputSchema = z.object({
   reason: z.string().min(5).max(255),
   affectedCalculationIds: z.array(IdSchema('ccal')).min(1),
-  preview: z.record(z.unknown()).default({}),
+  preview: z.record(z.string(), z.unknown()).default({}),
 });
 export type CreateRecalculationProposalInput = z.infer<typeof CreateRecalculationProposalInputSchema>;
 
@@ -221,7 +221,7 @@ export const RecalculationProposalResponseSchema = z.object({
   id: IdSchema('recp'),
   reason: z.string(),
   affectedCalculationIds: z.array(z.string()),
-  preview: z.record(z.unknown()),
+  preview: z.record(z.string(), z.unknown()),
   status: z.enum(['PENDING', 'APPROVED', 'REJECTED']),
   approvedBy: z.string().nullable(),
   approvedAt: z.string().nullable(),

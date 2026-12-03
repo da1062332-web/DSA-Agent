@@ -26,6 +26,7 @@ import { LogActivityForm } from '../activities/LogActivityForm';
 import { listTasks } from '../tasks/api';
 import { TaskCompleteDialog, TaskCreateDialog } from '../tasks/TaskDialogs';
 import type { TaskLinkedType, TaskResource } from '../tasks/types';
+import { istDateTime } from './enquiry';
 
 const readable = (code: string) => code.toLowerCase().replace(/_/g, ' ');
 
@@ -97,7 +98,7 @@ export function LeadFollowUps({
                           )}
                         </Stack>
                       }
-                      secondary={`${new Date(a.occurredAt).toLocaleString()}${a.note ? ` · ${a.note}` : ''}`}
+                      secondary={`${istDateTime(a.occurredAt)}${a.note ? ` · ${a.note}` : ''}`}
                     />
                   </ListItem>
                 ))}
@@ -156,7 +157,7 @@ export function LeadFollowUps({
                             primary={t.title}
                             secondary={
                               <Box component="span">
-                                {readable(t.status)} · due {new Date(t.dueAt).toLocaleString()}
+                                {readable(t.status)} · due {istDateTime(t.dueAt)}
                                 {t.outcomeCode ? ` · ${readable(t.outcomeCode)}` : ''}
                               </Box>
                             }

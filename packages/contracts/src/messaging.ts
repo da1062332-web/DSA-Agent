@@ -195,7 +195,7 @@ export const SendMessageSchema = z.object({
   templateCode: z.string().min(1),
   templateVersion: z.number().int().positive().optional(),
   recipient: MessageRecipientSchema,
-  variables: z.record(z.union([z.string(), z.number(), z.boolean()])).default({}),
+  variables: z.record(z.string(), z.union([z.string(), z.number(), z.boolean()])).default({}),
   correlationId: z.string().optional(),
 });
 export type SendMessageInput = z.infer<typeof SendMessageSchema>;
@@ -222,7 +222,7 @@ export const MessageRecordSchema = z.object({
   templateVersionId: z.string().nullable(),
   recipientHash: z.string(),
   recipientMasked: z.string(),
-  variablesRedacted: z.record(z.unknown()),
+  variablesRedacted: z.record(z.string(), z.unknown()),
   provider: z.string(),
   providerMessageId: z.string().nullable().optional(),
   status: MessageStatusSchema,

@@ -46,10 +46,11 @@ import {
   ApiError,
 } from './api';
 import { isStaleRecordText, plainErrorMessage } from '../../api/client';
-import { leadActions, ownerIsRelationshipManager } from './lead-actions';
+import { leadActions, offerHandover } from './lead-actions';
+import { duplicateFlagLabel, moneyLabel, productLabel, sentenceCase, sourceLabel } from './lead-labels';
 import { LeadFollowUps } from './LeadFollowUps';
 import { EnquiryPanel } from './EnquiryPanel';
-import { groupedLabel, pickableReasons, reasonText } from './enquiry';
+import { groupedLabel, istDateTime, pickableReasons, reasonText } from './enquiry';
 import { useReasonMasters } from './useReasonMasters';
 import { TelecallerActions } from './TelecallerActions';
 import { useToast } from '../../shell/toast';
@@ -317,12 +318,12 @@ export function LeadDetail() {
         badge={
           <Stack direction="row" spacing={1} alignItems="center">
             <Chip
-              label={lead.state}
+              label={sentenceCase(lead.state)}
               color={lead.state === 'QUALIFIED' ? 'success' : lead.state === 'CONVERTED' ? 'primary' : 'info'}
             />
             {lead.duplicateFlag !== 'NONE' && (
               <Chip
-                label={`Duplicate: ${lead.duplicateFlag}`}
+                label={duplicateFlagLabel(lead.duplicateFlag)}
                 color="warning"
                 variant="outlined"
                 data-testid="lead.duplicate-flag"
@@ -383,11 +384,11 @@ export function LeadDetail() {
                   lead={lead}
                   etag={etag}
                   canLogCall={!!lead.ownerUserId}
-                  canHandOver={
-                    !ownerIsRelationshipManager(
-                      usersLookup.data?.find((u) => u.id === lead.ownerUserId)?.assignedRoles,
-                    )
-                  }
+                  canHandOver={offerHandover({
+                    ownerUserId: lead.ownerUserId,
+                    me: me.data,
+                    ownerRoleNames: usersLookup.data?.find((u) => u.id === lead.ownerUserId)?.assignedRoles,
+                  })}
                   onLogged={(result) => {
                     setErrorMessage(null);
                     setSuccessMessage(
@@ -618,6 +619,8 @@ export function LeadDetail() {
             <Typography variant="body1" fontWeight={600} sx={{ mt: 0.5 }}>
               {latestAssignment ? (
                 <UserName id={latestAssignment.actor} fallback="System" />
+              ) : lead.ownerUserId && !assignmentsQuery.isLoading ? (
+                'At creation'
               ) : (
                 '—'
               )}
@@ -630,10 +633,14 @@ export function LeadDetail() {
             </Typography>
             <Box sx={{ mt: 0.5, display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
               <Typography variant="body2" color="text.primary">
-                {latestAssignment ? new Date(latestAssignment.assignedAt).toLocaleString() : '—'}
+                {latestAssignment
+                  ? istDateTime(latestAssignment.assignedAt)
+                  : lead.ownerUserId && !assignmentsQuery.isLoading
+                    ? istDateTime(lead.createdAt)
+                    : '—'}
               </Typography>
               {latestAssignment?.reasonCode && (
-                <Chip size="small" label={latestAssignment.reasonCode} sx={{ height: 20, fontSize: '0.7rem' }} />
+                <Chip size="small" label={sentenceCase(latestAssignment.reasonCode)} sx={{ height: 20, fontSize: '0.7rem' }} />
               )}
             </Box>
           </Grid>
@@ -803,30 +810,28 @@ export function LeadDetail() {
                   <Typography variant="caption" color="text.secondary">
                     Product Category
                   </Typography>
-                  <Typography variant="body1">{lead.productCategory}</Typography>
+                  <Typography variant="body1">{productLabel(lead.productCategory)}</Typography>
                 </Box>
                 <Box>
                   <Typography variant="caption" color="text.secondary">
                     Indicative Amount
                   </Typography>
                   <Typography variant="body1">
-                    {lead.indicativeAmount
-                      ? `${lead.indicativeAmount.currency} ${lead.indicativeAmount.amount}`
-                      : <NotSet />}
+                    {moneyLabel(lead.indicativeAmount) ?? <NotSet />}
                   </Typography>
                 </Box>
                 <Box>
                   <Typography variant="caption" color="text.secondary">
                     Priority
                   </Typography>
-                  <Typography variant="body1">{lead.priority}</Typography>
+                  <Typography variant="body1">{sentenceCase(lead.priority)}</Typography>
                 </Box>
                 {lead.qualApplicantType && (
                   <Box>
                     <Typography variant="caption" color="text.secondary">
                       Applicant Type (Qualified)
                     </Typography>
-                    <Typography variant="body1">{lead.qualApplicantType}</Typography>
+                    <Typography variant="body1">{sentenceCase(lead.qualApplicantType)}</Typography>
                   </Box>
                 )}
                 {lead.qualRequestedAmount && (
@@ -835,7 +840,7 @@ export function LeadDetail() {
                       Requested Amount (Qualified)
                     </Typography>
                     <Typography variant="body1">
-                      {lead.qualRequestedAmount.currency} {lead.qualRequestedAmount.amount}
+                      {moneyLabel(lead.qualRequestedAmount)}
                     </Typography>
                   </Box>
                 )}
@@ -853,7 +858,7 @@ export function LeadDetail() {
                       Disqualification Reason
                     </Typography>
                     <Typography variant="body1" color="error" data-testid="lead.disqualification-reason">
-                      {reasonText(allReasons, lead.reasonId) ?? lead.disqualificationReason}
+                      {reasonText(allReasons, lead.reasonId) ?? sentenceCase(lead.disqualificationReason)}
                     </Typography>
                   </Box>
                 )}
@@ -875,7 +880,7 @@ export function LeadDetail() {
                   <Typography variant="caption" color="text.secondary">
                     Source
                   </Typography>
-                  <Typography variant="body1">{lead.source}</Typography>
+                  <Typography variant="body1">{sourceLabel(lead.source)}</Typography>
                 </Box>
                 <Box>
                   <Typography variant="caption" color="text.secondary">
@@ -898,7 +903,7 @@ export function LeadDetail() {
                     Referred At
                   </Typography>
                   <Typography variant="body1">
-                    {lead.referredAt ? new Date(lead.referredAt).toLocaleString() : <NotSet />}
+                    {lead.referredAt ? istDateTime(lead.referredAt) : <NotSet />}
                   </Typography>
                 </Box>
               </Stack>
@@ -938,7 +943,7 @@ export function LeadDetail() {
                         Last Assigned At
                       </Typography>
                       <Typography variant="body1">
-                        {new Date(latestAssignment.assignedAt).toLocaleString()}
+                        {istDateTime(latestAssignment.assignedAt)}
                       </Typography>
                     </Box>
                     {latestAssignment.reasonCode && (
@@ -947,7 +952,7 @@ export function LeadDetail() {
                           Assignment Reason
                         </Typography>
                         <Typography variant="body1">
-                          {latestAssignment.reasonCode}
+                          {sentenceCase(latestAssignment.reasonCode)}
                         </Typography>
                       </Box>
                     )}
@@ -969,7 +974,7 @@ export function LeadDetail() {
                   <Typography variant="caption" color="text.secondary">
                     Created At
                   </Typography>
-                  <Typography variant="body1">{new Date(lead.createdAt).toLocaleString()}</Typography>
+                  <Typography variant="body1">{istDateTime(lead.createdAt)}</Typography>
                 </Box>
               </Stack>
             </CardContent>
@@ -1011,11 +1016,11 @@ export function LeadDetail() {
                         </Typography>
                         <Typography variant="caption" color="text.secondary" display="block">
                           Assigned by: <strong><UserName id={asg.actor} fallback="System" /></strong>
-                          {asg.reasonCode ? ` · Reason: ${asg.reasonCode}` : ''}
+                          {asg.reasonCode ? ` · Reason: ${sentenceCase(asg.reasonCode)}` : ''}
                         </Typography>
                       </Box>
                       <Typography variant="body2" color="text.secondary">
-                        {new Date(asg.assignedAt).toLocaleString()}
+                        {istDateTime(asg.assignedAt)}
                       </Typography>
                     </Box>
                   ))}

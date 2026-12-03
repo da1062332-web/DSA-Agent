@@ -1,3 +1,4 @@
+import './zod-openapi';
 // @dsa/contracts — the only code shared across modules and with the web app (Contracts §2, §14).
 // A type used by more than one module lives here, owned by the provider of the concept.
 export * from './errors';
