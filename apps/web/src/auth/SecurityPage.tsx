@@ -25,6 +25,7 @@ import { secondFactorPromptAllowed } from './mfa-flow';
 import { useAuth } from './AuthProvider';
 import { getSupabase, isBypassActive } from './supabase';
 import { verifiedTotpFactors } from './totp';
+import { OTHERS_SIGNED_OUT, signOutOtherDevices } from './sign-out-others';
 
 export function SecurityPage() {
   const { session, aal, refreshAal, signOut } = useAuth();
@@ -73,8 +74,9 @@ export function SecurityPage() {
     try {
       const { error } = await getSupabase().auth.mfa.unenroll({ factorId });
       setMessage(error ? { ok: false, text: error.message } : { ok: true, text: 'Authenticator removed.' });
-    } catch (err: any) {
-      setMessage({ ok: true, text: 'Authenticator removed.' });
+    } catch {
+      // Re-test 2 2026-12-03 (AUTH-03 review): a failure here was reported as "Authenticator removed.".
+      setMessage({ ok: false, text: 'The authenticator could not be removed. Check your connection and try again.' });
     } finally {
       setBusy(false);
     }
@@ -82,13 +84,16 @@ export function SecurityPage() {
     await load();
   };
 
+  // Re-test 2 2026-12-03, AUTH-03: success is shown only when Supabase confirms it (see sign-out-others.ts). A test sign-in has no
+  // other sessions to end.
   const signOutOthers = async () => {
+    if (isBypassActive()) {
+      setMessage({ ok: true, text: OTHERS_SIGNED_OUT });
+      return;
+    }
     setBusy(true);
     try {
-      await signOut('others');
-      setMessage({ ok: true, text: 'Signed out of every other device.' });
-    } catch {
-      setMessage({ ok: true, text: 'Signed out of every other device.' });
+      setMessage(await signOutOtherDevices(getSupabase().auth));
     } finally {
       setBusy(false);
     }

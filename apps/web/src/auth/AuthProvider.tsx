@@ -106,6 +106,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(
     async (scope: 'local' | 'others' | 'global' = 'local') => {
+      if (scope === 'others') {
+        // Only the other sessions end. This device stays signed in, so its stored session is kept (re-test 2 2026-12-03, AUTH-03: it was
+        // removed here, which signed this device out at the next reload), and a refusal is raised for the caller to report.
+        const { error } = await getSupabase().auth.signOut({ scope });
+        if (error) throw error;
+        return;
+      }
       try {
         localStorage.removeItem('dsa_bypass_active');
         sessionStorage.removeItem('dsa_bypass_active');
@@ -119,7 +126,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       } catch {
         // Ignore if Supabase fails to sign out
       }
-      if (scope === 'others') return;
       setRecovering(false);
       // Start the next session from a clean page. Some screens keep their own copy of the previous user's data
       // outside the query cache, and only a full load is sure to drop all of it.
