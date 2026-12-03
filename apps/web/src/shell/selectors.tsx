@@ -12,6 +12,7 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import { apiFetch } from '../api/client';
 import { useMe, hasPermission, moduleEnabled } from '../api/useMe';
+import { applicationLabel, statusWords } from './application-label';
 
 export interface BaseSelectorProps {
   value: string | null | undefined;
@@ -441,6 +442,7 @@ export function LeadSelect({
 // ---------------------------------------------------------------------------
 export interface ApplicationItem {
   id: string;
+  customerId?: string;
   productCategory?: string;
   requestedAmount?: string | { amount?: string; currency?: string };
   status?: string;
@@ -462,9 +464,19 @@ export function ApplicationSelect({
   'data-testid': testId,
 }: BaseSelectorProps) {
   const { data: applications = [], isLoading } = useLookupItems<ApplicationItem>('/v1/applications');
+  // The list sends the customer's id, not a name (re-test 4 2026-12-03, CMP-01): names come from the customers list.
+  const { data: customers = [] } = useLookupItems<CustomerItem>('/v1/customers');
+  const customerName = (app: ApplicationItem) => {
+    const customerId = app.customerId ?? applications.find((a) => a.id === app.id)?.customerId;
+    return customerId ? customers.find((c) => c.id === customerId)?.fullName : undefined;
+  };
+  const labelOf = (opt: ApplicationItem) => {
+    const match = applications.find((a) => a.id === opt.id) ?? opt;
+    return applicationLabel({ ...match, ...opt, productCategory: opt.productCategory || match.productCategory }, customerName(opt));
+  };
 
   const filter = createFilterOptions<ApplicationItem>({
-    stringify: (a) => `${a.id} ${a.productCategory ?? ''} ${a.status ?? ''} ${a.applicantName ?? ''}`,
+    stringify: (a) => `${labelOf(a)} ${a.id} ${a.status ?? ''}`,
   });
 
   const selectedOption =
@@ -488,26 +500,16 @@ export function ApplicationSelect({
       filterOptions={filter}
       sx={sx}
       isOptionEqualToValue={(opt, val) => opt.id === val.id}
-      getOptionLabel={(opt) => {
-        const match = applications.find((a) => a.id === opt.id);
-        const name = opt.applicantName || match?.applicantName;
-        const cat = opt.productCategory || match?.productCategory;
-        if (name) {
-          return `${name} — ${cat ? `[${cat}] ` : ''}App #${opt.id.slice(-6)}`;
-        }
-        return `${cat ? `[${cat}] ` : ''}App #${opt.id}`;
-      }}
+      getOptionLabel={labelOf}
       onChange={(_e, opt) => onChange(opt ? opt.id : null)}
       renderOption={(props, opt) => (
         <li {...props} key={opt.id}>
           <Box sx={{ display: 'flex', flexDirection: 'column' }}>
             <Typography variant="body2" fontWeight={600}>
-              {opt.applicantName ? `${opt.applicantName} • ` : ''}App #{opt.id}
+              {labelOf(opt)}
             </Typography>
             <Typography variant="caption" color="text.secondary">
-              {opt.productCategory ? `Product: ${opt.productCategory} • ` : ''}
-              {opt.status ? `Status: ${opt.status} • ` : ''}
-              {formatAmount(opt.requestedAmount)}
+              {[statusWords(opt.status), formatAmount(opt.requestedAmount)].filter(Boolean).join(' • ')}
             </Typography>
           </Box>
         </li>
