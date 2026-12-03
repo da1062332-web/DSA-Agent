@@ -57,9 +57,9 @@ export const CreateProductVersionInputSchema = z.object({
   tenureMaxMonths: z.number().int().min(1),
   illustrativeRateText: z.string().max(255).optional().nullable(),
   feeText: z.string().max(255).optional().nullable(),
-  geoRules: z.record(z.unknown()).optional().nullable(),
+  geoRules: z.record(z.string(), z.unknown()).optional().nullable(),
   documentProfileId: z.string().optional().nullable(),
-  workflowProfile: z.record(z.unknown()).optional().nullable(),
+  workflowProfile: z.record(z.string(), z.unknown()).optional().nullable(),
 });
 export type CreateProductVersionInput = z.infer<typeof CreateProductVersionInputSchema>;
 
@@ -75,9 +75,9 @@ export const ProductVersionResponseSchema = z.object({
   tenureMaxMonths: z.number().int(),
   illustrativeRateText: z.string().nullable(),
   feeText: z.string().nullable().optional(),
-  geoRules: z.record(z.unknown()).nullable().optional(),
+  geoRules: z.record(z.string(), z.unknown()).nullable().optional(),
   documentProfileId: z.string().nullable().optional(),
-  workflowProfile: z.record(z.unknown()).nullable().optional(),
+  workflowProfile: z.record(z.string(), z.unknown()).nullable().optional(),
   status: z.enum(PRODUCT_VERSION_STATUSES),
   createdAt: z.string(),
 });

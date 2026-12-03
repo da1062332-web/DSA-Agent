@@ -1,3 +1,4 @@
+import '../zod-openapi';
 // OpenAPI 3.1 is generated from the zod schemas (Contracts §1). Common components live here (owner: Dev 1);
 // each API module registers its own paths in apps/api/src/modules/<module>/openapi.ts.
 // Output: openapi/openapi.yaml, written by tools/gen-openapi.ts. Never hand-edit it; CI fails on a diff.

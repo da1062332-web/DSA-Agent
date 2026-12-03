@@ -46,7 +46,7 @@ import {
   ApiError,
 } from './api';
 import { isStaleRecordText, plainErrorMessage } from '../../api/client';
-import { leadActions, offerHandover } from './lead-actions';
+import { isEligibleLeadAssignee, leadActions, offerHandover } from './lead-actions';
 import { duplicateFlagLabel, moneyLabel, productLabel, sentenceCase, sourceLabel } from './lead-labels';
 import { LeadFollowUps } from './LeadFollowUps';
 import { EnquiryPanel } from './EnquiryPanel';
@@ -109,30 +109,8 @@ export function LeadDetail() {
   // Same cached user list as the Assign picker; used to see whether the lead's owner is already a relationship manager (TC-LEAD-WF2-010).
   const usersLookup = useLookup<UserSummary>('/v1/users', { status: 'ACTIVE' });
 
-  const isLeadEligible = (u: UserSummary) => {
-    const isTenantWide = u.assignedRoles?.some((r: string) => {
-      const lr = r.toLowerCase();
-      return lr.includes('owner') || lr.includes('tenant administrator') || lr.includes('tenant admin');
-    });
-    if (lead?.branchId && u.primaryBranchId && u.primaryBranchId !== lead.branchId && !isTenantWide) {
-      return false;
-    }
-    if (!u.assignedRoles || u.assignedRoles.length === 0) return true;
-    return u.assignedRoles.some((r: string) => {
-      const lr = r.toLowerCase();
-      return (
-        lr.includes('sales') ||
-        lr.includes('relationship') ||
-        lr.includes('rm') ||
-        lr.includes('team manager') ||
-        lr.includes('team mgr') ||
-        lr.includes('branch manager') ||
-        lr.includes('branch mgr') ||
-        lr.includes('owner') ||
-        lr.includes('admin')
-      );
-    });
-  };
+  // TC-LEAD-WF2-021: the rule lives in lead-actions.ts so it can be tested; telecallers are offered.
+  const isLeadEligible = (u: UserSummary) => isEligibleLeadAssignee(u, lead?.branchId);
 
   const [archiveOpen, setArchiveOpen] = useState(false);
   const [moreAnchor, setMoreAnchor] = useState<HTMLElement | null>(null);

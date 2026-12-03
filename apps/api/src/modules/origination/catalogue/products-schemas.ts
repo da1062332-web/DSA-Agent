@@ -84,8 +84,8 @@ export const ProductVersionCreate = z
     geoRules: z.array(GeoRule).max(100).optional(),
     effectiveFrom: z.string().datetime().optional(),
     documentProfileId: z.string().trim().min(2).max(64).nullable().optional(),
-    workflowProfile: z.record(z.unknown()).optional(),
-    eligibilityScope: z.record(z.unknown()).optional(),
+    workflowProfile: z.record(z.string(), z.unknown()).optional(),
+    eligibilityScope: z.record(z.string(), z.unknown()).optional(),
   })
   .strict()
   .refine((v) => Number(v.amountMax) >= Number(v.amountMin), {
@@ -127,8 +127,8 @@ export const ProductVersion = z.object({
   feeText: z.string().nullable(),
   geoRules: z.array(GeoRule),
   documentProfileId: z.string().nullable(),
-  workflowProfile: z.record(z.unknown()),
-  eligibilityScope: z.record(z.unknown()),
+  workflowProfile: z.record(z.string(), z.unknown()),
+  eligibilityScope: z.record(z.string(), z.unknown()),
   status: VersionStatus,
   /** True for the single ACTIVE version whose effective date has been reached. */
   isCurrent: z.boolean(),

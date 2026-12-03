@@ -391,7 +391,7 @@ export function createRouter(deps: ApiDeps): Router {
         throw AppError.of(
           'VALIDATION_ERROR',
           'Invalid branch payload.',
-          parsed.error.errors.map((e) => ({
+          parsed.error.issues.map((e) => ({
             field: e.path.join('.'),
             issue: e.message,
           })),
@@ -604,7 +604,7 @@ export function createRouter(deps: ApiDeps): Router {
         throw AppError.of(
           'VALIDATION_ERROR',
           'Invalid branch update payload.',
-          parsed.error.errors.map((e) => ({
+          parsed.error.issues.map((e) => ({
             field: e.path.join('.'),
             issue: e.message,
           })),
@@ -787,7 +787,7 @@ export function createRouter(deps: ApiDeps): Router {
         throw AppError.of(
           'VALIDATION_ERROR',
           'Invalid configuration update payload.',
-          parsed.error.errors.map((e) => ({
+          parsed.error.issues.map((e) => ({
             field: e.path.join('.'),
             issue: e.message,
           })),

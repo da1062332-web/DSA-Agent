@@ -91,7 +91,7 @@ const FIELD_LABELS: Record<string, string> = {
  * Parses a body and, when it is refused, says which field and why ("Note must not contain identity, account or date-of-birth
  * values") instead of the generic "Request validation failed.", which is all the shared handler can say for a custom check.
  */
-export function parseInput<T>(schema: z.ZodType<T, z.ZodTypeDef, unknown>, body: unknown): T {
+export function parseInput<T>(schema: z.ZodType<T, unknown>, body: unknown): T {
   const result = schema.safeParse(body ?? {});
   if (result.success) return result.data;
   const first = result.error.issues[0]!;

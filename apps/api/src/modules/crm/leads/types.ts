@@ -113,7 +113,7 @@ export const CreateLeadInputSchema = z.object({
   source: LeadSourceSchema,
   subSource: z.string().max(100).nullable().optional(),
   campaign: z.string().max(100).nullable().optional(),
-  utm: z.record(z.unknown()).nullable().optional(),
+  utm: z.record(z.string(), z.unknown()).nullable().optional(),
   connectorId: z.string().nullable().optional(),
   priority: LeadPrioritySchema.optional().default('MEDIUM'),
   tags: z.array(z.string()).optional().default([]),

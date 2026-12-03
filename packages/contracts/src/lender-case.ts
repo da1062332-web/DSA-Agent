@@ -135,7 +135,7 @@ export const SubmissionPackageResourceSchema = z.object({
   tenantId: z.string(),
   lenderCaseId: z.string(),
   kind: PackageKindEnum,
-  manifest: z.record(z.unknown()),
+  manifest: z.record(z.string(), z.unknown()),
   manifestSha256: z.string().length(64),
   consentIds: z.array(z.string()).min(1),
   builtBy: z.string(),
@@ -155,7 +155,7 @@ export const SubmitLenderCaseResponseSchema = z.object({
   lenderCaseId: z.string(),
   status: z.literal('SUBMITTED'),
   packageId: z.string(),
-  manifest: z.record(z.unknown()),
+  manifest: z.record(z.string(), z.unknown()),
   applicationStatus: z.string(),
   dataSharingRecordId: z.string(),
 });

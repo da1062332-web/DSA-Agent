@@ -150,7 +150,7 @@ export const ExternalShareRecordSchema = z.object({
   recipientContact: ShareRecipientContactSchema,
   purpose: SharePurposeSchema,
   consentIds: z.array(z.string()),
-  manifest: z.record(z.unknown()),
+  manifest: z.record(z.string(), z.unknown()),
   expiresAt: z.string(),
   revokedAt: z.string().nullable(),
   accessCount: z.number().int().nonnegative(),

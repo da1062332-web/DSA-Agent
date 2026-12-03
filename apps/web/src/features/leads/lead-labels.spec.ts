@@ -13,6 +13,10 @@ describe('lead-labels: the lead page shows names, not API codes', () => {
     expect(sentenceCase('MANUAL')).toBe('Manual');
     expect(sentenceCase(null)).toBe('');
   });
+
+  it('TC-LEAD-WF2-022 a disqualification code with no reason on file reads as words, not the raw code', () => {
+    expect(sentenceCase('NOT_INTERESTED')).toBe('Not interested');
+  });
 });
 
 describe('lead-labels: amounts and duplicate flags', () => {
