@@ -269,7 +269,7 @@ export type BorrowerIncomeLine = z.infer<typeof BorrowerIncomeLineSchema>;
 export const LenderMatchPrefillSchema = z.object({
   applicationId: IdSchema('app'),
   inputs: LenderMatchInputsSchema,
-  sources: z.record(z.enum(LENDER_MATCH_FIELDS), z.enum(LENDER_MATCH_INPUT_SOURCES).nullable()),
+  sources: z.partialRecord(z.enum(LENDER_MATCH_FIELDS), z.enum(LENDER_MATCH_INPUT_SOURCES).nullable()),
   /** The working behind monthlyIncome and monthlyObligations, one line per borrower on the file (2026-11-28). */
   borrowers: z.array(BorrowerIncomeLineSchema).optional(),
   /** How many live properties make up collateralValue. */

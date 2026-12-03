@@ -33,10 +33,13 @@ const readable = (code: string) => code.toLowerCase().replace(/_/g, ' ');
 export function LeadFollowUps({
   subjectType,
   subjectId,
+  canLog = true,
 }: {
   /** The activity subject and the task's linked type name the same record. */
   subjectType: 'LEAD' | 'LOAN_APPLICATION';
   subjectId: string;
+  /** False while a lead has no owner: an activity cannot be logged on it (TC-LEAD-WF2-032). */
+  canLog?: boolean;
 }) {
   const me = useMe();
   const qc = useQueryClient();
@@ -68,7 +71,7 @@ export function LeadFollowUps({
           <Grid item xs={12} md={6}>
             <Stack direction="row" justifyContent="space-between" alignItems="center" mb={1}>
               <Typography variant="h6">Activity</Typography>
-              {can('activity.create') && (
+              {can('activity.create') && canLog && (
                 <Button
                   size="small"
                   variant="outlined"
@@ -77,6 +80,11 @@ export function LeadFollowUps({
                 >
                   Log call or visit
                 </Button>
+              )}
+              {can('activity.create') && !canLog && (
+                <Typography variant="caption" color="text.secondary" data-testid="lead.log-needs-owner">
+                  Assign the lead before logging an activity.
+                </Typography>
               )}
             </Stack>
             <Divider sx={{ mb: 1 }} />

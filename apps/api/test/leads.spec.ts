@@ -100,10 +100,15 @@ describe('Module 7 — Leads (MOD-LEAD)', () => {
       .send(validLeadPayload);
 
     const leadId = createRes.body.id;
+    const workedEtag = await workLead(
+      app,
+      leadId,
+      `conv_work_${Date.now()}_${Math.random().toString(36).slice(2)}`,
+    );
 
     const qualifyRes = await request(app)
       .post(`/v1/leads/${leadId}/transitions`)
-      .set('If-Match', '"0"')
+      .set('If-Match', workedEtag)
       .set('Idempotency-Key', `conv_qual_${Date.now()}_${Math.random().toString(36).slice(2)}`)
       .send({
         transitionCode: 'T-LEAD-04',
@@ -116,6 +121,17 @@ describe('Module 7 — Leads (MOD-LEAD)', () => {
       });
 
     return { id: leadId, etag: (qualifyRes.headers.etag as string) || '"2"' };
+  }
+
+  /** TC-LEAD-WF2-017: contact must be attempted before a lead is qualified or disqualified, so a new lead is first worked (T-LEAD-02). Returns its new ETag. */
+  async function workLead(app: ReturnType<typeof getApp>, leadId: string, key: string): Promise<string> {
+    const res = await request(app)
+      .post(`/v1/leads/${leadId}/transitions`)
+      .set('If-Match', '"0"')
+      .set('Idempotency-Key', key)
+      .send({ transitionCode: 'T-LEAD-02' });
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    return res.headers.etag as string;
   }
 
   describe('API-LEAD-001 POST /v1/leads — Create Lead', () => {
@@ -398,9 +414,10 @@ describe('Module 7 — Leads (MOD-LEAD)', () => {
         .send(validLeadPayload);
 
       const leadId = createRes.body.id;
+      const workedEtag = await workLead(app, leadId, 'lead_trans_04_work');
       const res = await request(app)
         .post(`/v1/leads/${leadId}/transitions`)
-        .set('If-Match', '"0"')
+        .set('If-Match', workedEtag)
         .set('Idempotency-Key', 't_lead_04_step')
         .send({
           transitionCode: 'T-LEAD-04',
@@ -426,9 +443,10 @@ describe('Module 7 — Leads (MOD-LEAD)', () => {
         .send(validLeadPayload);
 
       const leadId = createRes.body.id;
+      const workedEtag = await workLead(app, leadId, 'lead_trans_04_blank_work');
       const res = await request(app)
         .post(`/v1/leads/${leadId}/transitions`)
-        .set('If-Match', '"0"')
+        .set('If-Match', workedEtag)
         .set('Idempotency-Key', 't_lead_04_blank_step')
         .send({
           transitionCode: 'T-LEAD-04',
@@ -437,10 +455,10 @@ describe('Module 7 — Leads (MOD-LEAD)', () => {
       expect(res.status).toBe(422);
       expect(res.body.error.code).toBe('VALIDATION_ERROR');
 
-      // Verify state is unchanged
+      // Verify state is unchanged (the lead was worked to IN_PROGRESS first, and the refused qualify left it there)
       const checkRes = await request(app).get(`/v1/leads/${leadId}`);
       expect(checkRes.status).toBe(200);
-      expect(checkRes.body.state).toBe('NEW');
+      expect(checkRes.body.state).toBe('IN_PROGRESS');
     });
 
     it('TC-LEAD-017 executes T-LEAD-05 (disqualify) with disqualificationReason', async () => {
@@ -451,9 +469,10 @@ describe('Module 7 — Leads (MOD-LEAD)', () => {
         .send(validLeadPayload);
 
       const leadId = createRes.body.id;
+      const workedEtag = await workLead(app, leadId, 'lead_trans_05_work');
       const res = await request(app)
         .post(`/v1/leads/${leadId}/transitions`)
-        .set('If-Match', '"0"')
+        .set('If-Match', workedEtag)
         .set('Idempotency-Key', 't_lead_05_step')
         .send({
           transitionCode: 'T-LEAD-05',
@@ -474,10 +493,11 @@ describe('Module 7 — Leads (MOD-LEAD)', () => {
 
       const leadId = createRes.body.id;
 
-      // Disqualify lead first
+      // Disqualify lead first (work it, so contact is attempted, then disqualify)
+      const workedEtag = await workLead(app, leadId, 'lead_reopen_work');
       const disqRes = await request(app)
         .post(`/v1/leads/${leadId}/transitions`)
-        .set('If-Match', '"0"')
+        .set('If-Match', workedEtag)
         .set('Idempotency-Key', 'lead_reopen_step2')
         .send({
           transitionCode: 'T-LEAD-05',
@@ -541,7 +561,8 @@ describe('Module 7 — Leads (MOD-LEAD)', () => {
 
       expect(res.status).toBe(200);
       expect(res.body.ownerUserId).toBe('usr_new_owner_01');
-      expect(repository.assignments.length).toBe(1);
+      // Creation records the first owner as an assignment (TC-LEAD-WF2-028); this assign appends the second.
+      expect(repository.assignments).toHaveLength(2);
       expect(
         repository.outboxEvents.some(
           (e) => e.event_type === 'lead.assigned' || e.event_type === 'lead.reassigned',
@@ -935,6 +956,22 @@ describe('Module 7 — Leads (MOD-LEAD)', () => {
         owner: { userId: principalA.id },
         linked: { type: 'LEAD', id: res.body.id },
       });
+    });
+
+    it('TC-LEAD-WF2-028 creating a lead records its first owner as an assignment, with the reason, the actor and the time', async () => {
+      const res = await request(getApp())
+        .post('/v1/leads')
+        .set('Idempotency-Key', 'wf2_028_create')
+        .send(validLeadPayload);
+      expect(res.status).toBe(201);
+      expect(repository.assignments).toHaveLength(1);
+      expect(repository.assignments[0]).toMatchObject({
+        lead_id: res.body.id,
+        to_user_id: res.body.ownerUserId,
+        reason_code: 'AUTO_ROUTING',
+        actor: principalA.id,
+      });
+      expect(repository.assignments[0]!.assigned_at).toBeTruthy();
     });
 
     it('TEST-LEAD-AUD-03 conversion fails closed (503) when no ApplicationPort is wired, and the lead stays QUALIFIED', async () => {

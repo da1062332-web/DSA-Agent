@@ -274,7 +274,14 @@ describe('TEST-LEAD-P301 telecaller flow', () => {
       `select from_user_id, to_user_id, reason_code from app.lead_assignment where lead_id = $1`,
       [lead.id],
     );
-    expect(asg.rows).toEqual([{ from_user_id: SNEHA, to_user_id: RIYA, reason_code: 'MANUAL' }]);
+    // TC-LEAD-WF2-028: creation records the first owner too, so the routing row comes first and the handover after it.
+    expect(asg.rows).toHaveLength(2);
+    expect(asg.rows).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ from_user_id: null, to_user_id: SNEHA }),
+        { from_user_id: SNEHA, to_user_id: RIYA, reason_code: 'MANUAL' },
+      ]),
+    );
     const events = await env.admin.query(
       `select event_type from app.outbox_event where subject_id = $1 and event_type like 'lead.%' order by created_at, event_type`,
       [lead.id],
