@@ -51,7 +51,7 @@ export const TenantProvision = z
   .strict();
 export const TenantStatusChange = z.object({ reason: Reason }).strict();
 export const TenantEntitlementsPut = z
-  .object({ modules: z.record(z.enum(ENTITLEMENT_MODULES), z.boolean()) })
+  .object({ modules: z.partialRecord(z.enum(ENTITLEMENT_MODULES), z.boolean()) })
   .strict();
 
 type Guard = (ctx: RequestContext, code: PermissionCode) => Promise<void>;
