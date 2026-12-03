@@ -108,8 +108,12 @@ describe('offerHandover: no "Hand over to RM" on a lead the RM already holds (TC
     ).toBe(false);
   });
 
-  it('TC-LEAD-WF2-010 is offered on the telecaller own lead and on an unowned lead', () => {
+  it('TC-LEAD-WF2-010 is offered on the telecaller own lead', () => {
     expect(offerHandover({ ownerUserId: 'usr_tc', me: telecaller, ownerRoleNames: undefined })).toBe(true);
-    expect(offerHandover({ ownerUserId: null, me: rm, ownerRoleNames: undefined })).toBe(true);
+  });
+
+  it('is hidden on an unassigned lead, since there is nothing to hand over until someone holds it', () => {
+    expect(offerHandover({ ownerUserId: null, me: rm, ownerRoleNames: undefined })).toBe(false);
+    expect(offerHandover({ ownerUserId: undefined, me: telecaller, ownerRoleNames: undefined })).toBe(false);
   });
 });

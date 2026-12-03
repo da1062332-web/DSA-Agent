@@ -369,6 +369,12 @@ export function registerTelecallingRoutes(
         { key, method: 'POST', path: `/v1/leads/${id}/handover`, body: input },
         async () => {
           const lead = await openLeadFor(repo, tx, ctx, id, version);
+          // A handover moves a lead someone holds. An unassigned lead is assigned first (API-LEAD-006).
+          if (!lead.owner_user_id) {
+            throw AppError.of('INVALID_STATE', 'Assign the lead before handing it over.', [
+              { field: 'ownerUserId', issue: 'NOT_ASSIGNED' },
+            ]);
+          }
           const rmIds = (await directory.listBranchUsersWithRole!(tx, lead.branch_id, HANDOVER_ROLE)).map(
             (u) => u.userId,
           );
