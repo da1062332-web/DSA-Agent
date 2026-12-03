@@ -45,6 +45,7 @@ export const SEGMENT_TABLE: Record<string, string> = {
   'evidence-packs': 'evidence_pack',
   executions: 'automation_execution',
   exports: 'export_job',
+  fees: 'lender_fee_record', // P4-09 (Devyani) — /lender-cases/{id}/fees/{feeId}
   imports: 'import_batch',
   incidents: 'incident_record',
   invoices: 'invoice',

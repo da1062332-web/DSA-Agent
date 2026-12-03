@@ -16,6 +16,8 @@ import { ApplicationName, LenderName, UserName } from '../../shell/display';
 import { AppCard, DataTable, PageHeader, type ColumnDef } from '../../ui';
 import { NotSet } from '../../ui/NotSet';
 import { BankingCard } from '../applications/BankingCard';
+import { Can } from '../../shell/Can';
+import { LenderFeesCard } from './LenderFeesCard'; // P4-09 (Devyani)
 
 type TabKey = 'overview' | 'package' | 'queries' | 'history';
 
@@ -231,6 +233,15 @@ export function LenderCaseDetailPage(): React.ReactElement {
 
           {/* P4-15: the bank-statement analysis of the application, for the lender pack. */}
           <BankingCard applicationId={c.applicationId} />
+
+          {/* P4-09: the fees the lender charged on this attempt. Read-only without the status permission, because
+              seeing what the bank is waiting for is part of working the case; only writing needs the grant. */}
+          <Can
+            action="lender_case.update_status"
+            fallback={<LenderFeesCard caseId={c.id} canEdit={false} />}
+          >
+            <LenderFeesCard caseId={c.id} canEdit />
+          </Can>
 
           {/* The attempt actions for this application (build, submit, status, queries, withdraw). */}
           <LenderCasePanel applicationId={c.applicationId} />

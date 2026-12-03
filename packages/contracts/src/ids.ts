@@ -163,6 +163,8 @@ export const ID_PREFIXES = [
   'soff',
   // P4-11 (migration 0137): a lender's API connection.
   'lac',
+  // P4-09 (migration 0143): a fee a lender charged on a case.
+  'lfee',
 ] as const;
 export type IdPrefix = (typeof ID_PREFIXES)[number];
 
