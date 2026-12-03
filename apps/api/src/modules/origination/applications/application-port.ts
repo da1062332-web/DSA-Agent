@@ -67,12 +67,12 @@ export function createApplicationPort(deps: ApplicationPortDeps): ApplicationPor
     async getApplicationSummary(tx: Tx, ctx: RequestContext, applicationId: string, opts = {}) {
       const r = opts.forUpdate
         ? await sql<Row>`
-            select id, branch_id, customer_id, product_category, status, sub_status, lock_version, sales_owner_id,
+            select id, branch_id, customer_id, product_category, status, sub_status, lock_version, sales_owner_id, lead_id,
                    (select l.connector_id from lead l where l.tenant_id = loan_application.tenant_id and l.id = loan_application.lead_id) as connector_id
               from loan_application where id = ${applicationId} and tenant_id = ${ctx.principal.tenantId}
                for update`.execute(tx)
         : await sql<Row>`
-            select id, branch_id, customer_id, product_category, status, sub_status, lock_version, sales_owner_id,
+            select id, branch_id, customer_id, product_category, status, sub_status, lock_version, sales_owner_id, lead_id,
                    (select l.connector_id from lead l where l.tenant_id = loan_application.tenant_id and l.id = loan_application.lead_id) as connector_id
               from loan_application where id = ${applicationId} and tenant_id = ${ctx.principal.tenantId}`.execute(tx);
       return r.rows[0] ? toSummary(r.rows[0]) : null;
@@ -158,6 +158,8 @@ const toSummary = (r: Row): ApplicationSummary => ({
   version: Number(r.lock_version),
   salesOwnerId: r.sales_owner_id == null ? null : String(r.sales_owner_id),
   connectorId: (r.connector_id as string | null) ?? null,
+  // P4-03: the lead the application came from (additive).
+  leadId: (r.lead_id as string | null) ?? null,
 });
 
 /**

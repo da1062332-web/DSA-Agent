@@ -92,6 +92,11 @@ export const DOMAIN_EVENT_TYPES = [
   // Added 2026-12-02 (P4-01, Bhushan; Contracts §15): an enquiry outcome (interested, not interested, follow up) or a disqualification
   // with its reason was recorded on a lead. IDs, the outcome and the reason code only; never a name, mobile or note.
   'lead.enquiry_recorded',
+  // Added 2026-12-03 (P4-03, Bhushan; Contracts §15): a customer's PAN is held by another customer (written since P1-02, now named here
+  // so the duplicate-review subscriber can compare it type-safely), and a lender's dedupe answer was recorded on a lender case. IDs, the
+  // match kind and the outcome only; never a PAN, a name or the lender's reference.
+  'customer.duplicate_suspected',
+  'lender_case.dedupe_recorded',
 ] as const;
 export type DomainEventType = (typeof DOMAIN_EVENT_TYPES)[number];
 

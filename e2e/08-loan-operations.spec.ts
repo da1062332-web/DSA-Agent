@@ -995,4 +995,190 @@ test.describe('Persona 08: Loan Operations (ROLE-LOAN-OPS)', () => {
 
     await authPage.logout();
   });
+
+  // =========================================================================
+  // TC-LO-10: Lender fee tracking — record, chase, settle (P4-09, MOD-LNC)
+  // The DSA records what the LENDER collected and never takes a payment itself
+  // (RBI Digital Lending Directions), so this journey has no payment step and
+  // there is no control on the card that could add one.
+  // =========================================================================
+  test('TC-LO-10: Lender fee tracking — record, chase and settle a lender fee', async ({ page }) => {
+    const authPage = new AuthPage(page);
+    const CASE_ID = 'lcs_fee_001';
+
+    // The shape the API returns, written out so this journey adds no `any` of its own.
+    type MockFee = {
+      id: string;
+      lenderCaseId: string;
+      feeType: string;
+      amount: { amount: string; currency: string };
+      mode: string | null;
+      receiptRef: string | null;
+      paidOn: string | null;
+      status: string;
+      notes: string | null;
+      recordedOn: string;
+      overdue: boolean;
+      lockVersion: number;
+    };
+
+    // One fee already past the three-day window, so the chase badge has something to count.
+    const fees: MockFee[] = [
+      {
+        id: 'lfee_old_001',
+        lenderCaseId: CASE_ID,
+        feeType: 'IMD',
+        amount: { amount: '2500.00', currency: 'INR' },
+        mode: null,
+        receiptRef: null,
+        paidOn: null,
+        status: 'EXPECTED',
+        notes: null,
+        recordedOn: '2026-11-20',
+        overdue: true,
+        lockVersion: 0,
+      },
+    ];
+
+    // A quiet default for everything else this page pulls in — the banking card (P4-15), the application, lender
+    // and user name lookups. An unmocked call reaches the real API, answers 401, and the shared client signs the
+    // session out, which lands the journey back on /login with the card still showing its loading state. Playwright
+    // matches routes last-registered-first, so this goes in before the specific ones and only catches the rest.
+    await page.route('**/v1/**', async (route) => {
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: [] }) });
+    });
+
+    await page.route(`**/v1/lender-cases/${CASE_ID}`, async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        headers: { ETag: '"0"' },
+        body: JSON.stringify({
+          id: CASE_ID,
+          applicationId: 'app_fee_001',
+          lenderId: 'lnd_fee_001',
+          attemptNo: 1,
+          status: 'SUBMITTED',
+          submissionChannel: 'PORTAL',
+          lenderReference: 'HDFC-APP-77120',
+          statusSource: 'MANUAL',
+          packageId: null,
+          submittedAt: '2026-11-18T06:00:00.000Z',
+          createdAt: '2026-11-18T05:00:00.000Z',
+          lastStatusAt: '2026-11-18T06:00:00.000Z',
+          lockVersion: 0,
+        }),
+      });
+    });
+
+    // The detail page also loads these three; empty answers keep the overview quiet.
+    for (const sub of ['queries', 'history', 'package']) {
+      await page.route(`**/v1/lender-cases/${CASE_ID}/${sub}`, async (route) => {
+        await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: [] }) });
+      });
+    }
+
+    // One handler for the fee collection and the single-fee path, branching on method.
+    await page.route(`**/v1/lender-cases/${CASE_ID}/fees**`, async (route) => {
+      const req = route.request();
+      const method = req.method();
+      const url = req.url();
+
+      if (method === 'GET') {
+        await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: fees }) });
+        return;
+      }
+
+      if (method === 'POST') {
+        const body = JSON.parse(req.postData() || '{}');
+        const created = {
+          id: 'lfee_new_002',
+          lenderCaseId: CASE_ID,
+          feeType: body.feeType,
+          amount: body.amount,
+          mode: body.mode ?? null,
+          receiptRef: body.receiptRef ?? null,
+          paidOn: null,
+          status: 'EXPECTED',
+          notes: null,
+          recordedOn: '2026-12-02',
+          overdue: false,
+          lockVersion: 0,
+        };
+        fees.push(created);
+        await route.fulfill({
+          status: 201,
+          contentType: 'application/json',
+          headers: { ETag: '"0"' },
+          body: JSON.stringify(created),
+        });
+        return;
+      }
+
+      if (method === 'PATCH') {
+        const body = JSON.parse(req.postData() || '{}');
+        const feeId = url.split('/fees/')[1]!.split('?')[0]!;
+        const target = fees.find((f) => f.id === feeId)!;
+        Object.assign(target, body, {
+          status: body.status ?? target.status,
+          paidOn: body.paidOn ?? null,
+          overdue: false,
+          lockVersion: target.lockVersion + 1,
+        });
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          headers: { ETag: `"${target.lockVersion}"` },
+          body: JSON.stringify(target),
+        });
+        return;
+      }
+
+      await route.fallback();
+    });
+
+    // routeAllowed('/lender-cases/...') needs lender_case.read (shell/access.ts), and the shared loanOps fixture
+    // carries only application.read and lender_case.submit — a broad parent does not authorise a lender case read
+    // (TASK-412). The real ROLE-LOAN-OPS does hold it, so the permission is added here rather than by editing the
+    // shared persona, which other journeys assert against.
+    const loanOps = PERSONAS.loanOps!;
+    const feeOps = { ...loanOps, permissions: [...loanOps.permissions, 'lender_case.read'] };
+
+    await authPage.loginAs(feeOps, `/lender-cases/${CASE_ID}`);
+
+    // The case page itself first: if authentication or the route gate fails, this says so instead of the card's
+    // absence being blamed on the card.
+    await expect(page.locator('[data-testid="lender-case.tab.overview"]')).toBeVisible();
+
+    // Step 1: the card is on the case, and the unpaid fee is counted as something to chase.
+    const card = page.locator('[data-testid="lenderCaseFees.card"]');
+    await expect(card).toBeVisible();
+    await expect(page.locator('[data-testid="lenderCaseFees.overdue-badge"]')).toContainText('1 to chase');
+    await expect(page.locator('[data-testid="lenderCaseFees.row.lfee_old_001"]')).toContainText('2,500.00');
+    await expect(page.locator('[data-testid="lenderCaseFees.row.lfee_old_001"]')).toContainText('Unpaid since');
+
+    // Step 2: record a new fee the lender has asked for. A new fee is always EXPECTED.
+    await page.locator('[data-testid="lenderCaseFees.new-amount"]').fill('1500');
+    await page.locator('[data-testid="lenderCaseFees.new-receipt"]').fill('HDFC/LOGIN/2026/4410');
+    await page.locator('[data-testid="lenderCaseFees.add"]').click();
+
+    const newRow = page.locator('[data-testid="lenderCaseFees.row.lfee_new_002"]');
+    await expect(newRow).toBeVisible();
+    await expect(page.locator('[data-testid="lenderCaseFees.status.lfee_new_002"]')).toContainText('Expected');
+
+    // Step 3: settle it. The day the money moved is typed, never assumed — the Save button stays disabled until it is.
+    await page.locator('[data-testid="lenderCaseFees.mark-paid.lfee_new_002"]').click();
+    const save = page.locator('[data-testid="lenderCaseFees.settle-save"]');
+    await expect(save).toBeDisabled();
+    await page.locator('[data-testid="lenderCaseFees.settle-date"]').fill('2026-12-01');
+    await save.click();
+
+    await expect(page.locator('[data-testid="lenderCaseFees.status.lfee_new_002"]')).toContainText('Paid');
+    await expect(newRow).toContainText('Paid 2026-12-01');
+
+    // The old fee is still outstanding, so the case still has one fee to chase.
+    await expect(page.locator('[data-testid="lenderCaseFees.overdue-badge"]')).toContainText('1 to chase');
+
+    await authPage.logout();
+  });
 });

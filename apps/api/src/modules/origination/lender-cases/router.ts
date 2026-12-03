@@ -12,8 +12,13 @@ import {
 import { Router, type Request, type Response } from 'express';
 import type { ZodError } from 'zod';
 import type { ApiDeps } from '../../types';
+import { registerDedupeResultRoutes } from './dedupe-results';
 import { SqlLenderCaseRepository, type LenderCaseRepository } from './repository';
 import { LenderCaseService } from './service';
+import { ensureFeeReminderScheduled } from './fees-job';
+import { SqlLenderFeeRepository, type LenderFeeRepository } from './fees-repository';
+import { registerLenderFeeRoutes } from './fees-router';
+import { LenderFeeService } from './fees-service';
 
 function getRequestContext(req: Request): RequestContext {
   if (!req.ctx || !req.ctx.principal) {
@@ -75,6 +80,21 @@ export function createRouter(deps: ApiDeps): Router {
     applicationPort: deps.applicationPort,
     taskPort: deps.taskPort,
   });
+
+  // P4-09: the fees a lender charged on this case. Its own service and routes, registered here so the two sets do
+  // not share a file. Nothing in it takes a payment: a DSA must not hold or route borrower loan money.
+  const feeRepository: LenderFeeRepository =
+    ((deps as any).lenderFeeRepository as LenderFeeRepository | undefined) ?? new SqlLenderFeeRepository();
+
+  registerLenderFeeRoutes(
+    router,
+    new LenderFeeService({
+      repository: feeRepository,
+      txRunner: deps.txRunner,
+      audit: deps.audit,
+      scheduleSweep: (tx, tenantId) => ensureFeeReminderScheduled(tx, tenantId, deps),
+    }),
+  );
 
   /**
    * API-LCS-001: Create Lender Case
@@ -326,6 +346,9 @@ export function createRouter(deps: ApiDeps): Router {
   router.post('/lender-queries/:id/responses', handleQueryResponse);
   router.post('/lender-cases/:id/responses', handleQueryResponse);
   router.post('/lender-cases/:id/queries/responses', handleQueryResponse);
+
+  // P4-03 (Bhushan): the lender's dedupe answers on a case, and every match for the deal (API-DDP-001, API-DDP-002).
+  registerDedupeResultRoutes(router, deps);
 
   return router;
 }

@@ -51,6 +51,8 @@ export interface LeadForm {
   mobile: string;
   email: string;
   pincode: string;
+  /** P4-03: the year of birth (four digits), optional. */
+  birthYear?: string;
   amount: string;
   branchId: string;
   subSource: string;
@@ -97,6 +99,10 @@ export function validateLead(f: LeadForm): LeadFieldErrors {
   if (f.pincode.trim() && !/^[1-9][0-9]{5}$/.test(f.pincode.trim()))
     e.pincode = 'Enter a 6-digit pincode that does not start with 0.';
 
+  const birthYear = f.birthYear?.trim() ?? '';
+  if (birthYear && (!/^\d{4}$/.test(birthYear) || +birthYear < 1900 || +birthYear > new Date().getFullYear()))
+    e.birthYear = 'Enter the four-digit year of birth, for example 1988, or leave it blank.';
+
   if (f.amount.trim() && normalizeAmount(f.amount) === null)
     e.amount = 'Enter an amount greater than zero, for example 300000 or 300000.00.';
 
@@ -124,6 +130,7 @@ export function formFieldFor(apiField: string | undefined): keyof LeadForm | und
     mobile: 'mobile',
     email: 'email',
     pincode: 'pincode',
+    birthYear: 'birthYear',
     indicativeAmount: 'amount',
     'indicativeAmount.amount': 'amount',
     branchId: 'branchId',

@@ -7,6 +7,8 @@ export interface LeadResource {
   productCategory: string;
   indicativeAmount: { amount: string; currency: string } | null;
   pincode: string | null;
+  /** P4-03: the year of birth, when the form asked for it (not the date of birth). */
+  birthYear?: number | null;
   /** P3-01: ISO 639-1 upper case (EN, HI, MR, …), or null when not asked. */
   preferredLanguage?: string | null;
   source: string;
@@ -71,6 +73,8 @@ export interface CreateLeadPayload {
   productCategory: string;
   indicativeAmount?: { amount: string; currency: string } | null;
   pincode?: string | null;
+  /** P4-03: optional; with the name and pincode it catches a repeat borrower who comes back with another mobile. */
+  birthYear?: number | null;
   branchId: string;
   source: string;
   subSource?: string | null;

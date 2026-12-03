@@ -165,6 +165,8 @@ export const ID_PREFIXES = [
   'soff',
   // P4-11 (migration 0137): a lender's API connection.
   'lac',
+  // P4-09 (migration 0143): a fee a lender charged on a case.
+  'lfee',
   // P4-16 (migration 0136): a fraud check of an application, and an entry of the negative list.
   'frc',
   'nlt',
@@ -174,6 +176,9 @@ export const ID_PREFIXES = [
   // P4-02 (migration 0114): lead-source connector, lead-source event.
   'lsc',
   'lse',
+  // P4-03 (migration 0115): customer duplicate review, dedupe result.
+  'cdr',
+  'ddr',
 ] as const;
 export type IdPrefix = (typeof ID_PREFIXES)[number];
 
