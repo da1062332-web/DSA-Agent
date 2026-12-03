@@ -92,6 +92,7 @@ export * from './date-only'; // P4-10 (Devyani) — calendar-day helpers for eve
 export * from './post-sanction'; // P4-10 (Devyani)
 export type * from './ports/post-sanction-port'; // P4-10 (Devyani)
 export * from './lender-fee'; // P4-09 (Devyani)
+export * from './lender-statement-mapping'; // P2-02 (Devyani)
 export type * from './ports/connector-payout-account-port'; // P3-04 (Devyani)
 export * from './product-variant'; // P4-04 (Dipanshu)
 export * from './support-ticket'; // P4-12 (Dipanshu)

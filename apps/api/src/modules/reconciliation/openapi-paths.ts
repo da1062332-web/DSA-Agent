@@ -13,10 +13,14 @@ import {
   UpdateDisputeInputSchema,
 } from '@dsa/contracts';
 import { registerOperation } from '../../http/openapi-op';
+import { registerStatementMappingOpenApi } from './statement-mapping-router';
 
 const tag = 'MOD-REC Reconciliation';
 
 export function registerPaths(registry: OpenAPIRegistry): void {
+  // P2-02: the lender's statement column mapping (API-REC-020, 021).
+  registerStatementMappingOpenApi(registry);
+
   registerOperation(registry, {
     method: 'post',
     path: '/v1/lender-statements',

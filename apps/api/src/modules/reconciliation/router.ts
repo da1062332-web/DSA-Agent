@@ -19,6 +19,12 @@ import type { ZodError } from 'zod';
 import { requireFinancialStepUp } from '../../http/financial-step-up';
 import type { ApiDeps } from '../types';
 import { ReconciliationService } from './reconciliation-service';
+import { registerStatementMappingRoutes } from './statement-mapping-router';
+import {
+  SqlStatementMappingRepository,
+  StatementMappingService,
+  type StatementMappingRepository,
+} from './statement-mapping-service';
 import { PgReconciliationRepository } from './repository';
 
 function getRequestContext(req: Request): RequestContext {
@@ -61,13 +67,24 @@ function handleZodError(err: ZodError): never {
 export function createRouter(deps: ApiDeps, serviceOverride?: ReconciliationService): Router {
   const router = Router();
   const repository = (deps as any).reconciliationRepository || new PgReconciliationRepository();
+  // P2-02: the lender's stated statement mapping. Its own service and routes, registered here.
+  const statementMapping =
+    (deps as { statementMappingRepository?: StatementMappingRepository }).statementMappingRepository ??
+    new SqlStatementMappingRepository();
+
   const service =
     serviceOverride ||
     new ReconciliationService({
       repository,
       audit: deps.audit,
       outbox: deps.outboxPort,
+      statementMapping,
     });
+
+  registerStatementMappingRoutes(
+    router,
+    new StatementMappingService({ repository: statementMapping, txRunner: deps.txRunner, audit: deps.audit }),
+  );
 
   // --- SUB-REC.01: LENDER STATEMENTS ---
 
