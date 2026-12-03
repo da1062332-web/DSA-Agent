@@ -195,7 +195,7 @@ export function DuplicateReviewsPage() {
                 ) : (
                   <Typography variant="body2">
                     {sentenceCase(r.status)}
-                    {r.resolution ? `: ${sentenceCase(r.resolution).toLowerCase()}` : ''}
+                    {r.resolvedAt ? ` · ${new Date(r.resolvedAt).toLocaleDateString()}` : ''}
                   </Typography>
                 ),
             },

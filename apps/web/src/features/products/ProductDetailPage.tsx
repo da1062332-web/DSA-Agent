@@ -234,7 +234,8 @@ export function ProductDetailPage() {
                 Illustrative Rate
               </Typography>
               <Typography variant="body1" fontWeight={600}>
-                {product.activeVersion?.illustrativeRateText || 'Variable / Floating'}
+                {/* Re-test 2 2026-12-03, LND-04: no made-up terms here either; the version table says Not set too. */}
+                {product.activeVersion?.illustrativeRateText || <NotSet />}
               </Typography>
             </Grid>
             <Grid item xs={12} sm={3}>
@@ -242,7 +243,7 @@ export function ProductDetailPage() {
                 Processing Fee
               </Typography>
               <Typography variant="body1" fontWeight={600}>
-                {product.activeVersion?.feeText || 'As applicable'}
+                {product.activeVersion?.feeText || <NotSet />}
               </Typography>
             </Grid>
           </Grid>

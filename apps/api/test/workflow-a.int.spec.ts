@@ -117,9 +117,16 @@ describe('TEST-WFA-INT Workflow A with the production wiring', () => {
 
   it('TEST-WFA-INT-02 conversion creates the customer, and the application through the applications module', async () => {
     const app = env.appAs(env.A, OPS);
-    const qualified = await request(app)
+    // TC-LEAD-WF2-017: a lead can be qualified only after contact has been attempted (T-LEAD-04 from NEW is refused).
+    const attempted = await request(app)
       .post(`/v1/leads/${leadId}/transitions`)
       .set('If-Match', '"0"')
+      .set('Idempotency-Key', key('attempt'))
+      .send({ transitionCode: 'T-LEAD-01' });
+    expect(attempted.status, JSON.stringify(attempted.body)).toBe(200);
+    const qualified = await request(app)
+      .post(`/v1/leads/${leadId}/transitions`)
+      .set('If-Match', attempted.headers.etag as string)
       .set('Idempotency-Key', key('qualify'))
       .send({
         transitionCode: 'T-LEAD-04',

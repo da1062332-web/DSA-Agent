@@ -75,7 +75,7 @@ export const CalendarPut = z
       .string()
       .regex(/^[A-Za-z]+\/[A-Za-z_]+$/)
       .default('Asia/Kolkata'),
-    weeklyHours: z.record(z.enum(DAYS), z.array(Interval).max(4)),
+    weeklyHours: z.partialRecord(z.enum(DAYS), z.array(Interval).max(4)),
     holidays: z
       .array(z.string().regex(/^\d{4}-\d{2}-\d{2}$/))
       .max(100)

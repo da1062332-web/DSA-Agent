@@ -124,23 +124,28 @@ describe('TEST-LEAD-EXT-INT lead extras', () => {
     expect(again.status).toBe(409);
   });
 
-  it('TEST-LEAD-EXT-INT-03 API-LEAD-012 reroute re-runs routing and records an AUTO_ROUTING assignment', async () => {
+  it('TEST-LEAD-EXT-INT-03 API-LEAD-012 re-running routing is refused on a lead a person holds, and the owner is kept (TC-LEAD-WF2-013, 029)', async () => {
     const app = env.appAs(env.A, STAFF);
     const lead = await request(app)
       .post('/v1/leads')
       .set('Idempotency-Key', key('rr'))
       .send(newLead('+919876500321'));
+    const owner = env.A.userIds[1];
+    const assigned = await request(app)
+      .post(`/v1/leads/${lead.body.id}/assignments`)
+      .set('Idempotency-Key', key('rr_asg'))
+      .set('If-Match', `"${lead.body.lockVersion}"`)
+      .send({ toUserId: owner, reasonCode: 'MANUAL' });
+    expect(assigned.status, JSON.stringify(assigned.body)).toBe(200);
     const res = await request(app)
       .post(`/v1/leads/${lead.body.id}/reroute`)
       .set('Idempotency-Key', key('reroute'))
-      .set('If-Match', `"${lead.body.lockVersion}"`)
+      .set('If-Match', assigned.headers.etag as string)
       .send({ reason: 'Owner on leave' });
-    expect(res.status, JSON.stringify(res.body)).toBe(200);
-    const asg = await env.admin.query(
-      `select reason_code from app.lead_assignment where lead_id = $1 order by assigned_at desc limit 1`,
-      [lead.body.id],
-    );
-    expect(asg.rows[0].reason_code).toBe('AUTO_ROUTING');
+    expect(res.status, JSON.stringify(res.body)).toBe(409);
+    expect(res.body.error.code).toBe('INVALID_STATE');
+    const row = await env.admin.query(`select owner_user_id from app.lead where id = $1`, [lead.body.id]);
+    expect(row.rows[0].owner_user_id).toBe(owner);
   });
 
   it('TEST-LEAD-EXT-INT-04 API-LEAD-013 bulk assignment is all or nothing', async () => {
@@ -210,5 +215,39 @@ describe('TEST-LEAD-EXT-INT lead extras', () => {
       .set('If-Match', '"0"')
       .send({});
     expect(res.status).toBe(404);
+  });
+
+  it('TEST-LEAD-EXT-INT-07 TC-LEAD-WF2-025 a merge closes every other open pair that pointed at the merged lead', async () => {
+    const app = env.appAs(env.A, STAFF);
+    const mobile = '+919876500351';
+    const a = await request(app).post('/v1/leads').set('Idempotency-Key', key('m1')).send(newLead(mobile));
+    const b = await request(app).post('/v1/leads').set('Idempotency-Key', key('m2')).send(newLead(mobile));
+    const c = await request(app).post('/v1/leads').set('Idempotency-Key', key('m3')).send(newLead(mobile));
+    expect([a.status, b.status, c.status]).toEqual([201, 201, 201]);
+
+    // The merged lead (B) must sit in two open pairs: with A, and with C. Otherwise the check proves nothing.
+    const pairsOfB = await env.admin.query(
+      `select id, left_id, right_id from app.duplicate_review where status = 'OPEN' and (left_id = $1 or right_id = $1)`,
+      [b.body.id],
+    );
+    expect(pairsOfB.rows.length, 'B must sit in two open pairs for this check').toBeGreaterThanOrEqual(2);
+    const pairAB = pairsOfB.rows.find((r) => r.left_id === a.body.id || r.right_id === a.body.id);
+    expect(pairAB).toBeDefined();
+
+    const merged = await request(app)
+      .post(`/v1/duplicate-reviews/${pairAB!.id}/resolution`)
+      .set('Idempotency-Key', key('m_merge'))
+      .send({ action: 'MERGE', survivorId: a.body.id, reason: 'Same person entered three times' });
+    expect(merged.status, JSON.stringify(merged.body)).toBe(200);
+
+    const stillOpen = await env.admin.query(
+      `select count(*)::int as n from app.duplicate_review where status = 'OPEN' and (left_id = $1 or right_id = $1)`,
+      [b.body.id],
+    );
+    expect(stillOpen.rows[0].n).toBe(0);
+    const closed = await env.admin.query(`select status from app.duplicate_review where id = any($1)`, [
+      pairsOfB.rows.map((r) => r.id),
+    ]);
+    expect(closed.rows.every((r) => r.status === 'MERGED')).toBe(true);
   });
 });
