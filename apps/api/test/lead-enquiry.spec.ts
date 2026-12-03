@@ -105,6 +105,14 @@ const transition = (a: ReturnType<typeof app>, id: string, etag: string, body: o
     .set('Idempotency-Key', `p401_t_${Math.random().toString(36).slice(2, 10)}`)
     .send(body);
 
+/** TC-LEAD-WF2-017: disqualifying needs contact attempted, so the new lead is first worked (T-LEAD-02, IN_PROGRESS). */
+async function workedLead(a = app()): Promise<{ id: string; etag: string }> {
+  const lead = await newLead(a);
+  const res = await transition(a, lead.id, lead.etag, { transitionCode: 'T-LEAD-02' });
+  expect(res.status, JSON.stringify(res.body)).toBe(200);
+  return { id: lead.id, etag: res.headers.etag as string };
+}
+
 beforeEach(() => {
   repo = new InMemoryLeadRepository();
   tasks = new FakeTaskPort();
@@ -239,7 +247,7 @@ describe('TEST-RSN P4-01 enquiry outcome on a lead', () => {
 
   it('TEST-RSN-L06 Disqualify with a reason derives the coarse code, writes the status history and the thread', async () => {
     const a = app();
-    const lead = await newLead(a);
+    const lead = await workedLead(a);
     const res = await transition(a, lead.id, lead.etag, { transitionCode: 'T-LEAD-05', reasonId: LOW_CIBIL });
     expect(res.status, JSON.stringify(res.body)).toBe(200);
     expect(res.body).toMatchObject({
@@ -259,10 +267,10 @@ describe('TEST-RSN P4-01 enquiry outcome on a lead', () => {
       source: 'TRANSITION',
     });
 
-    const dup = await newLead(a);
+    const dup = await workedLead(a);
     const res2 = await transition(a, dup.id, dup.etag, { transitionCode: 'T-LEAD-05', reasonId: DUPLICATE });
     expect(res2.body.disqualificationReason).toBe('DUPLICATE');
-    const ni = await newLead(a);
+    const ni = await workedLead(a);
     const res3 = await transition(a, ni.id, ni.etag, { transitionCode: 'T-LEAD-05', reasonId: RATE });
     expect(res3.body).toMatchObject({
       disqualificationReason: 'NOT_INTERESTED',
@@ -291,7 +299,7 @@ describe('TEST-RSN P4-01 enquiry outcome on a lead', () => {
 
   it('TEST-RSN-L08 reopening a disqualified lead clears its loss reason; the thread keeps it', async () => {
     const a = app();
-    const lead = await newLead(a);
+    const lead = await workedLead(a);
     const disq = await transition(a, lead.id, lead.etag, { transitionCode: 'T-LEAD-05', reasonId: RATE });
     const reopen = await transition(a, lead.id, disq.headers.etag as string, {
       transitionCode: 'T-LEAD-06',
@@ -304,7 +312,7 @@ describe('TEST-RSN P4-01 enquiry outcome on a lead', () => {
 
   it('TEST-RSN-L09 a closed lead takes no outcome (409), and a user without lead.update is refused (403)', async () => {
     const a = app();
-    const lead = await newLead(a);
+    const lead = await workedLead(a);
     const disq = await transition(a, lead.id, lead.etag, {
       transitionCode: 'T-LEAD-05',
       reasonId: LOW_CIBIL,

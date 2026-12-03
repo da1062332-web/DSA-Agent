@@ -124,6 +124,26 @@ describe('Lead State Machine (SUB-LEAD.06)', () => {
     );
   });
 
+  it('TC-LEAD-WF2-017 refuses T-LEAD-04 (qualify) on a NEW lead, before any contact is attempted', () => {
+    const lead = mockLead({ state: 'NEW' });
+    expect(() => validateLeadTransition(lead, { transitionCode: 'T-LEAD-04' })).toThrowError(
+      /Contact must be attempted before qualifying/i,
+    );
+  });
+
+  it('TC-LEAD-WF2-017 refuses T-LEAD-05 (disqualify) on a NEW lead, and allows it once contact is attempted', () => {
+    const input = { transitionCode: 'T-LEAD-05' as const, disqualificationReason: 'NOT_INTERESTED' as const };
+    expect(() => validateLeadTransition(mockLead({ state: 'NEW' }), input)).toThrowError(
+      /Contact must be attempted before disqualifying/i,
+    );
+    expect(validateLeadTransition(mockLead({ state: 'CONTACT_ATTEMPTED' }), input).targetState).toBe(
+      'DISQUALIFIED',
+    );
+    expect(validateLeadTransition(mockLead({ state: 'IN_PROGRESS' }), input).targetState).toBe(
+      'DISQUALIFIED',
+    );
+  });
+
   it('T-LEAD-01 sets next_follow_up_at when provided', () => {
     const lead = mockLead({ state: 'NEW' });
     const followUpDate = '2026-10-15T10:00:00.000Z';
