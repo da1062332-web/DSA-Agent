@@ -117,7 +117,9 @@ export function LeadList() {
     {
       id: 'state',
       header: 'State',
-      accessor: (lead) => <StatusBadge status={lead.state} />,
+      // The badge's colour comes from the state code; its words are the ones the filter and the lead page use ("Converted", not
+      // "CONVERTED"; final re-test 2026-12-03, LEAD-10).
+      accessor: (lead) => <StatusBadge status={lead.state} label={sentenceCase(lead.state)} />,
     },
     {
       id: 'priority',
