@@ -56,6 +56,18 @@ async function createLead() {
   return res.body as { id: string; lockVersion: number };
 }
 
+// TC-LEAD-WF2-020: a call can be logged only on a lead someone holds, so the calling user is made the owner first.
+async function createAssignedLead() {
+  const lead = await createLead();
+  const assigned = await request(env.appAs(env.A, [...SALES, 'lead.assign']))
+    .post(`/v1/leads/${lead.id}/assignments`)
+    .set('If-Match', `"${lead.lockVersion}"`)
+    .set('Idempotency-Key', key('asg'))
+    .send({ toUserId: env.A.userIds[0], reasonCode: 'MANUAL' });
+  expect(assigned.status, JSON.stringify(assigned.body)).toBe(200);
+  return { id: lead.id, lockVersion: Number(String(assigned.headers.etag).replace(/"/g, '')) };
+}
+
 beforeAll(async () => {
   env = await startIsolationEnv();
 }, 240_000);
@@ -112,7 +124,7 @@ describe('TEST-RSN-P401 reason masters and enquiry outcome', () => {
   });
 
   it('TEST-RSN-P401-03 a call "Not interested — rate too high" sets the lead outcome and reason and writes one thread row', async () => {
-    const lead = await createLead();
+    const lead = await createAssignedLead();
     const rate = byCode(await listReasons(), 'NOT_INTERESTED', 'RATE_TOO_HIGH');
     const res = await request(env.appAs(env.A, SALES))
       .post(`/v1/leads/${lead.id}/call-outcomes`)
@@ -202,11 +214,18 @@ describe('TEST-RSN-P401 reason masters and enquiry outcome', () => {
   });
 
   it('TEST-RSN-P401-06 Disqualify with a reason writes the coarse code, the status history reason and the thread', async () => {
-    const lead = await createLead();
+    const lead = await createAssignedLead();
+    // TC-LEAD-WF2-017: disqualifying needs contact to have been attempted first.
+    const attempted = await request(env.appAs(env.A, SALES))
+      .post(`/v1/leads/${lead.id}/transitions`)
+      .set('If-Match', `"${lead.lockVersion}"`)
+      .set('Idempotency-Key', key('attempt'))
+      .send({ transitionCode: 'T-LEAD-01' });
+    expect(attempted.status, JSON.stringify(attempted.body)).toBe(200);
     const cibil = byCode(await listReasons(), 'DISQUALIFIED', 'LOW_CIBIL');
     const res = await request(env.appAs(env.A, SALES))
       .post(`/v1/leads/${lead.id}/transitions`)
-      .set('If-Match', `"${lead.lockVersion}"`)
+      .set('If-Match', attempted.headers.etag as string)
       .set('Idempotency-Key', key('disq'))
       .send({ transitionCode: 'T-LEAD-05', reasonId: cibil.id });
     expect(res.status, JSON.stringify(res.body)).toBe(200);
