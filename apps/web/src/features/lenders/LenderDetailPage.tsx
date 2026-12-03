@@ -58,6 +58,7 @@ import { RowAction } from '../../shell/RowAction';
 import { LenderPoliciesCard } from './LenderPoliciesCard';
 import { LenderPackProfileCard } from './LenderPackProfileCard';
 import { LenderApiConnectionCard } from './LenderApiConnectionCard'; // P4-11 (Prathamesh)
+import { LenderStatementMappingCard } from './LenderStatementMappingCard'; // P2-02 (Devyani)
 import { ReportProblemButton } from '../support/ReportProblemButton'; // P4-12 (Dipanshu)
 
 export function LenderDetailPage() {
@@ -383,6 +384,9 @@ export function LenderDetailPage() {
 
       {/* Lender API connection: push on submit and signed status updates (P4-11, Prathamesh) */}
       <LenderApiConnectionCard lenderId={lender.id} />
+
+      {/* How this lender's remittance statement is read (P2-02, Devyani) */}
+      <LenderStatementMappingCard lenderId={lender.id} />
 
       {/* Empanelment Register */}
       <Card sx={{ mb: 4 }}>
