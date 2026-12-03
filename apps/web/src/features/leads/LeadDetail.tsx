@@ -1029,7 +1029,8 @@ export function LeadDetail() {
 
         {/* Activity and follow-up tasks (QA Modules 06, 07) */}
         <Grid item xs={12}>
-          <LeadFollowUps subjectType="LEAD" subjectId={lead.id} />
+          {/* TC-LEAD-WF2-032: an activity is logged on an owned lead only; the server refuses an out-of-scope one. */}
+          <LeadFollowUps subjectType="LEAD" subjectId={lead.id} canLog={!!lead.ownerUserId} />
         </Grid>
 
         {/* Grievance & Complaints Integration */}
