@@ -27,7 +27,10 @@ to_regclass('app.verification'), to_regclass('app.message_template'), to_regclas
 5. Check the application's secrets are set on Render: `ENCRYPTION_KEY`, `HMAC_SECRET`, `MOBILE_HMAC_SECRET` (the negative list and the duplicate checks key on them),
    and that `ENABLE_MOCK_PROVIDERS` is **not** set (the API refuses to start in production with it).
 
-## 3. The eight migrations, in order
+## 3. The migrations, in order
+
+Status on 2026-12-03: 0132, 0135 and 0139 are applied to hosted (see supabase/MANIFEST.md). Rows 9 and 10 were added after the manual test re-test 7
+of that day; apply them with `apply:hosted` like the others.
 
 | #   | Migration                                | Task  | What it adds                                                                                                                                      | How to apply                 | Verify                           | Rollback, and when it is refused                                                                                                   | Code that must wait for it                                                                            |
 | --- | ---------------------------------------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- | -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
@@ -39,6 +42,8 @@ to_regclass('app.verification'), to_regclass('app.message_template'), to_regclas
 | 6   | `0137` `lender_api_connection`           | P4-11 | `lender_api_connection`, its status-map rule, `resolve_lender_api_entry` for the public webhook                                                   | `apply:hosted`               | `tools/sql/0137/verify.sql`      | `tools/sql/0137/rollback.sql`. Refused while any connection is active (switch each off first)                                      | The lender push, the lender webhook, the sweep                                                        |
 | 7   | `0138` `verification_bank_account_check` | P1-06 | The check type `BANK_ACCOUNT` on a verification                                                                                                   | **Batch method**             | `tools/sql/batch/138.verify.sql` | `tools/sql/batch/138.rollback.sql`. Refused while any `BANK_ACCOUNT` verification exists (a verification is immutable)             | The bank-account (penny drop) check: it also refuses to send the Rs 1 if the value is missing         |
 | 8   | `0139` `manual_test_grant_repairs`      | Manual test 2026-12-02 | `UPDATE (timezone)` on `tenant` for `dsa_app`; complaint and lead-reopen grants the tested tenant was missing (DEF-01, ADM-02) | `apply:hosted`               | `tools/sql/0139/verify.sql`      | `tools/sql/0139/rollback.sql`. CAUTION: also removes a grant that existed before 0139; take the snapshot first                     | The configuration page save (a changed time zone); the complaints screen and Reopen work as soon as it is applied |
+| 9   | `0161` `message_send_grants`        | Manual test re-test 7 (DEF-22) | `message.send` for the seven sending roles M-045 named, in every tenant (MSG-03, MSG-04: no Dispatch Message button) | `apply:hosted`               | `tools/sql/0161/verify.sql`      | `tools/sql/0161/rollback.sql`. CAUTION: also removes a grant that existed before 0161; take the snapshot first | None: the Dispatch button appears as soon as it is applied |
+| 10  | `0162` `auth_session_check`         | Manual test re-test 7 (DEF-23) | `app.auth_session_active`, so the API refuses the token of a signed-out session (AUTH-03, sign out other devices) | `apply:hosted`               | `tools/sql/0162/verify.sql`      | `tools/sql/0162/rollback.sql` (drops the function; the API then skips the check with a warning) | The API code of the same change (apps/api/src/http/session-check.ts). Apply 0162 first; the API tolerates its absence |
 
 Rollbacks are for the first hours after an apply. After real data exists most of them refuse on purpose; then the objects stay and the code simply stops using them.
 
@@ -57,7 +62,7 @@ npx supabase db query --linked -f tools/sql/batch/130.rollback.sql              
 
 Check that the source SHA-256 it prints equals the entry of the migration in `supabase/migrations.lock.json` (the lock hashes with Windows line endings turned into Unix ones, so build the wrapper from a checkout with Unix line endings) before running the apply.
 
-## 5. Applying 0132, 0134, 0135, 0136, 0137 and 0139: `apply:hosted`
+## 5. Applying 0132, 0134, 0135, 0136, 0137, 0139, 0161 and 0162: `apply:hosted`
 
 The tool needs either `SUPABASE_ACCESS_TOKEN` and `SUPABASE_PROJECT_REF` (a project-scoped token) or `VERIFY_DATABASE_URL`. For each number in turn:
 
