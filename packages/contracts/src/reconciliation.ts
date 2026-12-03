@@ -22,6 +22,54 @@ export type ExceptionClassification = (typeof EXCEPTION_CLASSIFICATIONS)[number]
 export const EXCEPTION_STATUSES = ['OPEN', 'INVESTIGATING', 'RESOLVED', 'WRITTEN_OFF'] as const;
 export type ExceptionStatus = (typeof EXCEPTION_STATUSES)[number];
 
+// ----------------------------------------------------------------------------
+// Which commission calculations reconciliation looks at (P2-02, Devyani)
+// ----------------------------------------------------------------------------
+//
+// These exist because the matching query asked for `status = 'ACTIVE'`, and ACTIVE is not one of the values
+// commission_calculation permits (migration 0040: PROJECTED, EARNED, ACCRUED, PARTIALLY_RECEIVED, RECEIVED, CLOSED,
+// DISPUTED, REVERSED, SUPERSEDED). ACTIVE is a commission_PLAN status, and the two were confused. The query
+// therefore returned nothing on every run, and every statement line fell through to UNMATCHED_STATEMENT_LINE:
+// matching had never matched anything. Stating the sets here, with a test that holds every value to the column's
+// own CHECK, is what stops that happening again.
+
+/**
+ * A statement line may be matched against a calculation that is earned and not yet fully settled.
+ *
+ * PROJECTED is a forecast and is not owed yet. REVERSED, SUPERSEDED, CLOSED and DISPUTED are settled or withdrawn,
+ * and matching a payment to one of them would revive a number somebody had already closed. RECEIVED is left out on
+ * purpose: it is fully paid, so a second line against it is a duplicate remittance, which is a different finding
+ * from a match.
+ */
+export const MATCHABLE_CALCULATION_STATUSES = ['EARNED', 'ACCRUED', 'PARTIALLY_RECEIVED'] as const;
+export type MatchableCalculationStatus = (typeof MATCHABLE_CALCULATION_STATUSES)[number];
+
+/**
+ * A calculation that should have been paid and has no match at all is MISSING_REMITTANCE.
+ *
+ * PARTIALLY_RECEIVED is excluded because it already has a match; its shortfall is a SHORT_REMITTANCE, raised by the
+ * matching pass, and counting it again here would report the same money missing twice.
+ */
+export const UNPAID_CANDIDATE_STATUSES = ['EARNED', 'ACCRUED'] as const;
+export type UnpaidCandidateStatus = (typeof UNPAID_CANDIDATE_STATUSES)[number];
+
+/**
+ * A calculation whose commission can still be taken back when the case dies.
+ *
+ * RECEIVED is included here, unlike in the matching set: money the lender has already paid is exactly what it asks
+ * back when a sanction is cancelled inside the window. PROJECTED is excluded because nothing was ever owed, and
+ * REVERSED, SUPERSEDED, CLOSED and DISPUTED are excluded because each has already been settled or withdrawn — a
+ * second reversal against one of them would take the same money twice.
+ */
+export const CLAWBACKABLE_CALCULATION_STATUSES = [
+  'EARNED',
+  'ACCRUED',
+  'PARTIALLY_RECEIVED',
+  'RECEIVED',
+] as const;
+export type ClawbackableCalculationStatus = (typeof CLAWBACKABLE_CALCULATION_STATUSES)[number];
+
+
 export const FINANCIAL_DISPUTE_PARTY_TYPES = ['LENDER', 'CONNECTOR'] as const;
 export type FinancialDisputePartyType = (typeof FINANCIAL_DISPUTE_PARTY_TYPES)[number];
 

@@ -1,6 +1,8 @@
 // apps/api/src/modules/reconciliation/repository.ts
 import type { Tx } from '@dsa/contracts';
 import { sql } from 'kysely';
+// P2-02: ACTIVE is a commission_PLAN status and was never legal here, so this query matched nothing.
+import { MATCHABLE_CALCULATION_STATUSES } from '@dsa/contracts';
 import type {
   AdjustmentRow,
   DisputeRow,
@@ -210,7 +212,8 @@ export class PgReconciliationRepository implements ReconciliationRepository {
       SELECT c.*, t.loan_account_no, t.amount as tranche_amount
       FROM app.commission_calculation c
       LEFT JOIN app.disbursement_tranche t ON t.id = c.tranche_id AND t.tenant_id = c.tenant_id
-      WHERE c.tenant_id = ${tenantId} AND c.lender_id = ${lenderId} AND c.status = 'ACTIVE'
+      WHERE c.tenant_id = ${tenantId} AND c.lender_id = ${lenderId}
+        AND c.status = ANY(${[...MATCHABLE_CALCULATION_STATUSES]}::text[])
       ORDER BY c.created_at ASC
     `.execute(tx);
     return res.rows;
