@@ -216,4 +216,38 @@ describe('TEST-LEAD-EXT-INT lead extras', () => {
       .send({});
     expect(res.status).toBe(404);
   });
+
+  it('TEST-LEAD-EXT-INT-07 TC-LEAD-WF2-025 a merge closes every other open pair that pointed at the merged lead', async () => {
+    const app = env.appAs(env.A, STAFF);
+    const mobile = '+919876500351';
+    const a = await request(app).post('/v1/leads').set('Idempotency-Key', key('m1')).send(newLead(mobile));
+    const b = await request(app).post('/v1/leads').set('Idempotency-Key', key('m2')).send(newLead(mobile));
+    const c = await request(app).post('/v1/leads').set('Idempotency-Key', key('m3')).send(newLead(mobile));
+    expect([a.status, b.status, c.status]).toEqual([201, 201, 201]);
+
+    // The merged lead (B) must sit in two open pairs: with A, and with C. Otherwise the check proves nothing.
+    const pairsOfB = await env.admin.query(
+      `select id, left_id, right_id from app.duplicate_review where status = 'OPEN' and (left_id = $1 or right_id = $1)`,
+      [b.body.id],
+    );
+    expect(pairsOfB.rows.length, 'B must sit in two open pairs for this check').toBeGreaterThanOrEqual(2);
+    const pairAB = pairsOfB.rows.find((r) => r.left_id === a.body.id || r.right_id === a.body.id);
+    expect(pairAB).toBeDefined();
+
+    const merged = await request(app)
+      .post(`/v1/duplicate-reviews/${pairAB!.id}/resolution`)
+      .set('Idempotency-Key', key('m_merge'))
+      .send({ action: 'MERGE', survivorId: a.body.id, reason: 'Same person entered three times' });
+    expect(merged.status, JSON.stringify(merged.body)).toBe(200);
+
+    const stillOpen = await env.admin.query(
+      `select count(*)::int as n from app.duplicate_review where status = 'OPEN' and (left_id = $1 or right_id = $1)`,
+      [b.body.id],
+    );
+    expect(stillOpen.rows[0].n).toBe(0);
+    const closed = await env.admin.query(`select status from app.duplicate_review where id = any($1)`, [
+      pairsOfB.rows.map((r) => r.id),
+    ]);
+    expect(closed.rows.every((r) => r.status === 'MERGED')).toBe(true);
+  });
 });
