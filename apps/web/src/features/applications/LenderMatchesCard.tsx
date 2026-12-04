@@ -404,7 +404,9 @@ function CreateCaseButton({
       <Tooltip
         title={
           blocked ??
-          (create.error ? errorText(create.error) : 'Open a lender case for this lender and product')
+          (create.error
+            ? createCaseErrorText(create.error)
+            : 'Open a lender case for this lender and product')
         }
       >
         <span>
@@ -436,7 +438,7 @@ function CreateCaseButton({
           textAlign="right"
           data-testid={`lenderMatches.createCase.${result.policyId}.error`}
         >
-          {errorText(create.error)}
+          {createCaseErrorText(create.error)}
         </Typography>
       ) : null}
     </Stack>
@@ -444,6 +446,15 @@ function CreateCaseButton({
 }
 
 export const CASE_ALREADY_OPEN = 'A lender case for this lender is already open on this file.';
+export const OTHER_CASE_OPEN =
+  'Another lender case is open on this file, and only one lender at a time is allowed. Withdraw or close it first.';
+
+/** Why Create lender case failed, in plain words. The one-lender-at-a-time refusal names no internal case id. */
+export function createCaseErrorText(err: unknown): string {
+  // By code, not class: the lender-case client throws its own ApiError (features/lender-cases/api.ts).
+  if ((err as { code?: unknown } | null)?.code === 'ACTIVE_CASE_EXISTS') return OTHER_CASE_OPEN;
+  return errorText(err);
+}
 
 /** The open lender case this file already has with the lender, if any (open = any status the one-per-lender rule counts). */
 export function openCaseFor<T extends { lenderId: string; status: string }>(

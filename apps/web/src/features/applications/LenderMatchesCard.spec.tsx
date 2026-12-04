@@ -6,7 +6,15 @@ import { renderToString } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as useMeModule from '../../api/useMe';
-import { CASE_ALREADY_OPEN, LenderMatchesCard, openCaseFor } from './LenderMatchesCard';
+import { ApiError } from '../../api/client';
+import { ApiError as LenderCaseApiError } from '../lender-cases/api';
+import {
+  CASE_ALREADY_OPEN,
+  createCaseErrorText,
+  LenderMatchesCard,
+  OTHER_CASE_OPEN,
+  openCaseFor,
+} from './LenderMatchesCard';
 
 vi.mock('../../api/useMe', async () => {
   const actual = await vi.importActual<typeof useMeModule>('../../api/useMe');
@@ -181,6 +189,21 @@ describe('P1-04 Lender matches card', () => {
       expect(openCaseFor([{ lenderId: 'lnd_A', status }], 'lnd_A'), status).toBeDefined();
     for (const status of closed)
       expect(openCaseFor([{ lenderId: 'lnd_A', status }], 'lnd_A'), status).toBeUndefined();
+  });
+
+  it('P1-04 when another lender already has the file and parallel attempts are off, the reason is plain words with no case id', () => {
+    const refused = new ApiError(
+      'ACTIVE_CASE_EXISTS',
+      409,
+      'Parallel lender attempts are not permitted. Active case lcs_01SYNTHETIC0000000000000 exists.',
+    );
+    expect(createCaseErrorText(refused)).toBe(OTHER_CASE_OPEN);
+    expect(createCaseErrorText(refused)).not.toMatch(/lcs_/);
+    // The lender-case client's own error class, which is what the button really gets.
+    const fromCaseClient = new LenderCaseApiError('ACTIVE_CASE_EXISTS', refused.message, 409);
+    expect(createCaseErrorText(fromCaseClient)).toBe(OTHER_CASE_OPEN);
+    // Any other refusal keeps the shared wording.
+    expect(createCaseErrorText(new Error('No current empanelment.'))).toBe('No current empanelment.');
   });
 
   it('P1-04 the inputs are prefilled and say where they came from; no run yet shows the empty state', () => {

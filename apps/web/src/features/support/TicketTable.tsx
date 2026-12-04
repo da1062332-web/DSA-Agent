@@ -168,7 +168,13 @@ export function TicketTable({
                 </TableCell>
                 {manage && (
                   <TableCell align="right">
-                    <Stack direction="row" spacing={0.75} justifyContent="flex-end" flexWrap="wrap" useFlexGap>
+                    <Stack
+                      direction="row"
+                      spacing={0.75}
+                      justifyContent="flex-end"
+                      flexWrap="wrap"
+                      useFlexGap
+                    >
                       {nextMoves(t.status).map((m) => (
                         <Button
                           key={m.to}
@@ -200,7 +206,7 @@ export function TicketTable({
 function ResolveDialog({ ticket, onClose }: { ticket: SupportTicket; onClose: () => void }) {
   const [text, setText] = useState('');
   const [tried, setTried] = useState(false);
-  const move = useMoveTicket();
+  const move = useMoveTicket({ inDialog: true }); // the error shows in the dialog, not again as a toast
   const problem = rootCauseProblem(text);
   const submit = () => {
     setTried(true);
