@@ -53,6 +53,7 @@ import { EnquiryPanel } from './EnquiryPanel';
 import { groupedLabel, istDateTime, pickableReasons, reasonText } from './enquiry';
 import { useReasonMasters } from './useReasonMasters';
 import { TelecallerActions } from './TelecallerActions';
+import { CallPanel } from '../telephony/CallPanel'; // P4-14
 import { useToast } from '../../shell/toast';
 import { UserSelect } from '../../shell/selectors';
 import { CustomerName, ConnectorName, LeadName, UserName, displayEmail, displayMobile } from '../../shell/display';
@@ -1021,6 +1022,11 @@ export function LeadDetail() {
             </Card>
           </Grid>
         )}
+
+        {/* P4-14: Call button with live status, and the call log with recordings */}
+        <Grid item xs={12}>
+          <CallPanel subjectType="LEAD" subjectId={lead.id} />
+        </Grid>
 
         {/* Enquiry outcome and follow-up thread (P4-01) */}
         <Grid item xs={12}>

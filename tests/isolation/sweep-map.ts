@@ -8,8 +8,10 @@ export const SEGMENT_TABLE: Record<string, string> = {
   activities: 'activity',
   addresses: 'customer_address',
   adjustments: 'adjustment',
+  'agent-numbers': 'app_user', // P4-14: PUT /telephony/agent-numbers/{userId}
   agents: 'app_user',
   applications: 'loan_application',
+  calls: 'telephony_call', // P4-14
   'message-templates': 'message_template',
   'drip-campaigns': 'drip_campaign', // P4-08 (Prathamesh)
   messages: 'message',

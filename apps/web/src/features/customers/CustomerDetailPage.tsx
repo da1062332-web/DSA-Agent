@@ -30,6 +30,7 @@ import { plainErrorMessage } from '../../api/client';
 import { CustomerProfileTabs } from './CustomerProfileTabs';
 import { BureauCard } from '../verifications/bureau/BureauCard';
 import { WhatsAppThread } from '../messaging/WhatsAppThread';
+import { CallPanel } from '../telephony/CallPanel'; // P4-14 (Bhushan)
 import { Can } from '../../shell/Can';
 import { BranchSelect } from '../../shell/selectors';
 import { BranchName, displayEmail, displayMobile } from '../../shell/display';
@@ -282,6 +283,11 @@ export function CustomerDetailPage() {
         {/* P1-05: credit bureau report (shown only with credit_report.read; guest work of the integrations lane) */}
         <Grid item xs={12}>
           <BureauCard customerId={customer.id} customerName={customer.fullName} />
+        </Grid>
+
+        {/* P4-14: Call button with live status, and the call log with recordings (guest work of the activities lane) */}
+        <Grid item xs={12}>
+          <CallPanel subjectType="CUSTOMER" subjectId={customer.id} />
         </Grid>
 
         {/* P3-03: WhatsApp thread (shown only with message.send; guest work of the messaging lane) */}

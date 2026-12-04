@@ -23,6 +23,8 @@ const EARLIER_PURPOSES = [
   'MARKETING',
   // Migration 0106 (P4-15, merged 2026-11-30) runs before 0130 and adds this purpose; 0130 keeps it.
   'BANK_STATEMENT_ANALYSIS',
+  // Migration 0117 (P4-14 telephony, 2026-12-04) also runs before 0130 and adds this purpose; 0130 keeps it.
+  'CALL_RECORDING',
 ];
 
 type Row = { check: string; result: string; detail: string };

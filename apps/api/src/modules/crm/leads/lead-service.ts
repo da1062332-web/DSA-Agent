@@ -166,6 +166,15 @@ export class LeadService {
     };
     const roundRobin = async (queueId: string) =>
       directory ? await directory.pickRoundRobin(tx, queueId) : null;
+    // The caller owns the lead when nothing routes it, unless the caller is a service (a lead-source webhook, a missed call): a service is not
+    // a user and cannot own a lead, so its lead goes to the branch's intake queue (P4-14).
+    const callerOrIntake = async (decisionRecordId: string | null) => {
+      if (ctx.principal.kind === 'SERVICE') {
+        const queueId = (await queueOf('INTAKE')) ?? (await queueOf('UNASSIGNED'));
+        if (queueId) return { ownerUserId: null, ownerQueueId: queueId, decisionRecordId };
+      }
+      return { ownerUserId: ctx.principal.id, ownerQueueId: null, decisionRecordId };
+    };
 
     if (input.preferredLanguage && directory?.findTelecallerQueue) {
       const telecaller = await directory.findTelecallerQueue(tx, {
@@ -228,11 +237,7 @@ export class LeadService {
           }
         }
       }
-      return {
-        ownerUserId: ctx.principal.id,
-        ownerQueueId: null,
-        decisionRecordId: decision.decisionRecordId,
-      };
+      return callerOrIntake(decision.decisionRecordId);
     }
 
     const intake = await queueOf('INTAKE');
@@ -242,7 +247,7 @@ export class LeadService {
         ? { ownerUserId: picked.userId, ownerQueueId: null, decisionRecordId: null }
         : { ownerUserId: null, ownerQueueId: intake, decisionRecordId: null };
     }
-    return { ownerUserId: ctx.principal.id, ownerQueueId: null, decisionRecordId: null };
+    return callerOrIntake(null);
   }
 
   /** A first-contact task needs an owner who can hold tasks: a user, or an active queue whose record types include TASK. */

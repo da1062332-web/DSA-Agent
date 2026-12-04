@@ -297,6 +297,16 @@ export const ROLE_GRANTS_M139: Record<string, string[]> = {
   'ROLE-SALES-EXEC': ['complaint.create', 'complaint.read'],
 };
 
+// What migration M-117 (P4-14 telephony dialler, owner Bhushan) grants. Additive; a test compares this list with the migration's rows and with
+// tools/sql/batch/117.verify.sql. The telecaller, the RM and the branch manager place calls; managers and Compliance open recordings.
+export const ROLE_GRANTS_M117: Record<string, string[]> = {
+  'ROLE-SALES-EXEC': ['telephony.call'],
+  'ROLE-RM': ['telephony.call'],
+  'ROLE-BRANCH-MGR': ['telephony.call', 'call_recording.read'],
+  'ROLE-TEAM-MGR': ['call_recording.read'],
+  'ROLE-COMPLIANCE': ['call_recording.read'],
+};
+
 /** M-156 (P3-01 follow-up, 2026-12-01): the telecaller calls and hands over; the RM or a manager qualifies or disqualifies. */
 export const ROLE_GRANT_TRIMS_M156: Record<string, string[]> = {
   'ROLE-SALES-EXEC': ['lead.qualify'],
@@ -388,6 +398,7 @@ export const ROLES: RoleSeed[] = BASE_ROLES.map((r) => ({
       ...(ROLE_GRANTS_M136[r.code] ?? []),
       ...(ROLE_GRANTS_M124[r.code] ?? []),
       ...(ROLE_GRANTS_M139[r.code] ?? []),
+      ...(ROLE_GRANTS_M117[r.code] ?? []),
     ]),
   ]
     .filter((p) => !(ROLE_GRANT_TRIMS[r.code] ?? []).includes(p))

@@ -171,6 +171,8 @@ export const PERMISSION_GROUPS: readonly PermissionModuleGroup[] = [
         label: 'Activities',
         codes: ['activity.read', 'activity.create', 'activity.update'],
       },
+      // P4-14 (M-117): placing a call through the dialler, and opening a call recording.
+      { id: 'telephony', label: 'Telephony', codes: ['telephony.call', 'call_recording.read'] },
       {
         id: 'grievances',
         label: 'Grievances',

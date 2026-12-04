@@ -150,6 +150,7 @@ describe('P1-05 consent purpose, id prefix, and the fake port', () => {
       'MARKETING',
       'BANK_STATEMENT_ANALYSIS', // P4-15 (migration 0106), merged 2026-11-30
       'BUREAU_PULL',
+      'CALL_RECORDING', // P4-14 (migration 0117), added 2026-12-04
     ]);
     expect(ID_PREFIXES).toContain('crp');
   });
