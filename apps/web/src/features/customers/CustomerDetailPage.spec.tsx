@@ -60,6 +60,18 @@ describe('TC-WF3-005 customer page: Edit Profile', () => {
     expect(html).toContain('customer.edit-name-branch');
   });
 
+  it('TC-WF3-007 the page offers jump links to Consents and Applications, and Applications only with application.read', () => {
+    grant(['customer.read', 'application.read']);
+    const withApps = render();
+    expect(withApps).toContain('customer.section.consents');
+    expect(withApps).toContain('customer.section.applications');
+
+    grant(['customer.read']);
+    const withoutApps = render();
+    expect(withoutApps).toContain('customer.section.consents');
+    expect(withoutApps).not.toContain('customer.section.applications');
+  });
+
   it('TC-WF3-005 a user without customer.update does not see Edit Profile', () => {
     grant(['customer.read']);
     const html = render();

@@ -1,5 +1,6 @@
 import { BasePage } from './BasePage';
 import {
+  DEMO_PASSWORD,
   performRoleLogin,
   performRoleLogout,
   type PersonaConfig,
@@ -30,7 +31,7 @@ export class AuthPage extends BasePage {
   }
 
   /** Perform full interactive role login with 2FA step-up */
-  async loginAs(persona: PersonaConfig, targetPath = '/', password = 'Qloax@DSA#2026'): Promise<void> {
+  async loginAs(persona: PersonaConfig, targetPath = '/', password = DEMO_PASSWORD): Promise<void> {
     await performRoleLogin(this.page, persona, targetPath, password);
   }
 

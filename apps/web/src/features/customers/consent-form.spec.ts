@@ -34,7 +34,7 @@ describe('P1-05 consent form: the Purpose select', () => {
     expect(targetKind('BANK_STATEMENT_ANALYSIS')).toBe('NONE');
     expect(targetAfterPurposeChange('SHARE_WITH_LENDER', 'BANK_STATEMENT_ANALYSIS', 'LENDER_X')).toBe('');
   });
-  it('P1-05 P4-15 offers BUREAU_PULL and BANK_STATEMENT_ANALYSIS after the five purposes it always had, each once', () => {
+  it('P1-05 P4-15 P4-14 offers BUREAU_PULL, BANK_STATEMENT_ANALYSIS and CALL_RECORDING after the five purposes it always had, each once', () => {
     expect(CONSENT_PURPOSE_OPTIONS).toEqual([
       'CONTACT',
       'LOAN_PROCESSING',
@@ -43,7 +43,9 @@ describe('P1-05 consent form: the Purpose select', () => {
       'MARKETING',
       'BUREAU_PULL',
       'BANK_STATEMENT_ANALYSIS',
+      'CALL_RECORDING',
     ]);
+    expect(targetKind('CALL_RECORDING')).toBe('NONE');
     expect(new Set(CONSENT_PURPOSE_OPTIONS).size).toBe(CONSENT_PURPOSE_OPTIONS.length);
   });
 

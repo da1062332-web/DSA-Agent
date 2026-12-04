@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { VAIBHAV_PERSONAS, apiErrorBody, isHeaded } from './helpers/mock-session';
+import { DEMO_PASSWORD, VAIBHAV_PERSONAS, apiErrorBody, isHeaded } from './helpers/mock-session';
 import {
   AuthPage,
   PlatformAdminPage,
@@ -541,7 +541,7 @@ test.describe('Master E2E Demonstration Suite: Vaibhav Finserv Lifecycle', () =>
     // =======================================================================
     // STAGE 1: PLATFORM SUPER ADMIN (vaibhav.qloax@gmail.com)
     // =======================================================================
-    await authPage.loginAs(VAIBHAV_PERSONAS.platformSuperAdmin, '/platform-admin', 'Vaibhav@1234');
+    await authPage.loginAs(VAIBHAV_PERSONAS.platformSuperAdmin, '/platform-admin', DEMO_PASSWORD);
     await platformPage.goto('/platform-admin');
     await platformPage.showBanner(
       'Stage 1: Platform Super Admin',
@@ -574,7 +574,7 @@ test.describe('Master E2E Demonstration Suite: Vaibhav Finserv Lifecycle', () =>
     // =======================================================================
     // STAGE 2: TENANT ADMINISTRATOR (vaibhav+admin@qloax.com)
     // =======================================================================
-    await authPage.loginAs(VAIBHAV_PERSONAS.tenantAdmin, '/users', 'Vaibhav@1234');
+    await authPage.loginAs(VAIBHAV_PERSONAS.tenantAdmin, '/users', DEMO_PASSWORD);
     await tenantAdminPage.goto('/users');
     await tenantAdminPage.showBanner(
       'Stage 2: Tenant Administrator',
@@ -602,7 +602,7 @@ test.describe('Master E2E Demonstration Suite: Vaibhav Finserv Lifecycle', () =>
     // =======================================================================
     // STAGE 3: SALES EXECUTIVE (vaibhav+sales@qloax.com)
     // =======================================================================
-    await authPage.loginAs(VAIBHAV_PERSONAS.salesExec, '/leads/new', 'Vaibhav@1234');
+    await authPage.loginAs(VAIBHAV_PERSONAS.salesExec, '/leads/new', DEMO_PASSWORD);
     await leadPage.goto('/leads/new');
     await leadPage.showBanner(
       'Stage 3: Sales Executive',
@@ -658,7 +658,7 @@ test.describe('Master E2E Demonstration Suite: Vaibhav Finserv Lifecycle', () =>
     // =======================================================================
     // STAGE 4: BRANCH MANAGER (vaibhav+branchmgr@qloax.com)
     // =======================================================================
-    await authPage.loginAs(VAIBHAV_PERSONAS.branchMgr, '/', 'Vaibhav@1234');
+    await authPage.loginAs(VAIBHAV_PERSONAS.branchMgr, '/', DEMO_PASSWORD);
     await dashboardPage.goto('/');
     await dashboardPage.showBanner(
       'Stage 4: Branch Manager',
@@ -674,7 +674,7 @@ test.describe('Master E2E Demonstration Suite: Vaibhav Finserv Lifecycle', () =>
     // =======================================================================
     // STAGE 5: RELATIONSHIP MANAGER 1 (vaibhav+rm1@qloax.com)
     // =======================================================================
-    await authPage.loginAs(VAIBHAV_PERSONAS.rm1, `/leads/${LEAD_ID}`, 'Vaibhav@1234');
+    await authPage.loginAs(VAIBHAV_PERSONAS.rm1, `/leads/${LEAD_ID}`, DEMO_PASSWORD);
     await leadPage.goto(`/leads/${LEAD_ID}`);
     await leadPage.showBanner(
       'Stage 5: Relationship Manager 1',
@@ -713,7 +713,7 @@ test.describe('Master E2E Demonstration Suite: Vaibhav Finserv Lifecycle', () =>
     await authPage.loginAs(
       VAIBHAV_PERSONAS.loanOps,
       `/document-sharing?applicationId=${APP_ID}&action=upload-link`,
-      'Vaibhav@1234',
+      DEMO_PASSWORD,
     );
     await sharingPage.goto(`/document-sharing?applicationId=${APP_ID}&action=upload-link`);
     await sharingPage.showBanner(
@@ -1185,7 +1185,7 @@ test.describe('Master E2E Demonstration Suite: Vaibhav Finserv Lifecycle', () =>
     // =======================================================================
     // STAGE 8: DOCUMENT VERIFIER (vaibhav+verifier@qloax.com)
     // =======================================================================
-    await authPage.loginAs(VAIBHAV_PERSONAS.docVerifier, '/verifications', 'Vaibhav@1234');
+    await authPage.loginAs(VAIBHAV_PERSONAS.docVerifier, '/verifications', DEMO_PASSWORD);
     await vrfPage.showBanner(
       'Stage 8: Document Verifier',
       'Reviewing uploaded KYC document checklist on Workbench (MOD-VRF)',
@@ -1214,7 +1214,7 @@ test.describe('Master E2E Demonstration Suite: Vaibhav Finserv Lifecycle', () =>
     // STAGE 9: LOAN OPERATIONS (vaibhav+loanops@qloax.com)
     // Sanction recording & disbursement tranche #1 logging
     // =======================================================================
-    await authPage.loginAs(VAIBHAV_PERSONAS.loanOps, `/sanctions/${CASE_ID}`, 'Vaibhav@1234');
+    await authPage.loginAs(VAIBHAV_PERSONAS.loanOps, `/sanctions/${CASE_ID}`, DEMO_PASSWORD);
     await sanctionPage.showBanner(
       'Stage 9: Loan Operations — Sanction & Disbursal',
       'Recording approved terms from Demo Bank (₹2,80,000 @ 11.5%, 36 mos)',
@@ -1245,7 +1245,7 @@ test.describe('Master E2E Demonstration Suite: Vaibhav Finserv Lifecycle', () =>
     // STAGE 10: BRANCH MANAGER (vaibhav+branchmgr@qloax.com)
     // Maker-Checker dual-control disbursal verification (SOD-04)
     // =======================================================================
-    await authPage.loginAs(VAIBHAV_PERSONAS.branchMgr, `/sanctions/${CASE_ID}`, 'Vaibhav@1234');
+    await authPage.loginAs(VAIBHAV_PERSONAS.branchMgr, `/sanctions/${CASE_ID}`, DEMO_PASSWORD);
     await sanctionPage.showBanner(
       'Stage 10: Branch Manager (Checker)',
       'SOD-04 Maker-Checker verification on Tranche #1 with bank credit confirmation',
@@ -1270,7 +1270,7 @@ test.describe('Master E2E Demonstration Suite: Vaibhav Finserv Lifecycle', () =>
     // STAGE 11: COMMISSION APPROVER / OWNER (vaibhav+commission@qloax.com)
     // SOD-03 Dual Control payout review & approval
     // =======================================================================
-    await authPage.loginAs(VAIBHAV_PERSONAS.commissionApprover, '/payouts', 'Vaibhav@1234');
+    await authPage.loginAs(VAIBHAV_PERSONAS.commissionApprover, '/payouts', DEMO_PASSWORD);
     await payoutPage.showBanner(
       'Stage 11: Commission Approver (Finance)',
       'SOD-03 Independent dual-control payout authorization (1.0% = ₹1,400.00)',
@@ -1295,7 +1295,7 @@ test.describe('Master E2E Demonstration Suite: Vaibhav Finserv Lifecycle', () =>
     // STAGE 12: COMPLIANCE OFFICER (vaibhav+compliance@qloax.com)
     // Cryptographic audit chain SHA-256 verification & evidence pack export
     // =======================================================================
-    await authPage.loginAs(VAIBHAV_PERSONAS.compliance, '/audit', 'Vaibhav@1234');
+    await authPage.loginAs(VAIBHAV_PERSONAS.compliance, '/audit', DEMO_PASSWORD);
     await auditPage.showBanner(
       'Stage 12: Compliance Officer',
       'Inspecting cryptographic SHA-256 audit ledger & verifying Merkle chain integrity (MOD-AUD)',

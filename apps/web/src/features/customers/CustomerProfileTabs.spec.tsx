@@ -143,6 +143,26 @@ describe('TEST-UI-CUST-P102 customer profile tabs', () => {
     expect(reload).toHaveBeenCalledTimes(1);
   });
 
+  it('TC-WF3-006 an editor with no addresses sees Add address and no read-only reason', () => {
+    grant(['customer.read', 'customer.update']);
+    const html = render(<AddressesTab customerId={ID} readOnly={false} />, (c) =>
+      c.setQueryData(['customer-addresses', ID], []),
+    );
+    expect(html).toContain('No addresses yet.');
+    expect(html).toContain('customer.address.add');
+    expect(html).not.toContain('customer.address.readonly-reason');
+  });
+
+  it('TC-WF3-006 a read-only viewer with no addresses is told why there is no Add address button', () => {
+    grant(['customer.read']);
+    const html = render(<AddressesTab customerId={ID} readOnly />, (c) =>
+      c.setQueryData(['customer-addresses', ID], []),
+    );
+    expect(html).toContain('No addresses yet.');
+    expect(html).not.toContain('customer.address.add');
+    expect(html).toContain('customer.address.readonly-reason');
+  });
+
   it('TC-WF3-004 an editor sees the income and EMI fields with Save, and no read-only reason', () => {
     grant(['customer.read', 'customer.update']);
     const html = render(<ProfileTab customerId={ID} readOnly={false} />, (c) =>

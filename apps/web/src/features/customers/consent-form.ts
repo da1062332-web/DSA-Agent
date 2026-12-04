@@ -20,6 +20,8 @@ export const CONSENT_PURPOSE_OPTIONS: readonly ConsentPurposeValue[] = [
   'BUREAU_PULL',
   // P4-15: needed before a bank-statement analysis can start (422 CONSENT_REQUIRED otherwise).
   'BANK_STATEMENT_ANALYSIS',
+  // P4-14 (guest edit, Bhushan): a dialler call to this customer is recorded only with this consent.
+  'CALL_RECORDING',
 ];
 
 /** What the purpose target of a purpose is: a lender, a verification agency, a credit bureau, or nothing (CONTACT, LOAN_PROCESSING, MARKETING). */

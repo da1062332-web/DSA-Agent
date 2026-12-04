@@ -168,6 +168,8 @@ async function subjectNumber(tx: Tx, subject: Subject): Promise<string | null> {
 }
 
 /** Active consent of one of `purposes` on the subject (for a customer, also on a lead that converted into it). */
+// A customer's consent is its own record; a consent given on the lead it came from counts only for a purpose the customer has no record
+// of at all. So a consent the customer withdrew stays withdrawn even while the old lead's copy is still ACTIVE (UI test 2026-12-04).
 async function hasConsent(tx: Tx, subject: Subject, purposes: string[], now: Date): Promise<boolean> {
   const r = await sql<{ n: number }>`
     select count(*)::int as n from app.consent_record c
@@ -175,9 +177,10 @@ async function hasConsent(tx: Tx, subject: Subject, purposes: string[], now: Dat
        and (c.expires_at is null or c.expires_at > ${now})
        and ((c.subject_type = ${subject.type} and c.subject_id = ${subject.id})
             or (${subject.type} = 'CUSTOMER' and c.subject_type = 'LEAD'
-                and c.subject_id in (select l.id from app.lead l where l.customer_id = ${subject.id})))`.execute(
-    tx,
-  );
+                and c.subject_id in (select l.id from app.lead l where l.customer_id = ${subject.id})
+                and not exists (select 1 from app.consent_record own
+                                 where own.subject_type = 'CUSTOMER' and own.subject_id = ${subject.id}
+                                   and own.purpose = c.purpose)))`.execute(tx);
   return (r.rows[0]?.n ?? 0) > 0;
 }
 
@@ -523,7 +526,8 @@ export class TelephonyService {
             outcomeCode: outcome,
             occurredAt: event.startedAt ?? event.endedAt ?? ctx.now,
             durationSeconds: event.durationSeconds,
-            note: `Dialler call through ${String(call.provider)}${event.recordingRef ? ', recorded' : ''}.`,
+            // "recorded" only when the recording is kept: without CALL_RECORDING consent the provider's reference is dropped below.
+            note: `Dialler call through ${String(call.provider)}${call.record_requested && event.recordingRef ? ', recorded' : ''}.`,
           }));
         }
         await sql`

@@ -87,7 +87,8 @@ async function run() {
   console.log('\n[1] AUTHENTICATING...');
   const loginRes = await req('/auth/login', {
     method: 'POST',
-    body: JSON.stringify({ email: 'admin@dsa.com', password: 'Admin@123' }),
+    // DEF-12: no password in the repository. Set LIFECYCLE_ADMIN_PASSWORD for the account you sign in with.
+    body: JSON.stringify({ email: 'admin@dsa.com', password: process.env.LIFECYCLE_ADMIN_PASSWORD ?? '' }),
   });
   if (!loginRes.ok) {
     console.error('Login failed:', loginRes.status, loginRes.body);

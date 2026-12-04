@@ -57,6 +57,11 @@ export function CustomerDetailPage() {
   const [editOpen, setEditOpen] = useState(false);
   // TC-WF3-005: Edit Profile takes the user to the profile fields (income, EMIs, employment), where the RM edits the profile.
   const profileSectionRef = useRef<HTMLDivElement | null>(null);
+  // TC-WF3-007: the section bar jumps to the consents and applications cards, which the workflow lists as sections of the customer.
+  const consentsSectionRef = useRef<HTMLDivElement | null>(null);
+  const applicationsSectionRef = useRef<HTMLDivElement | null>(null);
+  const scrollToSection = (ref: { current: HTMLDivElement | null }) =>
+    ref.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   const [editFullName, setEditFullName] = useState('');
   const [editHomeBranchId, setEditHomeBranchId] = useState('');
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
@@ -209,6 +214,36 @@ export function CustomerDetailPage() {
         </Alert>
       )}
 
+      {/* TC-WF3-007: sections of this customer, each one a jump link to its card below */}
+      <Stack direction="row" spacing={1} sx={{ mb: 2 }} role="navigation" aria-label="Customer sections">
+        <Button
+          size="small"
+          variant="outlined"
+          onClick={() => scrollToSection(profileSectionRef)}
+          data-testid="customer.section.profile"
+        >
+          Profile
+        </Button>
+        <Button
+          size="small"
+          variant="outlined"
+          onClick={() => scrollToSection(consentsSectionRef)}
+          data-testid="customer.section.consents"
+        >
+          Consents
+        </Button>
+        {canReadApps && (
+          <Button
+            size="small"
+            variant="outlined"
+            onClick={() => scrollToSection(applicationsSectionRef)}
+            data-testid="customer.section.applications"
+          >
+            Applications
+          </Button>
+        )}
+      </Stack>
+
       {/* Profile Details Grid */}
       <Grid container spacing={3}>
         {/* Personal Details Card */}
@@ -307,7 +342,7 @@ export function CustomerDetailPage() {
         )}
 
         {/* DPDP Consents Lifecycle Card */}
-        <Grid item xs={12} md={6}>
+        <Grid item xs={12} md={6} ref={consentsSectionRef}>
           <Card sx={{ borderRadius: 2, border: 1, borderColor: 'secondary.light' }}>
             <CardContent>
               <Typography variant="h6" fontWeight="bold" sx={{ mb: 1 }}>
@@ -331,7 +366,7 @@ export function CustomerDetailPage() {
 
         {/* Loan applications of this customer (QA Module 06 step 7, Module 14 step 2) */}
         {canReadApps && (
-          <Grid item xs={12}>
+          <Grid item xs={12} ref={applicationsSectionRef}>
             <Card sx={{ borderRadius: 2 }} data-testid="customer.applications">
               <CardContent>
                 <Typography variant="h6" fontWeight="bold" sx={{ mb: 1 }}>

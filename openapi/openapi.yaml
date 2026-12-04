@@ -1368,6 +1368,7 @@ components:
             - MARKETING
             - BANK_STATEMENT_ANALYSIS
             - BUREAU_PULL
+            - CALL_RECORDING
         purposeTarget:
           type: string
         noticeVersion:
@@ -8486,6 +8487,7 @@ paths:
                     - MARKETING
                     - BANK_STATEMENT_ANALYSIS
                     - BUREAU_PULL
+                    - CALL_RECORDING
                 purposeTarget:
                   type: string
                 noticeVersion:
