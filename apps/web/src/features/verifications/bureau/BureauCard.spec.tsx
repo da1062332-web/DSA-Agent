@@ -409,6 +409,35 @@ describe('P1-05 Bureau card: the latest report and the history', () => {
     expect(html).not.toContain(PAN);
   });
 
+  it('TC-WF3-008 no report pulled is an empty state in both sections, not a read error', () => {
+    // The API answers 404 for the latest report when none exists, and an empty list for the history.
+    const html = render({}, { consents: [consent()], latest: null, history: [], nextCursor: null });
+
+    expect(has(html, 'read-error')).toBe(false);
+    expect(has(html, 'history-error')).toBe(false);
+    expect(html).not.toContain('could not be loaded');
+    expect(has(html, 'none')).toBe(true);
+    expect(html).toContain('No report pulled yet.');
+    expect(html).toContain('No reports pulled for CIBIL.');
+  });
+
+  it('TC-WF3-008 a failed history read shows the reference to quote, so it can be traced', () => {
+    const c = client({ consents: [consent()], latest: null });
+    failQuery(
+      c,
+      ['credit-report-history', ID, 'CIBIL'],
+      new ApiError('INTERNAL_ERROR', 500, `server text ${PAN}`, 'corr_hist_1'),
+    );
+
+    const html = render({}, c);
+
+    expect(has(html, 'history-error')).toBe(true);
+    expect(html).toContain('The reports could not be loaded.');
+    expect(html).toContain('corr_hist_1');
+    expect(html).not.toContain('server text');
+    expect(html).not.toContain(PAN);
+  });
+
   it('P1-05 a read without permission says so', () => {
     const c = client({ consents: [consent()] });
     failQuery(c, ['credit-report-latest', ID, 'CIBIL'], new ApiError('FORBIDDEN', 403, 'no'));

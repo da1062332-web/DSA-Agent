@@ -361,7 +361,15 @@ function BureauCardBody({
         {history.isLoading ? (
           <CircularProgress size={22} />
         ) : history.isError ? (
-          <Alert severity="error">{describeReadError(history.error).message}</Alert>
+          // TC-WF3-008: the reference is shown as it is for the latest report, so a failed history read can be traced to a log line.
+          <Alert severity="error" data-testid={tid('history-error')}>
+            {describeReadError(history.error).message}
+            {describeReadError(history.error).correlationId && (
+              <Typography variant="caption" component="div">
+                Reference to quote to support: {describeReadError(history.error).correlationId}
+              </Typography>
+            )}
+          </Alert>
         ) : reports.length === 0 ? (
           <Typography variant="body2" color="text.secondary">
             {`No reports pulled for ${BUREAU_LABELS[bureau]}.`}
