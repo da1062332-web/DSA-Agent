@@ -166,6 +166,43 @@ describe('TEST-TEL-INT settings and refusals', () => {
       .send({ subjectType: 'LEAD', subjectId: 'lead_unknown' });
     expect(outside.status).toBe(404);
   });
+
+  it('TEST-TEL-INT-02B a customer who withdrew contact consent is not called, even while the lead it came from still has an active one', async () => {
+    const a = env.A;
+    await q(
+      `insert into app.customer (id, tenant_id, party_type, full_name, home_branch_id, created_by, updated_by)
+       values ('cust_tel_w', $1, 'INDIVIDUAL', 'Synthetic Withdrawn', $2, 'iso', 'iso')`,
+      [a.tenantId, a.branchId],
+    );
+    await q(
+      `insert into app.customer_contact_point (id, tenant_id, customer_id, kind, value, value_hash, is_primary, created_at, created_by)
+       values ('ccp_tel_w', $1, 'cust_tel_w', 'MOBILE', '+919800055555', decode('00000000000000000000000000000cc2', 'hex'), true, now(), 'iso')`,
+      [a.tenantId],
+    );
+    await q(
+      `insert into app.lead (id, tenant_id, branch_id, full_name, mobile_e164, mobile_hash, product_category, source, owner_user_id, customer_id,
+                             created_by, updated_by)
+       values ('lead_tel_w', $1, $2, 'Synthetic Withdrawn', '+919800055555', decode('00000000000000000000000000000ea2', 'hex'), 'PL',
+               'WALK_IN', $3, 'cust_tel_w', 'iso', 'iso')`,
+      [a.tenantId, a.branchId, a.userIds[0]],
+    );
+    await q(
+      `insert into app.consent_record (id, tenant_id, subject_type, subject_id, purpose, notice_version, channel, captured_by, captured_at,
+                                       status, withdrawn_at, withdrawn_by)
+       values ('cns_tel_w1', $1, 'LEAD', 'lead_tel_w', 'CONTACT', 'N-2026.1', 'PHONE', 'iso', now() - interval '2 days', 'ACTIVE', null, null),
+              ('cns_tel_w2', $1, 'CUSTOMER', 'cust_tel_w', 'CONTACT', 'N-2026.1', 'PHONE', 'iso', now() - interval '1 day', 'WITHDRAWN', now(), 'iso')`,
+      [a.tenantId],
+    );
+    const res = await request(appAs(CALLER))
+      .post('/v1/telephony/calls')
+      .set('Idempotency-Key', key('w'))
+      .send({ subjectType: 'CUSTOMER', subjectId: 'cust_tel_w' });
+    expect(res.status, JSON.stringify(res.body)).toBe(422);
+    expect(res.body.error.code).toBe('CONSENT_REQUIRED');
+    expect(await count(`select count(*) as n from app.telephony_call where subject_id = 'cust_tel_w'`)).toBe(
+      0,
+    );
+  });
 });
 
 describe('TEST-TEL-INT calls and callbacks', () => {
@@ -242,6 +279,8 @@ describe('TEST-TEL-INT calls and callbacks', () => {
       [LEAD],
     );
     expect(activity).toMatchObject({ outcome_code: 'CONNECTED', duration_s: 75, actor_id: env.A.userIds[0] });
+    // No CALL_RECORDING consent: the provider sent a recording reference, but the note must not claim the call was recorded.
+    expect(activity!.note).toBe('Dialler call through MOCK_TELEPHONY.');
     const call = await request(appAs(CALLER)).get(`/v1/telephony/calls/${callId}`);
     expect(call.body).toMatchObject({
       status: 'COMPLETED',
@@ -329,6 +368,11 @@ describe('TEST-TEL-INT recordings', () => {
       durationSeconds: 20,
       recordingRef: 'mock-rec:cust',
     }).expect(200);
+    const [note] = await q<{ note: string }>(
+      `select a.note from app.activity a join app.telephony_call c on c.activity_id = a.id where c.id = $1`,
+      [callId],
+    );
+    expect(note!.note).toBe('Dialler call through MOCK_TELEPHONY, recorded.');
 
     await request(appAs(CALLER)).get(`/v1/telephony/calls/${callId}/recording-link`).expect(403);
     const link = await request(appAs(['call_recording.read', 'customer.read'])).get(

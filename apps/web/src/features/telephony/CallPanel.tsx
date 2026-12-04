@@ -18,7 +18,7 @@ import {
 } from '@mui/material';
 import type { TelephonyCallDto } from '@dsa/contracts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ApiError, newIdempotencyKey, plainErrorMessage } from '../../api/client';
 import { hasPermission, useMe } from '../../api/useMe';
 import { DetailCard } from '../../ui';
@@ -71,13 +71,17 @@ export function CallPanel({ subjectType, subjectId }: { subjectType: CallSubject
     enabled: !!liveId,
     refetchInterval: (q) => {
       const data = q.state.data as TelephonyCallDto | undefined;
-      if (data && !isCallOpen(data.status)) {
-        void qc.invalidateQueries({ queryKey: logKey });
-        return false;
-      }
-      return POLL_MS;
+      return data && !isCallOpen(data.status) ? false : POLL_MS;
     },
   });
+  // Each new live status refreshes the log row too; the ended call's CALL activity then shows in the lead's timeline.
+  const liveStatus = live.data?.status;
+  useEffect(() => {
+    if (!liveStatus) return;
+    void qc.invalidateQueries({ queryKey: ['telephony', 'calls', subjectType, subjectId] });
+    if (!isCallOpen(liveStatus))
+      void qc.invalidateQueries({ queryKey: ['timeline', subjectType, subjectId] });
+  }, [liveStatus, qc, subjectType, subjectId]);
 
   const call = useMutation({
     mutationFn: () => startCall(subjectType, subjectId, clickKey),

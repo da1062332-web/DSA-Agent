@@ -87,7 +87,6 @@ export function TelephonySettingsPage() {
               setStatus(existing(v)?.status ?? 'ACTIVE');
               setSaved(null);
             }}
-            staffOnly
             label="User"
             data-testid="telephony.settings.user"
           />
