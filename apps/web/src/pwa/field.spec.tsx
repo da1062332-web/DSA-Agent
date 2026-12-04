@@ -11,6 +11,7 @@ import {
   activityBody,
   checkActivity,
   checkLead,
+  EMPTY_FIELD_LEAD,
   leadBody,
   subjectTypeOf,
   type FieldActivityForm,
@@ -27,13 +28,12 @@ vi.mock('../auth/AuthProvider', async () => {
 });
 
 const lead: FieldLeadForm = {
+  ...EMPTY_FIELD_LEAD,
   fullName: 'Sunita Synthetic',
   mobile: '9800000001',
   productCategory: 'PL',
   amount: '300000',
   pincode: '411001',
-  email: '',
-  preferredLanguage: '',
   consent: true,
 };
 const activity: FieldActivityForm = {
@@ -64,8 +64,10 @@ describe('P3-02 field forms', () => {
       preferredLanguage: null,
       source: 'WALK_IN',
       subSource: 'FIELD_APP',
+      campaign: null,
+      connectorId: null,
       priority: 'MEDIUM',
-      consent: { purpose: 'CONTACT', noticeVersion: 'v1.0', channel: 'IN_PERSON' },
+      consent: { purpose: 'CONTACT', noticeVersion: 'v1.0', channel: 'IN_PERSON', evidenceRef: null },
     });
     expect(leadBody(lead)).not.toHaveProperty('branchId'); // filled at send time from the home branch
   });
@@ -175,9 +177,28 @@ describe('P3-02 field page', () => {
     ]) {
       expect(html, id).toContain(`data-testid="${id}"`);
     }
-    for (const id of ['field.lead.fullName', 'field.lead.mobile', 'field.lead.consent'])
-      expect(html).toContain(`data-testid="${id}"`);
-    expect(html).toContain('agreed, in person, to be contacted');
+    // Every field of /leads/new (the connector shows once the phone has a connector list).
+    for (const id of [
+      'fullName',
+      'mobile',
+      'email',
+      'pincode',
+      'preferredLanguage',
+      'productCategory',
+      'amount',
+      'priority',
+      'branch',
+      'source',
+      'subSource',
+      'campaign',
+      'consentPurpose',
+      'noticeVersion',
+      'consentChannel',
+      'evidenceRef',
+      'consent',
+    ])
+      expect(html, id).toContain(`data-testid="field.lead.${id}"`);
+    expect(html).toContain('The customer gave this consent (Contact, In person)');
   });
 
   it('TEST-PWA-FIELD-009 signed out, it renders no form (the router sends the user to the login page)', () => {

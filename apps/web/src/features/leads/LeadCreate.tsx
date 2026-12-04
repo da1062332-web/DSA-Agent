@@ -52,18 +52,18 @@ export function LeadCreate() {
     pincode: carried?.pincode ?? '',
     amount: carried?.amount ?? '',
     branchId: carried?.branchId ?? '',
-    subSource: '',
-    campaign: '',
-    noticeVersion: 'v1.0',
-    evidenceRef: '',
+    subSource: carried?.subSource ?? '',
+    campaign: carried?.campaign ?? '',
+    noticeVersion: carried?.noticeVersion || 'v1.0',
+    evidenceRef: carried?.evidenceRef ?? '',
   });
   const [productCategory, setProductCategory] = useState(carried?.productCategory || 'PL');
-  const [source, setSource] = useState('WALK_IN');
-  const [connectorId, setConnectorId] = useState('');
-  const [priority, setPriority] = useState<'HIGH' | 'MEDIUM' | 'LOW'>('MEDIUM');
+  const [source, setSource] = useState(carried?.source || 'WALK_IN');
+  const [connectorId, setConnectorId] = useState(carried?.connectorId ?? '');
+  const [priority, setPriority] = useState<'HIGH' | 'MEDIUM' | 'LOW'>(carried?.priority ?? 'MEDIUM');
   const [preferredLanguage, setPreferredLanguage] = useState(carried?.preferredLanguage ?? '');
-  const [consentPurpose, setConsentPurpose] = useState('CONTACT');
-  const [consentChannel, setConsentChannel] = useState('IN_PERSON');
+  const [consentPurpose, setConsentPurpose] = useState(carried?.consentPurpose || 'CONTACT');
+  const [consentChannel, setConsentChannel] = useState(carried?.consentChannel || 'IN_PERSON');
 
   const [errors, setErrors] = useState<LeadFieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -71,9 +71,28 @@ export function LeadCreate() {
 
   // P3-02 (Dipanshu): keep the handoff current (memory only).
   useEffect(() => {
-    handoff.hold({ ...form, productCategory, preferredLanguage });
+    handoff.hold({
+      ...form,
+      evidenceRef: form.evidenceRef ?? '',
+      productCategory,
+      preferredLanguage,
+      source,
+      connectorId,
+      priority,
+      consentPurpose,
+      consentChannel,
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [form, productCategory, preferredLanguage]);
+  }, [
+    form,
+    productCategory,
+    preferredLanguage,
+    source,
+    connectorId,
+    priority,
+    consentPurpose,
+    consentChannel,
+  ]);
 
   // Default the branch to the user's own branch once it is known.
   useEffect(() => {

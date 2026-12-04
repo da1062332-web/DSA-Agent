@@ -323,6 +323,65 @@ test('TEST-PWA-E2E-008 Open CRM with no signal explains why and opens the CRM by
   await expect(page).toHaveURL(/\/account\/security$/, { timeout: 15_000 });
 });
 
+test('TEST-PWA-E2E-009 the offline lead form has every /leads/new field: a branch kept from the last connection, source, priority and consent go out as chosen', async ({
+  page,
+  context,
+}) => {
+  await signInRm(page);
+  const bodies: Record<string, unknown>[] = [];
+  await page.route('**/v1/leads', async (route) => {
+    if (route.request().method() !== 'POST') return route.fallback();
+    bodies.push(JSON.parse(route.request().postData() ?? '{}'));
+    return route.fulfill({
+      status: 201,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        id: 'lead_01JPWAE2E000009',
+        fullName: 'Asha Synthetic',
+        state: 'NEW',
+        lockVersion: 0,
+      }),
+    });
+  });
+
+  // Online once: field mode keeps the branch list (the helper serves MUM01 and PUN01).
+  await page.goto('/field');
+  await expect(page.getByTestId('field.network')).toHaveText('Online');
+  await expect(page.getByTestId('field.lead.branch')).toBeAttached();
+
+  // Signal gone: every field is still there and the kept branches can be chosen.
+  await context.setOffline(true);
+  await expect(page.getByTestId('field.network')).toHaveText('Offline', { timeout: 10_000 });
+  await page.getByTestId('field.lead.fullName').fill('Asha Synthetic');
+  await page.getByTestId('field.lead.mobile').fill('9800000009');
+  const pick = async (testId: string, option: string | RegExp) => {
+    await page.getByTestId(testId).locator('xpath=..').getByRole('combobox').click();
+    await page.getByRole('option', { name: option }).click();
+  };
+  await pick('field.lead.branch', /PUN01/);
+  await pick('field.lead.source', 'Campaign');
+  await pick('field.lead.priority', 'High');
+  await page.getByTestId('field.lead.campaign').fill('Diwali drive');
+  await pick('field.lead.consentChannel', 'Phone');
+  await page.getByTestId('field.lead.consent').check();
+  await page.getByTestId('field.lead.save').click();
+  await expect(page.getByTestId('field.lead.saved')).toContainText('Saved on this phone');
+  expect(bodies).toEqual([]);
+
+  // Signal back: the lead goes out with what was chosen.
+  await context.setOffline(false);
+  await expect.poll(() => bodies.length, { timeout: 15_000 }).toBe(1);
+  expect(bodies[0]).toMatchObject({
+    fullName: 'Asha Synthetic',
+    branchId: 'PUN01',
+    source: 'CAMPAIGN',
+    subSource: 'FIELD_APP',
+    campaign: 'Diwali drive',
+    priority: 'HIGH',
+    consent: { purpose: 'CONTACT', noticeVersion: 'v1.0', channel: 'PHONE' },
+  });
+});
+
 // Against the real API and sign-in, no mocked health answers: run with the API up (npm run dev) and
 //   PWA_REAL_SERVERS=1 PLAYWRIGHT_BASE_URL=http://localhost:5173 npx playwright test e2e/21-pwa-offline-field.spec.ts -g E2E-006
 test('TEST-PWA-E2E-006 with the real servers up, the app stays online (their security headers do not fail the check)', async ({

@@ -29,9 +29,15 @@ import {
 import { useEffect, useState } from 'react';
 import { Link as RouterLink, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
-import { PRODUCT_CATEGORIES } from '../features/leads/validation';
+import {
+  CONSENT_CHANNELS,
+  CONSENT_PURPOSES,
+  LEAD_SOURCES,
+  PRODUCT_CATEGORIES,
+} from '../features/leads/validation';
 import { useConnection, type Connection } from './connectivity';
 import { fieldReturnPath } from './field-redirect';
+import { useFieldReference } from './field-reference';
 import { clearLeadDraft, draftFromFieldLead, fieldLeadFromDraft, holdLeadDraft } from './lead-draft';
 import { enqueue } from './offline-queue';
 import { PushOptIn } from './PushOptIn';
@@ -41,6 +47,7 @@ import { useOfflineQueue } from './useOfflineQueue';
 import {
   activityBody,
   checkActivity,
+  EMPTY_FIELD_LEAD,
   checkLead,
   leadBody,
   localDateTime,
@@ -50,16 +57,19 @@ import {
 } from './field-forms';
 
 const label = (code: string) => code.charAt(0) + code.slice(1).toLowerCase().replace(/_/g, ' ');
-const EMPTY_LEAD: FieldLeadForm = {
-  fullName: '',
-  mobile: '',
-  productCategory: 'PL',
-  amount: '',
-  pincode: '',
-  email: '',
-  preferredLanguage: '',
-  consent: false,
-};
+const EMPTY_LEAD = EMPTY_FIELD_LEAD;
+const PRIORITIES = [
+  { value: 'HIGH', label: 'High' },
+  { value: 'MEDIUM', label: 'Medium' },
+  { value: 'LOW', label: 'Low' },
+] as const;
+
+/** A heading between the groups of the lead form, the same groups as /leads/new. */
+const Section = ({ children }: { children: React.ReactNode }) => (
+  <Typography variant="subtitle2" color="text.secondary" sx={{ pt: 1, fontWeight: 600 }}>
+    {children}
+  </Typography>
+);
 const emptyActivity = (): FieldActivityForm => ({
   subject: '',
   kind: 'VISIT',
@@ -85,6 +95,8 @@ function LeadForm({ online, carried }: { online: boolean; carried: FieldLeadForm
   const [f, setF] = useState<FieldLeadForm>(carried ?? EMPTY_LEAD);
   const [errors, setErrors] = useState<Errors<FieldLeadForm>>({});
   const saved = useSaved();
+  // Branches and connectors to pick from: kept on the phone, refreshed whenever there is a connection.
+  const ref = useFieldReference(ownerOf(session), online);
   const set = (k: keyof FieldLeadForm) => (e: React.ChangeEvent<HTMLInputElement>) => {
     const next = { ...f, [k]: k === 'consent' ? e.target.checked : e.target.value };
     setF(next);
@@ -125,13 +137,14 @@ function LeadForm({ online, carried }: { online: boolean; carried: FieldLeadForm
           {saved.saved}
         </Alert>
       )}
+      <Section>Basic details</Section>
       <TextField
         label="Customer name"
         value={f.fullName}
         onChange={set('fullName')}
         error={!!errors.fullName}
         helperText={errors.fullName}
-        inputProps={{ 'data-testid': 'field.lead.fullName' }}
+        inputProps={{ maxLength: 200, 'data-testid': 'field.lead.fullName' }}
         required
       />
       <TextField
@@ -139,10 +152,44 @@ function LeadForm({ online, carried }: { online: boolean; carried: FieldLeadForm
         value={f.mobile}
         onChange={set('mobile')}
         error={!!errors.mobile}
-        helperText={errors.mobile}
-        inputProps={{ inputMode: 'tel', 'data-testid': 'field.lead.mobile' }}
+        helperText={errors.mobile ?? '10-digit Indian mobile number'}
+        inputProps={{ inputMode: 'tel', maxLength: 16, 'data-testid': 'field.lead.mobile' }}
         required
       />
+      <TextField
+        label="Email (optional)"
+        type="email"
+        value={f.email}
+        onChange={set('email')}
+        error={!!errors.email}
+        helperText={errors.email}
+        inputProps={{ inputMode: 'email', autoCapitalize: 'none', 'data-testid': 'field.lead.email' }}
+      />
+      <TextField
+        label="Pincode (optional)"
+        value={f.pincode}
+        onChange={set('pincode')}
+        error={!!errors.pincode}
+        helperText={errors.pincode ?? '6-digit postal code'}
+        inputProps={{ inputMode: 'numeric', maxLength: 6, 'data-testid': 'field.lead.pincode' }}
+      />
+      <TextField
+        select
+        label="Preferred language (optional)"
+        value={f.preferredLanguage}
+        onChange={set('preferredLanguage')}
+        helperText="Sends the lead to a telecaller who speaks it"
+        inputProps={{ 'data-testid': 'field.lead.preferredLanguage' }}
+      >
+        <MenuItem value="">Not asked</MenuItem>
+        {PREFERRED_LANGUAGES.map((code) => (
+          <MenuItem key={code} value={code}>
+            {PREFERRED_LANGUAGE_LABELS[code]}
+          </MenuItem>
+        ))}
+      </TextField>
+
+      <Section>Product and loan requirement</Section>
       <TextField
         select
         label="Loan type"
@@ -165,36 +212,140 @@ function LeadForm({ online, carried }: { online: boolean; carried: FieldLeadForm
         inputProps={{ inputMode: 'numeric', 'data-testid': 'field.lead.amount' }}
       />
       <TextField
-        label="Email (optional)"
-        type="email"
-        value={f.email}
-        onChange={set('email')}
-        error={!!errors.email}
-        helperText={errors.email}
-        inputProps={{ inputMode: 'email', autoCapitalize: 'none', 'data-testid': 'field.lead.email' }}
-      />
+        select
+        label="Priority"
+        value={f.priority}
+        onChange={set('priority')}
+        inputProps={{ 'data-testid': 'field.lead.priority' }}
+      >
+        {PRIORITIES.map((p) => (
+          <MenuItem key={p.value} value={p.value}>
+            {p.label}
+          </MenuItem>
+        ))}
+      </TextField>
+
+      <Section>Attribution and routing</Section>
       <TextField
         select
-        label="Preferred language (optional)"
-        value={f.preferredLanguage}
-        onChange={set('preferredLanguage')}
-        helperText="Sends the lead to a telecaller who speaks it"
-        inputProps={{ 'data-testid': 'field.lead.preferredLanguage' }}
+        label="Branch"
+        value={f.branchId}
+        onChange={set('branchId')}
+        helperText={
+          ref.branches.length
+            ? 'Leave as your home branch, or choose another'
+            : 'Your home branch. Other branches show here once field mode has had a connection.'
+        }
+        inputProps={{ 'data-testid': 'field.lead.branch' }}
       >
-        <MenuItem value="">Not asked</MenuItem>
-        {PREFERRED_LANGUAGES.map((code) => (
-          <MenuItem key={code} value={code}>
-            {PREFERRED_LANGUAGE_LABELS[code]}
+        <MenuItem value="">My home branch</MenuItem>
+        {ref.branches.map((b) => (
+          <MenuItem key={b.id} value={b.id}>
+            {b.code ? `${b.code} — ${b.name}` : b.name}
+          </MenuItem>
+        ))}
+        {/* A branch carried over from /leads/new that this phone has not kept yet still shows. */}
+        {f.branchId && !ref.branches.some((b) => b.id === f.branchId) && (
+          <MenuItem value={f.branchId}>{f.branchId}</MenuItem>
+        )}
+      </TextField>
+      <TextField
+        select
+        label="Source"
+        value={f.source}
+        onChange={set('source')}
+        inputProps={{ 'data-testid': 'field.lead.source' }}
+      >
+        {LEAD_SOURCES.map((s) => (
+          <MenuItem key={s.value} value={s.value}>
+            {s.label}
           </MenuItem>
         ))}
       </TextField>
       <TextField
-        label="Pincode (optional)"
-        value={f.pincode}
-        onChange={set('pincode')}
-        error={!!errors.pincode}
-        helperText={errors.pincode}
-        inputProps={{ inputMode: 'numeric', 'data-testid': 'field.lead.pincode' }}
+        label="Sub source (optional)"
+        value={f.subSource}
+        onChange={set('subSource')}
+        error={!!errors.subSource}
+        helperText={errors.subSource}
+        inputProps={{ maxLength: 100, 'data-testid': 'field.lead.subSource' }}
+      />
+      <TextField
+        label="Campaign (optional)"
+        value={f.campaign}
+        onChange={set('campaign')}
+        error={!!errors.campaign}
+        helperText={errors.campaign}
+        inputProps={{ maxLength: 100, 'data-testid': 'field.lead.campaign' }}
+      />
+      {(ref.connectors.length > 0 || f.connectorId) && (
+        <TextField
+          select
+          label={f.source === 'REFERRAL' ? 'Referring connector / partner' : 'Connector / partner (optional)'}
+          value={f.connectorId}
+          onChange={set('connectorId')}
+          helperText={
+            f.source === 'REFERRAL'
+              ? 'The registered partner earning referral attribution'
+              : 'Optional partner referral attribution'
+          }
+          inputProps={{ 'data-testid': 'field.lead.connector' }}
+        >
+          <MenuItem value="">None</MenuItem>
+          {ref.connectors.map((c) => (
+            <MenuItem key={c.id} value={c.id}>
+              {c.name}
+            </MenuItem>
+          ))}
+          {f.connectorId && !ref.connectors.some((c) => c.id === f.connectorId) && (
+            <MenuItem value={f.connectorId}>{f.connectorId}</MenuItem>
+          )}
+        </TextField>
+      )}
+
+      <Section>Consent details (DPDP mandatory)</Section>
+      <TextField
+        select
+        label="Consent purpose"
+        value={f.consentPurpose}
+        onChange={set('consentPurpose')}
+        inputProps={{ 'data-testid': 'field.lead.consentPurpose' }}
+      >
+        {CONSENT_PURPOSES.map((c) => (
+          <MenuItem key={c.value} value={c.value}>
+            {c.label}
+          </MenuItem>
+        ))}
+      </TextField>
+      <TextField
+        label="Notice version"
+        value={f.noticeVersion}
+        onChange={set('noticeVersion')}
+        error={!!errors.noticeVersion}
+        helperText={errors.noticeVersion}
+        inputProps={{ maxLength: 40, 'data-testid': 'field.lead.noticeVersion' }}
+        required
+      />
+      <TextField
+        select
+        label="Consent channel"
+        value={f.consentChannel}
+        onChange={set('consentChannel')}
+        inputProps={{ 'data-testid': 'field.lead.consentChannel' }}
+      >
+        {CONSENT_CHANNELS.map((c) => (
+          <MenuItem key={c.value} value={c.value}>
+            {c.label}
+          </MenuItem>
+        ))}
+      </TextField>
+      <TextField
+        label="Consent evidence reference (optional)"
+        value={f.evidenceRef}
+        onChange={set('evidenceRef')}
+        error={!!errors.evidenceRef}
+        helperText={errors.evidenceRef ?? 'Where the consent proof is kept'}
+        inputProps={{ maxLength: 200, 'data-testid': 'field.lead.evidenceRef' }}
       />
       <Box>
         <FormControlLabel
@@ -205,7 +356,9 @@ function LeadForm({ online, carried }: { online: boolean; carried: FieldLeadForm
               inputProps={{ 'data-testid': 'field.lead.consent' } as never}
             />
           }
-          label="The customer agreed, in person, to be contacted about this loan"
+          label={`The customer gave this consent (${
+            CONSENT_PURPOSES.find((c) => c.value === f.consentPurpose)?.label ?? f.consentPurpose
+          }, ${CONSENT_CHANNELS.find((c) => c.value === f.consentChannel)?.label ?? f.consentChannel})`}
         />
         {errors.consent && <FormHelperText error>{errors.consent}</FormHelperText>}
       </Box>
