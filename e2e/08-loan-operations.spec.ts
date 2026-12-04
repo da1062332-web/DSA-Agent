@@ -969,7 +969,10 @@ test.describe('Persona 08: Loan Operations (ROLE-LOAN-OPS)', () => {
     await page.locator('[data-testid="sanctions.post-condition-text"] input').fill('PDC cheques within 15 days');
     await page.locator('[data-testid="sanctions.post-condition-due"] input').fill('2026-12-20');
     await page.locator('[data-testid="sanctions.post-condition-add"]').click();
-    await expect(page.getByText('PDC cheques within 15 days')).toBeVisible();
+    // Scoped to the post-sanction panel on purpose: the sanction's legacy free-text `conditions` (seeded above)
+    // renders the same words as a Chip in SanctionsPanel, so a page-wide match finds two. The point of the step is
+    // that the untracked free-text condition now exists as a tracked item with a due date, inside this panel.
+    await expect(panel.getByText('PDC cheques within 15 days')).toBeVisible();
     await sanctionPage.pause(1200);
 
     // 3. Close the overdue one. The screen sends the version it read, and the row stops being overdue.
