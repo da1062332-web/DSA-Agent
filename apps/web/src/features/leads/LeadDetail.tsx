@@ -1185,6 +1185,8 @@ export function LeadDetail() {
                     currency: 'INR',
                   },
                   tenureMonths: tenure,
+                  // TC-WF3-003: the income is kept on the lead and copied to the customer profile at conversion.
+                  monthlyIncome: numInc,
                 },
                 qualApplicantType,
                 qualRequestedAmount: {
