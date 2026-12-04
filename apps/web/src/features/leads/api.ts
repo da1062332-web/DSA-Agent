@@ -94,6 +94,8 @@ export async function transitionLead(
       requestedAmount: { amount: string; currency: string };
       tenureMonths?: number | null;
       purposeCode?: string | null;
+      /** TC-WF3-003: the applicant's monthly income in INR; carried to the customer profile at conversion. */
+      monthlyIncome?: number | null;
     };
   },
   ifMatch: string,
@@ -125,6 +127,9 @@ export async function transitionLead(
         requestedAmount: reqAmount,
         ...(transition.qualification?.tenureMonths
           ? { tenureMonths: transition.qualification.tenureMonths }
+          : {}),
+        ...(transition.qualification?.monthlyIncome !== undefined && transition.qualification?.monthlyIncome !== null
+          ? { monthlyIncome: transition.qualification.monthlyIncome }
           : {}),
       };
     }

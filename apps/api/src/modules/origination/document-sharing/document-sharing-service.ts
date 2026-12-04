@@ -44,6 +44,15 @@ export function hashUploadOtp(linkId: string, otp: string): string {
   return crypto.createHmac('sha256', SESSION_SECRET).update(`upload-otp:${linkId}:${otp}`).digest('hex');
 }
 
+/**
+ * TC-WF3-027: the one-time code belongs to the customer, never to staff. The creating user sees it only for a local manual test, when
+ * UPLOAD_OTP_SHOW_TO_STAFF=true and NODE_ENV is not production. Otherwise there is nothing to show (undefined).
+ */
+export function staffOtpDisplay(rawOtp: string, env: NodeJS.ProcessEnv): string | undefined {
+  const allowed = env.UPLOAD_OTP_SHOW_TO_STAFF === 'true' && env.NODE_ENV !== 'production';
+  return allowed ? rawOtp : undefined;
+}
+
 /** Constant-time comparison of two hex digests; a missing stored value never matches. */
 function sameDigest(stored: string | null | undefined, given: string): boolean {
   if (!stored) return false;
@@ -170,6 +179,7 @@ export class DocumentSharingService {
           const id = `upl_${nextUlid()}`;
           const rawOtp = String(crypto.randomInt(100000, 1000000));
           const otpHash = hashUploadOtp(id, rawOtp);
+          const staffOtp = staffOtpDisplay(rawOtp, process.env);
           const now = new Date();
           const expiresAt = new Date(now.getTime() + input.expiresInHours * 3600 * 1000);
           const otpExpiresAt = new Date(now.getTime() + 10 * 60 * 1000); // 10 minutes
@@ -225,7 +235,7 @@ export class DocumentSharingService {
             revokedAt: null,
             lockedAt: null,
             uploadUrl,
-            generatedOtp: rawOtp, // Provided in development for manual testing
+            ...(staffOtp !== undefined ? { generatedOtp: staffOtp } : {}),
             lockVersion: 0,
             createdAt: now.toISOString(),
             createdBy: ctx.principal.id,

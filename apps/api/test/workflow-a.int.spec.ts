@@ -135,6 +135,7 @@ describe('TEST-WFA-INT Workflow A with the production wiring', () => {
           requestedAmount: { amount: '350000.00', currency: 'INR' },
           tenureMonths: 36,
           purposeCode: 'PERSONAL_NEEDS',
+          monthlyIncome: 75000,
         },
       });
     expect(qualified.status, JSON.stringify(qualified.body)).toBe(200);
@@ -153,6 +154,12 @@ describe('TEST-WFA-INT Workflow A with the production wiring', () => {
       [applicationId],
     );
     expect(parties.rows).toEqual([{ role: 'PRIMARY', customer_id: customerId }]);
+    // TC-WF3-013 / TC-WF3-003: conversion creates the customer profile, carrying the income entered at qualification.
+    const profile = await env.admin.query(
+      `select monthly_income from app.customer_profile where customer_id = $1`,
+      [customerId],
+    );
+    expect(profile.rows).toEqual([{ monthly_income: '75000.00' }]);
     const created = await env.admin.query(
       `select count(*)::int as n from app.outbox_event where subject_id = $1 and event_type = 'application.created'`,
       [applicationId],

@@ -53,6 +53,7 @@ import { EnquiryPanel } from './EnquiryPanel';
 import { groupedLabel, istDateTime, pickableReasons, reasonText } from './enquiry';
 import { useReasonMasters } from './useReasonMasters';
 import { TelecallerActions } from './TelecallerActions';
+import { CallPanel } from '../telephony/CallPanel'; // P4-14
 import { useToast } from '../../shell/toast';
 import { UserSelect } from '../../shell/selectors';
 import { CustomerName, ConnectorName, LeadName, UserName, displayEmail, displayMobile } from '../../shell/display';
@@ -1022,6 +1023,11 @@ export function LeadDetail() {
           </Grid>
         )}
 
+        {/* P4-14: Call button with live status, and the call log with recordings */}
+        <Grid item xs={12}>
+          <CallPanel subjectType="LEAD" subjectId={lead.id} />
+        </Grid>
+
         {/* Enquiry outcome and follow-up thread (P4-01) */}
         <Grid item xs={12}>
           <EnquiryPanel lead={lead} etag={etag ?? `"${lead.lockVersion}"`} />
@@ -1185,6 +1191,8 @@ export function LeadDetail() {
                     currency: 'INR',
                   },
                   tenureMonths: tenure,
+                  // TC-WF3-003: the income is kept on the lead and copied to the customer profile at conversion.
+                  monthlyIncome: numInc,
                 },
                 qualApplicantType,
                 qualRequestedAmount: {

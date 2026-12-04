@@ -18,6 +18,7 @@ import {
 } from '@dsa/contracts';
 import type { ApiDeps } from '../../types';
 import { ActivityService, type ActivityFilter } from './activity-service';
+import { registerTelephonyRoutes } from './telephony/routes';
 
 export function createRouter(deps: ApiDeps): Router {
   const router = Router();
@@ -165,6 +166,9 @@ export function createRouter(deps: ApiDeps): Router {
       next(err);
     }
   });
+
+  // P4-14 telephony dialler: calls, the call log, recording links and agent numbers.
+  registerTelephonyRoutes(router, deps);
 
   return router;
 }

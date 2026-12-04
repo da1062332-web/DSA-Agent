@@ -181,6 +181,10 @@ export const ID_PREFIXES = [
   // P4-03 (migration 0115): customer duplicate review, dedupe result.
   'cdr',
   'ddr',
+  // P4-14 (migration 0117): telephony call, agent number, callback event.
+  'tcl',
+  'tan',
+  'tce',
 ] as const;
 export type IdPrefix = (typeof ID_PREFIXES)[number];
 

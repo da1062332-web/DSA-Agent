@@ -43,6 +43,8 @@ export interface LeadRow {
   qual_requested_amount: string | null;
   qual_tenure_months: number | null;
   qual_purpose_code: string | null;
+  /** TC-WF3-003 (M-161): monthly income entered at qualification. numeric(18,2) comes back as a string. */
+  qual_monthly_income: string | null;
   owner_user_id: string | null;
   owner_queue_id: string | null;
   priority: LeadPriority;
@@ -160,6 +162,15 @@ export interface CustomerRow {
   updated_by: string;
 }
 
+/** TC-WF3-003 / TC-WF3-013: the customer profile created at conversion, carrying the income captured at qualification. */
+export interface CustomerProfileRow {
+  tenant_id: string;
+  customer_id: string;
+  monthly_income: string | null;
+  created_at: Date;
+  created_by: string;
+}
+
 export interface CustomerContactPointRow {
   id: string;
   tenant_id: string;
@@ -257,6 +268,7 @@ export interface LeadRepository {
   insertCustomer(tx: Tx, customer: CustomerRow): Promise<void>;
   findCustomerById(tx: Tx, tenantId: string, id: string): Promise<CustomerRow | null>;
   insertCustomerContactPoint(tx: Tx, cp: CustomerContactPointRow): Promise<void>;
+  insertCustomerProfile(tx: Tx, profile: CustomerProfileRow): Promise<void>;
   insertOutboxEvent(tx: Tx, event: OutboxEventRow): Promise<void>;
   insertAuditEvent(tx: Tx, audit: AuditEventRow): Promise<void>;
   getIdempotency(tx: Tx, tenantId: string, principalId: string, key: string): Promise<IdempotencyRow | null>;
@@ -517,6 +529,7 @@ export class SqlLeadRepository implements LeadRepository {
         qual_requested_amount = ${updates.qual_requested_amount !== undefined ? updates.qual_requested_amount : existing.qual_requested_amount},
         qual_tenure_months = ${updates.qual_tenure_months !== undefined ? updates.qual_tenure_months : existing.qual_tenure_months},
         qual_purpose_code = ${updates.qual_purpose_code !== undefined ? updates.qual_purpose_code : existing.qual_purpose_code},
+        qual_monthly_income = ${updates.qual_monthly_income !== undefined ? updates.qual_monthly_income : existing.qual_monthly_income},
         owner_user_id = ${updates.owner_user_id !== undefined ? updates.owner_user_id : existing.owner_user_id},
         owner_queue_id = ${updates.owner_queue_id !== undefined ? updates.owner_queue_id : existing.owner_queue_id},
         customer_id = ${updates.customer_id !== undefined ? updates.customer_id : existing.customer_id},
@@ -681,6 +694,18 @@ export class SqlLeadRepository implements LeadRepository {
     `.execute(tx);
   }
 
+  async insertCustomerProfile(tx: Tx, profile: CustomerProfileRow): Promise<void> {
+    await sql`
+      INSERT INTO customer_profile (
+        tenant_id, customer_id, monthly_income, lock_version,
+        created_at, created_by, updated_at, updated_by
+      ) VALUES (
+        ${profile.tenant_id}, ${profile.customer_id}, ${profile.monthly_income}, 1,
+        ${profile.created_at}, ${profile.created_by}, ${profile.created_at}, ${profile.created_by}
+      )
+    `.execute(tx);
+  }
+
   async insertOutboxEvent(tx: Tx, event: OutboxEventRow): Promise<void> {
     await sql`
       INSERT INTO outbox_event (
@@ -748,6 +773,7 @@ export class InMemoryLeadRepository implements LeadRepository {
   readonly assignments: LeadAssignmentRow[] = [];
   readonly customers = new Map<string, CustomerRow>();
   readonly contactPoints = new Map<string, CustomerContactPointRow>();
+  readonly customerProfiles = new Map<string, CustomerProfileRow>();
   readonly outboxEvents: OutboxEventRow[] = [];
   readonly auditEvents: AuditEventRow[] = [];
   readonly idempotencyRecords = new Map<string, IdempotencyRow>();
@@ -994,6 +1020,10 @@ export class InMemoryLeadRepository implements LeadRepository {
 
   async insertCustomerContactPoint(_tx: Tx, cp: CustomerContactPointRow): Promise<void> {
     this.contactPoints.set(cp.id, { ...cp });
+  }
+
+  async insertCustomerProfile(_tx: Tx, profile: CustomerProfileRow): Promise<void> {
+    this.customerProfiles.set(profile.customer_id, { ...profile });
   }
 
   async insertOutboxEvent(_tx: Tx, event: OutboxEventRow): Promise<void> {

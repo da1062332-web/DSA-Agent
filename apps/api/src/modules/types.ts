@@ -25,6 +25,8 @@ import type {
   LenderPackPort,
   FraudSubjectPort,
   FraudVendorPort,
+  LeadIntakePort,
+  TelephonyProviderPort,
   ApplicationHoldPort,
   ChannelProviderPort,
   DigiLockerPort,
@@ -107,6 +109,10 @@ export interface ApiDeps {
   fraudSubjectPort?: FraudSubjectPort;
   /** Asks a connected fraud vendor for its view of an application (P4-16). Without it only the internal checks run. */
   fraudVendorPort?: FraudVendorPort;
+  /** The tenant's click-to-call provider (P4-14). Without it the dialler answers "not configured" and callbacks are refused. */
+  telephonyProviderPort?: TelephonyProviderPort;
+  /** Creates a lead from a missed call or an IVR choice through the leads module (P4-14). Without it such a call is logged without a lead. */
+  leadIntakePort?: LeadIntakePort;
   /** Puts an application on hold, and lifts a hold the fraud check put (P4-16); implemented in applications. Without it the check is refused (503). */
   applicationHoldPort?: ApplicationHoldPort;
   /** Sends one tenant template to one customer through the send-guard (P4-08). Used by the automation step SEND_TEMPLATE_MESSAGE, which fails closed without it. */
