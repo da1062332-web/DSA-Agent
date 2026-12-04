@@ -18883,6 +18883,11 @@ paths:
                             - RPT_BRANCH_SUMMARY
                             - RPT_ACTIVITY_AUDIT
                             - RPT_TARGET_ACHIEVEMENT
+                            - RPT_MIS_RAW
+                            - RPT_WIP
+                            - RPT_SUD
+                            - RPT_GO_NO_GO
+                            - RPT_REJECT_REASONS
                         title:
                           type: string
                         category:
@@ -18893,6 +18898,7 @@ paths:
                             - SANCTIONS
                             - OPERATIONS
                             - AUDIT
+                            - MIS
                         description:
                           type: string
                         supportedFormats:
@@ -18903,6 +18909,22 @@ paths:
                               - CSV
                               - XLSX
                               - JSON
+                        extract:
+                          type: object
+                          properties:
+                            filters:
+                              type: array
+                              items:
+                                type: string
+                                enum:
+                                  - PERIOD
+                                  - LENDER
+                                  - BRANCH
+                            periodBasis:
+                              type: string
+                          required:
+                            - filters
+                            - periodBasis
                       required:
                         - code
                         - title
@@ -111383,6 +111405,264 @@ paths:
                 - bankReference
                 - paidAmount
                 - settlementDate
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "403":
+          description: Missing permission
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "404":
+          description: Not found, or outside the caller tenant or scope
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "409":
+          description: Conflict (version, state or idempotency)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "422":
+          description: Validation failed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+  /v1/reports/{code}/extract:
+    get:
+      operationId: API-RPT-MIS-001
+      summary: Stream an MIS extract as CSV (RPT_MIS_RAW, RPT_WIP, RPT_SUD, RPT_GO_NO_GO, RPT_REJECT_REASONS); report.read and export.run, branch scope applied
+      tags:
+        - MOD-RPT Reporting
+      parameters:
+        - schema:
+            type: string
+          required: true
+          name: code
+          in: path
+        - schema:
+            type: string
+            pattern: ^\d{4}-\d{2}-\d{2}$
+          required: false
+          name: from
+          in: query
+        - schema:
+            type: string
+            pattern: ^\d{4}-\d{2}-\d{2}$
+          required: false
+          name: to
+          in: query
+        - schema:
+            type: string
+            minLength: 3
+            maxLength: 80
+            pattern: ^[A-Za-z0-9_-]+$
+          required: false
+          name: lenderId
+          in: query
+        - schema:
+            type: string
+            minLength: 3
+            maxLength: 80
+            pattern: ^[A-Za-z0-9_-]+$
+          required: false
+          name: branchId
+          in: query
       responses:
         "200":
           description: Success

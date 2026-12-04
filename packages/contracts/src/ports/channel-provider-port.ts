@@ -29,6 +29,14 @@ export interface SmsSend {
   correlationId: string;
 }
 
+/** A file sent with an email (P4-05, additive 2026-12-04: a scheduled report's CSV). Never logged. */
+export interface EmailAttachment {
+  filename: string;
+  contentType: string;
+  /** The file, base64-encoded. */
+  contentBase64: string;
+}
+
 export interface EmailSend {
   /** The customer's address. It goes to the provider and nowhere else. */
   to: string;
@@ -36,6 +44,8 @@ export interface EmailSend {
   /** Plain text. */
   body: string;
   correlationId: string;
+  /** Optional files (P4-05). A provider that cannot attach refuses the email rather than sending it without them. */
+  attachments?: EmailAttachment[];
 }
 
 export interface ChannelProviderPort {

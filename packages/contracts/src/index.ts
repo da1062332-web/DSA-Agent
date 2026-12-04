@@ -40,6 +40,7 @@ export * from './partner-api';
 export * from './audit';
 export * from './target';
 export * from './reporting';
+export * from './mis-reports'; // P4-05 (Bhushan)
 export * from './import-export';
 export * from './compliance';
 export * from './platform-admin';

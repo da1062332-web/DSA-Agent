@@ -1,4 +1,5 @@
 // apps/api/src/modules/reporting/types.ts — Reporting & Metrics Internal Types
+import { MIS_REPORTS, MIS_REPORT_CODES } from '@dsa/contracts';
 import type {
   AggregationType,
   CanonicalMetricCode,
@@ -229,7 +230,8 @@ export function toReportScheduleDto(row: ReportScheduleRow): ReportScheduleDto {
     tenantId: row.tenant_id,
     reportCode: row.report_code,
     frequency: row.frequency,
-    filters: row.filters,
+    // P4-05: the creator's scope stored with an MIS schedule is internal and never returned.
+    filters: Object.fromEntries(Object.entries(row.filters ?? {}).filter(([k]) => k !== '_scope')),
     recipientEmails: row.recipient_emails,
     recipientScope: row.recipient_scope,
     createdBy: row.created_by,
@@ -284,4 +286,13 @@ export const CANONICAL_REPORT_CATALOGUE: ReportCatalogueItem[] = [
     description: 'Detailed target achievement analysis across branches and loan officers with variances.',
     supportedFormats: ['CSV', 'XLSX', 'JSON'],
   },
+  // P4-05: the five standard MIS extracts, streamed as CSV from GET /v1/reports/{code}/extract.
+  ...MIS_REPORT_CODES.map((code): ReportCatalogueItem => ({
+    code,
+    title: MIS_REPORTS[code].title,
+    category: 'MIS',
+    description: MIS_REPORTS[code].description,
+    supportedFormats: ['CSV'],
+    extract: { filters: [...MIS_REPORTS[code].filters], periodBasis: MIS_REPORTS[code].periodBasis },
+  })),
 ];
