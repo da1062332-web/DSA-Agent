@@ -570,6 +570,13 @@ export function AddressesTab({ customerId, readOnly }: { customerId: string; rea
   return (
     <Stack spacing={2}>
       {message && <Alert severity={message.ok ? 'success' : 'error'}>{message.text}</Alert>}
+      {readOnly && (
+        // TC-WF3-006: without this reason, a user who cannot edit saw "No addresses yet" and no Add address button, with no explanation.
+        <Alert severity="info" data-testid="customer.address.readonly-reason">
+          You can see this customer's addresses but not add or change them. Addresses are entered by a user with the
+          customer.update permission, and only while the customer is active.
+        </Alert>
+      )}
       {addresses.length === 0 && (
         <Typography variant="body2" color="text.secondary">
           No addresses yet.
