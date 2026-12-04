@@ -104,6 +104,7 @@ describe('TEST-UI-CUST-P102 customer profile tabs', () => {
       }),
     );
     expect(profile).not.toContain('customer.profile.save');
+    expect(profile).toContain('customer.profile.readonly-reason');
     const addresses = render(<AddressesTab customerId={ID} readOnly />, (c) =>
       c.setQueryData(
         ['customer-addresses', ID],
@@ -140,5 +141,32 @@ describe('TEST-UI-CUST-P102 customer profile tabs', () => {
     const other = new ApiError('VALIDATION_ERROR', 'pincode: must be a six-digit pincode', 422);
     expect(saveErrorMessage(other, 'address', reload)).toBe('pincode: must be a six-digit pincode');
     expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it('TC-WF3-004 an editor sees the income and EMI fields with Save, and no read-only reason', () => {
+    grant(['customer.read', 'customer.update']);
+    const html = render(<ProfileTab customerId={ID} readOnly={false} />, (c) =>
+      c.setQueryData(['customer-profile', ID], {
+        profile: {
+          customerId: ID,
+          constitution: null,
+          employmentType: 'SALARIED',
+          employerName: 'Synthetic Systems',
+          businessName: null,
+          vintageMonths: 24,
+          gstin: null,
+          udyamNumber: null,
+          monthlyIncome: null,
+          monthlyObligations: null,
+          lockVersion: 0,
+          updatedAt: null,
+        },
+        etag: '"0"',
+      }),
+    );
+    expect(html).toContain('customer.profile.monthlyIncome');
+    expect(html).toContain('customer.profile.monthlyObligations');
+    expect(html).toContain('customer.profile.save');
+    expect(html).not.toContain('customer.profile.readonly-reason');
   });
 });
