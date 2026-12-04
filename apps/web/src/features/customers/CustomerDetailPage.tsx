@@ -1,6 +1,6 @@
 // /customers/:id (owner: Dev 5; DSA Notion MODULE 8; QA plan Modules 06 and 14). The customer profile with masked contact
 // points, its loan applications (with a secure document-upload link for each), consents and grievances.
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useParams, Link as RouterLink } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
@@ -55,6 +55,8 @@ export function CustomerDetailPage() {
   const apps = useLookup<Application>('/v1/applications', {}, canReadApps);
 
   const [editOpen, setEditOpen] = useState(false);
+  // TC-WF3-005: Edit Profile takes the user to the profile fields (income, EMIs, employment), where the RM edits the profile.
+  const profileSectionRef = useRef<HTMLDivElement | null>(null);
   const [editFullName, setEditFullName] = useState('');
   const [editHomeBranchId, setEditHomeBranchId] = useState('');
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
@@ -95,6 +97,10 @@ export function CustomerDetailPage() {
       setEditHomeBranchId(customer.homeBranchId || '');
       setEditOpen(true);
     }
+  };
+
+  const handleEditProfile = () => {
+    profileSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
   const handleSaveEdit = (e: React.FormEvent) => {
@@ -161,8 +167,11 @@ export function CustomerDetailPage() {
             {/* P4-12 (Dipanshu): report a system problem against this customer. */}
             <ReportProblemButton referenceType="CUSTOMER" referenceId={customer.id} />
             <Can action="customer.update">
-              <Button variant="outlined" onClick={handleOpenEdit}>
+              <Button variant="outlined" onClick={handleEditProfile} data-testid="customer.edit-profile">
                 Edit Profile
+              </Button>
+              <Button variant="text" onClick={handleOpenEdit} data-testid="customer.edit-name-branch">
+                Edit name and branch
               </Button>
             </Can>
             <Button
@@ -273,7 +282,7 @@ export function CustomerDetailPage() {
         </Grid>
 
         {/* P1-02: profile, encrypted identity and addresses */}
-        <Grid item xs={12}>
+        <Grid item xs={12} ref={profileSectionRef}>
           <CustomerProfileTabs
             customerId={customer.id}
             readOnly={!hasPermission(me.data, 'customer.update') || customer.status !== 'ACTIVE'}
@@ -403,7 +412,7 @@ export function CustomerDetailPage() {
       {/* Edit Customer Dialog */}
       <Dialog open={editOpen} onClose={() => setEditOpen(false)} maxWidth="sm" fullWidth>
         <form onSubmit={handleSaveEdit}>
-          <DialogTitle>Edit Customer Profile</DialogTitle>
+          <DialogTitle>Edit name and branch</DialogTitle>
           <DialogContent>
             <Stack spacing={3} sx={{ mt: 1 }}>
               <TextField
