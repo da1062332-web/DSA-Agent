@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   JOURNEY,
   applicationNumber,
+  eligibilityLockNote,
   formatInr,
   journeyState,
   loanToValue,
@@ -77,5 +78,25 @@ describe('TEST-WEB-FILE figures', () => {
     const labels = { DRAFT: 'Draft', DOCUMENTS_PENDING: 'Documents pending' };
     expect(transitionLabel(null, 'DRAFT', labels)).toBe('Opened as Draft');
     expect(transitionLabel('DRAFT', 'DOCUMENTS_PENDING', labels)).toBe('Draft → Documents pending');
+  });
+});
+
+describe('TC-WF3-009 the Eligibility card says why it has no result yet', () => {
+  it('TC-WF3-009 no checklist yet: eligibility opens after the checklist is made', () => {
+    expect(eligibilityLockNote({ total: 0, complete: false, outstandingMandatory: 0 })).toBe(
+      'Eligibility opens after the document checklist is made.',
+    );
+  });
+
+  it('TC-WF3-009 mandatory documents outstanding: the card names how many to accept', () => {
+    expect(eligibilityLockNote({ total: 4, complete: false, outstandingMandatory: 2 })).toBe(
+      'Accept the 2 mandatory document(s) first. Eligibility opens after that.',
+    );
+  });
+
+  it('TC-WF3-009 nothing to say once every mandatory document is in, or without a checklist', () => {
+    expect(eligibilityLockNote({ total: 4, complete: true, outstandingMandatory: 0 })).toBeNull();
+    expect(eligibilityLockNote(null)).toBeNull();
+    expect(eligibilityLockNote(undefined)).toBeNull();
   });
 });

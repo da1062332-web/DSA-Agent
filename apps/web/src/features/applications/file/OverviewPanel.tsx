@@ -20,6 +20,7 @@ import {
   humanize,
   loanToValue,
   totalValue,
+  eligibilityLockNote,
   type JourneyState,
   type StageKey,
   JOURNEY,
@@ -277,6 +278,9 @@ export function OverviewPanel({
                 {eligibleLenders.length} of {match.data.policyCount} lenders eligible
                 {best?.emiMin ? ` · EMI from ${formatInr(best.emiMin.amount)}` : ''}
               </span>
+            ) : eligibilityLockNote(summary) ? (
+              // TC-WF3-009: eligibility opens after the documents; say so on the card instead of leaving the step to look broken.
+              <span data-testid="application.overview-eligibility-locked">{eligibilityLockNote(summary)}</span>
             ) : canMatch ? (
               'Not worked out yet.'
             ) : (
