@@ -56,6 +56,10 @@ import { createFraudStageSubscriber } from './modules/integrations/fraud/jobs';
 import { createLeadScoreSubscriber } from './modules/crm/leads/lead-score';
 import { createCustomerDuplicateSubscriber } from './modules/crm/leads/customer-duplicates';
 import { createFraudVendorPort } from './modules/integrations/fraud-vendor-port';
+import { createTelephonyProviderPort } from './modules/integrations/telephony-port';
+import { withDepAliases } from './app';
+import { createLeadIntakePort } from './modules/crm/leads/lead-intake-port';
+import { createLeadService } from './modules/crm/leads/router';
 import { createFraudSubjectPort } from './modules/origination/verifications/fraud-subject';
 import { createApplicationHoldPort } from './modules/origination/applications/application-hold-port';
 import { createSanctionTranchePort } from './modules/origination/sanctions/tranche-port';
@@ -179,6 +183,8 @@ export function createProductionDeps(
     // without the first and the last the check is refused (503), and without the vendor only the internal checks run.
     fraudSubjectPort: createFraudSubjectPort({ authz }),
     fraudVendorPort: createFraudVendorPort({ registry: new IntegrationRegistry() }),
+    // P4-14: the dialler places calls, checks callbacks and opens recordings through this port; without it the dialler is "not configured".
+    telephonyProviderPort: createTelephonyProviderPort({ registry: new IntegrationRegistry() }),
     applicationHoldPort: createApplicationHoldPort({ audit }),
     // The automation step SEND_TEMPLATE_MESSAGE sends through this port; without it the step fails closed.
     templateMessagePort: createTemplateMessagePort({ txRunner, whatsappPort, channelPort, consentPort }),
@@ -192,6 +198,9 @@ export function createProductionDeps(
   };
   // The pack builder needs the finished deps (the document store and the scanner), so this port is added once they exist.
   deps.lenderPackPort = createLenderPackPort(deps);
+  // P4-14: a missed call or an IVR choice creates a lead through the leads module's own create path (it needs the finished deps too).
+  // The lead service reads the directory, audit and id ports under their long names; give it the aliased deps, as the routers get them.
+  deps.leadIntakePort = createLeadIntakePort(() => createLeadService(withDepAliases(deps)));
   return deps;
 }
 

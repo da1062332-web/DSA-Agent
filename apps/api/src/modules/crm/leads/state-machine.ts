@@ -93,6 +93,13 @@ export function validateLeadTransition(lead: LeadRow, input: LeadTransitionInput
             input.qualification?.purposeCode !== undefined
               ? input.qualification.purposeCode
               : lead.qual_purpose_code,
+          // TC-WF3-003: kept on the lead so conversion can create the customer profile with it.
+          qual_monthly_income:
+            input.qualification?.monthlyIncome !== undefined
+              ? input.qualification.monthlyIncome === null
+                ? null
+                : input.qualification.monthlyIncome.toFixed(2)
+              : lead.qual_monthly_income,
         },
       };
     }

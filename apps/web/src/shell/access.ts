@@ -230,6 +230,8 @@ export const NAV_GROUPS: NavGroup[] = [
       },
       // P4-02: ad-platform webhooks (Facebook, Google Ads, JustDial) that create scored leads.
       { label: 'Lead sources', to: '/settings/lead-sources', anyOf: ['integration.manage', 'integration.read'] },
+      // P4-14: the phone each user takes calls on (API-TEL-006/007 answer 403 without settings.manage or config.manage).
+      { label: 'Telephony', to: '/settings/telephony', anyOf: ['settings.manage', 'config.manage'] },
       {
         label: 'Import and export',
         to: '/admin/import-export',
@@ -834,6 +836,15 @@ export const ALL_SEARCHABLE_ITEMS: SearchableItem[] = [
     anyOf: ['integration.manage', 'integration.read'],
     description: 'Facebook, Google Ads and JustDial lead forms: webhook URL, secret and field mapping',
     keywords: ['facebook', 'google ads', 'justdial', 'webhook', 'lead capture', 'lead score'],
+  },
+  {
+    id: 'telephony',
+    label: 'Telephony',
+    category: 'Governance & Administration',
+    to: '/settings/telephony',
+    anyOf: ['settings.manage', 'config.manage'],
+    description: 'The phone each user takes calls on when they press Call on a lead or customer',
+    keywords: ['dialler', 'dialer', 'click to call', 'exotel', 'agent number', 'call recording'],
   },
   {
     id: 'import-export',

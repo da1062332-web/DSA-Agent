@@ -1,6 +1,6 @@
 // /customers/:id (owner: Dev 5; DSA Notion MODULE 8; QA plan Modules 06 and 14). The customer profile with masked contact
 // points, its loan applications (with a secure document-upload link for each), consents and grievances.
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useParams, Link as RouterLink } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
@@ -30,6 +30,7 @@ import { plainErrorMessage } from '../../api/client';
 import { CustomerProfileTabs } from './CustomerProfileTabs';
 import { BureauCard } from '../verifications/bureau/BureauCard';
 import { WhatsAppThread } from '../messaging/WhatsAppThread';
+import { CallPanel } from '../telephony/CallPanel'; // P4-14 (Bhushan)
 import { Can } from '../../shell/Can';
 import { BranchSelect } from '../../shell/selectors';
 import { BranchName, displayEmail, displayMobile } from '../../shell/display';
@@ -54,6 +55,13 @@ export function CustomerDetailPage() {
   const apps = useLookup<Application>('/v1/applications', {}, canReadApps);
 
   const [editOpen, setEditOpen] = useState(false);
+  // TC-WF3-005: Edit Profile takes the user to the profile fields (income, EMIs, employment), where the RM edits the profile.
+  const profileSectionRef = useRef<HTMLDivElement | null>(null);
+  // TC-WF3-007: the section bar jumps to the consents and applications cards, which the workflow lists as sections of the customer.
+  const consentsSectionRef = useRef<HTMLDivElement | null>(null);
+  const applicationsSectionRef = useRef<HTMLDivElement | null>(null);
+  const scrollToSection = (ref: { current: HTMLDivElement | null }) =>
+    ref.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   const [editFullName, setEditFullName] = useState('');
   const [editHomeBranchId, setEditHomeBranchId] = useState('');
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
@@ -94,6 +102,10 @@ export function CustomerDetailPage() {
       setEditHomeBranchId(customer.homeBranchId || '');
       setEditOpen(true);
     }
+  };
+
+  const handleEditProfile = () => {
+    profileSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
   const handleSaveEdit = (e: React.FormEvent) => {
@@ -160,8 +172,11 @@ export function CustomerDetailPage() {
             {/* P4-12 (Dipanshu): report a system problem against this customer. */}
             <ReportProblemButton referenceType="CUSTOMER" referenceId={customer.id} />
             <Can action="customer.update">
-              <Button variant="outlined" onClick={handleOpenEdit}>
+              <Button variant="outlined" onClick={handleEditProfile} data-testid="customer.edit-profile">
                 Edit Profile
+              </Button>
+              <Button variant="text" onClick={handleOpenEdit} data-testid="customer.edit-name-branch">
+                Edit name and branch
               </Button>
             </Can>
             <Button
@@ -198,6 +213,36 @@ export function CustomerDetailPage() {
           {errorMessage}
         </Alert>
       )}
+
+      {/* TC-WF3-007: sections of this customer, each one a jump link to its card below */}
+      <Stack direction="row" spacing={1} sx={{ mb: 2 }} role="navigation" aria-label="Customer sections">
+        <Button
+          size="small"
+          variant="outlined"
+          onClick={() => scrollToSection(profileSectionRef)}
+          data-testid="customer.section.profile"
+        >
+          Profile
+        </Button>
+        <Button
+          size="small"
+          variant="outlined"
+          onClick={() => scrollToSection(consentsSectionRef)}
+          data-testid="customer.section.consents"
+        >
+          Consents
+        </Button>
+        {canReadApps && (
+          <Button
+            size="small"
+            variant="outlined"
+            onClick={() => scrollToSection(applicationsSectionRef)}
+            data-testid="customer.section.applications"
+          >
+            Applications
+          </Button>
+        )}
+      </Stack>
 
       {/* Profile Details Grid */}
       <Grid container spacing={3}>
@@ -272,7 +317,7 @@ export function CustomerDetailPage() {
         </Grid>
 
         {/* P1-02: profile, encrypted identity and addresses */}
-        <Grid item xs={12}>
+        <Grid item xs={12} ref={profileSectionRef}>
           <CustomerProfileTabs
             customerId={customer.id}
             readOnly={!hasPermission(me.data, 'customer.update') || customer.status !== 'ACTIVE'}
@@ -284,6 +329,11 @@ export function CustomerDetailPage() {
           <BureauCard customerId={customer.id} customerName={customer.fullName} />
         </Grid>
 
+        {/* P4-14: Call button with live status, and the call log with recordings (guest work of the activities lane) */}
+        <Grid item xs={12}>
+          <CallPanel subjectType="CUSTOMER" subjectId={customer.id} />
+        </Grid>
+
         {/* P3-03: WhatsApp thread (shown only with message.send; guest work of the messaging lane) */}
         {hasPermission(me.data, 'message.send') && (
           <Grid item xs={12}>
@@ -292,7 +342,7 @@ export function CustomerDetailPage() {
         )}
 
         {/* DPDP Consents Lifecycle Card */}
-        <Grid item xs={12} md={6}>
+        <Grid item xs={12} md={6} ref={consentsSectionRef}>
           <Card sx={{ borderRadius: 2, border: 1, borderColor: 'secondary.light' }}>
             <CardContent>
               <Typography variant="h6" fontWeight="bold" sx={{ mb: 1 }}>
@@ -316,7 +366,7 @@ export function CustomerDetailPage() {
 
         {/* Loan applications of this customer (QA Module 06 step 7, Module 14 step 2) */}
         {canReadApps && (
-          <Grid item xs={12}>
+          <Grid item xs={12} ref={applicationsSectionRef}>
             <Card sx={{ borderRadius: 2 }} data-testid="customer.applications">
               <CardContent>
                 <Typography variant="h6" fontWeight="bold" sx={{ mb: 1 }}>
@@ -397,7 +447,7 @@ export function CustomerDetailPage() {
       {/* Edit Customer Dialog */}
       <Dialog open={editOpen} onClose={() => setEditOpen(false)} maxWidth="sm" fullWidth>
         <form onSubmit={handleSaveEdit}>
-          <DialogTitle>Edit Customer Profile</DialogTitle>
+          <DialogTitle>Edit name and branch</DialogTitle>
           <DialogContent>
             <Stack spacing={3} sx={{ mt: 1 }}>
               <TextField

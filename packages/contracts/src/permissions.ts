@@ -181,6 +181,9 @@ export const PERMISSION_CODES = [
   // Added 2026-12-02 (additive; migration M-124, P4-12 internal support desk, owner Dipanshu).
   'support_ticket.create',
   'support_ticket.manage',
+  // Added 2026-12-04 (additive; migration M-117, P4-14 telephony dialler, owner Bhushan).
+  'telephony.call',
+  'call_recording.read',
 ] as const;
 
 export type PermissionCode = (typeof PERMISSION_CODES)[number];
