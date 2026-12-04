@@ -231,6 +231,9 @@ function LeadForm({ online, carried }: { online: boolean; carried: FieldLeadForm
         label="Branch"
         value={f.branchId}
         onChange={set('branchId')}
+        // The blank value is a real choice ("My home branch"), so show it instead of an empty box.
+        SelectProps={{ displayEmpty: true }}
+        InputLabelProps={{ shrink: true }}
         helperText={
           ref.branches.length
             ? 'Leave as your home branch, or choose another'
@@ -627,11 +630,8 @@ export function FieldPage() {
           </Alert>
         )}
         <SyncStatusBar />
-        {q.online && (
-          <Paper variant="outlined" sx={{ p: 2, mb: 2 }}>
-            <PushOptIn />
-          </Paper>
-        )}
+        {/* PushOptIn draws its own card, and nothing at all when push is not set up, so no empty box shows. */}
+        {q.online && <PushOptIn />}
         <Paper variant="outlined" sx={{ p: 2 }}>
           <Tabs value={tab} onChange={(_, v) => setTab(v)} variant="fullWidth" sx={{ mb: 2 }}>
             <Tab value="lead" label="New lead" data-testid="field.tab.lead" />

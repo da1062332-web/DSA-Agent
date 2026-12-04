@@ -201,6 +201,16 @@ describe('P3-02 field page', () => {
     expect(html).toContain('The customer gave this consent (Contact, In person)');
   });
 
+  it('TEST-PWA-FIELD-010 no empty box when push is not set up, and the branch reads "My home branch" until another is chosen', () => {
+    signedIn({ user: { id: 'usr_rm', app_metadata: { tenant_id: 'ten_a' } } });
+    const html = render();
+    // Push config has not answered (or push is off): the only outlined card is the form's.
+    expect(html.match(/MuiPaper-outlined/g) ?? []).toHaveLength(1);
+    expect(html).not.toContain('data-testid="pwa.push');
+    const branch = html.slice(html.indexOf('Branch'), html.indexOf('data-testid="field.lead.branch"'));
+    expect(branch).toContain('My home branch');
+  });
+
   it('TEST-PWA-FIELD-009 signed out, it renders no form (the router sends the user to the login page)', () => {
     signedIn(null);
     expect(render()).not.toContain('data-testid="field"');
