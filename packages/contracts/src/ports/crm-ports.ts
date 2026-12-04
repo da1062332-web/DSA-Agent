@@ -11,7 +11,8 @@ export type ConsentPurpose =
   | 'VERIFICATION_CHECK'
   | 'MARKETING'
   | 'BANK_STATEMENT_ANALYSIS' // P4-15, additive 2026-11-28 (migration 0106)
-  | 'BUREAU_PULL';
+  | 'BUREAU_PULL'
+  | 'CALL_RECORDING'; // P4-14, additive 2026-12-04 (migration 0117): a dialler call is recorded only with it; no target
 
 export interface ConsentPort {
   /** ACTIVE consent on the customer OR on any lead whose customer_id = customerId (consents captured pre-conversion stay valid). */
