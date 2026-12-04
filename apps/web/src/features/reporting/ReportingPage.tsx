@@ -60,6 +60,7 @@ import { apiDownload, errorText } from '../../api/client';
 import { moduleEnabled, useMe } from '../../api/useMe';
 import { NotSet } from '../../ui/NotSet';
 import { RowAction } from '../../shell/RowAction';
+import { MisExtractsPanel } from './MisExtractsPanel';
 
 export function ReportingPage() {
   // The connector dashboard is offered only while the tenant has connectors switched on (MOD-CON).
@@ -253,6 +254,7 @@ export function ReportingPage() {
           <Tab label="Metric Registry (ENT-094)" />
           <Tab label="Exports & Schedules (ENT-111)" />
           <Tab label="Daily Control Totals" />
+          <Tab label="Standard MIS extracts" data-testid="reporting.tab.mis" />
         </Tabs>
       </Paper>
 
@@ -910,6 +912,9 @@ export function ReportingPage() {
           )}
         </Box>
       )}
+
+      {/* Tab 5: Standard MIS extracts (P4-05, Bhushan) */}
+      {activeTab === 5 && <MisExtractsPanel />}
 
       {/* ======================================================== */}
       {/* Tab 4: Daily Control Totals (SUB-RPT.02 FR-RPT-008) */}

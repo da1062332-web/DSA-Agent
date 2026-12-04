@@ -18883,6 +18883,11 @@ paths:
                             - RPT_BRANCH_SUMMARY
                             - RPT_ACTIVITY_AUDIT
                             - RPT_TARGET_ACHIEVEMENT
+                            - RPT_MIS_RAW
+                            - RPT_WIP
+                            - RPT_SUD
+                            - RPT_GO_NO_GO
+                            - RPT_REJECT_REASONS
                         title:
                           type: string
                         category:
@@ -18893,6 +18898,7 @@ paths:
                             - SANCTIONS
                             - OPERATIONS
                             - AUDIT
+                            - MIS
                         description:
                           type: string
                         supportedFormats:
@@ -18903,6 +18909,22 @@ paths:
                               - CSV
                               - XLSX
                               - JSON
+                        extract:
+                          type: object
+                          properties:
+                            filters:
+                              type: array
+                              items:
+                                type: string
+                                enum:
+                                  - PERIOD
+                                  - LENDER
+                                  - BRANCH
+                            periodBasis:
+                              type: string
+                          required:
+                            - filters
+                            - periodBasis
                       required:
                         - code
                         - title
@@ -107595,6 +107617,279 @@ paths:
                       - retryable
                 required:
                   - error
+  /v1/lenders/{lenderId}/statement-mapping:
+    get:
+      operationId: API-REC-020
+      summary: "API-REC-020: Read a lender's statement column mapping"
+      description: "How this lender’s remittance statement is read: which column holds what, how it writes dates and how it writes a reversal. A lender with no mapping is parsed the old way, by inferring columns from the header row."
+      tags:
+        - MOD-REC Reconciliation
+      security:
+        - bearerAuth: []
+      parameters:
+        - schema:
+            type: string
+          required: true
+          name: lenderId
+          in: path
+      responses:
+        "200":
+          description: The mapping
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                    pattern: ^lsm_[0-9A-HJKMNP-TV-Z]{26}$
+                  lenderId:
+                    type: string
+                    pattern: ^lnd_[0-9A-HJKMNP-TV-Z]{26}$
+                  columnMap:
+                    type: object
+                    additionalProperties:
+                      type: string
+                      enum:
+                        - loanAccount
+                        - customerName
+                        - disbursedAmount
+                        - commissionAmount
+                        - taxDeducted
+                        - paidOn
+                        - rawRowRef
+                  dateFormat:
+                    type: string
+                    enum:
+                      - DD-MM-YYYY
+                      - DD/MM/YYYY
+                      - YYYY-MM-DD
+                      - DD-MMM-YYYY
+                  negativeNotation:
+                    type: string
+                    enum:
+                      - MINUS
+                      - BRACKETS
+                  hasHeaderRow:
+                    type: boolean
+                  sheetName:
+                    type:
+                      - string
+                      - "null"
+                  version:
+                    type: integer
+                  lastImportAt:
+                    type:
+                      - string
+                      - "null"
+                  lockVersion:
+                    type: integer
+                required:
+                  - id
+                  - lenderId
+                  - columnMap
+                  - dateFormat
+                  - negativeNotation
+                  - hasHeaderRow
+                  - sheetName
+                  - version
+                  - lastImportAt
+                  - lockVersion
+        "404":
+          description: This lender has no mapping yet
+    put:
+      operationId: API-REC-021
+      summary: "API-REC-021: Create or replace a lender's statement column mapping"
+      description: If-Match is required only once a mapping exists; the first save has no version to match. The map must name every field a statement line cannot be built without, and must not point two columns at the same field.
+      tags:
+        - MOD-REC Reconciliation
+      security:
+        - bearerAuth: []
+      parameters:
+        - schema:
+            type: string
+          required: true
+          name: lenderId
+          in: path
+        - schema:
+            type: string
+          required: false
+          name: If-Match
+          in: header
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                columnMap:
+                  type: object
+                  additionalProperties:
+                    type: string
+                    enum:
+                      - loanAccount
+                      - customerName
+                      - disbursedAmount
+                      - commissionAmount
+                      - taxDeducted
+                      - paidOn
+                      - rawRowRef
+                dateFormat:
+                  type: string
+                  enum:
+                    - DD-MM-YYYY
+                    - DD/MM/YYYY
+                    - YYYY-MM-DD
+                    - DD-MMM-YYYY
+                  default: DD-MM-YYYY
+                negativeNotation:
+                  type: string
+                  enum:
+                    - MINUS
+                    - BRACKETS
+                  default: MINUS
+                hasHeaderRow:
+                  type: boolean
+                  default: true
+                sheetName:
+                  type:
+                    - string
+                    - "null"
+                  minLength: 1
+                  maxLength: 200
+              required:
+                - columnMap
+      responses:
+        "200":
+          description: Replaced
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                    pattern: ^lsm_[0-9A-HJKMNP-TV-Z]{26}$
+                  lenderId:
+                    type: string
+                    pattern: ^lnd_[0-9A-HJKMNP-TV-Z]{26}$
+                  columnMap:
+                    type: object
+                    additionalProperties:
+                      type: string
+                      enum:
+                        - loanAccount
+                        - customerName
+                        - disbursedAmount
+                        - commissionAmount
+                        - taxDeducted
+                        - paidOn
+                        - rawRowRef
+                  dateFormat:
+                    type: string
+                    enum:
+                      - DD-MM-YYYY
+                      - DD/MM/YYYY
+                      - YYYY-MM-DD
+                      - DD-MMM-YYYY
+                  negativeNotation:
+                    type: string
+                    enum:
+                      - MINUS
+                      - BRACKETS
+                  hasHeaderRow:
+                    type: boolean
+                  sheetName:
+                    type:
+                      - string
+                      - "null"
+                  version:
+                    type: integer
+                  lastImportAt:
+                    type:
+                      - string
+                      - "null"
+                  lockVersion:
+                    type: integer
+                required:
+                  - id
+                  - lenderId
+                  - columnMap
+                  - dateFormat
+                  - negativeNotation
+                  - hasHeaderRow
+                  - sheetName
+                  - version
+                  - lastImportAt
+                  - lockVersion
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                    pattern: ^lsm_[0-9A-HJKMNP-TV-Z]{26}$
+                  lenderId:
+                    type: string
+                    pattern: ^lnd_[0-9A-HJKMNP-TV-Z]{26}$
+                  columnMap:
+                    type: object
+                    additionalProperties:
+                      type: string
+                      enum:
+                        - loanAccount
+                        - customerName
+                        - disbursedAmount
+                        - commissionAmount
+                        - taxDeducted
+                        - paidOn
+                        - rawRowRef
+                  dateFormat:
+                    type: string
+                    enum:
+                      - DD-MM-YYYY
+                      - DD/MM/YYYY
+                      - YYYY-MM-DD
+                      - DD-MMM-YYYY
+                  negativeNotation:
+                    type: string
+                    enum:
+                      - MINUS
+                      - BRACKETS
+                  hasHeaderRow:
+                    type: boolean
+                  sheetName:
+                    type:
+                      - string
+                      - "null"
+                  version:
+                    type: integer
+                  lastImportAt:
+                    type:
+                      - string
+                      - "null"
+                  lockVersion:
+                    type: integer
+                required:
+                  - id
+                  - lenderId
+                  - columnMap
+                  - dateFormat
+                  - negativeNotation
+                  - hasHeaderRow
+                  - sheetName
+                  - version
+                  - lastImportAt
+                  - lockVersion
+        "400":
+          description: A mapping exists and no If-Match was sent
+        "409":
+          description: The mapping changed since the ETag was read
+        "422":
+          description: The map omits a required field, or points two columns at one field
   /v1/lender-statements:
     post:
       operationId: API-REC-001
@@ -111110,6 +111405,264 @@ paths:
                 - bankReference
                 - paidAmount
                 - settlementDate
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "403":
+          description: Missing permission
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "404":
+          description: Not found, or outside the caller tenant or scope
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "409":
+          description: Conflict (version, state or idempotency)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "422":
+          description: Validation failed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+  /v1/reports/{code}/extract:
+    get:
+      operationId: API-RPT-MIS-001
+      summary: Stream an MIS extract as CSV (RPT_MIS_RAW, RPT_WIP, RPT_SUD, RPT_GO_NO_GO, RPT_REJECT_REASONS); report.read and export.run, branch scope applied
+      tags:
+        - MOD-RPT Reporting
+      parameters:
+        - schema:
+            type: string
+          required: true
+          name: code
+          in: path
+        - schema:
+            type: string
+            pattern: ^\d{4}-\d{2}-\d{2}$
+          required: false
+          name: from
+          in: query
+        - schema:
+            type: string
+            pattern: ^\d{4}-\d{2}-\d{2}$
+          required: false
+          name: to
+          in: query
+        - schema:
+            type: string
+            minLength: 3
+            maxLength: 80
+            pattern: ^[A-Za-z0-9_-]+$
+          required: false
+          name: lenderId
+          in: query
+        - schema:
+            type: string
+            minLength: 3
+            maxLength: 80
+            pattern: ^[A-Za-z0-9_-]+$
+          required: false
+          name: branchId
+          in: query
       responses:
         "200":
           description: Success

@@ -303,6 +303,20 @@ describe('TEST-LEAD-P301 telecaller flow', () => {
     expect(res.body.error.code).toBe('INVALID_ASSIGNEE');
   });
 
+  it('TEST-LEAD-P301-06b a lead nobody holds (in the default queue) cannot be handed over; it must be assigned first', async () => {
+    // Fallback routing leaves the lead in the branch queue with no person (see TEST-LEAD-P301-02).
+    const lead = await createLead({ preferredLanguage: 'TA', pincode: '411045' });
+    expect(lead.ownerUserId).toBeNull();
+    const res = await request(env.appAs(env.A, MANAGER))
+      .post(`/v1/leads/${lead.id}/handover`)
+      .set('If-Match', `"${lead.lockVersion}"`)
+      .set('Idempotency-Key', key('ho-unowned'))
+      .send({});
+    expect(res.status, JSON.stringify(res.body)).toBe(409);
+    expect(res.body.error.code).toBe('INVALID_STATE');
+    expect(res.body.error.details).toEqual([expect.objectContaining({ field: 'ownerUserId', issue: 'NOT_ASSIGNED' })]);
+  });
+
   it('TEST-LEAD-P301-07 an admin sets up a telecaller queue through the work-queue API, and new leads route to its member', async () => {
     const admin = env.appAs(env.A, ['config.manage', 'user.manage']);
     const created = await request(admin)

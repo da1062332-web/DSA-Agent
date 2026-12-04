@@ -167,6 +167,8 @@ export const ID_PREFIXES = [
   'lac',
   // P4-09 (migration 0143): a fee a lender charged on a case.
   'lfee',
+  // P2-02 (migration 0146): a lender's statement column mapping.
+  'lsm',
   // P4-16 (migration 0136): a fraud check of an application, and an entry of the negative list.
   'frc',
   'nlt',

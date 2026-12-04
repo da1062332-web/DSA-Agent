@@ -1,6 +1,10 @@
 // apps/api/src/modules/reconciliation/repository.ts
 import type { Tx } from '@dsa/contracts';
 import { sql } from 'kysely';
+// P2-02: ACTIVE is a commission_PLAN status and was never legal here, so this query matched nothing.
+import { MATCHABLE_CALCULATION_STATUSES } from '@dsa/contracts';
+// P2-02: the unpaid-calculation query lives with the sweep that consumes it.
+import { findUnpaidCalculations, type UnpaidCalculationRow } from './unpaid-sweep';
 import type {
   AdjustmentRow,
   DisputeRow,
@@ -30,6 +34,18 @@ export interface ReconciliationRepository {
 
   // SUB-REC.02: Matching
   findCalculationsForMatching(tx: Tx, tenantId: string, lenderId: string): Promise<any[]>;
+  /**
+   * P2-02 (Devyani): calculations this lender owed for a statement's month and did not pay at all.
+   *
+   * Optional on purpose. A repository that does not implement it skips the unpaid sweep, so the module's
+   * in-memory repositories keep working unchanged and matching behaves exactly as it did before P2-02.
+   */
+  findUnpaidCalculations?(
+    tx: Tx,
+    tenantId: string,
+    lenderId: string,
+    period: string,
+  ): Promise<UnpaidCalculationRow[]>;
   insertReconciliationMatch(tx: Tx, row: ReconciliationMatchRow): Promise<void>;
   findActiveMatchForLine(
     tx: Tx,
@@ -210,10 +226,21 @@ export class PgReconciliationRepository implements ReconciliationRepository {
       SELECT c.*, t.loan_account_no, t.amount as tranche_amount
       FROM app.commission_calculation c
       LEFT JOIN app.disbursement_tranche t ON t.id = c.tranche_id AND t.tenant_id = c.tenant_id
-      WHERE c.tenant_id = ${tenantId} AND c.lender_id = ${lenderId} AND c.status = 'ACTIVE'
+      WHERE c.tenant_id = ${tenantId} AND c.lender_id = ${lenderId}
+        AND c.status = ANY(${[...MATCHABLE_CALCULATION_STATUSES]}::text[])
       ORDER BY c.created_at ASC
     `.execute(tx);
     return res.rows;
+  }
+
+  /** P2-02 (Devyani). The query is in unpaid-sweep.ts, with the sweep it exists for. */
+  async findUnpaidCalculations(
+    tx: Tx,
+    tenantId: string,
+    lenderId: string,
+    period: string,
+  ): Promise<UnpaidCalculationRow[]> {
+    return findUnpaidCalculations(tx, tenantId, lenderId, period);
   }
 
   async insertReconciliationMatch(tx: Tx, row: ReconciliationMatchRow): Promise<void> {

@@ -73,6 +73,8 @@ export function offerHandover(input: {
   ownerRoleNames: readonly string[] | undefined;
 }): boolean {
   const { ownerUserId, me, ownerRoleNames } = input;
+  // A handover moves a lead someone holds. An unassigned lead has nothing to hand over: assign it first.
+  if (!ownerUserId) return false;
   if (ownerUserId && me && ownerUserId === me.id && (me.roles ?? []).includes(RM_ROLE_CODE)) return false;
   return !ownerIsRelationshipManager(ownerRoleNames);
 }

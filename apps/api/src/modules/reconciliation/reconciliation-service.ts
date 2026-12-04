@@ -13,6 +13,9 @@ import { createHash } from 'node:crypto';
 import { ulid } from 'ulid';
 import { hashLoanAccount, loanAccountHashCandidates, maskCustomerName } from './crypto';
 import { parseCsvFeed, parseMt940Feed } from './statement-parser';
+import { sweepUnpaidCalculations } from './unpaid-sweep'; // P2-02 (Devyani)
+import { parseMappedCsvFeed } from './mapped-statement-parser'; // P2-02 (Devyani)
+import type { StatementMappingRepository } from './statement-mapping-service'; // P2-02 (Devyani)
 
 import type { ReconciliationRepository } from './repository';
 import type {
@@ -42,6 +45,12 @@ export interface ReconciliationServiceDeps {
   repository: ReconciliationRepository;
   audit?: AuditPort;
   outbox?: OutboxPort;
+  /**
+   * P2-02: the lender's stated column mapping, when it has one. Absent, or returning null, means the feed is read
+   * the way it always was — by inferring the columns from the header row. The mapping is opt-in per lender, so
+   * nothing that reconciles today changes until somebody states one.
+   */
+  statementMapping?: StatementMappingRepository;
 }
 
 export class ReconciliationService {
@@ -202,9 +211,27 @@ export class ReconciliationService {
     input: AutoIngestBankFeedInput,
   ): Promise<AutoIngestBankFeedResponse> {
     this.assertPermission(ctx, 'finance.reconcile');
+    const tenantId = ctx.principal.tenantId;
+
+    // P2-02: read the file against this lender's stated mapping when it has one. MT940 is a fixed SWIFT format
+    // with nothing to map, so it is unaffected. A lender with no mapping keeps the header-word inference, which is
+    // what every lender does today.
+    const mapping =
+      input.format === 'MT940'
+        ? null
+        : ((await this.deps.statementMapping?.findByLender(tx, tenantId, input.lenderId)) ?? null);
 
     const parsed =
-      input.format === 'MT940' ? parseMt940Feed(input.rawFeedContent) : parseCsvFeed(input.rawFeedContent);
+      input.format === 'MT940'
+        ? parseMt940Feed(input.rawFeedContent)
+        : mapping
+          ? parseMappedCsvFeed(input.rawFeedContent, {
+              columnMap: mapping.column_map,
+              dateFormat: mapping.date_format,
+              negativeNotation: mapping.negative_notation,
+              hasHeaderRow: mapping.has_header_row,
+            })
+          : parseCsvFeed(input.rawFeedContent);
 
     // Compute SHA-256 of raw content
     const hash = createHash('sha256').update(input.rawFeedContent).digest('hex');
@@ -265,6 +292,8 @@ export class ReconciliationService {
     matchedCount: number;
     varianceCount: number;
     unmatchedCount: number;
+    /** P2-02: calculations this lender owed for the statement's month and did not pay at all. */
+    unpaidCount: number;
     matches: ReconciliationMatchResponse[];
   }> {
     this.assertPermission(ctx, 'finance.reconcile');
@@ -391,13 +420,28 @@ export class ReconciliationService {
       }
     }
 
-    const finalStatus = varianceCount === 0 && unmatchedCount === 0 ? 'MATCHED' : 'PARTIALLY_MATCHED';
+    // P2-02: walking the lines finds a payment that is short or unexpected. It cannot find commission the lender
+    // never paid at all, because nothing arrives for it. This walks the other way, over the calculations.
+    const { unpaidCount } = await sweepUnpaidCalculations(tx, ctx, statement, {
+      insertReconciliationException: (t, row) => this.deps.repository.insertReconciliationException(t, row),
+      nextId: (prefix) => this.nextId(prefix),
+      // Only a repository that can read the calculations sweeps them; an in-memory one skips it. See UnpaidSweepDeps.
+      findUnpaid: this.deps.repository.findUnpaidCalculations
+        ? (t, tenant, lender, period) =>
+            this.deps.repository.findUnpaidCalculations!(t, tenant, lender, period)
+        : undefined,
+    });
+
+    // A statement that settles only part of what was earned is not MATCHED, however cleanly its own lines matched.
+    const finalStatus =
+      varianceCount === 0 && unmatchedCount === 0 && unpaidCount === 0 ? 'MATCHED' : 'PARTIALLY_MATCHED';
     await this.deps.repository.updateLenderStatementStatus(tx, tenantId, statementId, finalStatus);
 
     return {
       matchedCount,
       varianceCount,
       unmatchedCount,
+      unpaidCount,
       matches: createdMatches.map((m) => this.toMatchResponse(m)),
     };
   }

@@ -38,6 +38,31 @@ import { getCustomer } from '../customers/api';
 
 type Status = DuplicateReview['status'];
 
+/** Lead states a merge can move to MERGED (T-LEAD-08); the API refuses any other with "A <STATE> lead cannot be merged away." */
+const MERGEABLE_STATES = ['NEW', 'CONTACT_ATTEMPTED', 'IN_PROGRESS', 'QUALIFIED'];
+
+/**
+ * Which lead of a pair may be kept: keeping one merges the other away, so it is allowed only when the other lead is still open.
+ * Undefined states (not loaded yet) allow nothing.
+ */
+export function mergeOptions(
+  left: { id: string; state?: string },
+  right: { id: string; state?: string },
+): { keepable: string[]; blocked: Record<string, string> } {
+  const blocked: Record<string, string> = {};
+  const keepable: string[] = [];
+  for (const [keep, other] of [
+    [left, right],
+    [right, left],
+  ] as const) {
+    if (other.state && MERGEABLE_STATES.includes(other.state)) keepable.push(keep.id);
+    else if (other.state)
+      blocked[keep.id] =
+        `The other lead is ${sentenceCase(other.state).toLowerCase()} and cannot be merged away.`;
+  }
+  return { keepable, blocked };
+}
+
 function LeadCell({ id }: { id: string }) {
   const q = useQuery({ queryKey: ['lead', id], queryFn: () => fetchLeadById(id), staleTime: 60_000 });
   const lead = q.data?.lead;
@@ -195,7 +220,7 @@ export function DuplicateReviewsPage() {
                 ) : (
                   <Typography variant="body2">
                     {sentenceCase(r.status)}
-                    {r.resolution ? `: ${sentenceCase(r.resolution).toLowerCase()}` : ''}
+                    {r.resolvedAt ? ` · ${new Date(r.resolvedAt).toLocaleDateString()}` : ''}
                   </Typography>
                 ),
             },
@@ -219,8 +244,30 @@ export function DuplicateReviewsPage() {
 
 function ResolveDialog({ review, onClose }: { review: DuplicateReview; onClose: () => void }) {
   const qc = useQueryClient();
-  const [action, setAction] = useState<'MERGE' | 'DISMISS'>('MERGE');
-  const [survivorId, setSurvivorId] = useState(review.leftId);
+  const leftQ = useQuery({
+    queryKey: ['lead', review.leftId],
+    queryFn: () => fetchLeadById(review.leftId),
+    staleTime: 60_000,
+  });
+  const rightQ = useQuery({
+    queryKey: ['lead', review.rightId],
+    queryFn: () => fetchLeadById(review.rightId),
+    staleTime: 60_000,
+  });
+  const leftLead = leftQ.data?.lead;
+  const rightLead = rightQ.data?.lead;
+  const loaded = !!leftLead && !!rightLead;
+  const { keepable, blocked } = mergeOptions(
+    { id: review.leftId, state: leftLead?.state },
+    { id: review.rightId, state: rightLead?.state },
+  );
+  const cannotMerge = loaded && keepable.length === 0;
+  const [chosenAction, setAction] = useState<'MERGE' | 'DISMISS'>('MERGE');
+  const action = cannotMerge ? 'DISMISS' : chosenAction;
+  const [chosenSurvivor, setSurvivorId] = useState<string | null>(null);
+  // The lead to keep: the user's pick while it is allowed, else the first allowed one (the earlier lead when both are).
+  const survivorId =
+    chosenSurvivor && keepable.includes(chosenSurvivor) ? chosenSurvivor : (keepable[0] ?? review.leftId);
   const [reason, setReason] = useState('');
   const key = useRef(newIdempotencyKey());
   const resolve = useMutation({
@@ -247,25 +294,43 @@ function ResolveDialog({ review, onClose }: { review: DuplicateReview; onClose: 
         <Stack spacing={2} sx={{ mt: 1 }}>
           <MatchReasons reasons={review.matchReasons} />
           <RadioGroup row value={action} onChange={(e) => setAction(e.target.value as typeof action)}>
-            <FormControlLabel value="MERGE" control={<Radio />} label="Merge" />
+            <FormControlLabel value="MERGE" control={<Radio />} label="Merge" disabled={cannotMerge} />
             <FormControlLabel value="DISMISS" control={<Radio />} label="Not a duplicate" />
           </RadioGroup>
+          {cannotMerge && (
+            <Alert severity="info" data-testid="duplicates.cannot-merge">
+              These leads cannot be merged: {leftLead!.fullName} is{' '}
+              {sentenceCase(leftLead!.state).toLowerCase()} and {rightLead!.fullName} is{' '}
+              {sentenceCase(rightLead!.state).toLowerCase()}. Only a new, contact attempted, in progress or
+              qualified lead can be merged away. Close the pair as not a duplicate, with a reason, or leave it
+              open.
+            </Alert>
+          )}
           {action === 'MERGE' && (
             <>
               <DialogContentText>
                 Which lead stays? The other one becomes MERGED and points to it.
               </DialogContentText>
               <RadioGroup value={survivorId} onChange={(e) => setSurvivorId(e.target.value)}>
-                <FormControlLabel
-                  value={review.leftId}
-                  control={<Radio />}
-                  label={<LeadCell id={review.leftId} />}
-                />
-                <FormControlLabel
-                  value={review.rightId}
-                  control={<Radio />}
-                  label={<LeadCell id={review.rightId} />}
-                />
+                {[review.leftId, review.rightId].map((id) => (
+                  <FormControlLabel
+                    key={id}
+                    value={id}
+                    control={<Radio />}
+                    disabled={!!blocked[id]}
+                    data-testid={`duplicates.keep.${id === review.leftId ? 'left' : 'right'}`}
+                    label={
+                      <Stack spacing={0.25}>
+                        <LeadCell id={id} />
+                        {blocked[id] && (
+                          <Typography variant="caption" color="text.secondary">
+                            {blocked[id]}
+                          </Typography>
+                        )}
+                      </Stack>
+                    }
+                  />
+                ))}
               </RadioGroup>
             </>
           )}
@@ -284,7 +349,11 @@ function ResolveDialog({ review, onClose }: { review: DuplicateReview; onClose: 
         <Button onClick={onClose}>Cancel</Button>
         <Button
           variant="contained"
-          disabled={reason.trim().length < 3 || resolve.isPending}
+          disabled={
+            reason.trim().length < 3 ||
+            resolve.isPending ||
+            (action === 'MERGE' && !keepable.includes(survivorId))
+          }
           onClick={() => resolve.mutate()}
           data-testid="duplicates.submit"
         >

@@ -328,15 +328,28 @@ export const ReportCodeEnum = z.enum([
   'RPT_BRANCH_SUMMARY',
   'RPT_ACTIVITY_AUDIT',
   'RPT_TARGET_ACHIEVEMENT',
+  // P4-05 standard MIS extracts (additive, 2026-12-04): see mis-reports.ts.
+  'RPT_MIS_RAW',
+  'RPT_WIP',
+  'RPT_SUD',
+  'RPT_GO_NO_GO',
+  'RPT_REJECT_REASONS',
 ]);
 export type ReportCode = z.infer<typeof ReportCodeEnum>;
 
 export const ReportCatalogueItemSchema = z.object({
   code: ReportCodeEnum,
   title: z.string(),
-  category: z.enum(['LEADS', 'DISBURSEMENTS', 'SANCTIONS', 'OPERATIONS', 'AUDIT']),
+  category: z.enum(['LEADS', 'DISBURSEMENTS', 'SANCTIONS', 'OPERATIONS', 'AUDIT', 'MIS']),
   description: z.string(),
   supportedFormats: z.array(z.enum(['CSV', 'XLSX', 'JSON'])),
+  /** P4-05: set on a streamed MIS extract (GET /v1/reports/{code}/extract) and lists the filters it takes. */
+  extract: z
+    .object({
+      filters: z.array(z.enum(['PERIOD', 'LENDER', 'BRANCH'])),
+      periodBasis: z.string(),
+    })
+    .optional(),
 });
 export type ReportCatalogueItem = z.infer<typeof ReportCatalogueItemSchema>;
 
