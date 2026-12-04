@@ -236,6 +236,13 @@ export function ProfileTab({ customerId, readOnly }: { customerId: string; readO
           {field('monthlyObligations', 'Monthly EMIs and obligations (₹)', { type: 'number' })}
         </Grid>
       </Grid>
+      {readOnly && (
+        // TC-WF3-004: a user who cannot edit used to see greyed-out fields with no explanation, which read as "no screen".
+        <Alert severity="info" data-testid="customer.profile.readonly-reason">
+          You can see this profile but not change it. Income and EMIs are entered by a user with the customer.update
+          permission (the relationship manager, or loan operations), and only while the customer is active.
+        </Alert>
+      )}
       {!readOnly && (
         <Box>
           <Button
