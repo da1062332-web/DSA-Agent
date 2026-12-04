@@ -256,3 +256,15 @@ export const fileDateTime = (iso: string): string =>
     hour: 'numeric',
     minute: '2-digit',
   });
+
+/**
+ * Why the Eligibility card has no result yet, while the documents are still outstanding (TC-WF3-009). The review step is locked until
+ * the mandatory documents are accepted, so the card says so. Null when there is nothing to say.
+ */
+export function eligibilityLockNote(
+  summary: { total: number; complete: boolean; outstandingMandatory: number } | null | undefined,
+): string | null {
+  if (!summary || summary.complete) return null;
+  if (summary.total === 0) return 'Eligibility opens after the document checklist is made.';
+  return `Accept the ${summary.outstandingMandatory} mandatory document(s) first. Eligibility opens after that.`;
+}
