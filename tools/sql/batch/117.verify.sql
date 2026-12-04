@@ -1,5 +1,6 @@
 -- Verify migration 0117 (telephony dialler, task P4-14). Read-only. Each row is PASS or FAIL; a missing object is a FAIL row, never an
--- error, so the script also runs before the apply (then every row FAILs).
+-- error, so the script also runs before the apply (then every row FAILs): privileges are checked on to_regclass/to_regprocedure, which give
+-- NULL for a missing object.
 WITH tabs AS (
   SELECT c.relname, c.relrowsecurity
     FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
@@ -27,10 +28,10 @@ UNION ALL SELECT 'each telephony table has the tenant_isolation policy',
                    AND tablename IN ('telephony_agent_number', 'telephony_call', 'telephony_call_event')) = 3
             THEN 'PASS' ELSE 'FAIL' END, ''
 UNION ALL SELECT 'dsa_app may read and write calls and agent numbers, and only add events',
-       CASE WHEN has_table_privilege('dsa_app', 'app.telephony_call', 'SELECT,INSERT,UPDATE') IS TRUE
-             AND has_table_privilege('dsa_app', 'app.telephony_agent_number', 'SELECT,INSERT,UPDATE') IS TRUE
-             AND has_table_privilege('dsa_app', 'app.telephony_call_event', 'SELECT,INSERT') IS TRUE
-             AND has_table_privilege('dsa_app', 'app.telephony_call_event', 'UPDATE') IS FALSE
+       CASE WHEN has_table_privilege('dsa_app', to_regclass('app.telephony_call'), 'SELECT,INSERT,UPDATE') IS TRUE
+             AND has_table_privilege('dsa_app', to_regclass('app.telephony_agent_number'), 'SELECT,INSERT,UPDATE') IS TRUE
+             AND has_table_privilege('dsa_app', to_regclass('app.telephony_call_event'), 'SELECT,INSERT') IS TRUE
+             AND has_table_privilege('dsa_app', to_regclass('app.telephony_call_event'), 'UPDATE') IS FALSE
             THEN 'PASS' ELSE 'FAIL' END, ''
 UNION ALL SELECT 'a callback event is applied once (unique per connection and provider event)',
        CASE WHEN EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'telephony_call_event_once') THEN 'PASS' ELSE 'FAIL' END, ''
@@ -56,5 +57,5 @@ UNION ALL SELECT 'call_recording.read is held by the Branch manager, Team manage
 UNION ALL SELECT 'resolve_telephony_entry exists as SECURITY DEFINER and dsa_app may run it',
        CASE WHEN EXISTS (SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
                           WHERE n.nspname = 'app' AND p.proname = 'resolve_telephony_entry' AND p.prosecdef)
-             AND has_function_privilege('dsa_app', 'app.resolve_telephony_entry(text)', 'EXECUTE')
+             AND has_function_privilege('dsa_app', to_regprocedure('app.resolve_telephony_entry(text)'), 'EXECUTE') IS TRUE
             THEN 'PASS' ELSE 'FAIL' END, '';
