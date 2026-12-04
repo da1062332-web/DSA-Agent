@@ -2,8 +2,9 @@
 
 Owner: Prathamesh (integrations, messaging, documents and compliance lane). Written 2026-12-02 when the nine tasks of the lane were finished locally.
 
-**Status: prepared and rehearsed. Nothing in this document has been run against hosted.** Every migration of this lane reads "Not applied to hosted" in
-`supabase/MANIFEST.md`. Every command that writes to hosted needs the project owner's approval first. This document changes no hosted data and applies nothing.
+**Status on 2026-12-04: every migration of this lane is applied to hosted** (0130, 0132, 0134, 0135, 0136, 0137, 0138, 0139, and 0161 and 0162
+after it; see `supabase/MANIFEST.md`). The steps below stay as the record of how, and for a fresh project. Every command that writes to hosted needs the
+project owner's approval first.
 
 ## 1. The rule that decides the order
 
