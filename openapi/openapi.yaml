@@ -1267,6 +1267,12 @@ components:
               type:
                 - string
                 - "null"
+            monthlyIncome:
+              type:
+                - number
+                - "null"
+              minimum: 0
+              maximum: 1000000000
           required:
             - applicantType
             - requestedAmount
@@ -7939,6 +7945,12 @@ paths:
                       type:
                         - string
                         - "null"
+                    monthlyIncome:
+                      type:
+                        - number
+                        - "null"
+                      minimum: 0
+                      maximum: 1000000000
                   required:
                     - applicantType
                     - requestedAmount
