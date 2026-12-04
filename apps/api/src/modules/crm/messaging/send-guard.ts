@@ -269,24 +269,6 @@ export class SendEligibilityGuard {
       };
     }
 
-    // 3. Provider configured check (no fake providers). A channel whose provider is configured per tenant (WhatsApp) is asked with the
-    // caller's transaction and context: the tenant needs an ACTIVE connection that the production guard accepts.
-    let providerConfigured = adapter.isConfigured();
-    if (providerConfigured && adapter.isConfiguredFor) {
-      providerConfigured = await adapter.isConfiguredFor(tx, ctx);
-    }
-    if (!providerConfigured) {
-      return {
-        eligible: false,
-        blockedReason: 'PROVIDER_NOT_CONFIGURED',
-        blockedMessage: `Provider for channel ${input.channel} is not configured`,
-        recipientHash,
-        recipientMasked,
-        redactedVariables,
-        evaluatedTime,
-      };
-    }
-
     // 4. Opt-out / DND check
     if (optOutOverrides && optOutOverrides.has(`${tenantId}:${recipientHash}:${input.channel}`)) {
       return {
@@ -560,6 +542,26 @@ export class SendEligibilityGuard {
       if (!active) {
         return blocked('CONSENT_REQUIRED', `Consent for purpose ${purpose} has expired or is inactive`);
       }
+    }
+
+    // 8b. Provider configured check (no fake providers). DEF-24 (manual re-test 8, 2026-12-03): it runs after the policy checks
+    // (opt-out, quiet hours, template, subject, consent), so a send they refuse reports their reason even when no provider is set up,
+    // and before the frequency cap, so a send that cannot go out does not use up a slot. A channel whose provider is configured per tenant (WhatsApp) is asked with the
+    // caller's transaction and context: the tenant needs an ACTIVE connection that the production guard accepts.
+    let providerConfigured = adapter.isConfigured();
+    if (providerConfigured && adapter.isConfiguredFor) {
+      providerConfigured = await adapter.isConfiguredFor(tx, ctx);
+    }
+    if (!providerConfigured) {
+      return {
+        eligible: false,
+        blockedReason: 'PROVIDER_NOT_CONFIGURED',
+        blockedMessage: `Provider for channel ${input.channel} is not configured`,
+        recipientHash,
+        recipientMasked,
+        redactedVariables,
+        evaluatedTime,
+      };
     }
 
     // 9. Frequency caps check (R2) via ENT-116 dedupe_registry with namespace MESSAGE_FREQ

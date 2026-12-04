@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { PERSONAS, ADITYA_PERSONAS, isHeaded } from './helpers/mock-session';
+import { PERSONAS, ADITYA_PERSONAS, DEMO_PASSWORD, isHeaded } from './helpers/mock-session';
 import {
   AuthPage,
   PlatformAdminPage,
@@ -42,7 +42,7 @@ import {
 test.describe('Adity Finserv Administrative & Team Setup Master Suite', () => {
   const TENANT_ID = 'ten_01M5XZ4V895M211J3ZRVGTVBHY';
   const TENANT_SLUG = 'adity-finserv';
-  const STANDARD_PASSWORD = 'Admin@123';
+  const STANDARD_PASSWORD = DEMO_PASSWORD;
 
   test('TC-ADITYA-ADMIN-01: End-to-End Administrative & Team Setup Flow', async ({ page }) => {
     test.setTimeout(isHeaded ? 600_000 : 300_000);
@@ -687,7 +687,7 @@ test.describe('Adity Finserv Administrative & Team Setup Master Suite', () => {
     await platformPage.pause(1200);
 
     // =======================================================================
-    // STAGE 2: TENANT ADMINISTRATOR (admin@adityfinserv.com / Admin@123)
+    // STAGE 2: TENANT ADMINISTRATOR (admin@adityfinserv.com)
     // Branch setup (MUM01, PUN01), intake queues & staff user provisioning
     // =======================================================================
     await authPage.showBanner(
@@ -865,7 +865,7 @@ test.describe('Adity Finserv Administrative & Team Setup Master Suite', () => {
     await tenantAdminPage.pause(1200);
 
     // =======================================================================
-    // STAGE 3: ORGANISATION OWNER (owner@adityfinserv.com / Admin@123)
+    // STAGE 3: ORGANISATION OWNER (owner@adityfinserv.com)
     // Executive portfolio overview, monthly targets & connector agreements
     // =======================================================================
     await authPage.showBanner(
@@ -956,7 +956,7 @@ test.describe('Adity Finserv Administrative & Team Setup Master Suite', () => {
     await orgOwnerPage.pause(1200);
 
     // =======================================================================
-    // STAGE 4: TEAM MANAGER (teammgr@adityfinserv.com / Admin@123)
+    // STAGE 4: TEAM MANAGER (teammgr@adityfinserv.com)
     // Supervising MUM01 team queue, lead balancing & SLA follow-up tasks
     // =======================================================================
     await authPage.showBanner(

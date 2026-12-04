@@ -26,6 +26,11 @@ export interface VerifiedToken {
   email?: string | null;
   /** How this session was signed in, from the token's `amr` claim, e.g. "password", "otp" or "totp". Empty when unknown. */
   authMethods?: string[];
+  /**
+   * The Supabase Auth session the token belongs to (`session_id` claim). Absent on tokens minted by the local test tools. The API refuses a
+   * token whose session was signed out (manual test re-test 7, AUTH-03, DEF-23; apps/api/src/http/session-check.ts).
+   */
+  sessionId?: string;
 }
 
 export interface TokenVerifier {
@@ -131,6 +136,7 @@ function readClaims(payload: JWTPayload): VerifiedToken {
     mfaVerifiedAt: aal === 'aal2' ? latestTotp(payload.amr) : null,
     email: typeof payload.email === 'string' ? payload.email.trim().toLowerCase() : null,
     authMethods: amrMethods(payload.amr),
+    ...(typeof payload.session_id === 'string' && payload.session_id ? { sessionId: payload.session_id } : {}),
   };
 }
 

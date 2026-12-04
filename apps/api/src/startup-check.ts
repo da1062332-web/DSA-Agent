@@ -16,6 +16,8 @@ const SENTINELS: [string, string][] = [
   ['0082', `to_regclass('app.setting')`],
   ['0083', `to_regclass('app.tenant_offboarding')`],
   ['0084', `to_regclass('app.referral_consent_otp')`],
+  // Without it a signed-out session's token is accepted until it expires (http/session-check.ts, DEF-23).
+  ['0162', `to_regprocedure('app.auth_session_active(uuid, uuid)')`],
 ];
 
 export type DatabaseStatus =

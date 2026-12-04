@@ -69,33 +69,33 @@ flowchart TD
 
 #### A. Platform Super Admin (System Operator Realm)
 - **Account Email:** `vaibhav.qloax@gmail.com`
-- **Password:** `Vaibhav@1234`
+- **Password:** not kept in the repository (DEF-12); ask the platform owner.
 - **Role Assignment:** `ROLE-PLATFORM-SUPERADMIN` (Platform Tenant `ten_01M4ZG67WTS51Q0XN7F1Y9CCYG`)
 - **Scope:** Global platform console, all tenants, feature flags, system orchestration.
 
 #### B. Active Organization: `vaibhav-finserv` (Vaibhav Finserv Private Limited)
 - **Tenant ID:** `ten_01M5V9DW51908MVT3D6P4M7NDA`
-- **Standard Password (All Roles):** `Vaibhav@1234`
+- **Password (all roles):** not kept in the repository (DEF-12); ask the platform owner.
 - **Branches:** `MUM01` (Mumbai Central - 400008), `PUN01` (Pune Camp - 411001)
 
 | # | Role Persona | Full Name | Active Login Email | Password | Primary Branch | Data Scope Boundary | Mandatory MFA |
 |---|---|---|---|---|---|---|---|
-| **01** | **Platform Super Admin** | Vaibhav Superadmin | `vaibhav.qloax@gmail.com` | `Vaibhav@1234` | Platform Realm | Global platform (tenants, flags, master data) | Required |
-| **02** | **Tenant Admin** | Vaibhav Admin | `vaibhav+admin@qloax.com` | `Vaibhav@1234` | `MUM01` | Entire Tenant (`vaibhav-finserv`) organization | Required |
-| **03** | **Organisation Owner** | Vaibhav Owner | `vaibhav+owner@qloax.com` | `Vaibhav@1234` | `MUM01` | Entire Tenant portfolio, pipeline, finance, dual-control | Required |
-| **04** | **Branch Manager** | Vaibhav Branch Mgr | `vaibhav+branchmgr@qloax.com`| `Vaibhav@1234` | `MUM01` | `MUM01` Mumbai Central records exclusively | Discretionary |
-| **05** | **Team Manager** | Vaibhav Team Mgr | `vaibhav+teammgr@qloax.com` | `Vaibhav@1234` | `MUM01` | "MUM01 Sales Team" members (RM1, RM2, Sales) | Discretionary |
-| **06A**| **Relationship Manager 1**| Vaibhav RM 1 | `vaibhav+rm1@qloax.com` | `Vaibhav@1234` | `MUM01` | Personally assigned leads & applications (Mumbai) | Standard |
-| **06B**| **Relationship Manager 2**| Vaibhav RM 2 | `vaibhav+rm2@qloax.com` | `Vaibhav@1234` | `MUM01` | Personally assigned leads & applications (Mumbai) | Standard |
-| **06C**| **Relationship Manager (Pune)**| Vaibhav RM Pune | `vaibhav+rmpune@qloax.com` | `Vaibhav@1234` | `PUN01` | Personally assigned leads & applications (Pune) | Standard |
-| **07** | **Sales Executive** | Vaibhav Sales | `vaibhav+sales@qloax.com` | `Vaibhav@1234` | `MUM01` | Personally created/assigned intake leads only | Standard |
-| **08** | **Loan Operations** | Vaibhav Loan Ops | `vaibhav+loanops@qloax.com` | `Vaibhav@1234` | `MUM01` + `PUN01`| Multi-branch loan files, lender cases, disbursements | Required |
-| **09** | **Document Verifier** | Vaibhav Verifier | `vaibhav+verifier@qloax.com`| `Vaibhav@1234` | `MUM01` | Verification queue & checklist attestation | Standard |
-| **10** | **Compliance Officer** | Vaibhav Compliance | `vaibhav+compliance@qloax.com`| `Vaibhav@1234` | `MUM01` | Read-only tenant audit, privacy, incident logs | Required |
-| **11** | **Rule Author** | Vaibhav Rule Author | `vaibhav+ruleauthor@qloax.com`| `Vaibhav@1234` | `MUM01` | BRE Rule Sets draft, authoring & simulation | Required |
-| **12** | **Rule Approver** | Vaibhav Rule Approver| `vaibhav+ruleapprover@qloax.com`| `Vaibhav@1234`| `MUM01` | BRE Rule Sets approval, publishing & suspension | Required |
-| **13A**| **Finance Executive** | Vaibhav Finance | `vaibhav+finance@qloax.com` | `Vaibhav@1234` | `MUM01` | Commission calculation, invoice & payout preparation | Required |
-| **13B**| **Commission Approver**| Vaibhav Commission | `vaibhav+commission@qloax.com`| `Vaibhav@1234`| `MUM01` | Dual-control payout approval & UTR recording | Required |
+| **01** | **Platform Super Admin** | Vaibhav Superadmin | `vaibhav.qloax@gmail.com` | not in the repo | Platform Realm | Global platform (tenants, flags, master data) | Required |
+| **02** | **Tenant Admin** | Vaibhav Admin | `vaibhav+admin@qloax.com` | not in the repo | `MUM01` | Entire Tenant (`vaibhav-finserv`) organization | Required |
+| **03** | **Organisation Owner** | Vaibhav Owner | `vaibhav+owner@qloax.com` | not in the repo | `MUM01` | Entire Tenant portfolio, pipeline, finance, dual-control | Required |
+| **04** | **Branch Manager** | Vaibhav Branch Mgr | `vaibhav+branchmgr@qloax.com`| not in the repo | `MUM01` | `MUM01` Mumbai Central records exclusively | Discretionary |
+| **05** | **Team Manager** | Vaibhav Team Mgr | `vaibhav+teammgr@qloax.com` | not in the repo | `MUM01` | "MUM01 Sales Team" members (RM1, RM2, Sales) | Discretionary |
+| **06A**| **Relationship Manager 1**| Vaibhav RM 1 | `vaibhav+rm1@qloax.com` | not in the repo | `MUM01` | Personally assigned leads & applications (Mumbai) | Standard |
+| **06B**| **Relationship Manager 2**| Vaibhav RM 2 | `vaibhav+rm2@qloax.com` | not in the repo | `MUM01` | Personally assigned leads & applications (Mumbai) | Standard |
+| **06C**| **Relationship Manager (Pune)**| Vaibhav RM Pune | `vaibhav+rmpune@qloax.com` | not in the repo | `PUN01` | Personally assigned leads & applications (Pune) | Standard |
+| **07** | **Sales Executive** | Vaibhav Sales | `vaibhav+sales@qloax.com` | not in the repo | `MUM01` | Personally created/assigned intake leads only | Standard |
+| **08** | **Loan Operations** | Vaibhav Loan Ops | `vaibhav+loanops@qloax.com` | not in the repo | `MUM01` + `PUN01`| Multi-branch loan files, lender cases, disbursements | Required |
+| **09** | **Document Verifier** | Vaibhav Verifier | `vaibhav+verifier@qloax.com`| not in the repo | `MUM01` | Verification queue & checklist attestation | Standard |
+| **10** | **Compliance Officer** | Vaibhav Compliance | `vaibhav+compliance@qloax.com`| not in the repo | `MUM01` | Read-only tenant audit, privacy, incident logs | Required |
+| **11** | **Rule Author** | Vaibhav Rule Author | `vaibhav+ruleauthor@qloax.com`| not in the repo | `MUM01` | BRE Rule Sets draft, authoring & simulation | Required |
+| **12** | **Rule Approver** | Vaibhav Rule Approver| `vaibhav+ruleapprover@qloax.com`| not in the repo| `MUM01` | BRE Rule Sets approval, publishing & suspension | Required |
+| **13A**| **Finance Executive** | Vaibhav Finance | `vaibhav+finance@qloax.com` | not in the repo | `MUM01` | Commission calculation, invoice & payout preparation | Required |
+| **13B**| **Commission Approver**| Vaibhav Commission | `vaibhav+commission@qloax.com`| not in the repo| `MUM01` | Dual-control payout approval & UTR recording | Required |
 | **14** | **Customer (External)** | Kavya Deshmukh | External Borrower Link | 6-Digit OTP | N/A | Public one-time token upload link with 2FA OTP gate | 6-Digit OTP |
 
 > **Note on Legacy Synthetic Demo Seed (`demo-alpha`):**  

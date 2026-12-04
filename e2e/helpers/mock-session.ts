@@ -294,7 +294,7 @@ export const PERSONAS: Record<string, PersonaConfig> = {
 
 /**
  * Vaibhav Finserv active organization personas (Tenant: ten_01M5V9DW51908MVT3D6P4M7NDA, slug: vaibhav-finserv)
- * Matches live Supabase Auth and database configuration with password 'Vaibhav@1234'.
+ * Matches the live Supabase Auth accounts. Their password is not kept in the repository (DEF-12); these journeys type DEMO_PASSWORD.
  */
 export const VAIBHAV_PERSONAS: Record<string, PersonaConfig> = {
   platformSuperAdmin: {
@@ -1737,11 +1737,18 @@ export function authStorageKeys(): string[] {
   return refs.map((ref) => `sb-${ref}-auth-token`);
 }
 
+/**
+ * The password typed into the login form in these journeys. The sign-in is mocked (the token request is answered by setupPersonaSession),
+ * so it is never checked: a synthetic value, never a real account's password. Real passwords are not kept in the repository (DEF-12).
+ * Set E2E_PERSONA_PASSWORD to type another value.
+ */
+export const DEMO_PASSWORD = process.env.E2E_PERSONA_PASSWORD ?? 'synthetic-e2e-password';
+
 export async function performRoleLogin(
   page: Page,
   persona: PersonaConfig,
   targetPath = '/',
-  password = 'Qloax@DSA#2026',
+  password = DEMO_PASSWORD,
 ): Promise<void> {
   // 1. Setup API route mocks for the persona with direct aal2 session
   await setupPersonaSession(page, persona, 'aal2', false);

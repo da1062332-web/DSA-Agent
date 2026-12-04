@@ -297,6 +297,19 @@ export const ROLE_GRANTS_M139: Record<string, string[]> = {
   'ROLE-SALES-EXEC': ['complaint.create', 'complaint.read'],
 };
 
+// What migration M-161 (manual test re-test 7 of 2026-12-03, DEF-22, owner Prathamesh) grants: message.send, the list of M-045. M-006 and
+// M-045 granted it only to the roles of the tenants that existed when they ran, and this seed never had it, so a tenant provisioned from it
+// had no Dispatch Message button. A test compares this list with the migration's rows and with tools/sql/0161/verify.sql (TEST-PERM-M161).
+export const ROLE_GRANTS_M161: Record<string, string[]> = {
+  'ROLE-ORG-OWNER': ['message.send'],
+  'ROLE-TENANT-ADMIN': ['message.send'],
+  'ROLE-BRANCH-MGR': ['message.send'],
+  'ROLE-TEAM-MGR': ['message.send'],
+  'ROLE-RM': ['message.send'],
+  'ROLE-SALES-EXEC': ['message.send'],
+  'ROLE-LOAN-OPS': ['message.send'],
+};
+
 // What migration M-117 (P4-14 telephony dialler, owner Bhushan) grants. Additive; a test compares this list with the migration's rows and with
 // tools/sql/batch/117.verify.sql. The telecaller, the RM and the branch manager place calls; managers and Compliance open recordings.
 export const ROLE_GRANTS_M117: Record<string, string[]> = {
@@ -398,7 +411,6 @@ export const ROLES: RoleSeed[] = BASE_ROLES.map((r) => ({
       ...(ROLE_GRANTS_M136[r.code] ?? []),
       ...(ROLE_GRANTS_M124[r.code] ?? []),
       ...(ROLE_GRANTS_M139[r.code] ?? []),
-      ...(ROLE_GRANTS_M117[r.code] ?? []),
     ]),
   ]
     .filter((p) => !(ROLE_GRANT_TRIMS[r.code] ?? []).includes(p))

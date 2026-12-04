@@ -24,7 +24,10 @@ const SERVICE_ROLE_KEY =
   })();
 const API_BASE = 'http://localhost:3000';
 
-async function getToken(email: string, password = 'admin@123'): Promise<string> {
+// DEF-12: no password in the repository. DEMO_ADMIN_PASSWORD is the password of the demo accounts this script signs in with.
+const DEMO_ADMIN_PASSWORD = process.env.DEMO_ADMIN_PASSWORD ?? '';
+
+async function getToken(email: string, password = DEMO_ADMIN_PASSWORD): Promise<string> {
   const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
     method: 'POST',
     headers: {
@@ -50,7 +53,7 @@ async function ensureSecondUserPassword(): Promise<void> {
     });
     const users = (await adminRes.json()) as any;
     const alphaUser = users.users?.find((u: any) => u.email === 'admin@alpha.com');
-    if (alphaUser) {
+    if (alphaUser && DEMO_ADMIN_PASSWORD) {
       await fetch(`${SUPABASE_URL}/auth/v1/admin/users/${alphaUser.id}`, {
         method: 'PUT',
         headers: {
@@ -58,7 +61,7 @@ async function ensureSecondUserPassword(): Promise<void> {
           Authorization: `Bearer ${SERVICE_ROLE_KEY}`,
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ password: 'admin@123' }),
+        body: JSON.stringify({ password: DEMO_ADMIN_PASSWORD }),
       });
     }
   } catch (err) {
