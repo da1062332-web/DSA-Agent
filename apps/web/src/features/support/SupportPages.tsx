@@ -24,7 +24,7 @@ import {
   type SupportTicketStatus,
 } from '@dsa/contracts';
 import { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useParams, useSearchParams } from 'react-router-dom';
 import { errorText } from '../../api/client';
 import { hasPermission, useMe } from '../../api/useMe';
 import { PageContainer, PageHeader } from '../../ui';
@@ -34,7 +34,9 @@ import { STATUS_LABELS } from './support';
 import { TicketTable } from './TicketTable';
 
 export function MyTicketsPage() {
+  const { ticketId } = useParams();
   const [params] = useSearchParams();
+  const highlight = ticketId ?? params.get('ticket');
   const tickets = useTickets({ mine: true });
   return (
     <PageContainer>
@@ -48,7 +50,7 @@ export function MyTicketsPage() {
         <CardContent>
           {tickets.isError && <Alert severity="error">{errorText(tickets.error)}</Alert>}
           {tickets.data && (
-            <TicketTable tickets={tickets.data.data} manage={false} highlight={params.get('ticket')} />
+            <TicketTable tickets={tickets.data.data} manage={false} highlight={highlight} />
           )}
         </CardContent>
       </Card>
@@ -58,10 +60,11 @@ export function MyTicketsPage() {
 
 export function SupportDeskPage() {
   const me = useMe();
+  const { ticketId } = useParams();
   const [params] = useSearchParams();
   const manage = hasPermission(me.data, 'support_ticket.manage');
   // A ticket opened from a notification may be in any status: start with all of them then.
-  const highlight = params.get('ticket');
+  const highlight = ticketId ?? params.get('ticket');
   const [status, setStatus] = useState<SupportTicketStatus | ''>(highlight ? '' : 'OPEN');
   const [priority, setPriority] = useState<SupportPriority | ''>('');
   const [breached, setBreached] = useState(false);
@@ -89,6 +92,8 @@ export function SupportDeskPage() {
                 value={status}
                 onChange={(e) => setStatus(e.target.value as SupportTicketStatus | '')}
                 sx={{ minWidth: 160 }}
+                SelectProps={{ displayEmpty: true }}
+                InputLabelProps={{ shrink: true }}
                 inputProps={{ 'data-testid': 'support.filter.status' }}
               >
                 <MenuItem value="">All</MenuItem>
@@ -105,6 +110,8 @@ export function SupportDeskPage() {
                 value={priority}
                 onChange={(e) => setPriority(e.target.value as SupportPriority | '')}
                 sx={{ minWidth: 140 }}
+                SelectProps={{ displayEmpty: true }}
+                InputLabelProps={{ shrink: true }}
                 inputProps={{ 'data-testid': 'support.filter.priority' }}
               >
                 <MenuItem value="">All</MenuItem>

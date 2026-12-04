@@ -41,14 +41,14 @@ export function noticesFor(event: DomainEventEnvelope): Notice[] {
     case 'support_ticket.status_changed': {
       const reporter = text(data.reporterId);
       if (!reporter || data.toStatus !== 'RESOLVED') return [];
-      const deepLink = `/support?ticket=${event.subject.id}`;
+      const deepLink = `/support/${event.subject.id}`;
       return [{ userId: reporter, category: 'SYSTEM', title: 'Your support ticket was resolved', deepLink }];
     }
     case 'support_ticket.sla_breached': {
       const to = text(data.alertUserId);
       if (!to) return [];
       const title = `A ${text(data.priority) ?? 'support'} ticket missed its SLA`;
-      return [{ userId: to, category: 'ALERT', title, deepLink: `/support-desk?ticket=${event.subject.id}` }];
+      return [{ userId: to, category: 'ALERT', title, deepLink: `/support-desk/${event.subject.id}` }];
     }
     default:
       return [];

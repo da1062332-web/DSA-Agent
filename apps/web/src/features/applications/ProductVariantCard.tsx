@@ -3,7 +3,7 @@
 // the variant can be changed: PATCH /v1/applications/{id} with the file's version (If-Match).
 import { Alert, Box, Card, CardContent, Stack, Typography } from '@mui/material';
 import type { BalanceTransfer, ProductVariant } from '@dsa/contracts';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { hasPermission, useMe } from '../../api/useMe';
 import { AppButton } from '../../ui';
 import { useCommand } from '../admin/api';
@@ -18,6 +18,7 @@ export const canEditVariant = (status: string) => status === 'DRAFT' || status =
 export function ProductVariantCard({ app }: { app: Application }) {
   const me = useMe();
   const canEdit = hasPermission(me.data, 'application.update') && canEditVariant(app.status);
+  const cardRef = useRef<HTMLDivElement>(null);
   const [form, setForm] = useState<VariantForm | null>(null);
   const [tried, setTried] = useState(false);
   const save = useCommand<Record<string, unknown>, Application>(
@@ -30,12 +31,22 @@ export function ProductVariantCard({ app }: { app: Application }) {
   const problems = form ? variantProblems(form) : [];
 
   return (
-    <Card sx={{ mb: 3 }} data-testid="applications.variant-card">
+    <Card ref={cardRef} sx={{ mb: 3, scrollMarginBottom: '120px' }} data-testid="applications.variant-card">
       <CardContent>
         <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ mb: 1 }}>
           <Typography variant="h6">Loan type</Typography>
           {canEdit && !form && (
-            <AppButton size="small" variant="secondary" dataTestId="applications.variant.edit" onClick={() => setForm(variantFormOf(app))}>
+            <AppButton
+              size="small"
+              variant="secondary"
+              dataTestId="applications.variant.edit"
+              onClick={() => {
+                setForm(variantFormOf(app));
+                requestAnimationFrame(() =>
+                  cardRef.current?.scrollIntoView?.({ block: 'center', behavior: 'smooth' }),
+                );
+              }}
+            >
               Change
             </AppButton>
           )}

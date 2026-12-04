@@ -107,6 +107,7 @@ export function createProductionDeps(
     audit,
     ids,
     userDirectory,
+    userDirectoryPort: userDirectory,
     outboxPort,
     decisionPort,
     taskPort,

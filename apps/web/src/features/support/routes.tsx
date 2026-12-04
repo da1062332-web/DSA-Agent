@@ -4,5 +4,7 @@ import { MyTicketsPage, SupportDeskPage } from './SupportPages';
 
 export const routes: RouteObject[] = [
   { path: '/support', element: <MyTicketsPage /> },
+  { path: '/support/:ticketId', element: <MyTicketsPage /> },
   { path: '/support-desk', element: <SupportDeskPage /> },
+  { path: '/support-desk/:ticketId', element: <SupportDeskPage /> },
 ];

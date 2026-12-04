@@ -18,7 +18,7 @@ export const BREACH_FALLBACK_ROLES = ['ROLE-ORG-OWNER', 'ROLE-TENANT-ADMIN'] as 
 type Row = Record<string, unknown>;
 // A timestamptz arrives as a Date; String(date) would drop the milliseconds, so never round-trip through it.
 const toDate = (v: unknown): Date => (v instanceof Date ? v : new Date(String(v)));
-type SlaDeps = Pick<ApiDeps, 'ids' | 'audit' | 'taskPort' | 'userDirectoryPort' | 'enqueueJob'>;
+type SlaDeps = Pick<ApiDeps, 'ids' | 'audit' | 'taskPort' | 'userDirectoryPort' | 'userDirectory' | 'enqueueJob'>;
 
 /** The job runs with no user behind it: a service principal with no grants, as the lender-case staleness job does. */
 export function slaContext(tenantId: string, now: Date): RequestContext {
@@ -42,9 +42,10 @@ export function slaContext(tenantId: string, now: Date): RequestContext {
 async function breachRecipient(tx: Tx, deps: SlaDeps, t: Row): Promise<string | null> {
   if (t.assignee_id) return String(t.assignee_id);
   const branch = t.branch_id ? String(t.branch_id) : null;
-  if (!branch || !deps.userDirectoryPort?.listBranchUsersWithRole) return null;
+  const directory = deps.userDirectoryPort ?? deps.userDirectory;
+  if (!branch || !directory?.listBranchUsersWithRole) return null;
   for (const role of BREACH_FALLBACK_ROLES) {
-    const users = await deps.userDirectoryPort.listBranchUsersWithRole(tx, branch, role);
+    const users = await directory.listBranchUsersWithRole(tx, branch, role);
     if (users[0]) return users[0].userId;
   }
   return null;

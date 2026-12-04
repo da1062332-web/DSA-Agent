@@ -121,7 +121,7 @@ describe('P4-12 support desk: who is notified', () => {
         userId: 'usr_rep',
         category: 'SYSTEM',
         title: 'Your support ticket was resolved',
-        deepLink: `/support?ticket=${TICKET}`,
+        deepLink: `/support/${TICKET}`,
       },
     ]);
     for (const toStatus of ['IN_PROGRESS', 'CLOSED']) {
@@ -141,7 +141,7 @@ describe('P4-12 support desk: who is notified', () => {
         userId: 'usr_owner',
         category: 'ALERT',
         title: 'A P1 ticket missed its SLA',
-        deepLink: `/support-desk?ticket=${TICKET}`,
+        deepLink: `/support-desk/${TICKET}`,
       },
     ]);
     expect(

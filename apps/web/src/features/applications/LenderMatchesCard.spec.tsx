@@ -6,7 +6,7 @@ import { renderToString } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as useMeModule from '../../api/useMe';
-import { LenderMatchesCard } from './LenderMatchesCard';
+import { CASE_ALREADY_OPEN, LenderMatchesCard, openCaseFor } from './LenderMatchesCard';
 
 vi.mock('../../api/useMe', async () => {
   const actual = await vi.importActual<typeof useMeModule>('../../api/useMe');
@@ -90,8 +90,9 @@ function setMe(codes: string[]) {
   } as unknown as ReturnType<typeof useMeModule.useMe>);
 }
 
-function render(latest: unknown = run) {
+function render(latest: unknown = run, cases: { lenderId: string; status: string }[] = []) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
+  qc.setQueryData(['lender-cases', APP], cases);
   qc.setQueryData([BASE, 'inputs'], {
     applicationId: APP,
     inputs,
@@ -136,6 +137,50 @@ describe('P1-04 Lender matches card', () => {
     expect(render()).not.toContain('lenderMatches.createCase.lpo_B');
     setMe(['lender_match.run']);
     expect(render()).not.toContain('lenderMatches.createCase');
+  });
+
+  it('P1-04 a lender that already has an open case on this file: the button is disabled and the reason is written out', () => {
+    const html = render(run, [{ lenderId: 'lnd_A', status: 'PACKAGE_READY' }]);
+    const button = html.match(/<button[^>]*data-testid="lenderMatches\.createCase\.lpo_A"[^>]*>/)?.[0] ?? '';
+    expect(button).toContain('disabled');
+    expect(html).toContain('data-testid="lenderMatches.createCase.lpo_A.open"');
+    expect(html).toContain(CASE_ALREADY_OPEN);
+  });
+
+  it('P1-04 a closed case (withdrawn, rejected…) or another lender’s open case does not block the button', () => {
+    for (const cases of [
+      [{ lenderId: 'lnd_A', status: 'WITHDRAWN' }],
+      [{ lenderId: 'lnd_OTHER', status: 'SUBMITTED' }],
+    ]) {
+      const html = render(run, cases);
+      const button =
+        html.match(/<button[^>]*data-testid="lenderMatches\.createCase\.lpo_A"[^>]*>/)?.[0] ?? '';
+      expect(button, JSON.stringify(cases)).not.toContain('disabled');
+      expect(html).not.toContain(CASE_ALREADY_OPEN);
+    }
+  });
+
+  it('P1-04 openCaseFor counts exactly the statuses the one-open-case-per-lender rule counts', () => {
+    const open = [
+      'DRAFT',
+      'PACKAGE_READY',
+      'SUBMITTED',
+      'UNDER_PROCESSING',
+      'QUERY_RAISED',
+      'QUERY_RESPONDED',
+    ];
+    const closed = [
+      'SANCTIONED',
+      'REJECTED',
+      'WITHDRAWN',
+      'SANCTION_EXPIRED',
+      'SANCTION_CANCELLED',
+      'CLOSED',
+    ];
+    for (const status of open)
+      expect(openCaseFor([{ lenderId: 'lnd_A', status }], 'lnd_A'), status).toBeDefined();
+    for (const status of closed)
+      expect(openCaseFor([{ lenderId: 'lnd_A', status }], 'lnd_A'), status).toBeUndefined();
   });
 
   it('P1-04 the inputs are prefilled and say where they came from; no run yet shows the empty state', () => {

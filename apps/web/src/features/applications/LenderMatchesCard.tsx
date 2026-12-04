@@ -18,17 +18,19 @@ import {
   Tooltip,
   Typography,
 } from '@mui/material';
-import type {
-  LenderMatchInputSource,
-  LenderMatchPrefill,
-  LenderMatchResultView,
-  LenderMatchRun,
+import {
+  ACTIVE_LENDER_CASE_STATUSES,
+  type LenderCaseStatus,
+  type LenderMatchInputSource,
+  type LenderMatchPrefill,
+  type LenderMatchResultView,
+  type LenderMatchRun,
 } from '@dsa/contracts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ApiError, apiFetch, errorText, newIdempotencyKey } from '../../api/client';
 import { hasPermission, useMe } from '../../api/useMe';
-import { createLenderCase } from '../lender-cases/api';
+import { createLenderCase, fetchLenderCases } from '../lender-cases/api';
 import type { Empanelment } from '../lenders/types';
 import { DataTable } from '../../ui';
 import { EMPLOYMENT_LABELS, EMPLOYMENT_OPTIONS } from '../lenders/policy-form';
@@ -366,6 +368,14 @@ function CreateCaseButton({
 }) {
   const qc = useQueryClient();
   const key = useRef(newIdempotencyKey());
+  // The file's lender cases (the same cache the lender-attempts panel uses). A lender that already has an open case on this file
+  // cannot get a second one, so its button says so up front instead of failing on click.
+  const cases = useQuery({
+    queryKey: ['lender-cases', applicationId],
+    queryFn: () => fetchLenderCases(applicationId),
+    meta: { handled: true },
+  });
+  const open = openCaseFor(cases.data ?? [], result.lenderId);
   const create = useMutation({
     meta: { handled: true },
     mutationFn: async () => {
@@ -388,16 +398,20 @@ function CreateCaseButton({
     },
   });
   if (create.isSuccess) return <Chip size="small" color="success" variant="outlined" label="Case created" />;
+  const blocked = open ? CASE_ALREADY_OPEN : null;
   return (
-    <Stack alignItems="flex-end">
+    <Stack alignItems="flex-end" sx={{ maxWidth: 240 }}>
       <Tooltip
-        title={create.error ? errorText(create.error) : 'Open a lender case for this lender and product'}
+        title={
+          blocked ??
+          (create.error ? errorText(create.error) : 'Open a lender case for this lender and product')
+        }
       >
         <span>
           <Button
             size="small"
             variant="outlined"
-            disabled={create.isPending}
+            disabled={create.isPending || blocked !== null}
             onClick={() => create.mutate()}
             data-testid={`lenderMatches.createCase.${result.policyId}`}
           >
@@ -405,11 +419,38 @@ function CreateCaseButton({
           </Button>
         </span>
       </Tooltip>
-      {create.error ? (
-        <Typography variant="caption" color="error">
-          Could not create the case
+      {/* The reason is written out, not only in the tooltip: a phone or tablet cannot hover. */}
+      {blocked ? (
+        <Typography
+          variant="caption"
+          color="text.secondary"
+          textAlign="right"
+          data-testid={`lenderMatches.createCase.${result.policyId}.open`}
+        >
+          {blocked}
+        </Typography>
+      ) : create.error ? (
+        <Typography
+          variant="caption"
+          color="error"
+          textAlign="right"
+          data-testid={`lenderMatches.createCase.${result.policyId}.error`}
+        >
+          {errorText(create.error)}
         </Typography>
       ) : null}
     </Stack>
+  );
+}
+
+export const CASE_ALREADY_OPEN = 'A lender case for this lender is already open on this file.';
+
+/** The open lender case this file already has with the lender, if any (open = any status the one-per-lender rule counts). */
+export function openCaseFor<T extends { lenderId: string; status: string }>(
+  cases: T[],
+  lenderId: string,
+): T | undefined {
+  return cases.find(
+    (c) => c.lenderId === lenderId && ACTIVE_LENDER_CASE_STATUSES.has(c.status as LenderCaseStatus),
   );
 }
