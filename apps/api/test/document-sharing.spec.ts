@@ -4,6 +4,16 @@ import { describe, expect, it } from 'vitest';
 import request from 'supertest';
 import { createTestApp, fakeAuth, testPrincipal } from './support/fake-auth';
 import type { DocumentSharingService } from '../src/modules/origination/document-sharing/document-sharing-service';
+import { staffOtpDisplay } from '../src/modules/origination/document-sharing/document-sharing-service';
+
+describe('TC-WF3-027 the upload-link OTP is never shown to staff by default', () => {
+  it('TC-WF3-027 the code is hidden unless UPLOAD_OTP_SHOW_TO_STAFF=true outside production', () => {
+    expect(staffOtpDisplay('482910', {})).toBeUndefined();
+    expect(staffOtpDisplay('482910', { UPLOAD_OTP_SHOW_TO_STAFF: 'false' })).toBeUndefined();
+    expect(staffOtpDisplay('482910', { UPLOAD_OTP_SHOW_TO_STAFF: 'true', NODE_ENV: 'production' })).toBeUndefined();
+    expect(staffOtpDisplay('482910', { UPLOAD_OTP_SHOW_TO_STAFF: 'true', NODE_ENV: 'development' })).toBe('482910');
+  });
+});
 
 describe('Module 25: Document Sharing (MOD-DSH) Route Tests', () => {
   const principalWithUpload = testPrincipal({

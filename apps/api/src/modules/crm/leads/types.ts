@@ -168,6 +168,8 @@ export const LeadTransitionInputSchema = z.object({
       requestedAmount: MoneySchema,
       tenureMonths: z.number().int().min(1).max(480).nullable().optional(),
       purposeCode: z.string().nullable().optional(),
+      /** TC-WF3-003: the applicant's monthly income in INR, carried to the customer profile at conversion. */
+      monthlyIncome: z.number().nonnegative().max(1_000_000_000).nullable().optional(),
     })
     .optional(),
 });

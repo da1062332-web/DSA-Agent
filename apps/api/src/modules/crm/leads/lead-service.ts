@@ -451,6 +451,7 @@ export class LeadService {
       qual_requested_amount: null,
       qual_tenure_months: null,
       qual_purpose_code: null,
+      qual_monthly_income: null,
       owner_user_id: ownerUserId,
       owner_queue_id: ownerQueueId,
       priority: input.priority ?? 'MEDIUM',
@@ -1429,6 +1430,16 @@ export class LeadService {
         value: lead.mobile_e164,
         value_hash: lead.mobile_hash,
         is_primary: true,
+        created_at: now,
+        created_by: ctx.principal.id,
+      });
+
+      // TC-WF3-003 / TC-WF3-013: every converted customer gets a profile, carrying the monthly income entered at qualification,
+      // so the income shows on the customer and feeds eligibility. Without it the income was lost at conversion.
+      await this.deps.repository.insertCustomerProfile(tx, {
+        tenant_id: tenantId,
+        customer_id: customerId,
+        monthly_income: lead.qual_monthly_income,
         created_at: now,
         created_by: ctx.principal.id,
       });
