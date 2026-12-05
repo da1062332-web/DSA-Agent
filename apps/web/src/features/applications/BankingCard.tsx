@@ -15,12 +15,16 @@ import {
   Typography,
 } from '@mui/material';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link as RouterLink } from 'react-router-dom';
 import { errorText, newIdempotencyKey } from '../../api/client';
 import { hasPermission, useMe } from '../../api/useMe';
+import { useLookup } from '../admin/api';
+import { getCustomerConsents } from '../customers/api';
 import { useToast } from '../../shell/toast';
 import { AppCard } from '../../ui';
 import {
   STATUS_LABEL,
+  bankConsentState,
   failureText,
   fetchLatestBankAnalysis,
   fetchStatementChoices,
@@ -112,6 +116,22 @@ export function BankingCard({ applicationId }: { applicationId: string }) {
     enabled: canRead,
     refetchInterval: (q) => (q.state.data?.status === 'SUBMITTED' ? 30_000 : false),
   });
+  // TC-WF3-011 / TC-WF3-024: the analysis needs the primary customer's live BANK_STATEMENT_ANALYSIS consent (the API checks the same).
+  const canReadCustomer = hasPermission(me.data, 'customer.read');
+  const parties = useLookup<{ customerId: string; role: string; removedAt: string | null }>(
+    `/v1/applications/${applicationId}/parties`,
+    {},
+    canRun || canRead,
+  );
+  const primaryCustomerId =
+    parties.data?.find((p) => p.role === 'PRIMARY' && p.removedAt === null)?.customerId ?? null;
+  const consents = useQuery({
+    queryKey: ['customer-consents', primaryCustomerId],
+    queryFn: () => getCustomerConsents(primaryCustomerId as string),
+    enabled: Boolean(primaryCustomerId) && canReadCustomer,
+  });
+  // "unknown" when the consent cannot be read here (no customer.read, or still loading): the server still decides on Start.
+  const consentState = primaryCustomerId ? bankConsentState(consents.data) : 'unknown';
   const choices = useQuery({
     queryKey: ['bank-statements', applicationId],
     queryFn: () => fetchStatementChoices(applicationId),
@@ -135,16 +155,41 @@ export function BankingCard({ applicationId }: { applicationId: string }) {
   return (
     <AppCard
       title="Banking"
-      subtitle="Bank-statement analysis by the provider. Needs the customer's bank-statement analysis consent."
+      subtitle={
+        consentState === 'present'
+          ? "Bank-statement analysis by the provider. The customer's bank-statement analysis consent is on file."
+          : consentState === 'missing'
+            ? 'The customer has not given bank-statement analysis consent yet. Record it, then start the analysis.'
+            : "Bank-statement analysis by the provider. Needs the customer's bank-statement analysis consent."
+      }
       dataTestId="application.banking"
       actions={
-        canRun && !choosing ? (
-          <Button size="small" variant="outlined" onClick={() => setChoosing(true)} data-testid="application.banking.choose">
-            Analyse statements
-          </Button>
+        (canRun && !choosing && consentState !== 'missing') ||
+        (consentState === 'missing' && primaryCustomerId) ? (
+          <Stack direction="row" spacing={1}>
+            {consentState === 'missing' && primaryCustomerId && (
+              <Button
+                size="small"
+                variant="outlined"
+                component={RouterLink}
+                to={`/customers/${primaryCustomerId}/consents?record=BANK_STATEMENT_ANALYSIS`}
+                data-testid="application.banking.record-consent"
+              >
+                Record consent
+              </Button>
+            )}
+            {canRun && !choosing && consentState !== 'missing' && (
+              <Button size="small" variant="outlined" onClick={() => setChoosing(true)} data-testid="application.banking.choose">
+                Analyse statements
+              </Button>
+            )}
+          </Stack>
         ) : undefined
       }
     >
+      {consentState === 'present' && (
+        <Chip size="small" color="success" variant="outlined" label="Consent on file" sx={{ mb: 1.5 }} data-testid="application.banking.consent" />
+      )}
       {choosing && (
         <Stack spacing={1} sx={{ mb: 2 }} data-testid="application.banking.picker">
           {choices.isLoading && <Typography variant="body2">Loading statements…</Typography>}

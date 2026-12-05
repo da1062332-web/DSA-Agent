@@ -3,7 +3,7 @@ import type { BankAnalysis, DocumentResource } from '@dsa/contracts';
 import { renderToString } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { BankingSummary } from './BankingCard';
-import { failureText, headline, rupees, statementChoicesOf } from './bank-analysis';
+import { bankConsentState, failureText, headline, rupees, statementChoicesOf } from './bank-analysis';
 
 const base: BankAnalysis = {
   id: 'bsa_1',
@@ -92,5 +92,17 @@ describe('P4-15 TEST-BANK-UI Banking card', () => {
   it('TEST-BANK-UI-05 rupees rounds to whole rupees in the Indian grouping and leaves a missing value empty', () => {
     expect(rupees({ amount: '1234567.89', currency: 'INR' })).toBe('₹12,34,568');
     expect(rupees(null)).toBeNull();
+  });
+
+  it('TC-WF3-024 a live BANK_STATEMENT_ANALYSIS consent counts as present; a missing, withdrawn or expired one does not', () => {
+    const now = Date.parse('2026-12-05T00:00:00.000Z');
+    const live = { purpose: 'BANK_STATEMENT_ANALYSIS', status: 'ACTIVE', expiresAt: null };
+    expect(bankConsentState(undefined, now)).toBe('unknown');
+    expect(bankConsentState([], now)).toBe('missing');
+    expect(bankConsentState([live], now)).toBe('present');
+    expect(bankConsentState([{ ...live, expiresAt: '2026-12-10T00:00:00.000Z' }], now)).toBe('present');
+    expect(bankConsentState([{ ...live, expiresAt: '2026-12-01T00:00:00.000Z' }], now)).toBe('missing');
+    expect(bankConsentState([{ ...live, status: 'WITHDRAWN' }], now)).toBe('missing');
+    expect(bankConsentState([{ ...live, purpose: 'CONTACT' }], now)).toBe('missing');
   });
 });
