@@ -117,6 +117,16 @@ export function canLogActivityOnLead(input: {
   });
 }
 
+/**
+ * The note shown in place of "Log call or visit" when the user cannot log here (TC-LEAD-WF2-032). Assigning the lead only helps when
+ * it has no owner yet. On a queue-owned lead the block is the user's grant for the branch, so assigning would not help.
+ */
+export function logBlockedCaption(queueOwned: boolean): string {
+  return queueOwned
+    ? 'Held by a work queue. Only a user whose activity access covers this branch can log here.'
+    : 'Assign the lead before logging an activity.';
+}
+
 export function leadActions(state: string, can: (code: string) => boolean): LeadActions {
   const early = state === 'NEW' || state === 'CONTACT_ATTEMPTED';
   const contacted = state === 'CONTACT_ATTEMPTED' || state === 'IN_PROGRESS';

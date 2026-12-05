@@ -1045,6 +1045,7 @@ export function LeadDetail() {
               branchId: lead.branchId,
               me: me.data,
             })}
+            queueOwned={!lead.ownerUserId && !!lead.ownerQueueId}
           />
         </Grid>
 

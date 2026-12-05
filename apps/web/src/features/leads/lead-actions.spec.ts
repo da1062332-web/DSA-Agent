@@ -3,6 +3,7 @@ import {
   canLogActivityOnLead,
   isEligibleLeadAssignee,
   leadActions,
+  logBlockedCaption,
   offerHandover,
   ownerIsRelationshipManager,
 } from './lead-actions';
@@ -169,6 +170,12 @@ describe('canLogActivityOnLead: a queue-owned lead can be logged by a grant that
   it('is not offered to a branch grant for another branch, or to an OWN grant that has no owner to match', () => {
     expect(canLogActivityOnLead({ ...queueLead, me: otherBranch })).toBe(false);
     expect(canLogActivityOnLead({ ...queueLead, me: ownOnly })).toBe(false);
+  });
+
+  it('TC-LEAD-WF2-032 the blocked-log note on a queue-owned lead does not say to assign it', () => {
+    expect(logBlockedCaption(true)).not.toMatch(/assign/i);
+    expect(logBlockedCaption(true)).toMatch(/work queue/i);
+    expect(logBlockedCaption(false)).toBe('Assign the lead before logging an activity.');
   });
 
   it('a person-owned lead is left to the server, and an unassigned lead with no queue is not offered', () => {
