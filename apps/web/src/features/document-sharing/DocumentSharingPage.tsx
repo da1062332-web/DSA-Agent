@@ -79,6 +79,24 @@ export function DocumentSharingPage() {
       current.includes(itemId) ? current.filter((id) => id !== itemId) : [...current, itemId],
     );
   const checklist = useChecklist(linkAppId || null);
+  // TC-WF3-026: the same document type can be asked of two applicants (two PAN cards), so each item says whose it is.
+  const linkParties = useLookup<{ id: string; role: string; removedAt: string | null }>(
+    `/v1/applications/${linkAppId}/parties`,
+    {},
+    Boolean(linkAppId),
+  );
+  const partyRoleLabel = useMemo(() => {
+    const names: Record<string, string> = {
+      PRIMARY: 'Primary applicant',
+      CO_APPLICANT: 'Co-applicant',
+      GUARANTOR: 'Guarantor',
+    };
+    const map = new Map<string, string>();
+    for (const p of linkParties.data ?? []) {
+      if (p.removedAt === null) map.set(p.id, names[p.role] ?? p.role);
+    }
+    return map;
+  }, [linkParties.data]);
   const uploadable = (checklist.data?.data ?? []).filter((i) => OPEN_FOR_UPLOAD.includes(i.status));
   const uploadableCounts = useMemo(() => {
     const map = new Map<string, number>();
@@ -97,7 +115,8 @@ export function DocumentSharingPage() {
     } else if (item.documentTypeCode === 'BANK_STATEMENT' && item.periodMonths) {
       label = `${base} (Last ${item.periodMonths} Months)`;
     }
-    return `${label}${item.mandatory ? '' : ' (optional)'}`;
+    const who = partyRoleLabel.get(item.partyId);
+    return `${label}${who ? ` · ${who}` : ''}${item.mandatory ? '' : ' (optional)'}`;
   };
 
   const [linkKey, setLinkKey] = useState(newIdempotencyKey);
