@@ -5,6 +5,7 @@ import request from 'supertest';
 import { createTestApp, fakeAuth, testPrincipal } from './support/fake-auth';
 import type { DocumentSharingService } from '../src/modules/origination/document-sharing/document-sharing-service';
 import { staffOtpDisplay } from '../src/modules/origination/document-sharing/document-sharing-service';
+import { PUBLIC_UPLOAD_OPEN } from '../src/modules/origination/document-sharing/router';
 
 describe('TC-WF3-027 the upload-link OTP is never shown to staff by default', () => {
   it('TC-WF3-027 the code is hidden unless UPLOAD_OTP_SHOW_TO_STAFF=true outside production', () => {
@@ -152,7 +153,13 @@ describe('Module 25: Document Sharing (MOD-DSH) Route Tests', () => {
           maxUses: 5,
         });
 
-      expect([201, 404, 500]).toContain(res.status);
+      // DEF-R11-08: while the public upload route is closed (PUBLIC_UPLOAD_OPEN = false) no link is created.
+      if (PUBLIC_UPLOAD_OPEN) expect([201, 404, 500]).toContain(res.status);
+      else {
+        expect(res.status).toBe(503);
+        expect(res.body.error.code).toBe('DEPENDENCY_UNAVAILABLE');
+        expect(res.body.error.details[0].issue).toBe('PUBLIC_UPLOAD_CLOSED');
+      }
     });
 
     it('API-DSH-001 rejects request without Idempotency-Key with 422', async () => {

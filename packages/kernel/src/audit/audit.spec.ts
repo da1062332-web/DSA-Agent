@@ -49,4 +49,32 @@ describe('audit payload redaction (TASK-105 / MOD-AUD)', () => {
     expect(redactSensitivePayload(100)).toBe(100);
     expect(redactSensitivePayload(true)).toBe(true);
   });
+
+  it('AUD-017 / DEF-R11-09 matches whole words of the key, so pincode and authorizedBy are kept', () => {
+    const raw = {
+      pincode: '400008',
+      authorizedBy: 'usr_01',
+      companyName: 'Synthetic Pvt Ltd',
+      spanCount: 3,
+      pin: '1234',
+      pinHash: 'abc',
+      authToken: 'x',
+      accessToken: 'x',
+      refresh_token: 'x',
+      apiKey: 'x',
+      private_key: 'x',
+      accountNumber: '000000000001',
+      card_number: '4111',
+      panMasked: 'XXXXX1234X',
+      clientSecret: 'x',
+    };
+    const r = redactSensitivePayload(raw) as Record<string, unknown>;
+    expect(r.pincode).toBe('400008');
+    expect(r.authorizedBy).toBe('usr_01');
+    expect(r.companyName).toBe('Synthetic Pvt Ltd');
+    expect(r.spanCount).toBe(3);
+    for (const k of ['pin', 'pinHash', 'authToken', 'accessToken', 'refresh_token', 'apiKey', 'private_key', 'accountNumber', 'card_number', 'panMasked', 'clientSecret']) {
+      expect(r[k], k).toBe('[REDACTED]');
+    }
+  });
 });

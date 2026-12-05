@@ -1,7 +1,6 @@
 // apps/api/src/modules/origination/sanctions/service.ts — owner: Dev 3 (MOD-SND Service)
 import {
   AppError,
-  maskFinancialIdentifier,
   type ApplicationPort,
   type CancelSanctionRequest,
   type DisbursementTrancheDto,
@@ -16,6 +15,7 @@ import {
   type VoidTrancheRequest,
   withLegacy,
 } from '@dsa/contracts';
+import { createHash } from 'node:crypto';
 import { ulid } from 'ulid';
 import type { SanctionRepository } from './repository';
 import { toSanctionDto, toTrancheDto, type DisbursementTrancheRow, type SanctionRow } from './types';
@@ -332,10 +332,40 @@ export class SanctionService {
     ctx: RequestContext,
     sanctionId: string,
     req: RecordTrancheRequest,
-  ): Promise<{ tranche: DisbursementTrancheDto; remainingSanctionAmount: number }> {
-    return this.txRunner.withTenantTx(ctx, async (tx: Tx) =>
-      this.recordTrancheInTx(tx, ctx, sanctionId, req),
-    );
+    idempotencyKey?: string,
+  ): Promise<{ tranche: DisbursementTrancheDto; remainingSanctionAmount: number; replayed?: boolean }> {
+    return this.txRunner.withTenantTx(ctx, async (tx: Tx) => {
+      if (!idempotencyKey) return this.recordTrancheInTx(tx, ctx, sanctionId, req);
+
+      // DEF-R11-02 / AUD-025: the same Idempotency-Key returns the first result instead of recording another tranche.
+      const tenantId = ctx.principal.tenantId;
+      const requestHash = createHash('sha256').update(JSON.stringify({ sanctionId, req })).digest('hex');
+      const stored = await this.repo.lockAndFindIdempotent(tx, tenantId, ctx.principal.id, idempotencyKey);
+      if (stored && stored.status === 'COMPLETED') {
+        if (stored.requestHash !== requestHash) {
+          throw AppError.of(
+            'IDEMPOTENCY_KEY_REUSED',
+            'This Idempotency-Key was already used for a different tranche request.',
+          );
+        }
+        const body = stored.responseBody as { tranche: DisbursementTrancheDto; remainingSanctionAmount: number };
+        return { ...body, replayed: true };
+      }
+
+      const result = await this.recordTrancheInTx(tx, ctx, sanctionId, req);
+      await this.repo.saveIdempotent(tx, {
+        tenantId,
+        principalId: ctx.principal.id,
+        key: idempotencyKey,
+        method: 'POST',
+        path: `/v1/sanctions/${sanctionId}/tranches`,
+        requestHash,
+        responseStatus: 201,
+        responseBody: result,
+        resourceRef: result.tranche.id,
+      });
+      return result;
+    });
   }
 
   /**
@@ -394,13 +424,17 @@ export class SanctionService {
       const nextTrancheNo =
         existingTranches.length > 0 ? Math.max(...existingTranches.map((t) => t.tranche_no)) + 1 : 1;
 
-      // Encryption & masking
-      const utrCiphertext = req.utr ? Buffer.from(req.utr).toString('base64') : null;
-      const utrMasked = maskFinancialIdentifier(req.utr);
-      const loanAccountCiphertext = req.loanAccountNumber
-        ? Buffer.from(req.loanAccountNumber).toString('base64')
-        : null;
-      const loanAccountMasked = maskFinancialIdentifier(req.loanAccountNumber);
+      // DEF-R11-01 / ADR-4D-10: UTR, loan account and bank details are not stored in the MVP, so a request that
+      // carries them is refused rather than kept. The columns stay (migrations are frozen) and are always written null.
+      const refusedFields = [
+        ...(req.utr && req.utr.trim() ? [{ field: 'utr', issue: 'UTR is not stored in the MVP (ADR-4D-10).' }] : []),
+        ...(req.loanAccountNumber && req.loanAccountNumber.trim()
+          ? [{ field: 'loanAccountNumber', issue: 'Loan account number is not stored in the MVP (ADR-4D-10).' }]
+          : []),
+      ];
+      if (refusedFields.length > 0) {
+        throw AppError.of('VALIDATION_ERROR', 'UTR and loan account number are not accepted.', refusedFields);
+      }
 
       const trancheId = `trn_${ulid()}`;
       const now = new Date().toISOString();
@@ -413,10 +447,10 @@ export class SanctionService {
         amount: req.amount.toFixed(2),
         currency: req.currency ?? 'INR',
         disbursed_on: req.disbursedOn,
-        utr_ciphertext: utrCiphertext,
-        utr_masked: utrMasked,
-        loan_account_ciphertext: loanAccountCiphertext,
-        loan_account_masked: loanAccountMasked,
+        utr_ciphertext: null,
+        utr_masked: null,
+        loan_account_ciphertext: null,
+        loan_account_masked: null,
         evidence_document_id: req.evidenceDocumentId ?? null,
         status: 'RECORDED',
         recorded_by: ctx.principal.id,

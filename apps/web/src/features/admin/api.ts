@@ -157,6 +157,8 @@ export function useCommand<TBody, TResult>(
   invalidate: QueryKey[],
   /** Toast shown when the write succeeds. Pass null for none (for example when the screen shows its own result). */
   successMessage: string | null = 'Saved.',
+  /** Also refetch every cached query whose key this returns true for (DEF-R11-11: a transition changes more than one read). */
+  alsoInvalidate?: (queryKey: QueryKey) => boolean,
 ) {
   const qc = useQueryClient();
   const toast = useToast();
@@ -174,7 +176,10 @@ export function useCommand<TBody, TResult>(
     onSuccess: async () => {
       key.current = newIdempotencyKey();
       if (successMessage) toast.success(successMessage);
-      await Promise.all(invalidate.map((k) => qc.invalidateQueries({ queryKey: k })));
+      await Promise.all([
+        ...invalidate.map((k) => qc.invalidateQueries({ queryKey: k })),
+        ...(alsoInvalidate ? [qc.invalidateQueries({ predicate: (q) => alsoInvalidate(q.queryKey) })] : []),
+      ]);
     },
     onError: (err) => toast.error(errorText(err)),
   });
