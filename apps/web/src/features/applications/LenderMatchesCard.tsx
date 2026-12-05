@@ -10,6 +10,10 @@ import {
   CardContent,
   CardHeader,
   Chip,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
   Divider,
   Grid,
   MenuItem,
@@ -72,6 +76,8 @@ export function LenderMatchesCard({
   const me = useMe();
   const canRun = hasPermission(me.data, 'lender_match.run');
   const canCreateCase = hasPermission(me.data, 'lender_case.submit');
+  // TC-WF3-014: a manager (the eligibility.override permission) may override a Not eligible result, with a reason.
+  const canOverride = hasPermission(me.data, 'eligibility.override');
   const qc = useQueryClient();
   const base = `/v1/applications/${applicationId}/lender-matches`;
 
@@ -227,6 +233,7 @@ export function LenderMatchesCard({
           applicationId={applicationId}
           category={productCategory}
           canCreateCase={canCreateCase}
+          canOverride={canOverride}
         />
       ) : (
         <CardContent>
@@ -251,11 +258,13 @@ function MatchResults({
   applicationId,
   category,
   canCreateCase,
+  canOverride,
 }: {
   run: LenderMatchRun;
   applicationId: string;
   category: string;
   canCreateCase: boolean;
+  canOverride: boolean;
 }) {
   return (
     <Box data-testid="lenderMatches.results">
@@ -344,6 +353,13 @@ function MatchResults({
             render: (r) =>
               r.outcome === 'ELIGIBLE' && canCreateCase ? (
                 <CreateCaseButton result={r} applicationId={applicationId} category={category} />
+              ) : r.outcome === 'NOT_ELIGIBLE' ? (
+                <OverrideControl
+                  result={r}
+                  runId={run.id}
+                  applicationId={applicationId}
+                  canOverride={canOverride}
+                />
               ) : (
                 <></>
               ),
@@ -351,6 +367,111 @@ function MatchResults({
         ]}
       />
     </Box>
+  );
+}
+
+/**
+ * TC-WF3-014: a manager records, with a reason, that a Not eligible lender is still to be considered for this file. The rule result and
+ * the eligible amount do not change; the run keeps the override beside the result, and the card shows it.
+ */
+function OverrideControl({
+  result,
+  runId,
+  applicationId,
+  canOverride,
+}: {
+  result: LenderMatchResultView;
+  runId: string;
+  applicationId: string;
+  canOverride: boolean;
+}) {
+  const qc = useQueryClient();
+  const base = `/v1/applications/${applicationId}/lender-matches`;
+  const [open, setOpen] = useState(false);
+  const [reason, setReason] = useState('');
+  const key = useRef(newIdempotencyKey());
+  const override = useMutation({
+    meta: { handled: true },
+    mutationFn: () =>
+      apiFetch<LenderMatchRun>(`${base}/${runId}/overrides`, {
+        method: 'POST',
+        body: { policyId: result.policyId, reason: reason.trim() },
+        idempotencyKey: key.current,
+      }),
+    onSuccess: (data) => {
+      key.current = newIdempotencyKey();
+      qc.setQueryData([base, 'latest'], data);
+      setOpen(false);
+      setReason('');
+    },
+  });
+
+  if (result.override) {
+    return (
+      <Tooltip title={`Reason: ${result.override.reason}`}>
+        <Chip
+          size="small"
+          color="warning"
+          variant="outlined"
+          label="Manager override"
+          data-testid={`lenderMatches.overridden.${result.policyId}`}
+        />
+      </Tooltip>
+    );
+  }
+  if (!canOverride) return <></>;
+
+  const length = reason.trim().length;
+  const valid = length >= 10 && length <= 500;
+  return (
+    <>
+      <Button
+        size="small"
+        variant="outlined"
+        onClick={() => setOpen(true)}
+        data-testid={`lenderMatches.override.${result.policyId}`}
+      >
+        Override
+      </Button>
+      <Dialog open={open} onClose={() => !override.isPending && setOpen(false)} fullWidth maxWidth="sm">
+        <DialogTitle>Override “Not eligible” for {result.lenderName}</DialogTitle>
+        <DialogContent>
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+            The rule result stays as it is. The override records that a manager still wants this lender
+            considered for the file, with the reason below.
+          </Typography>
+          <TextField
+            autoFocus
+            fullWidth
+            multiline
+            minRows={3}
+            label="Reason"
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            helperText="10 to 500 characters. Do not write PAN, Aadhaar or account numbers."
+            inputProps={{ 'data-testid': 'lenderMatches.override.reason', maxLength: 500 }}
+          />
+          {override.error ? (
+            <Alert severity="error" sx={{ mt: 2 }}>
+              {errorText(override.error)}
+            </Alert>
+          ) : null}
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setOpen(false)} disabled={override.isPending}>
+            Cancel
+          </Button>
+          <Button
+            variant="contained"
+            disabled={!valid || override.isPending}
+            onClick={() => override.mutate()}
+            data-testid="lenderMatches.override.submit"
+          >
+            Record override
+          </Button>
+        </DialogActions>
+      </Dialog>
+    </>
   );
 }
 

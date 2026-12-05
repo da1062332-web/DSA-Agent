@@ -2,6 +2,7 @@
 import {
   EmiCalculationRequestSchema,
   EmiCalculationSchema,
+  LenderMatchOverrideRequestSchema,
   LenderMatchPrefillSchema,
   LenderMatchRunRequestSchema,
   LenderMatchRunSchema,
@@ -40,6 +41,18 @@ export function registerLenderMatchOpenApi(registry: OpenAPIRegistry): void {
       'The most recent lender match run with its ranked results; 404 NO_MATCH_RUN before the first run (lender_match.run)',
     tag,
     response: LenderMatchRunSchema,
+  });
+  registerOperation(registry, {
+    method: 'post',
+    path: '/v1/applications/:id/lender-matches/:runId/overrides',
+    operationId: 'API-APP-LMR-005',
+    summary:
+      'Record a manager override, with a reason, of a NOT_ELIGIBLE result of the latest run; the rule result is not changed (eligibility.override)',
+    tag,
+    body: LenderMatchOverrideRequestSchema,
+    response: LenderMatchRunSchema,
+    status: 201,
+    idempotent: true,
   });
   registerOperation(registry, {
     method: 'post',
