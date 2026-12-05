@@ -8,6 +8,8 @@ import {
   type CreateImportDto,
   type ImportErrorDetail,
   type ImportBatch,
+  type ImportPreviewResponse,
+  isMigrationImportTarget,
   type SaveLenderMisMappingInput,
   type LenderMisMappingResponse,
   type MisColumnMap,
@@ -25,6 +27,15 @@ import { parseCsvBuffer, serializeCsv } from './csv-parser';
 import { parseMisAmount, parseMisDate, resolveMisStatus } from './mis-row';
 import { MisMappingRepository, type LenderMisMappingRow } from './mis-mapping-repository';
 import { ImportRepository, toImportBatchDto, type ImportBatchRow } from './repository';
+import {
+  effectiveMapping,
+  handlerFor,
+  missingRequiredColumns,
+  runMigrationRows,
+  toPreviewResponse,
+  undoMigrationBatch,
+  type MigrationRunOutcome,
+} from './migration-runner';
 
 /**
  * What one row did. `valid` counts a row the sheet described properly; `imported` counts one that changed something.
@@ -75,7 +86,8 @@ export class ImportService {
    */
   private canUseTarget(ctx: RequestContext, targetEntity: string): boolean {
     const grants = ctx.principal.grants.map((g) => g.code);
-    const required = targetEntity === 'CUSTOMER' ? 'customer.create' : 'lead.create';
+    // The target's own permission (a lookup, as in requireTargetPermission), so a new target never borrows lead.create.
+    const required = ImportService.TARGET_PERMISSION[targetEntity] ?? 'import.run';
     return (
       grants.includes(required as any) ||
       grants.includes('import.read') ||
@@ -122,6 +134,11 @@ export class ImportService {
     CUSTOMER: 'customer.create',
     // A status sheet creates nothing; it moves cases that already exist, which is this permission.
     LENDER_CASE_STATUS: 'lender_case.update_status',
+    // F-02: bringing a DSA's existing records over is the DSA owner's or the tenant administrator's job, not a creator's.
+    CONNECTOR: 'import.run',
+    APPLICATION: 'import.run',
+    LENDER_CASE: 'import.run',
+    OPENING_PAYABLE: 'import.run',
   };
 
   private requireTargetPermission(ctx: RequestContext, targetEntity: string): void {
@@ -278,6 +295,13 @@ export class ImportService {
       if (!targetFields.includes('mobile')) {
         throw AppError.of('VALIDATION_ERROR', "Mapping must include target field 'mobile'.", [
           { field: 'columnMapping', issue: 'MISSING_REQUIRED_MAPPING' },
+        ]);
+      }
+    } else if (isMigrationImportTarget(batch.target_entity)) {
+      const missing = missingRequiredColumns(batch.target_entity, mapping);
+      if (missing.length > 0) {
+        throw AppError.of('VALIDATION_ERROR', `The mapping leaves out required columns: ${missing.join(', ')}.`, [
+          { field: 'columnMapping', issue: 'MISSING_REQUIRED_MAPPING', meta: { missing } },
         ]);
       }
     } else if (batch.target_entity === 'CUSTOMER') {
@@ -680,7 +704,11 @@ export class ImportService {
     if (batch.status === 'COMMITTING') {
       return toImportBatchDto(batch);
     }
-    if (batch.status !== 'MAPPED' && batch.status !== 'READY') {
+    const ready =
+      batch.status === 'MAPPED' ||
+      batch.status === 'READY' ||
+      (batch.status === 'PARSED' && isMigrationImportTarget(batch.target_entity));
+    if (!ready) {
       throw AppError.of(
         'VALIDATION_ERROR',
         `Batch must be in MAPPED status to commit. Current status: ${batch.status}`,
@@ -696,6 +724,10 @@ export class ImportService {
     const parsed = parseCsvBuffer(rawBuffer);
     const mapping =
       typeof batch.column_mapping === 'string' ? JSON.parse(batch.column_mapping) : batch.column_mapping;
+
+    if (isMigrationImportTarget(batch.target_entity)) {
+      return this.commitMigrationBatch(tx, ctx, batch, parsed, mapping);
+    }
 
     const errors: ImportErrorDetail[] = [];
     let validCount = 0;
@@ -827,6 +859,24 @@ export class ImportService {
       }
     }
 
+    if (isMigrationImportTarget(batch.target_entity)) {
+      // F-02: undo is the DSA owner's decision (import.undo, M-149), on top of the target's own permission.
+      if (!ctx.principal.grants.some((g) => g.code === 'import.undo')) {
+        throw AppError.of('FORBIDDEN', 'Only the DSA owner (import.undo) can undo an import of existing data.');
+      }
+      const undo = await undoMigrationBatch(tx, ctx, id);
+      const undone = await this.repo.updateRollback(tx, ctx.principal.tenantId, id);
+      await this.recordAudit(tx, ctx, {
+        action: 'import.rolled_back',
+        entityType: 'IMPORT_BATCH',
+        entityId: id,
+        reason: dto.reason,
+        after: { targetEntity: batch.target_entity, ...undo },
+        permissionUsed: 'import.undo',
+      });
+      return { ...toImportBatchDto(undone), undoResult: undo };
+    }
+
     // Execute safe compensating rollback
     let rolledBackCount = 0;
     if (batch.target_entity === 'LEAD') {
@@ -846,6 +896,121 @@ export class ImportService {
       permissionUsed: 'import.run',
     });
 
+    return toImportBatchDto(updated);
+  }
+
+  /**
+   * F-02 preview: every row of a migration batch checked as the commit would check it, with nothing written but the outcome on the
+   * batch (status READY, counts, the first 50 errors, and the full error report).
+   */
+  async validateImport(tx: Tx, ctx: RequestContext, id: string): Promise<ImportPreviewResponse> {
+    const started = Date.now();
+    const batch = await this.repo.findBatchByIdForUpdate(tx, ctx.principal.tenantId, id);
+    if (!batch) throw AppError.of('NOT_FOUND', `Import batch ${id} not found.`);
+    this.requireTargetPermission(ctx, batch.target_entity);
+    const target = batch.target_entity;
+    if (!isMigrationImportTarget(target)) {
+      throw AppError.of('VALIDATION_ERROR', 'A preview is offered for imports of existing data only.');
+    }
+    if (!['PARSED', 'MAPPED', 'READY'].includes(batch.status)) {
+      throw AppError.of('INVALID_STATE', `A batch in ${batch.status} cannot be previewed.`);
+    }
+    handlerFor(this.deps, target);
+    const rawBuffer = await this.storage.get(ctx.principal.tenantId, batch.source_file_key);
+    if (!rawBuffer) throw AppError.of('NOT_FOUND', 'Source file could not be retrieved from storage.');
+    const parsed = parseCsvBuffer(rawBuffer);
+    const stored = typeof batch.column_mapping === 'string' ? JSON.parse(batch.column_mapping) : batch.column_mapping;
+    const mapping = effectiveMapping(target, stored, parsed.headers);
+    const missing = missingRequiredColumns(target, mapping);
+    if (missing.length > 0) {
+      throw AppError.of('VALIDATION_ERROR', `The file has no column for: ${missing.join(', ')}. Use the template or map the columns.`, [
+        { field: 'columnMapping', issue: 'MISSING_REQUIRED_MAPPING', meta: { missing } },
+      ]);
+    }
+    const outcome = await runMigrationRows(tx, ctx, this.deps, batch, parsed.allRows, mapping, 'preview');
+    const reportKey = await this.saveErrorReport(ctx, batch.id, outcome);
+    await this.repo.updateCommitProgress(tx, ctx.principal.tenantId, id, {
+      status: 'READY',
+      total_rows: outcome.totalRows,
+      valid_rows: outcome.validRows,
+      invalid_rows: outcome.errors.length,
+      report_file_key: reportKey,
+      error_summary: outcome.errors.slice(0, 50),
+    });
+    await this.recordAudit(tx, ctx, {
+      action: 'import.previewed',
+      entityType: 'IMPORT_BATCH',
+      entityId: id,
+      after: { totalRows: outcome.totalRows, validRows: outcome.validRows, invalidRows: outcome.errors.length },
+      permissionUsed: 'import.run',
+    });
+    return toPreviewResponse(id, target, outcome, Date.now() - started);
+  }
+
+  private async saveErrorReport(ctx: RequestContext, batchId: string, outcome: MigrationRunOutcome): Promise<string | null> {
+    if (outcome.errors.length === 0) return null;
+    const rows = outcome.errors.map((e) => ({
+      RowNumber: e.rowNumber,
+      Field: e.field ?? 'General',
+      Issue: e.issue,
+      Message: e.message,
+      RawValue: redactSecrets(String(e.rawValue ?? '')),
+    }));
+    const stored = await this.storage.save(
+      ctx.principal.tenantId,
+      'reports',
+      `${batchId}_validation_report.csv`,
+      serializeCsv(['RowNumber', 'Field', 'Issue', 'Message', 'RawValue'], rows),
+      'text/csv',
+    );
+    return stored.storageKey;
+  }
+
+  /** F-02 commit: the rows go through the target's handler; each created record is linked to the batch; nothing is sent. */
+  private async commitMigrationBatch(
+    tx: Tx,
+    ctx: RequestContext,
+    batch: ImportBatchRow,
+    parsed: ReturnType<typeof parseCsvBuffer>,
+    stored: Record<string, string> | null,
+  ): Promise<ImportBatch> {
+    const target = batch.target_entity;
+    if (!isMigrationImportTarget(target)) throw AppError.of('VALIDATION_ERROR', 'Not an import of existing data.');
+    const mapping = effectiveMapping(target, stored, parsed.headers);
+    const missing = missingRequiredColumns(target, mapping);
+    if (missing.length > 0) {
+      throw AppError.of('VALIDATION_ERROR', `The file has no column for: ${missing.join(', ')}. Use the template or map the columns.`, [
+        { field: 'columnMapping', issue: 'MISSING_REQUIRED_MAPPING', meta: { missing } },
+      ]);
+    }
+    const outcome = await runMigrationRows(tx, ctx, this.deps, batch, parsed.allRows, mapping, 'commit');
+    const reportKey = await this.saveErrorReport(ctx, batch.id, outcome);
+    // A file whose every row was imported before is a success that changed nothing, not a failure.
+    const finalStatus = outcome.importedRows > 0 || outcome.errors.length === 0 ? 'COMPLETED' : 'FAILED';
+    const updated = await this.repo.updateCommitProgress(tx, ctx.principal.tenantId, batch.id, {
+      status: finalStatus,
+      total_rows: outcome.totalRows,
+      valid_rows: outcome.validRows,
+      invalid_rows: outcome.errors.length,
+      imported_rows: outcome.importedRows,
+      report_file_key: reportKey,
+      error_summary: outcome.errors.slice(0, 50),
+      committed_at: new Date(),
+    });
+    await this.recordAudit(tx, ctx, {
+      action: 'import.committed',
+      entityType: 'IMPORT_BATCH',
+      entityId: batch.id,
+      after: {
+        targetEntity: target,
+        totalRows: outcome.totalRows,
+        importedRows: outcome.importedRows,
+        alreadyImportedRows: outcome.alreadyImportedRows,
+        invalidRows: outcome.errors.length,
+        status: finalStatus,
+      },
+      permissionUsed: 'import.run',
+    });
     return toImportBatchDto(updated);
   }
 

@@ -34,7 +34,7 @@ import {
 import { DataTable, PageHeader } from '../../ui';
 import { useAuth } from '../../auth/AuthProvider';
 import { apiDownload } from '../../api/client';
-import { Can } from '../../shell/Can';
+import { Can, useCan } from '../../shell/Can';
 import {
   useCommitImport,
   useConfigureMapping,
@@ -47,10 +47,12 @@ import {
 } from './api';
 import { LenderSelect } from '../../shell/selectors';
 import { MisMappingEditor } from './MisMappingEditor';
+import { ExistingDataImport } from './ExistingDataImport';
 import { RowAction } from '../../shell/RowAction';
 
 export function ImportExportPage() {
-  const [activeTab, setActiveTab] = useState<'import' | 'export'>('import');
+  const canImportExisting = useCan('import.run');
+  const [activeTab, setActiveTab] = useState<'import' | 'existing' | 'export'>('import');
 
   // Import State
   const [targetEntity, setTargetEntity] = useState<TargetEntityType>('LEAD');
@@ -222,8 +224,12 @@ export function ImportExportPage() {
 
       <Tabs value={activeTab} onChange={(_, v) => setActiveTab(v)} sx={{ mb: 3 }}>
         <Tab label="Bulk Import Wizard" value="import" />
+        {/* F-02: an import of existing data needs import.run (DSA owner, tenant administrator). */}
+        {canImportExisting && <Tab label="Existing data" value="existing" data-testid="import.existing.tab" />}
         <Tab label="Data Exports" value="export" />
       </Tabs>
+
+      {activeTab === 'existing' && <ExistingDataImport />}
 
       {/* ===================== TAB 1: BULK IMPORT ===================== */}
       {activeTab === 'import' && (

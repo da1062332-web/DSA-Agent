@@ -103,3 +103,4 @@ export * from './support-ticket'; // P4-12 (Dipanshu)
 export * from './dedupe'; // P4-03 (Bhushan)
 export * from './partner-tax'; // F-01 (tax on partner payouts)
 export type * from './ports/partner-tax-ports'; // F-01
+export * from './data-migration'; // F-02 (import of a DSA's existing data)

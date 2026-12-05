@@ -146,7 +146,7 @@ function computeBlindIndex(
 }
 
 /** The blind indexes a stored value may match: the current key, and the previous key when HMAC_SECRET_PREVIOUS is set. */
-function blindIndexCandidates(tenantId: string, value: string): Buffer[] {
+export function blindIndexCandidates(tenantId: string, value: string): Buffer[] {
   const keys = blindIndexKeys('HMAC_SECRET');
   const hashes = [computeBlindIndex(tenantId, value, keys.current)];
   if (keys.previous !== undefined) hashes.push(computeBlindIndex(tenantId, value, keys.previous));
@@ -253,15 +253,15 @@ export class ConnectorService {
   // =========================================================================
 
   /**
-   * API-CON-001: POST /v1/connectors
+   * The insert behind API-CON-001, inside the caller's transaction: duplicate PAN and mobile checks, branch and relationship-owner
+   * checks, the insert and its audit record. Also used by F-02 (import of a DSA's existing data), so an imported partner passes the
+   * same rules as one added by hand. The caller checks connector.manage (or import.run, for an import).
    */
-  async createConnector(
+  async insertConnector(
+    tx: Tx,
     ctx: RequestContext,
     input: CreateConnectorInput,
-    idempotencyKey: string,
-  ): Promise<{ connector: ConnectorResource; isReplayed?: boolean }> {
-    this.deps.authz.requirePermission(ctx, 'connector.manage');
-
+  ): Promise<ConnectorResource> {
     const cleanPan = input.pan.trim().toUpperCase();
     const cleanMobile = input.mobileE164.trim();
     const cleanEmail = input.email.trim().toLowerCase();
@@ -273,6 +273,126 @@ export class ConnectorService {
     const encryptedPan = encryptData(cleanPan);
     const panMasked = maskPan(cleanPan);
 
+    // Check uniqueness of pan_hash in this tenant
+    // The current hash, and the previous one when HMAC_SECRET_PREVIOUS is set (blindIndexCandidates).
+    const [panNow, panBefore = panNow] = blindIndexCandidates(ctx.principal.tenantId, cleanPan);
+    const existingPan = await sql<{ id: string }>`
+      SELECT id FROM app.connector
+      WHERE tenant_id = ${ctx.principal.tenantId} AND (pan_hash = ${panNow} OR pan_hash = ${panBefore})
+    `.execute(tx);
+
+    if (existingPan.rows.length > 0) {
+      throw AppError.of(
+        'VALIDATION_ERROR',
+        'A connector with this PAN already exists in this organization.',
+        [{ field: 'pan', issue: 'DUPLICATE_PAN' }],
+      );
+    }
+
+    // The mobile number is checked for duplicates in the same way as the PAN (AUD-P2-01): a second connector with it is refused.
+    const [mobileNow, mobileBefore = mobileNow] = blindIndexCandidates(ctx.principal.tenantId, cleanMobile);
+    const existingMobile = await sql<{ id: string }>`
+      SELECT id FROM app.connector
+      WHERE tenant_id = ${ctx.principal.tenantId} AND (mobile_hash = ${mobileNow} OR mobile_hash = ${mobileBefore})
+    `.execute(tx);
+    if (existingMobile.rows.length > 0) {
+      throw AppError.of(
+        'VALIDATION_ERROR',
+        'A connector with this mobile number already exists in this organization.',
+        [{ field: 'mobileE164', issue: 'DUPLICATE_MOBILE' }],
+      );
+    }
+
+    // Verify branch exists
+    const branchCheck = await sql<{ id: string }>`
+      SELECT id FROM app.branch
+      WHERE tenant_id = ${ctx.principal.tenantId} AND id = ${input.primaryBranchId}
+    `.execute(tx);
+
+    if (branchCheck.rows.length === 0) {
+      throw AppError.of('VALIDATION_ERROR', 'Specified primary branch does not exist.', [
+        { field: 'primaryBranchId', issue: 'INVALID_BRANCH' },
+      ]);
+    }
+
+    const ownerRes = await sql<{ user_type: string; status: string }>`
+      SELECT user_type, status FROM app.app_user
+      WHERE tenant_id = ${ctx.principal.tenantId} AND id = ${input.relationshipOwnerUserId}
+    `.execute(tx);
+    assertInternalRelationshipOwner(ownerRes.rows[0]);
+
+    const connectorId = `con_${nextUlid()}`;
+    const now = new Date();
+
+    // P2-03: the connector's own share of the lender's commission (a fraction 0..1, bounded by the schema); null means the standard share.
+    const shareRate = input.splitShareRate ?? null;
+
+    await sql`
+      INSERT INTO app.connector (
+        id, tenant_id, connector_type, legal_name, contact_person,
+        mobile_e164, mobile_hash, email, email_hash,
+        encrypted_pan, pan_hash, pan_masked, gstin,
+        primary_branch_id, relationship_owner_user_id, status,
+        split_share_rate,
+        lock_version, created_at, created_by, updated_at, updated_by
+      ) VALUES (
+        ${connectorId}, ${ctx.principal.tenantId}, ${input.connectorType},
+        ${input.legalName.trim()}, ${input.contactPerson.trim()},
+        ${cleanMobile}, ${mobileHash}, ${cleanEmail}, ${emailHash},
+        ${encryptedPan}, ${panHash}, ${panMasked}, ${input.gstin ?? null},
+        ${input.primaryBranchId}, ${input.relationshipOwnerUserId}, 'DRAFT',
+        ${shareRate},
+        0, ${now}, ${ctx.principal.id}, ${now}, ${ctx.principal.id}
+      )
+    `.execute(tx);
+
+    await this.deps.audit.record(tx, ctx, {
+      action: 'connector.created',
+      entityType: 'connector',
+      entityId: connectorId,
+      after: {
+        connectorType: input.connectorType,
+        legalName: input.legalName,
+        primaryBranchId: input.primaryBranchId,
+        panMasked,
+        splitShareRate: shareRate,
+      },
+    });
+
+    const created: ConnectorResource = {
+      id: connectorId,
+      tenantId: ctx.principal.tenantId,
+      connectorType: input.connectorType,
+      legalName: input.legalName.trim(),
+      contactPerson: input.contactPerson.trim(),
+      mobileE164: cleanMobile,
+      email: cleanEmail,
+      panMasked,
+      gstin: input.gstin ?? null,
+      primaryBranchId: input.primaryBranchId,
+      relationshipOwnerUserId: input.relationshipOwnerUserId,
+      status: 'DRAFT',
+      splitShareRate: shareRate,
+      lockVersion: 0,
+      createdAt: now.toISOString(),
+      createdBy: ctx.principal.id,
+      updatedAt: now.toISOString(),
+      updatedBy: ctx.principal.id,
+    };
+
+    return created;
+  }
+
+  /**
+   * API-CON-001: POST /v1/connectors
+   */
+  async createConnector(
+    ctx: RequestContext,
+    input: CreateConnectorInput,
+    idempotencyKey: string,
+  ): Promise<{ connector: ConnectorResource; isReplayed?: boolean }> {
+    this.deps.authz.requirePermission(ctx, 'connector.manage');
+
     return this.deps.txRunner.withTenantTx(ctx, async (tx) => {
       const result = await withIdempotency(
         tx,
@@ -283,119 +403,7 @@ export class ConnectorService {
           path: '/v1/connectors',
           body: input,
         },
-        async () => {
-          // Check uniqueness of pan_hash in this tenant
-          // The current hash, and the previous one when HMAC_SECRET_PREVIOUS is set (blindIndexCandidates).
-          const [panNow, panBefore = panNow] = blindIndexCandidates(ctx.principal.tenantId, cleanPan);
-          const existingPan = await sql<{ id: string }>`
-            SELECT id FROM app.connector
-            WHERE tenant_id = ${ctx.principal.tenantId} AND (pan_hash = ${panNow} OR pan_hash = ${panBefore})
-          `.execute(tx);
-
-          if (existingPan.rows.length > 0) {
-            throw AppError.of(
-              'VALIDATION_ERROR',
-              'A connector with this PAN already exists in this organization.',
-              [{ field: 'pan', issue: 'DUPLICATE_PAN' }],
-            );
-          }
-
-          // The mobile number is checked for duplicates in the same way as the PAN (AUD-P2-01): a second connector with it is refused.
-          const [mobileNow, mobileBefore = mobileNow] = blindIndexCandidates(
-            ctx.principal.tenantId,
-            cleanMobile,
-          );
-          const existingMobile = await sql<{ id: string }>`
-            SELECT id FROM app.connector
-            WHERE tenant_id = ${ctx.principal.tenantId} AND (mobile_hash = ${mobileNow} OR mobile_hash = ${mobileBefore})
-          `.execute(tx);
-          if (existingMobile.rows.length > 0) {
-            throw AppError.of(
-              'VALIDATION_ERROR',
-              'A connector with this mobile number already exists in this organization.',
-              [{ field: 'mobileE164', issue: 'DUPLICATE_MOBILE' }],
-            );
-          }
-
-          // Verify branch exists
-          const branchCheck = await sql<{ id: string }>`
-            SELECT id FROM app.branch
-            WHERE tenant_id = ${ctx.principal.tenantId} AND id = ${input.primaryBranchId}
-          `.execute(tx);
-
-          if (branchCheck.rows.length === 0) {
-            throw AppError.of('VALIDATION_ERROR', 'Specified primary branch does not exist.', [
-              { field: 'primaryBranchId', issue: 'INVALID_BRANCH' },
-            ]);
-          }
-
-          const ownerRes = await sql<{ user_type: string; status: string }>`
-            SELECT user_type, status FROM app.app_user
-            WHERE tenant_id = ${ctx.principal.tenantId} AND id = ${input.relationshipOwnerUserId}
-          `.execute(tx);
-          assertInternalRelationshipOwner(ownerRes.rows[0]);
-
-          const connectorId = `con_${nextUlid()}`;
-          const now = new Date();
-
-          // P2-03: the connector's own share of the lender's commission (a fraction 0..1, bounded by the schema); null means the standard share.
-          const shareRate = input.splitShareRate ?? null;
-
-          await sql`
-            INSERT INTO app.connector (
-              id, tenant_id, connector_type, legal_name, contact_person,
-              mobile_e164, mobile_hash, email, email_hash,
-              encrypted_pan, pan_hash, pan_masked, gstin,
-              primary_branch_id, relationship_owner_user_id, status,
-              split_share_rate,
-              lock_version, created_at, created_by, updated_at, updated_by
-            ) VALUES (
-              ${connectorId}, ${ctx.principal.tenantId}, ${input.connectorType},
-              ${input.legalName.trim()}, ${input.contactPerson.trim()},
-              ${cleanMobile}, ${mobileHash}, ${cleanEmail}, ${emailHash},
-              ${encryptedPan}, ${panHash}, ${panMasked}, ${input.gstin ?? null},
-              ${input.primaryBranchId}, ${input.relationshipOwnerUserId}, 'DRAFT',
-              ${shareRate},
-              0, ${now}, ${ctx.principal.id}, ${now}, ${ctx.principal.id}
-            )
-          `.execute(tx);
-
-          await this.deps.audit.record(tx, ctx, {
-            action: 'connector.created',
-            entityType: 'connector',
-            entityId: connectorId,
-            after: {
-              connectorType: input.connectorType,
-              legalName: input.legalName,
-              primaryBranchId: input.primaryBranchId,
-              panMasked,
-              splitShareRate: shareRate,
-            },
-          });
-
-          const created: ConnectorResource = {
-            id: connectorId,
-            tenantId: ctx.principal.tenantId,
-            connectorType: input.connectorType,
-            legalName: input.legalName.trim(),
-            contactPerson: input.contactPerson.trim(),
-            mobileE164: cleanMobile,
-            email: cleanEmail,
-            panMasked,
-            gstin: input.gstin ?? null,
-            primaryBranchId: input.primaryBranchId,
-            relationshipOwnerUserId: input.relationshipOwnerUserId,
-            status: 'DRAFT',
-            splitShareRate: shareRate,
-            lockVersion: 0,
-            createdAt: now.toISOString(),
-            createdBy: ctx.principal.id,
-            updatedAt: now.toISOString(),
-            updatedBy: ctx.principal.id,
-          };
-
-          return { status: 201, body: created };
-        },
+        async () => ({ status: 201, body: await this.insertConnector(tx, ctx, input) }),
       );
 
       return {

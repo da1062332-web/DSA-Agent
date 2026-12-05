@@ -8,6 +8,8 @@ import type {
   ConnectorTaxPort,
   PartnerTaxConfigPort,
   PartnerGstInvoicePort,
+  MigrationImportHandler,
+  MigrationLookupPort,
   LenderCaseStatusPort,
   SanctionTranchePort,
   ComplaintSubjectPort,
@@ -71,6 +73,10 @@ export interface ApiDeps {
   connectorTaxPort?: ConnectorTaxPort;
   partnerTaxConfigPort?: PartnerTaxConfigPort;
   partnerGstInvoicePort?: PartnerGstInvoicePort;
+  /** F-02: the four import targets of a DSA's existing data, each implemented by the module that owns its records, and the master
+   * data their rows name (customers, lenders, products, empanelments, applications). Without them those targets are refused. */
+  migrationImportHandlers?: MigrationImportHandler<any, any>[];
+  migrationLookupPort?: MigrationLookupPort;
   /** P1-07: the MIS import moves lender cases and records tranches only through these. */
   lenderCaseStatusPort?: LenderCaseStatusPort;
   sanctionTranchePort?: SanctionTranchePort;

@@ -399,7 +399,7 @@ export const PERMISSION_GROUPS: readonly PermissionModuleGroup[] = [
         codes: ['integration.read', 'integration.manage', 'integration.dlq_manage'],
       },
       { id: 'api', label: 'API and webhooks', codes: ['api.read', 'api.manage', 'webhook.manage'] },
-      { id: 'import-export', label: 'Import and export', codes: ['import.read', 'import.run', 'export.run'] },
+      { id: 'import-export', label: 'Import and export', codes: ['import.read', 'import.run', 'import.undo', 'export.run'] },
     ],
   },
   {
