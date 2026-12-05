@@ -1,4 +1,4 @@
-// /admin/teams and /admin/teams/:id (owner: Dev 1) — teams, managers and effective-dated members (user.manage).
+// /admin/teams and /admin/teams/:id (owner: Dev 1) — teams, managers and effective-dated members (team.manage).
 import {
   Button,
   Card,

@@ -55,6 +55,7 @@ import {
 import { DataTable, FilterToolbar, type ColumnDef, FieldGrid } from '../../ui';
 import { NotSet } from '../../ui/NotSet';
 import { RecordLink } from '../../ui/RecordLink';
+import { canPerformAction } from '../../shell/access';
 import { TelecallerRoutingFields, parsePrefixes, routingError } from './TelecallerRoutingFields';
 
 function RecordTypePicker({
@@ -315,8 +316,8 @@ export function QueueDetailPage() {
   const { id } = useParams();
   const me = useMe();
   const canEdit = hasPermission(me.data, 'config.manage');
-  // Members: user.manage (API-ORG-014); a branch manager only for queues of their branch.
-  const canEditMembers = hasPermission(me.data, 'user.manage');
+  // Members: team.manage or its parents (API-ORG-014); a branch manager only for queues of their branch.
+  const canEditMembers = canPerformAction('team.manage', (code) => hasPermission(me.data, code));
   const queue = useResource<WorkQueueDetail>(`/v1/work-queues/${id}`);
   const [name, setName] = useState('');
   const [recordTypes, setRecordTypes] = useState<RecordType[]>([]);

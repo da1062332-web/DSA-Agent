@@ -1,7 +1,8 @@
 // MOD-ORG teams (owner: Dev 1) — API-ORG-007 POST /v1/teams (Idem) · GET /v1/teams, /v1/teams/{id} ·
 // API-ORG-008 PATCH /v1/teams/{id} · API-ORG-009 PUT /v1/teams/{id}/members.
 // Memberships are effective-dated: removing a member closes its range, history is kept (TEAM scope uses it).
-// Reads: any signed-in user. Team create/edit: config.manage or user.manage; members: user.manage (API-ORG-007…009).
+// Reads: any signed-in user. Team create/edit and members: team.manage, or its parents config.manage or user.manage (API-ORG-007…009;
+// members widened from user.manage alone by owner decision 2026-12-05, so the DSA owner can staff the teams it creates).
 // A BRANCH-scoped grant (branch manager) only covers teams of its own branches, never cross-branch teams.
 import { AppError, type Tx, withLegacy } from '@dsa/contracts';
 import { requirePermissionForBranch, withIdempotency } from '@dsa/kernel';
@@ -157,14 +158,14 @@ export function registerTeamRoutes(router: Router, deps: ApiDeps): void {
 
   router.put('/teams/:id/members', async (req, res) => {
     const ctx = requireCtx(req);
-    deps.authz.requirePermission(ctx, 'user.manage');
+    requireAnyOf(ctx, TEAM_ADMIN);
     const version = ifMatchVersion(req);
     const input = TeamMembersPut.parse(req.body);
     const wanted = [...new Set(input.userIds)];
 
     const team = await deps.txRunner.withTenantTx(ctx, async (tx) => {
       const current = await loadForUpdate(tx, 'team', req.params.id, 'Team');
-      requirePermissionForBranch(ctx, ['user.manage'], (current.branch_id as string | null) ?? null);
+      const used = requirePermissionForBranch(ctx, TEAM_ADMIN, (current.branch_id as string | null) ?? null);
       await requireActiveUsers(tx, wanted, 'userIds');
 
       const active = await sql<{ id: string; user_id: string }>`
@@ -194,7 +195,7 @@ export function registerTeamRoutes(router: Router, deps: ApiDeps): void {
         entityId: String(current.id),
         before: { userIds: [...have] },
         after: { userIds: wanted, added, removed: removed.map((m) => m.user_id) },
-        permissionUsed: 'user.manage',
+        permissionUsed: used,
       });
       return loadTeamDetail(tx, String(current.id));
     });

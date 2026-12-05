@@ -304,6 +304,32 @@ describe('platform (integration)', () => {
       .send({ userIds: ['usr_a1'] });
     expect(otherMembers.status).toBe(403);
 
+    // Owner decision 2026-12-05: team.manage also replaces members, still within the scope of its grant.
+    const branchTeamAdmin = appFor(
+      testPrincipal({
+        id: 'usr_a2',
+        tenantId: A,
+        grants: [{ code: 'team.manage', scope: 'BRANCH', branchIds: ['br_a'] }],
+      }),
+    );
+    const outOfScope = await request(branchTeamAdmin)
+      .put(`/v1/teams/${otherTeam.body.id}/members`)
+      .set('If-Match', `"${otherTeam.body.version}"`)
+      .send({ userIds: ['usr_a1'] });
+    expect(outOfScope.status).toBe(403);
+    const ownerLike = appFor(
+      testPrincipal({
+        id: 'usr_a1',
+        tenantId: A,
+        grants: [{ code: 'team.manage', scope: 'TENANT', branchIds: [] }],
+      }),
+    );
+    const ownerMembers = await request(ownerLike)
+      .put(`/v1/teams/${otherTeam.body.id}/members`)
+      .set('If-Match', `"${otherTeam.body.version}"`)
+      .send({ userIds: ['usr_a1'] });
+    expect(ownerMembers.status).toBe(200);
+
     const queue = await request(admin).get('/v1/work-queues?q=MUM01-INTAKE');
     const q = queue.body.data[0];
     const queueMembers = await request(branchMgr)

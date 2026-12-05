@@ -6684,7 +6684,7 @@ paths:
   /v1/teams/{id}/members:
     put:
       operationId: API-ORG-009
-      summary: Replace the team members (user.manage; branch managers within their branch)
+      summary: Replace the team members (team.manage, config.manage or user.manage; branch managers within their branch)
       tags:
         - MOD-ORG Organisation
       parameters:
@@ -7322,7 +7322,7 @@ paths:
   /v1/work-queues/{id}/members:
     put:
       operationId: API-ORG-014
-      summary: Replace the queue members (user.manage; branch managers within their branch)
+      summary: Replace the queue members (team.manage, config.manage or user.manage; branch managers within their branch)
       tags:
         - MOD-ORG Organisation
       parameters:
