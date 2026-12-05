@@ -151,11 +151,9 @@ export function CustomerConsents({ inline = false }: { inline?: boolean } = {}):
           spacing={2}
         >
           <Stack direction="row" alignItems="center" spacing={1.5}>
-            <Button component={Link} to="/leads" variant="outlined" size="small">
-              ← Back to Leads
-            </Button>
+            {/* TC-WF3-023: this page belongs to one customer, so "back" returns to that customer, not to the leads list. */}
             <Button component={Link} to={`/customers/${customerId}`} variant="outlined" size="small">
-              Customer Profile
+              ← Back to customer
             </Button>
             <Button component={Link} to="/applications" variant="outlined" color="primary" size="small">
               Applications
