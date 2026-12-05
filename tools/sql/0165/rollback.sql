@@ -1,18 +1,19 @@
--- Roll back migration 0165 (automation grants for DSA owner and Tenant admin; manual test round R11, DEF-R11-03).
--- WRITES. Run inside the one-transaction wrapper, after a snapshot.
---
--- Removes the role grants 0165 added. CAUTION: a grant that already existed before 0165 (from M-041 on a tenant that existed then) cannot be
--- told apart from one 0165 added, so this removes it too. Take the snapshot first and restore from it if in doubt. Idempotent.
-BEGIN;
+-- Rollback migration 0165. It cannot tell a grant 0165 added from one M-033 or a person made earlier, so it removes only the pairs that
+-- the snapshot taken before the apply (dsa_backup.role_permission_pre_m165) does not hold, and refuses without that snapshot.
 SET search_path = app, extensions, public;
 
-DELETE FROM app.role_permission p
- USING app.role r, (VALUES
-    ('ROLE-ORG-OWNER', 'automation.read'), ('ROLE-ORG-OWNER', 'automation.author'), ('ROLE-ORG-OWNER', 'automation.approve'),
-    ('ROLE-ORG-OWNER', 'automation.execute'), ('ROLE-ORG-OWNER', 'automation.operator'),
-    ('ROLE-TENANT-ADMIN', 'automation.read'), ('ROLE-TENANT-ADMIN', 'automation.author'), ('ROLE-TENANT-ADMIN', 'automation.approve'),
-    ('ROLE-TENANT-ADMIN', 'automation.execute'), ('ROLE-TENANT-ADMIN', 'automation.operator')
-  ) AS g(role_code, permission_code)
- WHERE r.tenant_id = p.tenant_id AND r.id = p.role_id AND r.code = g.role_code AND p.permission_code = g.permission_code;
+DO $$
+BEGIN
+  IF to_regclass('dsa_backup.role_permission_pre_m165') IS NULL THEN
+    RAISE EXCEPTION 'Refusing to roll back 0165: snapshot dsa_backup.role_permission_pre_m165 is missing.';
+  END IF;
+END $$;
 
-COMMIT;
+DELETE FROM app.role_permission p
+ USING app.role r
+ WHERE r.id = p.role_id
+   AND (r.code, p.permission_code) IN (VALUES
+     ('ROLE-ORG-OWNER', 'import.run'),
+     ('ROLE-TENANT-ADMIN', 'import.run'))
+   AND NOT EXISTS (SELECT 1 FROM dsa_backup.role_permission_pre_m165 s
+                    WHERE s.tenant_id = p.tenant_id AND s.role_id = p.role_id AND s.permission_code = p.permission_code);

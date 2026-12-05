@@ -63,6 +63,15 @@ describe('errorText', () => {
     ]);
     expect(errorText(err)).toBe('Invalid. — name: required (ref ref1)');
   });
+  it('TEST-ORG-UI-01 an issue code reads as words, while a message keeps its case (a branch code pattern stays upper case)', () => {
+    const err = new ApiError('VALIDATION_ERROR', 422, 'Invalid.', undefined, [
+      { field: 'pincodePrefixes', issue: 'NEEDS_LANGUAGE' },
+      { field: 'code', issue: 'Invalid string: must match pattern /^[A-Z0-9_-]{2,20}$/' },
+    ]);
+    expect(errorText(err)).toBe(
+      'Invalid. — pincodePrefixes: needs language, code: Invalid string: must match pattern /^[A-Z0-9_-]{2,20}$/',
+    );
+  });
   it('handles plain errors and unknown values', () => {
     expect(errorText(new Error('boom'))).toBe('boom');
     expect(errorText('x')).toBe('Something went wrong.');

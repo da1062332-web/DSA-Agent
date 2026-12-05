@@ -43,6 +43,7 @@ import {
 } from './api';
 import {
   BranchSelect,
+  ConfirmDialog,
   ErrorAlert,
   LoadMore,
   Loading,
@@ -54,6 +55,7 @@ import {
 import { DataTable, FilterToolbar, type ColumnDef, FieldGrid } from '../../ui';
 import { NotSet } from '../../ui/NotSet';
 import { RecordLink } from '../../ui/RecordLink';
+import { canPerformAction } from '../../shell/access';
 import { TelecallerRoutingFields, parsePrefixes, routingError } from './TelecallerRoutingFields';
 
 function RecordTypePicker({
@@ -314,8 +316,8 @@ export function QueueDetailPage() {
   const { id } = useParams();
   const me = useMe();
   const canEdit = hasPermission(me.data, 'config.manage');
-  // Members: user.manage (API-ORG-014); a branch manager only for queues of their branch.
-  const canEditMembers = hasPermission(me.data, 'user.manage');
+  // Members: team.manage or its parents (API-ORG-014); a branch manager only for queues of their branch.
+  const canEditMembers = canPerformAction('team.manage', (code) => hasPermission(me.data, code));
   const queue = useResource<WorkQueueDetail>(`/v1/work-queues/${id}`);
   const [name, setName] = useState('');
   const [recordTypes, setRecordTypes] = useState<RecordType[]>([]);
@@ -323,6 +325,7 @@ export function QueueDetailPage() {
   const [prefixText, setPrefixText] = useState('');
   const [members, setMembers] = useState<MemberDraft[]>([]);
   const [adding, setAdding] = useState<string | null>(null);
+  const [confirmDeactivate, setConfirmDeactivate] = useState(false);
 
   useEffect(() => {
     if (!queue.data) return;
@@ -408,7 +411,11 @@ export function QueueDetailPage() {
                 <Button
                   color={q.active ? 'error' : 'primary'}
                   disabled={patch.isPending}
-                  onClick={() => patch.mutate({ active: !q.active })}
+                  onClick={() =>
+                    // Deactivation asks first: routing stops sending new work to the queue at once.
+                    q.active ? setConfirmDeactivate(true) : patch.mutate({ active: true })
+                  }
+                  data-testid="admin.queue.toggle-active"
                 >
                   {q.active ? 'Deactivate queue' : 'Reactivate queue'}
                 </Button>
@@ -417,6 +424,19 @@ export function QueueDetailPage() {
           </FieldGrid>
         </CardContent>
       </Card>
+      <ConfirmDialog
+        open={confirmDeactivate}
+        title={`Deactivate ${q.code}?`}
+        text="New work is no longer routed to this queue. Its members and their history are kept, and the queue can be reactivated."
+        confirmLabel="Deactivate"
+        busy={patch.isPending}
+        error={patch.error}
+        onClose={() => {
+          setConfirmDeactivate(false);
+          patch.reset();
+        }}
+        onConfirm={() => patch.mutate({ active: false }, { onSuccess: () => setConfirmDeactivate(false) })}
+      />
 
       <Card>
         <CardContent>

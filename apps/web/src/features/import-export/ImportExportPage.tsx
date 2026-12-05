@@ -1,6 +1,6 @@
 // apps/web/src/features/import-export/ImportExportPage.tsx — owner: Platform Squad (MOD-IMP, TASK-413)
 import React, { useState } from 'react';
-import type { ImportBatch, TargetEntityType } from '@dsa/contracts';
+import { isMigrationImportTarget, type ImportBatch, type TargetEntityType } from '@dsa/contracts';
 import {
   Alert,
   Box,
@@ -309,8 +309,8 @@ export function ImportExportPage() {
               <MisMappingEditor lenderId={misLenderId} mapping={misMapping ?? null} />
             )}
 
-            {/* Step 2: Column Mapping */}
-            {selectedBatch && (
+            {/* Step 2: Column Mapping. An existing-data batch (F-02) is read by its template's headings and has no mapping step. */}
+            {selectedBatch && !isMigrationImportTarget(selectedBatch.targetEntity) && (
               <Card sx={{ mb: 3 }}>
                 <CardContent>
                   <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>

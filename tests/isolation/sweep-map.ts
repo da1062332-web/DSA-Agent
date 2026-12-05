@@ -54,6 +54,7 @@ export const SEGMENT_TABLE: Record<string, string> = {
   invoices: 'invoice',
   leads: 'lead',
   'lender-cases': 'lender_case',
+  'lender-matches': 'lender_match_run', // TC-WF3-014: POST /applications/{id}/lender-matches/{runId}/overrides
   'lender-policies': 'lender_policy', // P1-04 (Dipanshu)
   'lender-queries': 'lender_query',
   'lender-statements': 'lender_statement',

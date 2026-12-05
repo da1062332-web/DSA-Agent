@@ -46,7 +46,7 @@ import {
   ApiError,
 } from './api';
 import { isStaleRecordText, plainErrorMessage } from '../../api/client';
-import { isEligibleLeadAssignee, leadActions, offerHandover } from './lead-actions';
+import { canLogActivityOnLead, isEligibleLeadAssignee, leadActions, offerHandover } from './lead-actions';
 import { duplicateFlagLabel, moneyLabel, productLabel, sentenceCase, sourceLabel } from './lead-labels';
 import { LeadFollowUps } from './LeadFollowUps';
 import { EnquiryPanel } from './EnquiryPanel';
@@ -1036,7 +1036,17 @@ export function LeadDetail() {
         {/* Activity and follow-up tasks (QA Modules 06, 07) */}
         <Grid item xs={12}>
           {/* TC-LEAD-WF2-032: an activity is logged on an owned lead only; the server refuses an out-of-scope one. */}
-          <LeadFollowUps subjectType="LEAD" subjectId={lead.id} canLog={!!lead.ownerUserId} />
+          <LeadFollowUps
+            subjectType="LEAD"
+            subjectId={lead.id}
+            canLog={canLogActivityOnLead({
+              ownerUserId: lead.ownerUserId,
+              ownerQueueId: lead.ownerQueueId,
+              branchId: lead.branchId,
+              me: me.data,
+            })}
+            queueOwned={!lead.ownerUserId && !!lead.ownerQueueId}
+          />
         </Grid>
 
         {/* Grievance & Complaints Integration */}

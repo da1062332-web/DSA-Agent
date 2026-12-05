@@ -151,4 +151,38 @@ describe('P1-04 Lender matches card', () => {
     setMe(['application.read', 'application.update']);
     expect(render()).toBe('');
   });
+
+  it('TC-WF3-014 a Not eligible row offers Override only with eligibility.override; an ELIGIBLE row never does', () => {
+    setMe(['lender_match.run', 'eligibility.override']);
+    expect(render()).toContain('data-testid="lenderMatches.override.lpo_B"');
+    expect(render()).not.toContain('data-testid="lenderMatches.override.lpo_A"');
+    setMe(['lender_match.run', 'lender_case.submit']);
+    expect(render()).not.toContain('lenderMatches.override.lpo_B');
+  });
+
+  it('TC-WF3-014 an overridden row shows "Manager override" with the reason on hover, and offers no second override', () => {
+    setMe(['lender_match.run', 'eligibility.override']);
+    const overridden = {
+      ...run,
+      results: run.results.map((r) =>
+        r.policyId === 'lpo_B'
+          ? {
+              ...r,
+              override: {
+                reason: 'Salary account with us',
+                overriddenBy: 'usr_2',
+                overriddenAt: '2026-12-05T00:00:00.000Z',
+              },
+            }
+          : r,
+      ),
+    };
+    const html = render(overridden);
+    expect(html).toContain('data-testid="lenderMatches.overridden.lpo_B"');
+    expect(html).toContain('Manager override');
+    expect(html).not.toContain('data-testid="lenderMatches.override.lpo_B"');
+    // The rule result is untouched: the outcome still reads Not eligible and the count is unchanged.
+    expect(html).toContain('Not eligible');
+    expect(html).toContain('1 of 3 lender policies eligible');
+  });
 });

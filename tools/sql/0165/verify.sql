@@ -1,14 +1,11 @@
--- Verify migration 0165 (automation grants for DSA owner and Tenant admin; manual test round R11, DEF-R11-03). Read-only.
--- Expect every row to return PASS. Before the apply, the grants row is FAIL wherever a tenant lacks a grant.
+-- Verify migration 0165 (import.run for the DSA owner and the tenant administrator). Read-only; every row is PASS or FAIL.
 SET search_path = app, extensions, public;
 
-SELECT 'grants: every non-platform DSA owner and Tenant admin role holds the five automation codes' AS check_name,
+SELECT 'grants: every non-platform tenant role of these codes holds import.run' AS check_name,
        CASE WHEN NOT EXISTS (
          WITH wanted(role_code, permission_code) AS (VALUES
-           ('ROLE-ORG-OWNER', 'automation.read'), ('ROLE-ORG-OWNER', 'automation.author'), ('ROLE-ORG-OWNER', 'automation.approve'),
-           ('ROLE-ORG-OWNER', 'automation.execute'), ('ROLE-ORG-OWNER', 'automation.operator'),
-           ('ROLE-TENANT-ADMIN', 'automation.read'), ('ROLE-TENANT-ADMIN', 'automation.author'), ('ROLE-TENANT-ADMIN', 'automation.approve'),
-           ('ROLE-TENANT-ADMIN', 'automation.execute'), ('ROLE-TENANT-ADMIN', 'automation.operator'))
+           ('ROLE-ORG-OWNER', 'import.run'),
+           ('ROLE-TENANT-ADMIN', 'import.run'))
          SELECT 1
            FROM app.role r
            JOIN app.tenant t ON t.id = r.tenant_id AND t.tenant_type <> 'PLATFORM'
@@ -17,7 +14,10 @@ SELECT 'grants: every non-platform DSA owner and Tenant admin role holds the fiv
                              WHERE p.tenant_id = r.tenant_id AND p.role_id = r.id AND p.permission_code = w.permission_code)
        ) THEN 'PASS' ELSE 'FAIL' END AS result
 
-UNION ALL SELECT 'permissions: the five automation codes exist',
-       CASE WHEN (SELECT count(*) FROM app.permission WHERE code IN
-         ('automation.read', 'automation.author', 'automation.approve', 'automation.execute', 'automation.operator')) = 5
-       THEN 'PASS' ELSE 'FAIL' END;
+UNION ALL SELECT 'grants: import.undo is still the DSA owner''s alone',
+       CASE WHEN NOT EXISTS (SELECT 1 FROM app.role_permission p JOIN app.role r ON r.id = p.role_id
+                              WHERE p.permission_code = 'import.undo' AND r.code <> 'ROLE-ORG-OWNER')
+            THEN 'PASS' ELSE 'FAIL' END
+
+UNION ALL SELECT 'permissions: the code import.run exists',
+       CASE WHEN EXISTS (SELECT 1 FROM app.permission WHERE code = 'import.run') THEN 'PASS' ELSE 'FAIL' END;

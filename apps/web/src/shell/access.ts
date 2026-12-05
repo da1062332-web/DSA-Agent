@@ -750,8 +750,9 @@ export const ALL_SEARCHABLE_ITEMS: SearchableItem[] = [
     category: 'Governance & Administration',
     submodule: 'Administration',
     to: '/admin/organisation',
-    anyOf: ['config.manage'],
-    description: 'Company information, GSTIN, legal address, and branding',
+    // The same rule as the route and the API (org.manage, or config.manage until the split is trimmed).
+    anyOf: opens('org.manage'),
+    description: 'Legal name, constitution and tenant facts',
     keywords: ['company profile', 'tenant settings', 'business details'],
   },
   {
@@ -760,7 +761,7 @@ export const ALL_SEARCHABLE_ITEMS: SearchableItem[] = [
     category: 'Governance & Administration',
     submodule: 'Administration',
     to: '/admin/branches',
-    anyOf: ['config.manage'],
+    anyOf: opens('org.manage'),
     description: 'Operating branch offices, regional codes, and managers',
     keywords: ['branch offices', 'locations', 'hubs', 'branch management'],
   },
@@ -1181,9 +1182,9 @@ export const SETTINGS_CATEGORIES: SettingsCategory[] = [
         label: 'Organisation profile',
         category: 'Organization',
         to: '/admin/organisation',
-        description: 'Company information, legal branding, PAN, GSTIN & registered headquarters',
+        description: 'Legal name, constitution, data region and time zone',
         iconName: 'BusinessIcon',
-        anyOf: ['config.manage'],
+        anyOf: opens('org.manage'),
       },
       {
         id: 'admin-branches',
@@ -1192,7 +1193,7 @@ export const SETTINGS_CATEGORIES: SettingsCategory[] = [
         to: '/admin/branches',
         description: 'Operating branch offices, regional codes, city locations & branch managers',
         iconName: 'BusinessIcon',
-        anyOf: ['config.manage'],
+        anyOf: opens('org.manage'),
       },
       {
         id: 'admin-teams',

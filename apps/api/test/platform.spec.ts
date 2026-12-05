@@ -70,11 +70,29 @@ describe('platform writes (TASK-104 / TASK-412)', () => {
     // Organisation profile is config.manage only, even for reads (API-ORG-001).
     const orgs = await request(as('user.manage')).get('/v1/organisations');
     expect(orgs.status).toBe(403);
-    // Queue membership is user.manage (API-ORG-014): config.manage alone is not enough.
-    const members = await request(as('config.manage'))
+    // Queue membership is team.manage or its parents (API-ORG-014, owner decision 2026-12-05): a code outside them is refused.
+    const members = await request(as('role.read'))
       .put('/v1/work-queues/wq_1/members')
       .set('If-Match', '"0"')
       .send({ members: [] });
     expect(members.status).toBe(403);
+  });
+
+  it('TEST-ORG-006 team.manage, config.manage or user.manage passes the member gate of teams and queues (owner decision 2026-12-05)', async () => {
+    // Without If-Match the request stops at 400 right after the permission check, so 400 (not 403) proves the gate let it through;
+    // the branch scope of a BRANCH grant is checked inside the transaction (platform.int.spec.ts).
+    for (const held of ['team.manage', 'config.manage', 'user.manage'] as PermissionCode[]) {
+      const app = as(held);
+      const team = await request(app).put('/v1/teams/team_1/members').send({ userIds: [] });
+      const queue = await request(app).put('/v1/work-queues/wq_1/members').send({ members: [] });
+      for (const res of [team, queue]) {
+        expect(res.status, held).toBe(400);
+        expect(code(res)).toBe('MALFORMED_REQUEST');
+      }
+    }
+    for (const path of ['/v1/teams/team_1/members', '/v1/work-queues/wq_1/members']) {
+      const res = await request(as('lead.read', 'user.read')).put(path).set('If-Match', '"0"').send({});
+      expect(res.status, path).toBe(403);
+    }
   });
 });

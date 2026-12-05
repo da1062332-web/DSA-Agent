@@ -6684,7 +6684,7 @@ paths:
   /v1/teams/{id}/members:
     put:
       operationId: API-ORG-009
-      summary: Replace the team members (user.manage; branch managers within their branch)
+      summary: Replace the team members (team.manage, config.manage or user.manage; branch managers within their branch)
       tags:
         - MOD-ORG Organisation
       parameters:
@@ -7322,7 +7322,7 @@ paths:
   /v1/work-queues/{id}/members:
     put:
       operationId: API-ORG-014
-      summary: Replace the queue members (user.manage; branch managers within their branch)
+      summary: Replace the queue members (team.manage, config.manage or user.manage; branch managers within their branch)
       tags:
         - MOD-ORG Organisation
       parameters:
@@ -32557,6 +32557,21 @@ paths:
                           type: integer
                         rateMaxBps:
                           type: integer
+                        override:
+                          type:
+                            - object
+                            - "null"
+                          properties:
+                            reason:
+                              type: string
+                            overriddenBy:
+                              type: string
+                            overriddenAt:
+                              type: string
+                          required:
+                            - reason
+                            - overriddenBy
+                            - overriddenAt
                       required:
                         - rank
                         - policyId
@@ -33084,6 +33099,592 @@ paths:
                           type: integer
                         rateMaxBps:
                           type: integer
+                        override:
+                          type:
+                            - object
+                            - "null"
+                          properties:
+                            reason:
+                              type: string
+                            overriddenBy:
+                              type: string
+                            overriddenAt:
+                              type: string
+                          required:
+                            - reason
+                            - overriddenBy
+                            - overriddenAt
+                      required:
+                        - rank
+                        - policyId
+                        - lenderId
+                        - lenderName
+                        - productVersionId
+                        - productName
+                        - outcome
+                        - reasons
+                        - missingFields
+                        - eligibleAmount
+                        - limitedBy
+                        - emiMin
+                        - emiMax
+                        - foirBps
+                        - processingFee
+                        - rateMinBps
+                        - rateMaxBps
+                  createdBy:
+                    type: string
+                required:
+                  - id
+                  - applicationId
+                  - evaluatedAt
+                  - inputs
+                  - inputsHash
+                  - policyCount
+                  - eligibleCount
+                  - results
+                  - createdBy
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "403":
+          description: Missing permission
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "404":
+          description: Not found, or outside the caller tenant or scope
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "409":
+          description: Conflict (version, state or idempotency)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "422":
+          description: Validation failed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+  /v1/applications/{id}/lender-matches/{runId}/overrides:
+    post:
+      operationId: API-APP-LMR-005
+      summary: Record a manager override, with a reason, of a NOT_ELIGIBLE result of the latest run; the rule result is not changed (eligibility.override)
+      tags:
+        - MOD-APP Loan Applications
+      parameters:
+        - schema:
+            type: string
+          required: true
+          name: id
+          in: path
+        - schema:
+            type: string
+          required: true
+          name: runId
+          in: path
+        - schema:
+            type: string
+            pattern: ^[A-Za-z0-9_-]{8,128}$
+          required: true
+          name: Idempotency-Key
+          in: header
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                policyId:
+                  type: string
+                  pattern: ^lpo_[0-9A-HJKMNP-TV-Z]{26}$
+                reason:
+                  type: string
+                  minLength: 10
+                  maxLength: 500
+              required:
+                - policyId
+                - reason
+              additionalProperties: false
+      responses:
+        "201":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                    pattern: ^lmr_[0-9A-HJKMNP-TV-Z]{26}$
+                  applicationId:
+                    type: string
+                    pattern: ^app_[0-9A-HJKMNP-TV-Z]{26}$
+                  evaluatedAt:
+                    type: string
+                  inputs:
+                    type: object
+                    properties:
+                      requestedAmount:
+                        type:
+                          - object
+                          - "null"
+                        properties:
+                          amount:
+                            type: string
+                            pattern: ^\d{1,16}\.\d{2}$
+                          currency:
+                            type: string
+                            pattern: ^[A-Z]{3}$
+                        required:
+                          - amount
+                          - currency
+                      tenureMonths:
+                        type:
+                          - integer
+                          - "null"
+                        minimum: 1
+                        maximum: 480
+                      monthlyIncome:
+                        type:
+                          - object
+                          - "null"
+                        properties:
+                          amount:
+                            type: string
+                            pattern: ^\d{1,16}\.\d{2}$
+                          currency:
+                            type: string
+                            pattern: ^[A-Z]{3}$
+                        required:
+                          - amount
+                          - currency
+                      monthlyObligations:
+                        type:
+                          - object
+                          - "null"
+                        properties:
+                          amount:
+                            type: string
+                            pattern: ^\d{1,16}\.\d{2}$
+                          currency:
+                            type: string
+                            pattern: ^[A-Z]{3}$
+                        required:
+                          - amount
+                          - currency
+                      ageYears:
+                        type:
+                          - integer
+                          - "null"
+                        minimum: 18
+                        maximum: 100
+                      pincode:
+                        type:
+                          - string
+                          - "null"
+                        pattern: ^[1-9][0-9]{5}$
+                      bureauScore:
+                        type:
+                          - integer
+                          - "null"
+                        minimum: 300
+                        maximum: 900
+                      collateralValue:
+                        type:
+                          - object
+                          - "null"
+                        properties:
+                          amount:
+                            type: string
+                            pattern: ^\d{1,16}\.\d{2}$
+                          currency:
+                            type: string
+                            pattern: ^[A-Z]{3}$
+                        required:
+                          - amount
+                          - currency
+                      employmentType:
+                        type:
+                          - string
+                          - "null"
+                        enum:
+                          - SALARIED
+                          - SELF_EMPLOYED_PROFESSIONAL
+                          - SELF_EMPLOYED_BUSINESS
+                          - NON_INDIVIDUAL
+                          - null
+                      constitution:
+                        type:
+                          - string
+                          - "null"
+                        pattern: ^[A-Z][A-Z_]{1,39}$
+                      vintageMonths:
+                        type:
+                          - integer
+                          - "null"
+                        minimum: 0
+                        maximum: 1200
+                    required:
+                      - requestedAmount
+                      - tenureMonths
+                      - monthlyIncome
+                      - monthlyObligations
+                      - ageYears
+                      - pincode
+                      - bureauScore
+                      - collateralValue
+                      - employmentType
+                      - constitution
+                      - vintageMonths
+                  inputsHash:
+                    type: string
+                    pattern: ^sha256:[0-9a-f]{64}$
+                  policyCount:
+                    type: integer
+                    minimum: 0
+                  eligibleCount:
+                    type: integer
+                    minimum: 0
+                  results:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        rank:
+                          type: integer
+                          minimum: 1
+                        policyId:
+                          type: string
+                          pattern: ^lpo_[0-9A-HJKMNP-TV-Z]{26}$
+                        lenderId:
+                          type: string
+                          pattern: ^lnd_[0-9A-HJKMNP-TV-Z]{26}$
+                        lenderName:
+                          type: string
+                        productVersionId:
+                          type: string
+                          pattern: ^prv_[0-9A-HJKMNP-TV-Z]{26}$
+                        productName:
+                          type: string
+                        outcome:
+                          type: string
+                          enum:
+                            - ELIGIBLE
+                            - NOT_ELIGIBLE
+                            - NEEDS_DATA
+                        reasons:
+                          type: array
+                          items:
+                            type: string
+                            enum:
+                              - POLICY_NOT_EFFECTIVE
+                              - BUREAU_SCORE_BELOW_MIN
+                              - AGE_BELOW_MIN
+                              - AGE_AT_MATURITY_ABOVE_MAX
+                              - INCOME_BELOW_MIN
+                              - PINCODE_NOT_SERVICEABLE
+                              - CONSTITUTION_NOT_ALLOWED
+                              - EMPLOYMENT_NOT_ALLOWED
+                              - VINTAGE_BELOW_MIN
+                              - AMOUNT_BELOW_PRODUCT_MIN
+                              - TENURE_OUT_OF_RANGE
+                              - FOIR_EXCEEDED
+                              - ELIGIBLE_AMOUNT_BELOW_PRODUCT_MIN
+                        missingFields:
+                          type: array
+                          items:
+                            type: string
+                            enum:
+                              - requestedAmount
+                              - tenureMonths
+                              - monthlyIncome
+                              - monthlyObligations
+                              - ageYears
+                              - pincode
+                              - bureauScore
+                              - collateralValue
+                              - employmentType
+                              - constitution
+                              - vintageMonths
+                        eligibleAmount:
+                          type:
+                            - object
+                            - "null"
+                          properties:
+                            amount:
+                              type: string
+                              pattern: ^\d{1,16}\.\d{2}$
+                            currency:
+                              type: string
+                              pattern: ^[A-Z]{3}$
+                          required:
+                            - amount
+                            - currency
+                        limitedBy:
+                          type:
+                            - string
+                            - "null"
+                          enum:
+                            - REQUESTED
+                            - PRODUCT_MAX
+                            - FOIR
+                            - LTV
+                            - null
+                        emiMin:
+                          type:
+                            - object
+                            - "null"
+                          properties:
+                            amount:
+                              type: string
+                              pattern: ^\d{1,16}\.\d{2}$
+                            currency:
+                              type: string
+                              pattern: ^[A-Z]{3}$
+                          required:
+                            - amount
+                            - currency
+                        emiMax:
+                          type:
+                            - object
+                            - "null"
+                          properties:
+                            amount:
+                              type: string
+                              pattern: ^\d{1,16}\.\d{2}$
+                            currency:
+                              type: string
+                              pattern: ^[A-Z]{3}$
+                          required:
+                            - amount
+                            - currency
+                        foirBps:
+                          type:
+                            - integer
+                            - "null"
+                        processingFee:
+                          type:
+                            - object
+                            - "null"
+                          properties:
+                            amount:
+                              type: string
+                              pattern: ^\d{1,16}\.\d{2}$
+                            currency:
+                              type: string
+                              pattern: ^[A-Z]{3}$
+                          required:
+                            - amount
+                            - currency
+                        rateMinBps:
+                          type: integer
+                        rateMaxBps:
+                          type: integer
+                        override:
+                          type:
+                            - object
+                            - "null"
+                          properties:
+                            reason:
+                              type: string
+                            overriddenBy:
+                              type: string
+                            overriddenAt:
+                              type: string
+                          required:
+                            - reason
+                            - overriddenBy
+                            - overriddenAt
                       required:
                         - rank
                         - policyId

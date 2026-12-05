@@ -303,6 +303,25 @@ export const ROLE_GRANTS_M149: Record<string, string[]> = {
   'ROLE-ORG-OWNER': ['import.undo'],
 };
 
+// What migration M-165 (F-02 follow-up, owner decision 2026-12-05) grants: import.run, which the four F-02 targets require. M-033 granted it
+// only to the roles of the tenants that existed when it ran, and this seed never had it, so no role of a later tenant could import existing
+// data. The owner chose the DSA owner and the tenant administrator; undo (import.undo) stays the owner's. TEST-PERM-M165 compares this list
+// with the migration, verify and rollback.
+export const ROLE_GRANTS_M165: Record<string, string[]> = {
+  'ROLE-ORG-OWNER': ['import.run'],
+  'ROLE-TENANT-ADMIN': ['import.run'],
+};
+
+// What migration M-167 (owner decision 2026-12-05) grants: export.run, which the Data Exports tab, the MIS extract, invoice exports and the
+// TDS register download require. M-032 and M-056 granted it only to the roles of the tenants that existed when they ran, and this seed never
+// had it, so no role of a later tenant could export. The owner chose the DSA owner, the tenant administrator and finance. TEST-PERM-M167
+// compares this list with the migration, verify and rollback.
+export const ROLE_GRANTS_M167: Record<string, string[]> = {
+  'ROLE-ORG-OWNER': ['export.run'],
+  'ROLE-TENANT-ADMIN': ['export.run'],
+  'ROLE-FINANCE-EXEC': ['export.run'],
+};
+
 // What migration M-161 (manual test re-test 7 of 2026-12-03, DEF-22, owner Prathamesh) grants: message.send, the list of M-045. M-006 and
 // M-045 granted it only to the roles of the tenants that existed when they ran, and this seed never had it, so a tenant provisioned from it
 // had no Dispatch Message button. A test compares this list with the migration's rows and with tools/sql/0161/verify.sql (TEST-PERM-M161).
@@ -316,19 +335,20 @@ export const ROLE_GRANTS_M161: Record<string, string[]> = {
   'ROLE-LOAN-OPS': ['message.send'],
 };
 
-// What migration M-165 (manual test round R11 of 2026-12-05, DEF-R11-03) grants: the five automation codes of M-041 to the DSA owner and
-// Tenant admin. M-041 granted them only on the tenants that existed when it ran, and this seed gave Tenant admin automation.manage and
-// automation.operate, codes the automation API never checks, so nobody could open Automation. TEST-PERM-M165 compares.
-const AUTOMATION_CODES_M165 = [
+// What migration M-168 (manual test round R11 of 2026-12-05, DEF-R11-03; first numbered 0165, renumbered because the import.run grants took
+// 0165 on beta first) grants: the five automation codes of M-041 to the DSA owner and Tenant admin. M-041 granted them only on the tenants
+// that existed when it ran, and this seed gave Tenant admin automation.manage and automation.operate, codes the automation API never checks,
+// so nobody could open Automation. TEST-PERM-M168 compares.
+const AUTOMATION_CODES_M168 = [
   'automation.read',
   'automation.author',
   'automation.approve',
   'automation.execute',
   'automation.operator',
 ];
-export const ROLE_GRANTS_M165: Record<string, string[]> = {
-  'ROLE-ORG-OWNER': AUTOMATION_CODES_M165,
-  'ROLE-TENANT-ADMIN': AUTOMATION_CODES_M165,
+export const ROLE_GRANTS_M168: Record<string, string[]> = {
+  'ROLE-ORG-OWNER': AUTOMATION_CODES_M168,
+  'ROLE-TENANT-ADMIN': AUTOMATION_CODES_M168,
 };
 
 // What migration M-117 (P4-14 telephony dialler, owner Bhushan) grants. Additive; a test compares this list with the migration's rows and with
@@ -435,6 +455,8 @@ export const ROLES: RoleSeed[] = BASE_ROLES.map((r) => ({
       ...(ROLE_GRANTS_M149[r.code] ?? []),
       ...(ROLE_GRANTS_M161[r.code] ?? []),
       ...(ROLE_GRANTS_M165[r.code] ?? []),
+      ...(ROLE_GRANTS_M167[r.code] ?? []),
+      ...(ROLE_GRANTS_M168[r.code] ?? []),
     ]),
   ]
     .filter((p) => !(ROLE_GRANT_TRIMS[r.code] ?? []).includes(p))

@@ -1,4 +1,4 @@
-// /admin/teams and /admin/teams/:id (owner: Dev 1) — teams, managers and effective-dated members (user.manage).
+// /admin/teams and /admin/teams/:id (owner: Dev 1) — teams, managers and effective-dated members (team.manage).
 import {
   Button,
   Card,
@@ -37,6 +37,7 @@ import {
 } from './api';
 import {
   BranchSelect,
+  ConfirmDialog,
   ErrorAlert,
   LoadMore,
   Loading,
@@ -205,6 +206,7 @@ export function TeamDetailPage() {
   const [branchId, setBranchId] = useState<string | null>(null);
   const [managerUserId, setManagerUserId] = useState<string | null>(null);
   const [memberIds, setMemberIds] = useState<string[]>([]);
+  const [confirmDeactivate, setConfirmDeactivate] = useState(false);
   useEffect(() => {
     if (!team.data) return;
     setName(team.data.name);
@@ -276,7 +278,11 @@ export function TeamDetailPage() {
                 <Button
                   color={t.status === 'ACTIVE' ? 'error' : 'primary'}
                   disabled={patch.isPending}
-                  onClick={() => patch.mutate({ status: t.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE' })}
+                  onClick={() =>
+                    // Deactivation asks first: the manager loses the TEAM view of the members' work at once.
+                    t.status === 'ACTIVE' ? setConfirmDeactivate(true) : patch.mutate({ status: 'ACTIVE' })
+                  }
+                  data-testid="admin.team.toggle-status"
                 >
                   {t.status === 'ACTIVE' ? 'Deactivate team' : 'Reactivate team'}
                 </Button>
@@ -285,6 +291,19 @@ export function TeamDetailPage() {
           </FieldGrid>
         </CardContent>
       </Card>
+      <ConfirmDialog
+        open={confirmDeactivate}
+        title={`Deactivate ${t.name}?`}
+        text="The manager stops seeing the members' work through this team, and the team leaves the org chart. Members and their history are kept, and the team can be reactivated."
+        confirmLabel="Deactivate"
+        busy={patch.isPending}
+        error={patch.error}
+        onClose={() => {
+          setConfirmDeactivate(false);
+          patch.reset();
+        }}
+        onConfirm={() => patch.mutate({ status: 'INACTIVE' }, { onSuccess: () => setConfirmDeactivate(false) })}
+      />
 
       <Card>
         <CardContent>
