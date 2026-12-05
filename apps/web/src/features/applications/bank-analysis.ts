@@ -84,3 +84,21 @@ const FAILURE_LABEL: Record<string, string> = {
   PROVIDER_TIMEOUT: 'The provider did not finish in time.',
 };
 export const failureText = (code: string | null) => (code && FAILURE_LABEL[code]) || 'The analysis failed.';
+
+/**
+ * Whether the primary customer has a live bank-statement analysis consent (TC-WF3-011 / TC-WF3-024): the same test the API makes before
+ * it starts an analysis. "unknown" when the consents are not read yet (or cannot be read here); the server still decides on Start.
+ */
+export function bankConsentState(
+  consents: { purpose: string; status: string; expiresAt: string | null }[] | undefined,
+  now: number = Date.now(),
+): 'unknown' | 'present' | 'missing' {
+  if (!consents) return 'unknown';
+  const live = consents.some(
+    (c) =>
+      c.purpose === 'BANK_STATEMENT_ANALYSIS' &&
+      c.status === 'ACTIVE' &&
+      (c.expiresAt === null || Date.parse(c.expiresAt) > now),
+  );
+  return live ? 'present' : 'missing';
+}

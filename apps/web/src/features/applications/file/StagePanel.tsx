@@ -13,6 +13,7 @@ import { ChecklistCard } from '../../documents/ChecklistCard';
 import { useChecklist } from '../../documents/api';
 import { LenderCasePanel } from '../../lender-cases/LenderCasePanel';
 import type { Application } from '../ApplicationsPage';
+import { BankingCard } from '../BankingCard';
 import { CollateralCard } from '../CollateralCard';
 import { InsuranceCard } from '../InsuranceCard'; // P4-04 (Dipanshu)
 import { ProductVariantCard } from '../ProductVariantCard'; // P4-04 (Dipanshu)
@@ -196,11 +197,18 @@ export function StagePanel({
             </Stack>
           )}
           <ChecklistCard applicationId={app.id} />
+          {/* TC-WF3-020: bank statements are uploaded here, so the analysis is reachable here too. */}
+          <BankingCard applicationId={app.id} />
         </>
       );
       break;
     case 'review':
-      work = <EligibilityTab app={app} />;
+      work = (
+        <>
+          <EligibilityTab app={app} />
+          <BankingCard applicationId={app.id} />
+        </>
+      );
       break;
     case 'ready':
       work = (

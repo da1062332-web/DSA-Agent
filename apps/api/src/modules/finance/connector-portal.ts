@@ -23,6 +23,7 @@ import { CreateLeadInputSchema } from '../crm/leads/types';
 import { partnerLeadStatus, partnerTimeline, PARTNER_LEAD_STATUS } from '../partner-view/partner-progress';
 import { portalMe as me, PORTAL_STATE_MESSAGE, standing } from '../partner-view/portal-standing';
 import type { ApiDeps } from '../types';
+import { createPartnerTaxEngine } from './partner-tax';
 
 // Shown when a referral duplicates an open enquiry. It names no customer, lead or connector.
 const DUPLICATE_REFERRAL =
@@ -296,8 +297,14 @@ export function createConnectorPortalRouter(deps: ApiDeps): Router {
       const lines = await sql<Row>`
         select p.id, p.amount, p.currency, p.state, p.created_at,
                exists (select 1 from dispute d where d.subject_type = 'STATEMENT_LINE' and d.subject_id = p.id
-                                                 and d.status in ('OPEN', 'UNDER_REVIEW')) as disputed
+                                                 and d.status in ('OPEN', 'UNDER_REVIEW')) as disputed,
+               t.tds_amount, t.tds_rate_bps, t.gst_amount, t.net
           from commission_payable p
+          left join lateral (
+            -- F-01: the tax of the payable's live payout line, if it is in one. Only this partner's own lines are read.
+            select tds_amount, tds_rate_bps, gst_amount, net from payout_tax_line x
+             where x.tenant_id = p.tenant_id and x.payable_id = p.id and x.status in ('PENDING', 'PAID')
+             order by x.created_at desc limit 1) t on true
          where p.connector_id = ${m.connectorId}
          order by p.created_at desc, p.id desc limit 500`.execute(tx);
       // Only the signed-in partner's own lines, by connector id alone. A line names no other partner and no lead.
@@ -319,6 +326,16 @@ export function createConnectorPortalRouter(deps: ApiDeps): Router {
           state: String(l.state),
           disputed: Boolean(l.disputed),
           createdAt: new Date(String(l.created_at)).toISOString(),
+          // F-01: null until the line joins a payout, when its TDS is worked out.
+          tax:
+            l.tds_amount === null || l.tds_amount === undefined
+              ? null
+              : {
+                  tdsRateBps: Number(l.tds_rate_bps),
+                  tdsAmount: { amount: Number(l.tds_amount).toFixed(2), currency: 'INR' },
+                  gstAmount: { amount: Number(l.gst_amount).toFixed(2), currency: 'INR' },
+                  net: { amount: Number(l.net).toFixed(2), currency: 'INR' },
+                },
         })),
       };
     });
@@ -365,7 +382,7 @@ export function createConnectorPortalRouter(deps: ApiDeps): Router {
         async () => {
           const m = await me(tx, ctx);
           const lines = await sql<Row>`
-          select p.id, p.amount, p.currency from commission_payable p
+          select p.id, p.amount, p.currency, p.calculation_id from commission_payable p
            where p.id = any(${input.payableIds}::text[]) and p.connector_id = ${m.connectorId}
              and p.state in ('ELIGIBLE', 'APPROVED')
              and not exists (select 1 from payout_line l where l.payable_id = p.id and l.status = 'INCLUDED')
@@ -381,18 +398,36 @@ export function createConnectorPortalRouter(deps: ApiDeps): Router {
             );
           }
           const id = deps.ids.next('prq');
-          const total = lines.rows.reduce((a, l) => a + Math.round(Number(l.amount) * 100), 0);
+          const lineIds = lines.rows.map(() => deps.ids.next('pln'));
+          // F-01: tax as on a payout finance prepares; the request's total is the net the bank file will pay.
+          const engine = createPartnerTaxEngine(deps);
+          const tax = engine
+            ? await engine.prepare(tx, ctx, {
+                payoutId: id,
+                connectorId: m.connectorId,
+                lines: lines.rows.map((l, i) => ({
+                  payoutLineId: lineIds[i]!,
+                  payableId: String(l.id),
+                  calculationId: String(l.calculation_id),
+                  gross: String(l.amount),
+                })),
+              })
+            : null;
+          const total = tax
+            ? Number(tax.netPaise)
+            : lines.rows.reduce((a, l) => a + Math.round(Number(l.amount) * 100), 0);
           await sql`
           insert into payout_request (id, tenant_id, connector_id, origin, status, total, currency, submitted_by, submitted_at,
                                       created_by, updated_by)
           values (${id}, ${ctx.principal.tenantId}, ${m.connectorId}, 'CONNECTOR', 'SUBMITTED', ${(total / 100).toFixed(2)}, 'INR',
                   ${ctx.principal.id}, ${ctx.now}, ${ctx.principal.id}, ${ctx.principal.id})`.execute(tx);
-          for (const l of lines.rows) {
+          for (const [i, l] of lines.rows.entries()) {
             await sql`
             insert into payout_line (id, tenant_id, payout_id, payable_id, amount, currency, created_by)
-            values (${deps.ids.next('pln')}, ${ctx.principal.tenantId}, ${id}, ${String(l.id)}, ${String(l.amount)}, ${String(l.currency)},
+            values (${lineIds[i]!}, ${ctx.principal.tenantId}, ${id}, ${String(l.id)}, ${String(l.amount)}, ${String(l.currency)},
                     ${ctx.principal.id})`.execute(tx);
           }
+          if (tax && engine) await engine.persist(tx, tax);
           await deps.audit.record(tx, ctx, {
             action: 'payout_request.submitted',
             entityType: 'PAYOUT_REQUEST',
@@ -404,6 +439,7 @@ export function createConnectorPortalRouter(deps: ApiDeps): Router {
             id,
             status: 'SUBMITTED',
             total: { amount: (total / 100).toFixed(2), currency: 'INR' },
+            tds: { amount: (Number(tax?.tdsPaise ?? 0n) / 100).toFixed(2), currency: 'INR' },
             lines: lines.rows.length,
           };
           return { status: 201, body, resourceRef: id };

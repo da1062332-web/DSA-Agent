@@ -172,7 +172,7 @@ sequenceDiagram
 | **08** | **Document Verifier** | `/verifications/workbench` | Select Kavya's ID document. Tick **Attest Checklist Document**. Select Verdict: `Positive`. Click **Complete Verification Assessment**. | Document status transitions to `VERIFIED`. Verifier identity and timestamp attested. |
 | **09** | **Loan Operations** | `/lender-cases` & `/sanctions` | 1. Create Lender Attempt: Lender `Demo Bank`, Ref `DEMO-REF-0001`.<br/>2. Transition status: `SANCTIONED` (₹2,80,000, 11.5%, 36 mos).<br/>3. Record Tranche #1: ₹1,40,000, Account `LA000000123`, UTR `UTR0000000001`. | Sanction recorded. Tranche logged with status `PENDING_VERIFICATION`. |
 | **10** | **Branch Manager / Owner** | `/sanctions/<caseId>` | Log in as Bhavna Branch (or Omkar Owner). Open Tranche #1. Click **VERIFY Tranche**. (Lata is blocked from verifying own entry). | Tranche status: `VERIFIED`. Dual-control maker-checker enforced (`SOD-04`). |
-| **11** | **Organisation Owner** | `/commission` & `/payouts` | 1. `/commission`: Verify 1% statement generated (₹1,400.00).<br/>2. `/ledger`: Confirm balanced journal entry (Debit: Bank Receivable, Credit: Income).<br/>3. `/payouts`: Prepare payout batch and approve. | Commission recognized. Ledger balances to zero difference. Payout approved. |
+| **11** | **Organisation Owner** | `/commission` & `/payouts` | 1. `/commission`: Verify 1% statement generated (₹1,400.00).<br/>2. `/invoices`: Pick the accounting month and click **Accounting export**; confirm the CSV carries the invoice with its taxable value, GST and TDS.<br/>3. `/payouts`: Prepare payout batch and approve. | Commission recognized. Accounting export reconciles to the invoice. Payout approved. |
 | **12** | **Compliance Officer** | `/audit` & `/privacy` | 1. `/audit`: Click **Verify Chain Integrity**.<br/>2. `/privacy`: Inspect Kavya's active consent & open **Data Sharing Manifest** for Demo Bank. | Cryptographic hash chain passes with zero tampering. Manifest shows exact sharing metadata. |
 
 ---
@@ -289,8 +289,8 @@ sequenceDiagram
 
 #### 1. Persona Profile & Access Boundary
 - **Login:** Omkar Owner (`owner@alpha.com`)
-- **Data Scope:** Full executive visibility across all branches, financial ledgers, commission statements, and audit trails.
-- **Allowed Sidebar Routes:** All workspace, sales, loan origination, analytics, performance, and finance screens (`/commission`, `/payouts`, `/ledger`, `/invoices`, `/reconciliation`, `/performance`, `/targets`, `/reports`, `/audit`).
+- **Data Scope:** Full executive visibility across all branches, commission statements, invoices, and audit trails.
+- **Allowed Sidebar Routes:** All workspace, sales, loan origination, analytics, performance, and finance screens (`/commission`, `/payouts`, `/invoices`, `/reconciliation`, `/performance`, `/targets`, `/reports`, `/audit`). `/ledger` was removed by P0-06.
 - **Forbidden Routes (403):** Platform Console (`/platform-admin`), BRE Rule Sets authoring (`/rules`).
 
 #### 2. Screen-by-Screen E2E Test Cases / Demo Scripts
@@ -878,18 +878,14 @@ sequenceDiagram
 - **Expected Result:** Commission computed accurately based on disbursed capital.
 - **Why You Do This:** Revenue assurance: DSAs derive revenue from bank payouts. Under-billing or missed disbursements cause immediate financial loss.
 
-##### TC-FIN-02: Double-Entry Balanced General Ledger Postings
-- **Screen:** `/ledger`
-- **Objective:** Verify balanced journal entries for accrued commission.
-- **Demo Script & Steps:**
-  1. Navigate to `/ledger`.
-  2. Locate Journal Entry for commission accrual.
-  3. Inspect ledger postings:
-     - Debit: `Account 1100 - Accrued Lender Receivables (Demo Bank)` → `₹1,400.00`
-     - Credit: `Account 4000 - Sourcing Fee Income` → `₹1,400.00`
-  4. Verify total Debits equal total Credits (Difference: `₹0.00`).
-- **Expected Result:** Core accounting integrity maintained.
-- **Why You Do This:** Statutory requirement: financial systems must maintain balanced double-entry books for chartered accountant audits.
+##### TC-FIN-02: *(withdrawn — the general ledger was removed by P0-06)*
+- **Status:** Withdrawn. Do not run. This case tested `/ledger`, `ledger_account`, `ledger_journal` and the
+  double-entry postings. P0-06 removed the ledger module, feature, routes and the `SettlementJournalPort`:
+  no DSA keeps its books in the CRM, so it was a second set of books nobody reconciled.
+- **Replaced by:** `TC-ACEX-01` in `docs/DEVYANI_LANE_MANUAL_TEST_CASES.md`, which covers the accounting
+  export (`GET /v1/invoices/accounting-export?month=YYYY-MM`) that took its place.
+- **Note:** The four ledger tables still exist on the hosted database with one journal row; migration `0147`
+  is reserved for dropping them if and when the owner approves. Their presence is not a reason to run this case.
 
 ##### TC-FIN-03: Payout Preparation & Dual-Control Maker-Checker Approval
 - **Screen:** `/payouts`

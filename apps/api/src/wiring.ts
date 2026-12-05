@@ -43,6 +43,9 @@ import { createApplicationPort } from './modules/origination/applications/applic
 import { createCommissionPort } from './modules/finance/commission-port';
 import { createConnectorSharePort } from './modules/origination/connectors/share-port';
 import { createConnectorPayoutAccountPort } from './modules/origination/connectors/payout-account-port';
+import { createConnectorTaxPort } from './modules/origination/connectors/tax-port';
+import { createPartnerTaxConfigPort } from './modules/platform/partner-tax-config-port';
+import { createPartnerGstInvoicePort } from './modules/invoices/gst-invoice-port';
 import { createApplicationSubjectPort } from './modules/origination/applications/subject-port';
 import { createLenderPort } from './modules/origination/catalogue/lender-port';
 import { createLenderPolicyPort } from './modules/origination/catalogue/lender-policy-port';
@@ -124,6 +127,10 @@ export function createProductionDeps(
     // P2-03: finance pays a connector its own share of a commission through this port, never by reading the connector table.
     connectorSharePort: createConnectorSharePort(),
     connectorPayoutAccountPort: createConnectorPayoutAccountPort(),
+    // F-01: finance taxes a partner's payout (TDS, GST) through these three, owned by connectors, platform and invoices.
+    connectorTaxPort: createConnectorTaxPort(),
+    partnerTaxConfigPort: createPartnerTaxConfigPort(),
+    partnerGstInvoicePort: createPartnerGstInvoicePort(),
     // P1-07: a bank's status sheet moves cases and records tranches only through these two ports, inside the
     // batch's own transaction, so it takes the same path as a person's click: same rules, audit and outbox.
     // (Wording note: do not start a sentence in this file with the word that begins an ES module statement.

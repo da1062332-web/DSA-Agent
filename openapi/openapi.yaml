@@ -1368,6 +1368,7 @@ components:
             - MARKETING
             - BANK_STATEMENT_ANALYSIS
             - BUREAU_PULL
+            - CALL_RECORDING
         purposeTarget:
           type: string
         noticeVersion:
@@ -3342,6 +3343,12 @@ components:
             - RECONCILED
         total:
           type: string
+        grossTotal:
+          type: string
+        gstTotal:
+          type: string
+        tdsTotal:
+          type: string
         currency:
           type: string
         paymentRefMasked:
@@ -3390,6 +3397,58 @@ components:
                 type: string
               createdAt:
                 type: string
+              tax:
+                type:
+                  - object
+                  - "null"
+                properties:
+                  gross:
+                    type: string
+                  gstRateBps:
+                    type: integer
+                    minimum: 0
+                    maximum: 10000
+                  gstAmount:
+                    type: string
+                  tdsRateBps:
+                    type: integer
+                    minimum: 0
+                    maximum: 10000
+                  tdsBasis:
+                    type: string
+                    enum:
+                      - STANDARD
+                      - NO_PAN
+                      - LOWER_DEDUCTION
+                      - BELOW_THRESHOLD
+                  tdsAmount:
+                    type: string
+                  net:
+                    type: string
+                  financialYear:
+                    type: string
+                  quarter:
+                    type: integer
+                    minimum: 1
+                    maximum: 4
+                  status:
+                    type: string
+                    enum:
+                      - PENDING
+                      - PAID
+                      - VOID
+                      - REVERSED
+                required:
+                  - gross
+                  - gstRateBps
+                  - gstAmount
+                  - tdsRateBps
+                  - tdsBasis
+                  - tdsAmount
+                  - net
+                  - financialYear
+                  - quarter
+                  - status
             required:
               - id
               - payoutId
@@ -8486,6 +8545,7 @@ paths:
                     - MARKETING
                     - BANK_STATEMENT_ANALYSIS
                     - BUREAU_PULL
+                    - CALL_RECORDING
                 purposeTarget:
                   type: string
                 noticeVersion:
@@ -14808,6 +14868,12 @@ paths:
                       - RECONCILED
                   total:
                     type: string
+                  grossTotal:
+                    type: string
+                  gstTotal:
+                    type: string
+                  tdsTotal:
+                    type: string
                   currency:
                     type: string
                   paymentRefMasked:
@@ -14856,6 +14922,58 @@ paths:
                           type: string
                         createdAt:
                           type: string
+                        tax:
+                          type:
+                            - object
+                            - "null"
+                          properties:
+                            gross:
+                              type: string
+                            gstRateBps:
+                              type: integer
+                              minimum: 0
+                              maximum: 10000
+                            gstAmount:
+                              type: string
+                            tdsRateBps:
+                              type: integer
+                              minimum: 0
+                              maximum: 10000
+                            tdsBasis:
+                              type: string
+                              enum:
+                                - STANDARD
+                                - NO_PAN
+                                - LOWER_DEDUCTION
+                                - BELOW_THRESHOLD
+                            tdsAmount:
+                              type: string
+                            net:
+                              type: string
+                            financialYear:
+                              type: string
+                            quarter:
+                              type: integer
+                              minimum: 1
+                              maximum: 4
+                            status:
+                              type: string
+                              enum:
+                                - PENDING
+                                - PAID
+                                - VOID
+                                - REVERSED
+                          required:
+                            - gross
+                            - gstRateBps
+                            - gstAmount
+                            - tdsRateBps
+                            - tdsBasis
+                            - tdsAmount
+                            - net
+                            - financialYear
+                            - quarter
+                            - status
                       required:
                         - id
                         - payoutId
@@ -15292,6 +15410,12 @@ paths:
                       - RECONCILED
                   total:
                     type: string
+                  grossTotal:
+                    type: string
+                  gstTotal:
+                    type: string
+                  tdsTotal:
+                    type: string
                   currency:
                     type: string
                   paymentRefMasked:
@@ -15340,6 +15464,58 @@ paths:
                           type: string
                         createdAt:
                           type: string
+                        tax:
+                          type:
+                            - object
+                            - "null"
+                          properties:
+                            gross:
+                              type: string
+                            gstRateBps:
+                              type: integer
+                              minimum: 0
+                              maximum: 10000
+                            gstAmount:
+                              type: string
+                            tdsRateBps:
+                              type: integer
+                              minimum: 0
+                              maximum: 10000
+                            tdsBasis:
+                              type: string
+                              enum:
+                                - STANDARD
+                                - NO_PAN
+                                - LOWER_DEDUCTION
+                                - BELOW_THRESHOLD
+                            tdsAmount:
+                              type: string
+                            net:
+                              type: string
+                            financialYear:
+                              type: string
+                            quarter:
+                              type: integer
+                              minimum: 1
+                              maximum: 4
+                            status:
+                              type: string
+                              enum:
+                                - PENDING
+                                - PAID
+                                - VOID
+                                - REVERSED
+                          required:
+                            - gross
+                            - gstRateBps
+                            - gstAmount
+                            - tdsRateBps
+                            - tdsBasis
+                            - tdsAmount
+                            - net
+                            - financialYear
+                            - quarter
+                            - status
                       required:
                         - id
                         - payoutId
@@ -15431,6 +15607,12 @@ paths:
                       - RECONCILED
                   total:
                     type: string
+                  grossTotal:
+                    type: string
+                  gstTotal:
+                    type: string
+                  tdsTotal:
+                    type: string
                   currency:
                     type: string
                   paymentRefMasked:
@@ -15479,6 +15661,58 @@ paths:
                           type: string
                         createdAt:
                           type: string
+                        tax:
+                          type:
+                            - object
+                            - "null"
+                          properties:
+                            gross:
+                              type: string
+                            gstRateBps:
+                              type: integer
+                              minimum: 0
+                              maximum: 10000
+                            gstAmount:
+                              type: string
+                            tdsRateBps:
+                              type: integer
+                              minimum: 0
+                              maximum: 10000
+                            tdsBasis:
+                              type: string
+                              enum:
+                                - STANDARD
+                                - NO_PAN
+                                - LOWER_DEDUCTION
+                                - BELOW_THRESHOLD
+                            tdsAmount:
+                              type: string
+                            net:
+                              type: string
+                            financialYear:
+                              type: string
+                            quarter:
+                              type: integer
+                              minimum: 1
+                              maximum: 4
+                            status:
+                              type: string
+                              enum:
+                                - PENDING
+                                - PAID
+                                - VOID
+                                - REVERSED
+                          required:
+                            - gross
+                            - gstRateBps
+                            - gstAmount
+                            - tdsRateBps
+                            - tdsBasis
+                            - tdsAmount
+                            - net
+                            - financialYear
+                            - quarter
+                            - status
                       required:
                         - id
                         - payoutId
@@ -73407,6 +73641,237 @@ paths:
                       - retryable
                 required:
                   - error
+  /v1/finance/tds-register:
+    get:
+      operationId: FIN-GET-TDS-REGISTER
+      summary: GET /v1/finance/tds-register (F-01, CSV of one quarter of partner TDS)
+      tags:
+        - MOD-COM Commission and Payouts
+      parameters:
+        - schema:
+            type: string
+            pattern: ^\d{4}-Q[1-4]$
+          required: true
+          name: quarter
+          in: query
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "403":
+          description: Missing permission
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "404":
+          description: Not found, or outside the caller tenant or scope
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "409":
+          description: Conflict (version, state or idempotency)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "422":
+          description: Validation failed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
   /v1/payout-batches/{id}/bank-file:
     get:
       operationId: API-PAY-007
@@ -83880,6 +84345,504 @@ paths:
           required: false
           name: limit
           in: query
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "403":
+          description: Missing permission
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "404":
+          description: Not found, or outside the caller tenant or scope
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "409":
+          description: Conflict (version, state or idempotency)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "422":
+          description: Validation failed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+  /v1/connectors/{id}/tax-profile:
+    get:
+      operationId: CON-GET-CONNECTORS-BY-ID-TAX-PROFILE
+      summary: GET /v1/connectors/:id/tax-profile
+      tags:
+        - MOD-CON Connectors
+      parameters:
+        - schema:
+            type: string
+          required: true
+          name: id
+          in: path
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "403":
+          description: Missing permission
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "404":
+          description: Not found, or outside the caller tenant or scope
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "409":
+          description: Conflict (version, state or idempotency)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "422":
+          description: Validation failed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+    put:
+      operationId: CON-PUT-CONNECTORS-BY-ID-TAX-PROFILE
+      summary: PUT /v1/connectors/:id/tax-profile
+      tags:
+        - MOD-CON Connectors
+      parameters:
+        - schema:
+            type: string
+          required: true
+          name: id
+          in: path
+        - schema:
+            type: string
+          required: true
+          name: If-Match
+          in: header
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                gstRegistered:
+                  type: boolean
+                panOperative:
+                  type: boolean
+                  default: true
+                ldcRateBps:
+                  type:
+                    - integer
+                    - "null"
+                  minimum: 0
+                  maximum: 10000
+                  default: null
+                ldcValidFrom:
+                  type:
+                    - string
+                    - "null"
+                  pattern: ^\d{4}-\d{2}-\d{2}$
+                  default: null
+                ldcValidTo:
+                  type:
+                    - string
+                    - "null"
+                  pattern: ^\d{4}-\d{2}-\d{2}$
+                  default: null
+              required:
+                - gstRegistered
+              additionalProperties: false
       responses:
         "200":
           description: Success

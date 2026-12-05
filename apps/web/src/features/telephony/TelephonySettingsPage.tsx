@@ -36,6 +36,12 @@ export function agentFormProblems(userId: string | null, phone: string): string[
   return problems;
 }
 
+/** What the administrator is told after saving: an inactive phone does not ring, so it must not be described as ringing. */
+export const savedMessage = (dto: Pick<AgentNumberDto, 'numberMasked' | 'status'>): string =>
+  dto.status === 'ACTIVE'
+    ? `Saved: calls for this user now ring ${dto.numberMasked}.`
+    : `Saved: ${dto.numberMasked} is inactive, so this user cannot place calls.`;
+
 export function TelephonySettingsPage() {
   const qc = useQueryClient();
   const numbers = useQuery({ queryKey: QUERY_KEY, queryFn: listAgentNumbers });
@@ -52,7 +58,7 @@ export function TelephonySettingsPage() {
   const save = useMutation({
     mutationFn: () => putAgentNumber(userId!, toE164(phone)!, status, existing(userId)?.lockVersion ?? 0),
     onSuccess: (dto) => {
-      setSaved(`Saved: calls for this user now ring ${dto.numberMasked}.`);
+      setSaved(savedMessage(dto));
       setPhone('');
       setShown(false);
       void qc.invalidateQueries({ queryKey: QUERY_KEY });
@@ -87,7 +93,6 @@ export function TelephonySettingsPage() {
               setStatus(existing(v)?.status ?? 'ACTIVE');
               setSaved(null);
             }}
-            staffOnly
             label="User"
             data-testid="telephony.settings.user"
           />

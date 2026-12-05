@@ -18,12 +18,30 @@ import {
   ResolveAttributionDisputeSchema,
   UpdateConnectorSchema,
   UpdateConnectorStatusSchema,
+  PutConnectorTaxProfileInputSchema,
 } from '@dsa/contracts';
 import { registerOperation } from '../../../http/openapi-op';
 
 const tag = 'MOD-CON Connectors';
 
 export function registerPaths(registry: OpenAPIRegistry): void {
+  // F-01: a partner's tax profile.
+  registerOperation(registry, {
+    method: 'get',
+    path: '/v1/connectors/:id/tax-profile',
+    operationId: 'CON-GET-CONNECTORS-BY-ID-TAX-PROFILE',
+    summary: 'GET /v1/connectors/:id/tax-profile',
+    tag,
+  });
+  registerOperation(registry, {
+    method: 'put',
+    path: '/v1/connectors/:id/tax-profile',
+    operationId: 'CON-PUT-CONNECTORS-BY-ID-TAX-PROFILE',
+    summary: 'PUT /v1/connectors/:id/tax-profile',
+    tag,
+    body: PutConnectorTaxProfileInputSchema,
+    ifMatch: true,
+  });
   registerOperation(registry, {
     method: 'post',
     path: '/v1/connectors',

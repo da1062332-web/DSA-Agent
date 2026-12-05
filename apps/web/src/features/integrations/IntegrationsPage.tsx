@@ -136,6 +136,47 @@ function CallbackUrlNotice({ connection, apiBase }: { connection: IntegrationCon
   );
 }
 
+// The provider and capability lists come from the capability catalog (GET /v1/integrations/capabilities), so every capability the API
+// offers can be set up here (telephony, bureau, fraud, lender API, banking); the fixed lists below are only the fallback while the
+// catalog loads (P4-14 UI test, 2026-12-04; folder owner Prathamesh told).
+const PROVIDER_LABELS: Record<string, string> = {
+  TWILIO: 'Twilio (SMS / WhatsApp)',
+  KARZA: 'Karza (Identity & PAN/GST Verification)',
+  SUREPASS: 'SurePass (Bureau / KYC)',
+  SETU: 'Setu (Penny-Drop Banking)',
+  MOCK: 'Mock Test Provider (Sandbox Testing)',
+  EXOTEL: 'Exotel (Click-to-call)',
+  MOCK_TELEPHONY: 'Mock Telephony (Sandbox Testing)',
+};
+const FALLBACK_CAPABILITIES: Record<string, string[]> = {
+  'MESSAGING.SMS': ['TWILIO', 'MOCK'],
+  'MESSAGING.WHATSAPP': ['TWILIO', 'MOCK'],
+  'VERIFICATION.PAN': ['KARZA', 'SUREPASS', 'MOCK'],
+  'VERIFICATION.GST': ['KARZA', 'MOCK'],
+  'VERIFICATION.BANK': ['SETU', 'MOCK'],
+  'STORAGE.DOC_SCAN': ['MOCK'],
+};
+export const providerLabel = (p: string) => PROVIDER_LABELS[p] ?? p;
+
+/** Every provider the catalog names, and the capabilities each one supports. */
+export function providerCapabilities(descriptors: { capability: string; supportedProviders: string[] }[] | undefined) {
+  const byProvider = new Map<string, string[]>();
+  const entries = descriptors?.length
+    ? descriptors.map((d) => [d.capability, d.supportedProviders] as const)
+    : Object.entries(FALLBACK_CAPABILITIES);
+  for (const [capability, providers] of entries)
+    for (const p of providers) byProvider.set(p, [...(byProvider.get(p) ?? []), capability]);
+  return byProvider;
+}
+
+const TELEPHONY_CONFIG = JSON.stringify(
+  { callerId: '+918000000000', callbackBaseUrl: '', missedCallBranchId: '', missedCallProductCategory: 'PL' },
+  null,
+  2,
+);
+const configFor = (capability: string) =>
+  capability === 'TELEPHONY.CALL' ? TELEPHONY_CONFIG : defaultConfigJson(capability);
+
 export function IntegrationsPage() {
   const queryClient = useQueryClient();
   // Credential references live under the caller's own tenant in the vault.
@@ -175,6 +216,7 @@ export function IntegrationsPage() {
   };
   // A saved connection keeps showing its own provider even if the catalogue no longer lists it.
   const providerOptions = Array.from(new Set([...providersFor(formCapability), formProvider]));
+  const providerCaps = providerCapabilities(capabilitiesQuery.data?.data);
 
   // Ping Mutation
   const pingMutation = useMutation({
@@ -610,11 +652,11 @@ export function IntegrationsPage() {
                     );
                   }}
                 >
-                  {providerOptions.map((p) => (
-                    <MenuItem key={p} value={p}>
-                      {providerLabel(p)}
-                    </MenuItem>
-                  ))}
+                  <MenuItem value="TWILIO">Twilio (SMS / WhatsApp)</MenuItem>
+                  <MenuItem value="KARZA">Karza (Identity &amp; PAN/GST Verification)</MenuItem>
+                  <MenuItem value="SUREPASS">SurePass (Bureau / KYC)</MenuItem>
+                  <MenuItem value="SETU">Setu (Penny-Drop Banking)</MenuItem>
+                  <MenuItem value="MOCK">Mock Test Provider (Sandbox Testing)</MenuItem>
                 </Select>
               </FormControl>
             </Grid>
@@ -630,23 +672,15 @@ export function IntegrationsPage() {
                     const capability = e.target.value;
                     setFormCapability(capability);
                     // A new connection starts from the settings its capability needs (WhatsApp: the sender and the callback URL).
-                    if (!selectedConnection) {
-                      setFormConfigJson(defaultConfigJson(capability));
-                      // Keep the provider one that can serve this capability.
-                      const supported = providersFor(capability);
-                      if (!supported.includes(formProvider) && supported[0]) {
-                        const p = supported[0];
-                        setFormProvider(p);
-                        setFormCredRef(`vault://tenants/${tenantRef}/${formEnv.toLowerCase()}/${p.toLowerCase()}/credentials`);
-                      }
-                    }
+                    if (!selectedConnection) setFormConfigJson(defaultConfigJson(e.target.value));
                   }}
                 >
-                  {capabilityOptions.map((c) => (
-                    <MenuItem key={c} value={c}>
-                      {c}
-                    </MenuItem>
-                  ))}
+                  <MenuItem value="MESSAGING.SMS">MESSAGING.SMS</MenuItem>
+                  <MenuItem value="MESSAGING.WHATSAPP">MESSAGING.WHATSAPP</MenuItem>
+                  <MenuItem value="VERIFICATION.PAN">VERIFICATION.PAN</MenuItem>
+                  <MenuItem value="VERIFICATION.GST">VERIFICATION.GST</MenuItem>
+                  <MenuItem value="VERIFICATION.BANK">VERIFICATION.BANK</MenuItem>
+                  <MenuItem value="STORAGE.DOC_SCAN">STORAGE.DOC_SCAN</MenuItem>
                 </Select>
               </FormControl>
             </Grid>

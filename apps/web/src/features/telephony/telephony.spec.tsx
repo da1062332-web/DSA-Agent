@@ -6,7 +6,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 import { durationLabel, isCallOpen, toE164 } from './api';
 import { CallPanel } from './CallPanel';
-import { agentFormProblems } from './TelephonySettingsPage';
+import { agentFormProblems, savedMessage } from './TelephonySettingsPage';
 
 const grants = vi.hoisted(() => ({ codes: ['telephony.call', 'call_recording.read'] as string[] }));
 vi.mock('../../api/useMe', () => ({
@@ -116,5 +116,14 @@ describe('P4-14 helpers and Settings form', () => {
     expect(durationLabel(null)).toBe('0s');
     expect(durationLabel(42)).toBe('42s');
     expect(durationLabel(61)).toBe('1m 01s');
+  });
+
+  it('TEST-TEL-WEB-06 an inactive phone is not described as ringing after saving', () => {
+    expect(savedMessage({ numberMasked: '+91 ****** 0101', status: 'ACTIVE' })).toBe(
+      'Saved: calls for this user now ring +91 ****** 0101.',
+    );
+    const off = savedMessage({ numberMasked: '+91 ****** 0101', status: 'INACTIVE' });
+    expect(off).toBe('Saved: +91 ****** 0101 is inactive, so this user cannot place calls.');
+    expect(off).not.toContain('ring');
   });
 });
