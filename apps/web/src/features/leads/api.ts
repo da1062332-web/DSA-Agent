@@ -1,6 +1,13 @@
 import type { EnquiryOutcome, LeadEnquiryHistoryEntry, ReasonMaster, ReasonType } from '@dsa/contracts';
 import { ApiError as SharedApiError, apiRequest, newIdempotencyKey, type ApiRequest } from '../../api/client';
-import type { ConversionResponse, CreateLeadPayload, LeadAssignment, LeadListResponse, LeadResource } from './types';
+import type {
+  ConversionResponse,
+  CreateLeadPayload,
+  LeadAssignment,
+  LeadListResponse,
+  LeadResource,
+  UpdateLeadPayload,
+} from './types';
 
 export class ApiError extends Error {
   constructor(
@@ -325,6 +332,20 @@ export async function fetchReasonMasters(params: { type?: ReasonType; includeRet
 export async function updateLeadEnquiry(
   id: string,
   body: { enquiryOutcome: EnquiryOutcome; reasonId?: string; nextFollowUpAt?: string; enquiryNote?: string },
+  ifMatch: string,
+): Promise<{ lead: LeadResource; etag: string }> {
+  const res = await request<LeadResource>(`/v1/leads/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(body),
+    ifMatch,
+  });
+  return { lead: res.data, etag: res.etag || `"${res.data.lockVersion}"` };
+}
+
+/** API-LEAD-004: correct a saved lead's details (lead.update). */
+export async function updateLeadDetails(
+  id: string,
+  body: UpdateLeadPayload,
   ifMatch: string,
 ): Promise<{ lead: LeadResource; etag: string }> {
   const res = await request<LeadResource>(`/v1/leads/${encodeURIComponent(id)}`, {
