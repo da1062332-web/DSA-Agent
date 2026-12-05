@@ -129,6 +129,7 @@
   "20261001000144_post_sanction_tracking.sql": "6a53b6823eda71d402ead7fbd01ab5bcb557ded18fb0cc3e5abbfd1f6d5aa2dc",
   "20261001000146_lender_statement_mapping.sql": "6e615c5f9a55d2c500c9655c36906994f9a192ada3620c06f1dacdf8c74e617d",
   "20261001000148_partner_payout_tax.sql": "4d8e606ca51e8bcfccb90cf6d9e4b22aca28a34fa0514fb6dca5fe5883f0c205",
+  "20261001000149_import_existing_data.sql": "3476e7a0dda1997890cf863794cdc02201abc8ba77859afd988dc481907f06fb",
   "20261001000155_application_auto_review.sql": "ae32d838a61a156b8ef0284c04e4dfde7b7167f28bbcc028a284557890574564",
   "20261001000156_telecaller_no_qualify.sql": "492f035a71abd8ce49690e4dae4cfacb04a07816fac50e15e39ea09ea0b48d0b",
   "20261001000160_master_codes_match_api.sql": "346744bd2898f8312368649eda9c2aa7725d8b30999919a6b379fcde55b3e42f",

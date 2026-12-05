@@ -46,6 +46,13 @@ import { createConnectorPayoutAccountPort } from './modules/origination/connecto
 import { createConnectorTaxPort } from './modules/origination/connectors/tax-port';
 import { createPartnerTaxConfigPort } from './modules/platform/partner-tax-config-port';
 import { createPartnerGstInvoicePort } from './modules/invoices/gst-invoice-port';
+import { createConnectorImportHandler } from './modules/origination/connectors/import-target';
+import { createApplicationImportHandler } from './modules/origination/applications/import-target';
+import { createLenderCaseImportHandler } from './modules/origination/lender-cases/import-target';
+import { createOpeningPayableImportHandler } from './modules/finance/opening-payable-import';
+import { customerByMobile } from './modules/crm/customers/migration-lookup';
+import { catalogueLookups } from './modules/origination/catalogue/migration-lookup';
+import { applicationProduct } from './modules/origination/applications/migration-lookup';
 import { createApplicationSubjectPort } from './modules/origination/applications/subject-port';
 import { createLenderPort } from './modules/origination/catalogue/lender-port';
 import { createLenderPolicyPort } from './modules/origination/catalogue/lender-policy-port';
@@ -131,6 +138,13 @@ export function createProductionDeps(
     connectorTaxPort: createConnectorTaxPort(),
     partnerTaxConfigPort: createPartnerTaxConfigPort(),
     partnerGstInvoicePort: createPartnerGstInvoicePort(),
+    migrationImportHandlers: [
+      createConnectorImportHandler({ audit }),
+      createApplicationImportHandler({ audit, ids }),
+      createLenderCaseImportHandler({ audit, ids }),
+      createOpeningPayableImportHandler({ audit, ids }),
+    ],
+    migrationLookupPort: { customerByMobile, ...catalogueLookups, applicationProduct },
     // P1-07: a bank's status sheet moves cases and records tranches only through these two ports, inside the
     // batch's own transaction, so it takes the same path as a person's click: same rules, audit and outbox.
     // (Wording note: do not start a sentence in this file with the word that begins an ES module statement.

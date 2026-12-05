@@ -18,7 +18,16 @@ export type ImportBatchStatus = (typeof IMPORT_BATCH_STATUSES)[number];
  * P1-07: LENDER_CASE_STATUS is a bank's daily status sheet, not a list of records to create. Its rows match
  * existing lender cases by the bank's own reference number and move them; nothing is inserted.
  */
-export const TARGET_ENTITY_TYPES = ['LEAD', 'CUSTOMER', 'LENDER_CASE_STATUS'] as const;
+export const TARGET_ENTITY_TYPES = [
+  'LEAD',
+  'CUSTOMER',
+  'LENDER_CASE_STATUS',
+  // F-02 import of a DSA's existing data (data-migration.ts): records created through their owning module, marked migrated.
+  'CONNECTOR',
+  'APPLICATION',
+  'LENDER_CASE',
+  'OPENING_PAYABLE',
+] as const;
 export type TargetEntityType = (typeof TARGET_ENTITY_TYPES)[number];
 
 export const IMPORT_FILE_FORMATS = ['CSV', 'XLSX'] as const;
@@ -58,6 +67,8 @@ export interface ImportBatch {
   rolledBackAt?: string | null;
   expiresAt: string;
   lockVersion: number;
+  /** F-02: what an undo of a migration batch did, on the response to that undo only. */
+  undoResult?: { deleted: number; changed: number; inUse: number; gone: number };
 }
 
 export const CreateImportSchema = z.object({

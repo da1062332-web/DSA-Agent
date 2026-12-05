@@ -132,6 +132,8 @@ export const PERMISSION_CODES = [
   'report.manage',
   'report.schedule',
   'import.run',
+  // F-02 (M-149): undoing an import of a DSA's existing data. The DSA owner only.
+  'import.undo',
   'export.run',
   'platform.console',
   'platform.flags',

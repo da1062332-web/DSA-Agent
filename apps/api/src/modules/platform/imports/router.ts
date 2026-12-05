@@ -105,6 +105,17 @@ export function createRouter(deps: ApiDeps): Router {
   });
 
   /**
+   * POST /v1/imports/:id/validate: F-02 preview of an import of existing data. Checks every row as the commit would and writes
+   * no record; the outcome is stored on the batch (READY) and returned with an error per row.
+   */
+  router.post('/imports/:id/validate', async (req: Request, res: Response) => {
+    const ctx = requireCtx(req);
+    const id = getParam(req, 'id');
+    const preview = await deps.txRunner.withTenantTx(ctx, (tx) => service.validateImport(tx, ctx, id));
+    res.status(200).json(preview);
+  });
+
+  /**
    * POST /v1/imports/:id/rollback: Roll back batch within 24 hours
    */
   router.post('/imports/:id/rollback', async (req: Request, res: Response) => {
