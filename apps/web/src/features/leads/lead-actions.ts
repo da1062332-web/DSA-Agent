@@ -29,9 +29,14 @@ export interface AssigneeCandidate {
  * loaded is offered. Otherwise the user must hold a sales, telecaller, relationship manager, manager or admin role.
  * TC-LEAD-WF2-021: the telecaller role is named "Telecaller", so it has to be listed here, or routed telecallers cannot be assigned.
  */
-export function isEligibleLeadAssignee(user: AssigneeCandidate, leadBranchId: string | null | undefined): boolean {
+export function isEligibleLeadAssignee(
+  user: AssigneeCandidate,
+  leadBranchId: string | null | undefined,
+): boolean {
   const roles = (user.assignedRoles ?? []).map((r) => r.toLowerCase());
-  const isTenantWide = roles.some((r) => r.includes('owner') || r.includes('tenant administrator') || r.includes('tenant admin'));
+  const isTenantWide = roles.some(
+    (r) => r.includes('owner') || r.includes('tenant administrator') || r.includes('tenant admin'),
+  );
   if (leadBranchId && user.primaryBranchId && user.primaryBranchId !== leadBranchId && !isTenantWide) {
     return false;
   }
@@ -76,7 +81,40 @@ export function offerHandover(input: {
   // A handover moves a lead someone holds. An unassigned lead has nothing to hand over: assign it first.
   if (!ownerUserId) return false;
   if (ownerUserId && me && ownerUserId === me.id && (me.roles ?? []).includes(RM_ROLE_CODE)) return false;
+  // TC-LEAD-WF2-010: someone else's lead whose owner's roles cannot be read (not in a readable user list) may already be with an RM,
+  // so the button is not offered until the roles are known. The signed-in user's own lead is decided by their roles above.
+  const ownLead = !!me && ownerUserId === me.id;
+  if (!ownLead && ownerRoleNames === undefined) return false;
   return !ownerIsRelationshipManager(ownerRoleNames);
+}
+
+/**
+ * Whether the signed-in user may log an activity on a lead (TC-LEAD-WF2-032). A lead with a person owner is left to the server's scope
+ * check, as before. A lead held by a team queue has no person, so the server only lets a grant that covers the lead's branch log on
+ * it: a TENANT grant, or a BRANCH grant for one of the user's branches. OWN and TEAM grants need an owner to match, so they cannot.
+ * An unassigned lead with no queue is not offered.
+ */
+export function canLogActivityOnLead(input: {
+  ownerUserId: string | null | undefined;
+  ownerQueueId: string | null | undefined;
+  branchId: string | null | undefined;
+  me:
+    | {
+        primaryBranchId?: string | null;
+        grants?: readonly { code: string; scope: string; branchIds?: readonly string[] }[];
+      }
+    | undefined;
+}): boolean {
+  const { ownerUserId, ownerQueueId, branchId, me } = input;
+  if (ownerUserId) return true;
+  if (!ownerQueueId) return false;
+  // As the API's covers(): a BRANCH grant reaches its own branches and the user's primary branch.
+  return (me?.grants ?? []).some((g) => {
+    if (g.code !== 'activity.create') return false;
+    if (g.scope === 'TENANT') return true;
+    if (g.scope !== 'BRANCH' || !branchId) return false;
+    return [...(g.branchIds ?? []), ...(me?.primaryBranchId ? [me.primaryBranchId] : [])].includes(branchId);
+  });
 }
 
 export function leadActions(state: string, can: (code: string) => boolean): LeadActions {
