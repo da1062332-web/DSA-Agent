@@ -35,6 +35,7 @@ import {
 import { Router, type Request, type Response, type NextFunction } from 'express';
 import { sql } from 'kysely';
 import { monotonicFactory } from 'ulid';
+import { requireSensitiveStepUp } from '../../http/financial-step-up';
 import { decodeCursor, encodeCursor } from '../../http/request';
 import type { ApiDeps } from '../types';
 import { readOperationalSettings, writeOperationalSettings } from './operational-settings';
@@ -130,6 +131,42 @@ function formatUserRow(row: RawUserRow) {
     // A deleted account (POST /v1/users/:id/erasure): kept for history, never changed again.
     deleted: isErased('', row.email),
   };
+}
+
+
+/**
+ * DEF-R11-04: the standard roles every tenant gets (seeded or provisioned) are system roles even where the tenant's copy has
+ * is_template = false (tenant provisioning, M-083, and the demo seed create them that way). They are never renamed, re-permissioned or
+ * deleted through the API; a tenant that needs a different grant set creates a custom role. Migrations still change them.
+ */
+const STANDARD_ROLE_CODES: ReadonlySet<string> = new Set([
+  'ROLE-ORG-OWNER',
+  'ROLE-TENANT-ADMIN',
+  'ROLE-BRANCH-MGR',
+  'ROLE-TEAM-MGR',
+  'ROLE-SUPERVISOR',
+  'ROLE-RM',
+  'ROLE-SALES-EXEC',
+  'ROLE-AGENT',
+  'ROLE-LOAN-OPS',
+  'ROLE-DOC-VERIFIER',
+  'ROLE-VERIFIER',
+  'ROLE-COMPLIANCE',
+  'ROLE-AUDITOR',
+  'ROLE-READONLY',
+  'ROLE-FINANCE-EXEC',
+  'ROLE-FINANCE-APPROVER',
+  'ROLE-COMMISSION-APPROVER',
+  'ROLE-RULE-AUTHOR',
+  'ROLE-RULE-APPROVER',
+  'ROLE-POLICY-MGR',
+  'ROLE-SUPER-ADMIN',
+  'ROLE-PLATFORM-SUPERADMIN',
+  'ROLE-PLATFORM-SUPPORT',
+]);
+
+function isBuiltInRole(role: { code: string; is_template: boolean }): boolean {
+  return role.is_template || STANDARD_ROLE_CODES.has(role.code);
 }
 
 export function createRouter(deps: ApiDeps): Router {
@@ -955,7 +992,7 @@ export function createRouter(deps: ApiDeps): Router {
           tenantId: r.tenant_id,
           code: r.code,
           name: r.name,
-          isTemplate: r.is_template,
+          isTemplate: isBuiltInRole(r),
           version: r.version,
           permissions: r.permissions ?? [],
         }));
@@ -1035,7 +1072,7 @@ export function createRouter(deps: ApiDeps): Router {
           tenantId: row.tenant_id,
           code: row.code,
           name: row.name,
-          isTemplate: row.is_template,
+          isTemplate: isBuiltInRole(row),
           version: row.version,
           permissions: row.permissions ?? [],
         };
@@ -1134,8 +1171,9 @@ export function createRouter(deps: ApiDeps): Router {
     try {
       const ctx = getContext(req);
       requireAnyPermission(ctx, ['role.manage', 'user.manage']);
-      // API-ACL-004: editing a role needs step-up (an authenticator check within the last 15 minutes).
-      deps.authz.requireStepUp(ctx);
+      // API-ACL-004: editing a role needs step-up (an authenticator check within the last 15 minutes). DEF-R11-05: refused outright, not
+      // skipped, while the project has no second factor.
+      requireSensitiveStepUp(deps.authz, ctx, 'Changing a role');
 
       const roleId = req.params.id;
       const parsed = UpdateRoleRequest.parse(req.body);
@@ -1174,7 +1212,8 @@ export function createRouter(deps: ApiDeps): Router {
         }
 
         // System roles are the baseline every tenant starts from: they are never edited (the database refuses it too).
-        if (current.is_template) {
+        // DEF-R11-04: a tenant's copy of a standard role (is_template false) counts as a system role as well.
+        if (isBuiltInRole(current)) {
           throw AppError.of(
             'VALIDATION_ERROR',
             'System roles cannot be changed. Create a custom role instead.',
@@ -1273,7 +1312,7 @@ export function createRouter(deps: ApiDeps): Router {
           tenantId: row.tenant_id,
           code: row.code,
           name: row.name,
-          isTemplate: row.is_template,
+          isTemplate: isBuiltInRole(row),
           version: row.version,
           permissions: row.permissions ?? [],
         };
@@ -1297,9 +1336,10 @@ export function createRouter(deps: ApiDeps): Router {
       await deps.txRunner.withTenantTx(ctx, async (tx) => {
         const existing = await sql<{
           id: string;
+          code: string;
           is_template: boolean;
         }>`
-          SELECT id, is_template
+          SELECT id, code, is_template
           FROM app.role
           WHERE id = ${roleId} AND tenant_id = ${ctx.principal.tenantId}
         `.execute(tx);
@@ -1309,7 +1349,7 @@ export function createRouter(deps: ApiDeps): Router {
           throw AppError.of('NOT_FOUND', `Role ${roleId} not found.`);
         }
 
-        if (current.is_template) {
+        if (isBuiltInRole(current)) {
           throw AppError.of('VALIDATION_ERROR', 'Template system roles cannot be deleted.');
         }
         const administratorsBefore = await countActiveAdministrators(tx, ctx.principal.tenantId);

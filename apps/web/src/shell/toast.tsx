@@ -65,7 +65,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         onClose={(_e, reason) => {
           if (reason !== 'clickaway') dismiss();
         }}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+        // DEF-R11-10: top centre, just under the app bar. Bottom-right sat on top of every form's primary button (Create Lead, Save),
+        // so a click meant for the button landed on the toast until it was closed.
+        anchorOrigin={{ vertical: 'top', horizontal: 'center' }}
+        sx={{ top: { xs: 64, sm: 72 } }}
       >
         {current ? (
           <Alert

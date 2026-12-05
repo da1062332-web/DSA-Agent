@@ -75,8 +75,7 @@ export interface RecordTrancheInput {
   amount: number;
   currency?: string;
   disbursedOn: string;
-  utr?: string | null;
-  loanAccountNumber?: string | null;
+  /** DEF-R11-01: UTR and loan account number are not sent; the API refuses them (ADR-4D-10). */
   evidenceDocumentId?: string | null;
 }
 

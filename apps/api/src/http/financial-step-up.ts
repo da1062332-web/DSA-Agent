@@ -28,3 +28,19 @@ export function requireFinancialStepUp(authz: SecondFactorGate, ctx: RequestCont
   }
   authz.requireStepUp(ctx);
 }
+
+/**
+ * DEF-R11-05: the same fail-closed gate for other privilege-changing actions (editing a role, approving or publishing a rule). With the
+ * project's second factor off they are refused instead of running on a password alone, as payouts are. `what` names the action in the
+ * message, for example "Changing a role".
+ */
+export function requireSensitiveStepUp(authz: SecondFactorGate, ctx: RequestContext, what: string): void {
+  if (projectMfaOff()) {
+    throw AppError.of(
+      'FORBIDDEN',
+      `${what} is unavailable: the project has no second factor, so step-up MFA cannot be checked. It is restored when step-up MFA is enabled.`,
+      [{ field: 'SUPABASE_MFA_ENABLED', issue: PROJECT_SECOND_FACTOR_OFF }],
+    );
+  }
+  authz.requireStepUp(ctx);
+}

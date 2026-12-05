@@ -1,7 +1,7 @@
 // Route table (owner: Dev 1). Every MVP route from Assignment Matrix §5 exists from Gate 0.
 // Each feature folder exports `routes` from its own routes.tsx and they are composed here automatically,
 // so feature owners never edit this file.
-import type { RouteObject } from 'react-router-dom';
+import { Navigate, type RouteObject } from 'react-router-dom';
 import { AcceptInvitationPage } from './auth/AcceptInvitationPage';
 import { LoginPage, MfaRedirect } from './auth/LoginPage';
 import { ForgotPasswordPage, ResetPasswordPage } from './auth/PasswordPages';
@@ -12,7 +12,7 @@ import { FieldPage } from './pwa/FieldPage'; // P3-02 (Dipanshu)
 import { AppLayout } from './shell/AppLayout';
 import { HomePage } from './shell/HomePage';
 import { RoleDashboardRouter } from './features/dashboard/RoleDashboardRouter';
-import { Placeholder } from './shell/Placeholder';
+import { NotFoundPage } from './shell/NotFoundPage';
 import { RouteErrorBoundary } from './shell/RouteErrorBoundary';
 
 const featureModules = import.meta.glob<{ routes: RouteObject[] }>('./features/*/routes.tsx', {
@@ -51,8 +51,10 @@ export const routes: RouteObject[] = [
         children: [
           { path: '/', element: <RoleDashboardRouter /> },
           { path: '/account/security', element: <SecurityPage /> },
+          // DEF-R11-13: the dashboard is the home page; /dashboard (named in the workflow guide and in old links) goes there.
+          { path: '/dashboard', element: <Navigate to="/" replace /> },
           ...featureRoutes,
-          { path: '*', element: <Placeholder name="Page not found" owner="Dev 1" /> },
+          { path: '*', element: <NotFoundPage /> },
         ],
       },
     ],
