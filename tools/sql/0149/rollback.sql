@@ -21,15 +21,14 @@ DELETE FROM permission WHERE code = 'import.undo';
 
 DROP FUNCTION IF EXISTS undo_import_record(text, text, text);
 
--- The unconditional append-only guards come back.
+-- The unconditional append-only guards come back on the two status-history tables. application_party keeps 0072's
+-- application_party_remove_only (a party is marked removed, never deleted); roll back 0164 first to take undo's exception out of it.
+-- 0149's own trigger on it, if 0164 has not already dropped it, goes.
 DROP TRIGGER IF EXISTS application_party_append_only_import ON application_party;
 DROP TRIGGER IF EXISTS application_status_history_append_only_import ON application_status_history;
 DROP TRIGGER IF EXISTS lender_case_status_history_append_only_import ON lender_case_status_history;
-DROP TRIGGER IF EXISTS application_party_append_only ON application_party;
 DROP TRIGGER IF EXISTS application_status_history_append_only ON application_status_history;
 DROP TRIGGER IF EXISTS lender_case_status_history_append_only ON lender_case_status_history;
-CREATE TRIGGER application_party_append_only BEFORE UPDATE OR DELETE ON application_party
-  FOR EACH ROW EXECUTE FUNCTION forbid_mutation();
 CREATE TRIGGER application_status_history_append_only BEFORE UPDATE OR DELETE ON application_status_history
   FOR EACH ROW EXECUTE FUNCTION forbid_mutation();
 CREATE TRIGGER lender_case_status_history_append_only BEFORE UPDATE OR DELETE ON lender_case_status_history

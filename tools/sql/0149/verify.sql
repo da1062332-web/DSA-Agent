@@ -85,10 +85,15 @@ UNION ALL SELECT 'function: undo_import_record is not executable by PUBLIC',
                              WHERE n.nspname = 'app' AND p.proname = 'undo_import_record' AND a.grantee = 0)
             THEN 'PASS' ELSE 'FAIL' END
 
-UNION ALL SELECT 'triggers: the three history tables are guarded by the import-aware append-only trigger',
+-- application_party has carried 0072's application_party_remove_only since 0072; 0164 drops 0149's application_party_append_only_import
+-- from it and makes 0072's guard the import-aware one. Either state lets undo, and only undo, delete a party.
+UNION ALL SELECT 'triggers: the three history tables are guarded by an import-aware trigger',
        CASE WHEN (SELECT count(*) FROM pg_trigger WHERE NOT tgisinternal AND tgname IN
-                   ('application_party_append_only_import', 'application_status_history_append_only_import',
-                    'lender_case_status_history_append_only_import')) = 3
+                   ('application_status_history_append_only_import', 'lender_case_status_history_append_only_import')) = 2
+             AND (EXISTS (SELECT 1 FROM pg_trigger WHERE NOT tgisinternal AND tgname = 'application_party_append_only_import')
+                  OR EXISTS (SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+                              WHERE n.nspname = 'app' AND p.proname = 'application_party_remove_only'
+                                AND p.prosrc LIKE '%app.import_undo_record%'))
             THEN 'PASS' ELSE 'FAIL' END
 
 UNION ALL SELECT 'triggers: the old unconditional guards are gone, so no table carries two',
