@@ -18,6 +18,7 @@ import type {
   ProductItem,
 } from './selectors';
 import { NotSet } from '../ui/NotSet';
+import { applicationNumber } from '../features/applications/loan-file';
 import {
   freeTextNoS3,
   maskEmail as sharedMaskEmail,
@@ -403,7 +404,8 @@ export function ApplicationName({
   if (!id) return <>{fallback}</>;
   if (isLoading && apps.length === 0) return <LoadingName width={120} />;
   const match = apps.find((a) => a.id === id);
-  const appIdDisplay = `App #${id.slice(-6)}`;
+  // The number the loan file shows (APP-XXXXXXXX), so a complaint, a task and the file name the application alike (re-test 4 2026-12-03).
+  const appIdDisplay = applicationNumber(id);
   const amt = match ? formatAppAmount(match.requestedAmount) : null;
   const subtitle = match
     ? [match.productCategory, amt ? `₹${amt}` : null].filter(Boolean).join(' • ')

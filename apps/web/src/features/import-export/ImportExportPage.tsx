@@ -1,6 +1,6 @@
 // apps/web/src/features/import-export/ImportExportPage.tsx — owner: Platform Squad (MOD-IMP, TASK-413)
 import React, { useState } from 'react';
-import type { ImportBatch, TargetEntityType } from '@dsa/contracts';
+import { isMigrationImportTarget, type ImportBatch, type TargetEntityType } from '@dsa/contracts';
 import {
   Alert,
   Box,
@@ -34,7 +34,7 @@ import {
 import { DataTable, PageHeader } from '../../ui';
 import { useAuth } from '../../auth/AuthProvider';
 import { apiDownload } from '../../api/client';
-import { Can } from '../../shell/Can';
+import { Can, useCan } from '../../shell/Can';
 import {
   useCommitImport,
   useConfigureMapping,
@@ -47,10 +47,12 @@ import {
 } from './api';
 import { LenderSelect } from '../../shell/selectors';
 import { MisMappingEditor } from './MisMappingEditor';
+import { ExistingDataImport } from './ExistingDataImport';
 import { RowAction } from '../../shell/RowAction';
 
 export function ImportExportPage() {
-  const [activeTab, setActiveTab] = useState<'import' | 'export'>('import');
+  const canImportExisting = useCan('import.run');
+  const [activeTab, setActiveTab] = useState<'import' | 'existing' | 'export'>('import');
 
   // Import State
   const [targetEntity, setTargetEntity] = useState<TargetEntityType>('LEAD');
@@ -222,8 +224,12 @@ export function ImportExportPage() {
 
       <Tabs value={activeTab} onChange={(_, v) => setActiveTab(v)} sx={{ mb: 3 }}>
         <Tab label="Bulk Import Wizard" value="import" />
+        {/* F-02: an import of existing data needs import.run (DSA owner, tenant administrator). */}
+        {canImportExisting && <Tab label="Existing data" value="existing" data-testid="import.existing.tab" />}
         <Tab label="Data Exports" value="export" />
       </Tabs>
+
+      {activeTab === 'existing' && <ExistingDataImport />}
 
       {/* ===================== TAB 1: BULK IMPORT ===================== */}
       {activeTab === 'import' && (
@@ -303,8 +309,8 @@ export function ImportExportPage() {
               <MisMappingEditor lenderId={misLenderId} mapping={misMapping ?? null} />
             )}
 
-            {/* Step 2: Column Mapping */}
-            {selectedBatch && (
+            {/* Step 2: Column Mapping. An existing-data batch (F-02) is read by its template's headings and has no mapping step. */}
+            {selectedBatch && !isMigrationImportTarget(selectedBatch.targetEntity) && (
               <Card sx={{ mb: 3 }}>
                 <CardContent>
                   <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>

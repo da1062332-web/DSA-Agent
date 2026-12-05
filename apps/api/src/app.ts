@@ -30,6 +30,7 @@ import { createAuthConfigRouter } from './http/auth-config-router';
 import type { TestAuthConfig } from './test-auth';
 import { createConnectorPortalRouter } from './modules/finance/connector-portal';
 import { createPublicIntegrationWebhookRouter } from './modules/integrations/inbound-webhooks';
+import { createPublicTelephonyRouter } from './modules/crm/activities/telephony/routes';
 import { createLeadService } from './modules/crm/leads/router';
 import { createPlatformRouter } from './modules/platform-admin/router';
 import type { ApiDeps } from './modules/types';
@@ -191,6 +192,8 @@ export function createApp(opts: CreateAppOptions): Express {
   publicV1.use(createPublicLeadSourceRouter(opts.deps, () => createLeadService(opts.deps)));
   publicV1.use(createPublicStatusRouter(opts.deps));
   publicV1.use(createPublicIntegrationWebhookRouter(opts.deps));
+  // P4-14: the telephony provider's signed callbacks and the short-lived recording links.
+  publicV1.use(createPublicTelephonyRouter(opts.deps));
   // The second-factor setting is public and always mounted: the sign-in screen reads it before anyone is signed in.
   publicV1.use(createAuthConfigRouter());
   // Test login is mounted only when createApp is given a testAuth. Without it these paths answer 404 like any unknown path.

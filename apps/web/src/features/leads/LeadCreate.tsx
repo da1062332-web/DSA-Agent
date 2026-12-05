@@ -50,6 +50,7 @@ export function LeadCreate() {
     mobile: carried?.mobile ?? '',
     email: carried?.email ?? '',
     pincode: carried?.pincode ?? '',
+    birthYear: '',
     amount: carried?.amount ?? '',
     branchId: carried?.branchId ?? '',
     subSource: carried?.subSource ?? '',
@@ -131,6 +132,7 @@ export function LeadCreate() {
         productCategory,
         indicativeAmount: amount ? { amount, currency: 'INR' } : null,
         pincode: form.pincode.trim() || null,
+        birthYear: form.birthYear?.trim() ? Number(form.birthYear.trim()) : null,
         branchId: form.branchId.trim(),
         source,
         subSource: form.subSource.trim() || null,
@@ -254,6 +256,19 @@ export function LeadCreate() {
                   error={!!errors.pincode}
                   helperText={errors.pincode}
                   data-testid="lead-form.pincode"
+                />
+              </Grid>
+              <Grid item xs={12} sm={6}>
+                {/* P4-03: with the name and pincode, flags a repeat borrower who comes back with another mobile. */}
+                <TextField
+                  fullWidth
+                  label="Year of birth"
+                  value={form.birthYear ?? ''}
+                  onChange={(e) => set('birthYear')(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                  placeholder="e.g. 1988"
+                  {...fieldProps('birthYear')}
+                  helperText={errors.birthYear ?? 'Optional. The year only, never the full date of birth.'}
+                  inputProps={{ inputMode: 'numeric', maxLength: 4, 'data-testid': 'lead-form.birthYear' }}
                 />
               </Grid>
               <Grid item xs={12} sm={6}>

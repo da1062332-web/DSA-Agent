@@ -29,6 +29,7 @@ function mockLead(overrides: Partial<LeadRow> = {}): LeadRow {
     qual_requested_amount: null,
     qual_tenure_months: null,
     qual_purpose_code: null,
+    qual_monthly_income: null,
     owner_user_id: 'usr_01',
     owner_queue_id: null,
     priority: 'MEDIUM',
@@ -98,6 +99,30 @@ describe('Lead State Machine (SUB-LEAD.06)', () => {
     expect(outcome.updates.qual_tenure_months).toBe(36);
   });
 
+  it('TC-WF3-003 T-LEAD-04 keeps the monthly income entered at qualification on the lead', () => {
+    const lead = mockLead({ state: 'IN_PROGRESS' });
+    const outcome = validateLeadTransition(lead, {
+      transitionCode: 'T-LEAD-04',
+      qualification: {
+        applicantType: 'SALARIED',
+        requestedAmount: { amount: '500000.00', currency: 'INR' },
+        monthlyIncome: 75000,
+      },
+    });
+
+    expect(outcome.updates.qual_monthly_income).toBe('75000.00');
+  });
+
+  it('TC-WF3-003 T-LEAD-04 keeps the income already on the lead when none is sent', () => {
+    const lead = mockLead({ state: 'CONTACT_ATTEMPTED', qual_monthly_income: '60000.00' });
+    const outcome = validateLeadTransition(lead, {
+      transitionCode: 'T-LEAD-04',
+      qualification: { applicantType: 'SALARIED', requestedAmount: { amount: '500000.00', currency: 'INR' } },
+    });
+
+    expect(outcome.updates.qual_monthly_income).toBe('60000.00');
+  });
+
   it('T-LEAD-04 throws VALIDATION_ERROR when qualification details are missing', () => {
     const lead = mockLead({ state: 'IN_PROGRESS' });
     expect(() => validateLeadTransition(lead, { transitionCode: 'T-LEAD-04' })).toThrowError(
@@ -121,6 +146,26 @@ describe('Lead State Machine (SUB-LEAD.06)', () => {
     const lead = mockLead({ state: 'IN_PROGRESS' });
     expect(() => validateLeadTransition(lead, { transitionCode: 'T-LEAD-05' })).toThrowError(
       /requires disqualificationReason/i,
+    );
+  });
+
+  it('TC-LEAD-WF2-017 refuses T-LEAD-04 (qualify) on a NEW lead, before any contact is attempted', () => {
+    const lead = mockLead({ state: 'NEW' });
+    expect(() => validateLeadTransition(lead, { transitionCode: 'T-LEAD-04' })).toThrowError(
+      /Contact must be attempted before qualifying/i,
+    );
+  });
+
+  it('TC-LEAD-WF2-017 refuses T-LEAD-05 (disqualify) on a NEW lead, and allows it once contact is attempted', () => {
+    const input = { transitionCode: 'T-LEAD-05' as const, disqualificationReason: 'NOT_INTERESTED' as const };
+    expect(() => validateLeadTransition(mockLead({ state: 'NEW' }), input)).toThrowError(
+      /Contact must be attempted before disqualifying/i,
+    );
+    expect(validateLeadTransition(mockLead({ state: 'CONTACT_ATTEMPTED' }), input).targetState).toBe(
+      'DISQUALIFIED',
+    );
+    expect(validateLeadTransition(mockLead({ state: 'IN_PROGRESS' }), input).targetState).toBe(
+      'DISQUALIFIED',
     );
   });
 

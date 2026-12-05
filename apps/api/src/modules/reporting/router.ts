@@ -16,6 +16,11 @@ import type { ApiDeps } from '../types';
 import { SqlReportingRepository, type ReportingRepository } from './repository';
 import { ReportingService } from './service';
 import { registerDsaDashboardRoutes } from './dsa-dashboards';
+import { registerMisExtractRoutes } from './mis/routes';
+import { createMisSchedule } from './mis/schedule';
+import { isMisReportCode } from '@dsa/contracts';
+import { toReportScheduleDto } from './types';
+import { newId } from './service';
 
 function handleZodError(err: ZodError): never {
   const details = err.issues.map((i) => ({
@@ -42,6 +47,7 @@ export function createRouter(deps: ApiDeps): Router {
 
   const router = Router();
   registerDsaDashboardRoutes(router, deps); // P2-05: lender funnel, commission gap, turnaround, drill-down
+  registerMisExtractRoutes(router, deps); // P4-05: GET /v1/reports/{code}/extract (streamed CSV)
 
   // ==========================================
   // SUB-RPT.01: Metrics & Metric Registry
@@ -262,9 +268,15 @@ export function createRouter(deps: ApiDeps): Router {
       throw err;
     }
 
-    const schedule = await deps.txRunner.withTenantTx(ctx, (tx) =>
-      service.createReportSchedule(tx, ctx, body),
-    );
+    // P4-05: an MIS report is delivered by email on its schedule (filters checked, creator's scope stored, first run booked).
+    const misCode = body.reportCode.toUpperCase();
+    const schedule = isMisReportCode(misCode)
+      ? toReportScheduleDto(
+          await deps.txRunner.withTenantTx(ctx, (tx) =>
+            createMisSchedule(tx, ctx, deps, repo, misCode, body, newId),
+          ),
+        )
+      : await deps.txRunner.withTenantTx(ctx, (tx) => service.createReportSchedule(tx, ctx, body));
 
     res.status(201).json(schedule);
   });

@@ -13,6 +13,7 @@ import {
   UpdateLenderCaseStatusInputSchema,
 } from '@dsa/contracts';
 import type { OpenAPIRegistry } from '@dsa/contracts/openapi';
+import { registerLenderFeeOpenApi } from './fees-openapi';
 import { z } from 'zod';
 
 /** A lender query with the lender's answer, if one was recorded. */
@@ -29,6 +30,9 @@ export const tags = [
 ];
 
 export function registerOpenApi(registry: OpenAPIRegistry): void {
+  // P4-09: lender fee tracking (API-LCS-011 to 013).
+  registerLenderFeeOpenApi(registry);
+
   // POST /v1/applications/{id}/lender-cases
   registry.registerPath({
     method: 'post',

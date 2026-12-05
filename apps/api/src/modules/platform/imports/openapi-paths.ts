@@ -41,6 +41,14 @@ export function registerPaths(registry: OpenAPIRegistry): void {
   });
   registerOperation(registry, {
     method: 'post',
+    path: '/v1/imports/:id/validate',
+    operationId: 'IMP-POST-IMPORTS-BY-ID-VALIDATE',
+    summary:
+      'POST /v1/imports/:id/validate — F-02 preview: check every row of an import of existing data, write nothing',
+    tag,
+  });
+  registerOperation(registry, {
+    method: 'post',
     path: '/v1/imports/:id/rollback',
     operationId: 'IMP-POST-IMPORTS-BY-ID-ROLLBACK',
     summary: 'POST /v1/imports/:id/rollback',

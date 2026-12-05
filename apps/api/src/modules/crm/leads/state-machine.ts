@@ -55,11 +55,11 @@ export function validateLeadTransition(lead: LeadRow, input: LeadTransitionInput
     }
 
     case 'T-LEAD-04': {
-      // T-LEAD-04: Qualify lead
-      if (currentState !== 'IN_PROGRESS' && currentState !== 'NEW' && currentState !== 'CONTACT_ATTEMPTED') {
+      // T-LEAD-04: Qualify lead. TC-LEAD-WF2-017: qualifying needs contact to have been attempted, so a NEW lead is refused.
+      if (currentState !== 'IN_PROGRESS' && currentState !== 'CONTACT_ATTEMPTED') {
         throw AppError.of(
           'INVALID_TRANSITION',
-          `Cannot execute T-LEAD-04 from state '${currentState}'. Lead must be in an open state.`,
+          `Cannot execute T-LEAD-04 from state '${currentState}'. Contact must be attempted before qualifying.`,
         );
       }
 
@@ -93,12 +93,25 @@ export function validateLeadTransition(lead: LeadRow, input: LeadTransitionInput
             input.qualification?.purposeCode !== undefined
               ? input.qualification.purposeCode
               : lead.qual_purpose_code,
+          // TC-WF3-003: kept on the lead so conversion can create the customer profile with it.
+          qual_monthly_income:
+            input.qualification?.monthlyIncome !== undefined
+              ? input.qualification.monthlyIncome === null
+                ? null
+                : input.qualification.monthlyIncome.toFixed(2)
+              : lead.qual_monthly_income,
         },
       };
     }
 
     case 'T-LEAD-05': {
-      // T-LEAD-05: Disqualify lead
+      // T-LEAD-05: Disqualify lead. TC-LEAD-WF2-017: disqualifying needs contact to have been attempted, so a NEW lead is refused.
+      if (currentState === 'NEW') {
+        throw AppError.of(
+          'INVALID_TRANSITION',
+          `Cannot execute T-LEAD-05 from state 'NEW'. Contact must be attempted before disqualifying.`,
+        );
+      }
       if (
         currentState === 'CONVERTED' ||
         currentState === 'DISQUALIFIED' ||

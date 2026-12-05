@@ -46,7 +46,7 @@ import {
   ApiError,
 } from './api';
 import { isStaleRecordText, plainErrorMessage } from '../../api/client';
-import { isEligibleLeadAssignee, leadActions, offerHandover } from './lead-actions';
+import { canLogActivityOnLead, isEligibleLeadAssignee, leadActions, offerHandover } from './lead-actions';
 import { duplicateFlagLabel, moneyLabel, productLabel, sentenceCase, sourceLabel } from './lead-labels';
 import { LeadFollowUps } from './LeadFollowUps';
 import { EnquiryPanel } from './EnquiryPanel';
@@ -54,10 +54,12 @@ import { LeadEditDialog } from './LeadEditDialog';
 import { groupedLabel, istDateTime, pickableReasons, reasonText } from './enquiry';
 import { useReasonMasters } from './useReasonMasters';
 import { TelecallerActions } from './TelecallerActions';
+import { CallPanel } from '../telephony/CallPanel'; // P4-14
 import { useToast } from '../../shell/toast';
 import { UserSelect } from '../../shell/selectors';
 import { CustomerName, ConnectorName, LeadName, UserName, displayEmail, displayMobile } from '../../shell/display';
 import { duplicateCandidates } from './duplicate-text';
+import { leadStateToast } from './lead-toast';
 import { PageHeader, AppButton } from '../../ui';
 import type { ConversionResponse, LeadResource } from './types';
 import { applicationNumber } from '../applications/loan-file';
@@ -141,9 +143,10 @@ export function LeadDetail() {
   const lead = data?.lead;
   const etag = data?.etag;
 
-  // Mutations
+  // Mutations. Each one confirms with one toast and reports a refusal once, in the page's own alert (with Refresh for a stale
+  // record), so meta.handled keeps the app-wide toasts out (re-test 2 2026-12-03, LEAD-09: two messages for one action).
   const transitionMutation = useMutation({
-    meta: { successMessage: 'Lead status updated.' },
+    meta: { handled: true },
     mutationFn: (variables: Parameters<typeof transitionLead>[1]) => {
       if (!id || !etag) throw new Error('Missing lead ID or ETag');
       return transitionLead(id, variables, etag);
@@ -152,7 +155,8 @@ export function LeadDetail() {
       // Show the lead the API answered with at once, so the page and its buttons follow the new state without a reload (re-test
       // 2026-12-02, LEAD-09: after Reopen the page still said DISQUALIFIED); the read below then confirms it.
       queryClient.setQueryData(['lead', id], result);
-      setSuccessMessage('Lead lifecycle state updated successfully.');
+      toast.success(leadStateToast(result.lead.state));
+      setSuccessMessage(null);
       setErrorMessage(null);
       setQualifyOpen(false);
       setDisqualifyOpen(false);
@@ -161,6 +165,10 @@ export function LeadDetail() {
       setDisqualifyReasonId('');
       queryClient.invalidateQueries({ queryKey: ['lead', id] });
       queryClient.invalidateQueries({ queryKey: ['lead-enquiry-history', id] });
+      // Disqualifying or archiving cancels the owner's open tasks on the lead (DEF-05), so the task panel and the timeline are read again
+      // (final re-test 2026-12-03, LEAD-09: the cancelled first-contact task showed as open until a reload).
+      queryClient.invalidateQueries({ queryKey: ['tasks'] });
+      queryClient.invalidateQueries({ queryKey: ['timeline', 'LEAD', id] });
     },
     onError: (err) => {
       if (err instanceof ApiError) {
@@ -172,13 +180,16 @@ export function LeadDetail() {
   });
 
   const assignMutation = useMutation({
-    meta: { successMessage: 'Lead assigned.' },
+    meta: { handled: true },
     mutationFn: (variables: { toUserId?: string; reasonCode: string; transferOpenTasks?: boolean }) => {
       if (!id || !etag) throw new Error('Missing lead ID or ETag');
       return assignLead(id, variables, etag);
     },
-    onSuccess: () => {
-      setSuccessMessage('Lead assigned successfully.');
+    onSuccess: (result) => {
+      // TC-LEAD-WF2-024: show the owner the API answered with at once, so the Assigned chip turns green without a reload; the read below confirms it.
+      queryClient.setQueryData(['lead', id], result);
+      toast.success('Lead assigned.');
+      setSuccessMessage(null);
       setErrorMessage(null);
       setAssignOpen(false);
       queryClient.invalidateQueries({ queryKey: ['lead', id] });
@@ -194,14 +205,16 @@ export function LeadDetail() {
   });
 
   const convertMutation = useMutation({
-    meta: { successMessage: 'Lead converted to an application.' },
+    meta: { handled: true },
     mutationFn: () => {
       if (!id || !etag) throw new Error('Missing lead ID or ETag');
       return convertLead(id, etag);
     },
     onSuccess: (result) => {
+      // The conversion card below names the customer and the application; the toast only confirms.
       setConversionResult(result);
-      setSuccessMessage('Lead converted successfully into customer and loan application!');
+      toast.success('Lead converted to an application.');
+      setSuccessMessage(null);
       setErrorMessage(null);
       // The lead is CONVERTED as soon as the call succeeds: show that at once, so the Convert and Disqualify buttons go away without a
       // reload (manual test report 2026-12-02, DEF-16), then read the lead again for its new version.
@@ -226,12 +239,13 @@ export function LeadDetail() {
   });
 
   const restoreMutation = useMutation({
-    meta: { successMessage: 'Lead restored.' },
+    meta: { handled: true },
     mutationFn: () => {
       if (!id || !etag) throw new Error('Missing lead ID or ETag');
       return restoreLead(id, restoreReason.trim(), etag);
     },
     onSuccess: () => {
+      toast.success('Lead restored.');
       setRestoreOpen(false);
       setRestoreReason('');
       setErrorMessage(null);
@@ -242,12 +256,13 @@ export function LeadDetail() {
   });
 
   const rerouteMutation = useMutation({
-    meta: { successMessage: 'Routing decision re-run.' },
+    meta: { handled: true },
     mutationFn: () => {
       if (!id || !etag) throw new Error('Missing lead ID or ETag');
       return rerouteLead(id, etag);
     },
     onSuccess: () => {
+      toast.success('Routing decision re-run.');
       setErrorMessage(null);
       queryClient.invalidateQueries({ queryKey: ['lead', id] });
     },
@@ -594,13 +609,13 @@ export function LeadDetail() {
             <Box sx={{ mt: 0.5, display: 'flex', alignItems: 'center', gap: 1 }}>
               <Chip
                 size="small"
-                label={lead.ownerUserId ? 'Assigned' : 'Unassigned'}
+                label={lead.ownerUserId ? 'Assigned' : lead.ownerQueueId ? 'Team queue' : 'Unassigned'}
                 color={lead.ownerUserId ? 'success' : 'default'}
                 variant={lead.ownerUserId ? 'filled' : 'outlined'}
                 sx={{ fontWeight: 600, height: 22 }}
               />
               <Typography variant="body1" fontWeight={700}>
-                <UserName id={lead.ownerUserId} fallback="Unassigned" />
+                <UserName id={lead.ownerUserId} fallback={lead.ownerQueueId ? 'Team queue' : 'Unassigned'} />
               </Typography>
             </Box>
           </Grid>
@@ -918,7 +933,7 @@ export function LeadDetail() {
                     Current Assignee
                   </Typography>
                   <Box sx={{ mt: 0.5 }}>
-                    <UserName id={lead.ownerUserId} fallback="Unassigned" typographyProps={{ variant: 'body1', fontWeight: 600 }} />
+                    <UserName id={lead.ownerUserId} fallback={lead.ownerQueueId ? 'Team queue' : 'Unassigned'} typographyProps={{ variant: 'body1', fontWeight: 600 }} />
                   </Box>
                 </Box>
                 {latestAssignment && (
@@ -955,7 +970,7 @@ export function LeadDetail() {
                   <Typography variant="caption" color="text.secondary">
                     Owner Queue ID
                   </Typography>
-                  <Typography variant="body1">{lead.ownerQueueId || <NotSet />}</Typography>
+                  <Typography variant="body1">{lead.ownerQueueId ? 'Team queue' : <NotSet />}</Typography>
                 </Box>
                 <Box>
                   <Typography variant="caption" color="text.secondary">
@@ -1000,7 +1015,7 @@ export function LeadDetail() {
                     >
                       <Box>
                         <Typography variant="body1" fontWeight="medium">
-                          Assigned To: <UserName id={asg.toUserId} fallback={asg.toQueueId ? `Queue (${asg.toQueueId})` : 'Unassigned'} />
+                          Assigned To: <UserName id={asg.toUserId} fallback={asg.toQueueId ? 'Team queue' : 'Unassigned'} />
                           {asg.fromUserId && (
                             <Typography component="span" variant="body2" color="text.secondary">
                               {' '}(reassigned from <UserName id={asg.fromUserId} fallback="Unassigned" />)
@@ -1023,6 +1038,11 @@ export function LeadDetail() {
           </Grid>
         )}
 
+        {/* P4-14: Call button with live status, and the call log with recordings */}
+        <Grid item xs={12}>
+          <CallPanel subjectType="LEAD" subjectId={lead.id} />
+        </Grid>
+
         {/* Enquiry outcome and follow-up thread (P4-01) */}
         <Grid item xs={12}>
           <EnquiryPanel lead={lead} etag={etag ?? `"${lead.lockVersion}"`} />
@@ -1030,7 +1050,18 @@ export function LeadDetail() {
 
         {/* Activity and follow-up tasks (QA Modules 06, 07) */}
         <Grid item xs={12}>
-          <LeadFollowUps subjectType="LEAD" subjectId={lead.id} />
+          {/* TC-LEAD-WF2-032: an activity is logged on an owned lead only; the server refuses an out-of-scope one. */}
+          <LeadFollowUps
+            subjectType="LEAD"
+            subjectId={lead.id}
+            canLog={canLogActivityOnLead({
+              ownerUserId: lead.ownerUserId,
+              ownerQueueId: lead.ownerQueueId,
+              branchId: lead.branchId,
+              me: me.data,
+            })}
+            queueOwned={!lead.ownerUserId && !!lead.ownerQueueId}
+          />
         </Grid>
 
         {/* Grievance & Complaints Integration */}
@@ -1206,6 +1237,8 @@ export function LeadDetail() {
                     currency: 'INR',
                   },
                   tenureMonths: tenure,
+                  // TC-WF3-003: the income is kept on the lead and copied to the customer profile at conversion.
+                  monthlyIncome: numInc,
                 },
                 qualApplicantType,
                 qualRequestedAmount: {

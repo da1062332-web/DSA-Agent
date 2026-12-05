@@ -214,7 +214,10 @@ export function errorText(err: unknown): string {
   const plain = plainErrorMessage(err.code, err.message);
   if (plain !== err.message) return plain;
   const rawMsg = sanitizeErrorMessage(err.message);
-  const fields = err.details.filter((d) => d.field).map((d) => `${d.field}: ${d.issue.toLowerCase()}`);
+  // An issue code (REQUIRED, NEEDS_LANGUAGE) reads as words; a message keeps its case, so a pattern like ^[A-Z0-9_-] stays right.
+  const issueText = (issue: string) =>
+    /^[A-Z0-9_]+$/.test(issue) ? issue.toLowerCase().replace(/_/g, ' ') : issue;
+  const fields = err.details.filter((d) => d.field).map((d) => `${d.field}: ${issueText(d.issue)}`);
   const ref = err.correlationId ? ` (ref ${err.correlationId})` : '';
   return `${rawMsg}${fields.length ? ` — ${fields.join(', ')}` : ''}${ref}`;
 }

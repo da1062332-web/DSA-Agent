@@ -26,10 +26,18 @@ import {
   type Tx,
 } from '@dsa/contracts';
 import type { RequestContext } from '@dsa/contracts';
+import { MisExtractQuerySchema, isMisReportCode } from '@dsa/contracts';
 import { ulid } from 'ulid';
 import { secondFactorSkipped } from '../../http/mfa-switch';
 import { globalStorage } from '../../storage/object-storage';
 import { serializeCsv } from '../platform/imports/csv-parser';
+import {
+  auditMisExtract,
+  authorizeMisExtract,
+  misCsvBuffer,
+  resolveMisQuery,
+  resolveMisScope,
+} from './mis/extract';
 
 function maskExportEmail(email: unknown): string {
   if (!email || typeof email !== 'string') return '';
@@ -864,6 +872,7 @@ export class ReportingService {
     if (!catalogueItem) {
       throw AppError.of('NOT_FOUND', `Report code ${code} is not in the catalogue.`);
     }
+    if (isMisReportCode(reportCode)) return this.startMisRun(tx, ctx, reportCode, dto);
 
     const id = newId('rpr');
     const now = new Date().toISOString();
@@ -905,6 +914,61 @@ export class ReportingService {
     return toReportRunDto(row);
   }
 
+  /**
+   * P4-05: an MIS extract run from the catalogue. The same permissions, scope, filters and audit as the streamed download; the file is
+   * kept for 24 hours and only its creator may download it (it holds what their scope allowed, not what a colleague's would).
+   */
+  private async startMisRun(
+    tx: Tx,
+    ctx: RequestContext,
+    code: Parameters<typeof resolveMisQuery>[1],
+    dto: CreateReportRunDto,
+  ): Promise<ReportRunDto> {
+    authorizeMisExtract(ctx);
+    if (this.authz && !secondFactorSkipped()) this.authz.requireStepUp(ctx, 900);
+    if (dto.format !== 'CSV') {
+      throw AppError.of('VALIDATION_ERROR', 'MIS extracts are produced as CSV only.', [
+        { field: 'format', issue: 'Must be CSV' },
+      ]);
+    }
+    const parsed = MisExtractQuerySchema.safeParse(dto.parameters ?? {});
+    if (!parsed.success) {
+      throw AppError.of(
+        'VALIDATION_ERROR',
+        'Request validation failed',
+        parsed.error.issues.map((i) => ({ field: `parameters.${i.path.join('.')}`, issue: i.message })),
+      );
+    }
+    const query = resolveMisQuery(ctx.principal.tenantId, code, parsed.data, resolveMisScope(ctx), ctx.now);
+    const { buffer, rowCount } = await misCsvBuffer(tx, code, query);
+    const id = newId('rpr');
+    const now = ctx.now.toISOString();
+    await globalStorage.save(ctx.principal.tenantId, 'reports', `${id}.csv`, buffer, 'text/csv');
+    if (this.audit)
+      await auditMisExtract(tx, ctx, this.audit, {
+        code,
+        filters: parsed.data,
+        query,
+        channel: 'RUN',
+        entityId: id,
+      });
+    const row = await this.repo.createReportRun(tx, {
+      id,
+      tenant_id: ctx.principal.tenantId,
+      report_code: code,
+      status: 'COMPLETED',
+      parameters: parsed.data,
+      row_count: rowCount,
+      result_summary: { generatedAt: now, format: 'CSV', rowCount, misExtract: true },
+      created_by: ctx.principal.id ?? 'usr_system',
+      created_at: now,
+      completed_at: now,
+      download_url: `/v1/report-runs/${id}/download`,
+      error_message: null,
+    });
+    return toReportRunDto(row);
+  }
+
   async downloadReportRun(
     tx: Tx,
     ctx: RequestContext,
@@ -914,6 +978,31 @@ export class ReportingService {
     const run = await this.repo.getReportRun(tx, ctx.principal.tenantId, id);
     if (!run) {
       throw AppError.of('NOT_FOUND', `Report run ${id} not found.`);
+    }
+    if (isMisReportCode(run.report_code)) {
+      // P4-05: an MIS run is its creator's (their scope); anyone else gets 404, as for a record outside their scope.
+      authorizeMisExtract(ctx);
+      if (run.created_by !== ctx.principal.id) throw AppError.of('NOT_FOUND', `Report run ${id} not found.`);
+      // The storage key starts with the tenant's folder (what save() returns).
+      const stored = await globalStorage.get(
+        ctx.principal.tenantId,
+        `${ctx.principal.tenantId}/reports/${id}.csv`,
+      );
+      if (!stored) throw AppError.of('NOT_FOUND', 'The report file has expired. Run the report again.');
+      if (this.audit) {
+        await this.audit.record(tx, ctx, {
+          action: 'report.downloaded',
+          entityType: 'REPORT_RUN',
+          entityId: id,
+          after: { reportCode: run.report_code },
+          permissionUsed: 'export.run',
+        });
+      }
+      return {
+        buffer: stored,
+        filename: `${run.report_code.toLowerCase()}_${id}.csv`,
+        contentType: 'text/csv',
+      };
     }
 
     const format = ((run.result_summary as any)?.format || 'CSV').toUpperCase();
@@ -953,7 +1042,10 @@ export class ReportingService {
   async listReportRuns(tx: Tx, ctx: RequestContext): Promise<ReportRunDto[]> {
     this.requireReportRead(ctx);
     const rows = await this.repo.listReportRuns(tx, ctx.principal.tenantId);
-    return rows.map(toReportRunDto);
+    // P4-05: an MIS run belongs to its creator; nobody else sees it in the list.
+    return rows
+      .filter((r) => !isMisReportCode(r.report_code) || r.created_by === ctx.principal.id)
+      .map(toReportRunDto);
   }
 
   // ==========================================

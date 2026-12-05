@@ -134,6 +134,8 @@ export const ID_PREFIXES = [
   'lpo',
   'lmr',
   'lmx',
+  // TC-WF3-014 (migration 0166): a manager's override of a lender match result.
+  'lmo',
   // P2-04 lender document packs (M-121): lender pack profile.
   'lpp',
   // P2-01 (migration 0141): commission plan slab, invoice number series.
@@ -165,6 +167,10 @@ export const ID_PREFIXES = [
   'soff',
   // P4-11 (migration 0137): a lender's API connection.
   'lac',
+  // P4-09 (migration 0143): a fee a lender charged on a case.
+  'lfee',
+  // P2-02 (migration 0146): a lender's statement column mapping.
+  'lsm',
   // P4-16 (migration 0136): a fraud check of an application, and an entry of the negative list.
   'frc',
   'nlt',
@@ -174,6 +180,18 @@ export const ID_PREFIXES = [
   // P4-02 (migration 0114): lead-source connector, lead-source event.
   'lsc',
   'lse',
+  // P4-03 (migration 0115): customer duplicate review, dedupe result.
+  'cdr',
+  'ddr',
+  // P4-14 (migration 0117): telephony call, agent number, callback event.
+  'tcl',
+  'tan',
+  'tce',
+  // F-01 (migration 0148): a partner's tax profile, the tax worked out on one payout line.
+  'ctp',
+  'ptl',
+  // F-02 (migration 0149): which record an import batch created, for its undo.
+  'irl',
 ] as const;
 export type IdPrefix = (typeof ID_PREFIXES)[number];
 

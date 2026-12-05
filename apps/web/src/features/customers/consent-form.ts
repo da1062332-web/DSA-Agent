@@ -20,6 +20,8 @@ export const CONSENT_PURPOSE_OPTIONS: readonly ConsentPurposeValue[] = [
   'BUREAU_PULL',
   // P4-15: needed before a bank-statement analysis can start (422 CONSENT_REQUIRED otherwise).
   'BANK_STATEMENT_ANALYSIS',
+  // P4-14 (guest edit, Bhushan): a dialler call to this customer is recorded only with this consent.
+  'CALL_RECORDING',
 ];
 
 /** What the purpose target of a purpose is: a lender, a verification agency, a credit bureau, or nothing (CONTACT, LOAN_PROCESSING, MARKETING). */
@@ -73,6 +75,10 @@ export interface ConsentFormValues {
 export const LENDER_OR_AGENCY_REQUIRED =
   'Target lender or agency identifier is required for this consent purpose.';
 export const BUREAU_REQUIRED = 'Choose the credit bureau this consent is for.';
+/** Same pattern as the API (CreateConsentSchema): capitals only. TC-WF3-019: a lowercase version is refused here, naming the field. */
+export const NOTICE_VERSION_PATTERN = /^[A-Z0-9._-]{2,40}$/;
+export const NOTICE_VERSION_INVALID =
+  'Notice version: use 2 to 40 capital letters, digits, dots, dashes or underscores, for example NV-2026.1.';
 
 export type ConsentFormResult = { ok: true; payload: RecordConsentPayload } | { ok: false; error: string };
 
@@ -87,12 +93,14 @@ export function buildConsentPayload(form: ConsentFormValues): ConsentFormResult 
   if ((kind === 'LENDER' || kind === 'AGENCY') && !target)
     return { ok: false, error: LENDER_OR_AGENCY_REQUIRED };
   if (kind === 'BUREAU' && !isBureau(target)) return { ok: false, error: BUREAU_REQUIRED };
+  const noticeVersion = form.noticeVersion.trim() || 'NV-2026.1';
+  if (!NOTICE_VERSION_PATTERN.test(noticeVersion)) return { ok: false, error: NOTICE_VERSION_INVALID };
   return {
     ok: true,
     payload: {
       purpose: form.purpose,
       purposeTarget: kind === 'NONE' ? undefined : target,
-      noticeVersion: form.noticeVersion.trim() || 'NV-2026.1',
+      noticeVersion,
       channel: form.channel,
       evidenceRef: form.evidenceRef.trim() || undefined,
     },

@@ -40,6 +40,10 @@ export * from './partner-api';
 export * from './audit';
 export * from './target';
 export * from './reporting';
+export * from './mis-reports'; // P4-05 (Bhushan)
+export * from './telephony'; // P4-14 (Bhushan)
+export type * from './ports/telephony-provider-port'; // P4-14 (Bhushan)
+export type * from './ports/lead-intake-port'; // P4-14 (Bhushan)
 export * from './import-export';
 export * from './compliance';
 export * from './platform-admin';
@@ -91,6 +95,12 @@ export * from './lead-sources'; // P4-02 (Bhushan)
 export * from './date-only'; // P4-10 (Devyani) — calendar-day helpers for every `date` column
 export * from './post-sanction'; // P4-10 (Devyani)
 export type * from './ports/post-sanction-port'; // P4-10 (Devyani)
+export * from './lender-fee'; // P4-09 (Devyani)
+export * from './lender-statement-mapping'; // P2-02 (Devyani)
 export type * from './ports/connector-payout-account-port'; // P3-04 (Devyani)
 export * from './product-variant'; // P4-04 (Dipanshu)
 export * from './support-ticket'; // P4-12 (Dipanshu)
+export * from './dedupe'; // P4-03 (Bhushan)
+export * from './partner-tax'; // F-01 (tax on partner payouts)
+export type * from './ports/partner-tax-ports'; // F-01
+export * from './data-migration'; // F-02 (import of a DSA's existing data)

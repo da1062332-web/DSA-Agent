@@ -5,6 +5,11 @@ import type {
   CommissionPort,
   ConnectorSharePort,
   ConnectorPayoutAccountPort,
+  ConnectorTaxPort,
+  PartnerTaxConfigPort,
+  PartnerGstInvoicePort,
+  MigrationImportHandler,
+  MigrationLookupPort,
   LenderCaseStatusPort,
   SanctionTranchePort,
   ComplaintSubjectPort,
@@ -25,6 +30,8 @@ import type {
   LenderPackPort,
   FraudSubjectPort,
   FraudVendorPort,
+  LeadIntakePort,
+  TelephonyProviderPort,
   ApplicationHoldPort,
   ChannelProviderPort,
   DigiLockerPort,
@@ -61,6 +68,15 @@ export interface ApiDeps {
   connectorSharePort?: ConnectorSharePort;
   /** P3-04: the payee's bank account for the NEFT payout file, for finance. Provided by origination/connectors. */
   connectorPayoutAccountPort?: ConnectorPayoutAccountPort;
+  /** F-01: what finance needs to tax a partner's payout: the partner (origination/connectors), the tenant's rates (platform), and
+   * whether the partner has invoiced (invoices). Without the first two a payout pays its gross, as before F-01 (unit tests only). */
+  connectorTaxPort?: ConnectorTaxPort;
+  partnerTaxConfigPort?: PartnerTaxConfigPort;
+  partnerGstInvoicePort?: PartnerGstInvoicePort;
+  /** F-02: the four import targets of a DSA's existing data, each implemented by the module that owns its records, and the master
+   * data their rows name (customers, lenders, products, empanelments, applications). Without them those targets are refused. */
+  migrationImportHandlers?: MigrationImportHandler<any, any>[];
+  migrationLookupPort?: MigrationLookupPort;
   /** P1-07: the MIS import moves lender cases and records tranches only through these. */
   lenderCaseStatusPort?: LenderCaseStatusPort;
   sanctionTranchePort?: SanctionTranchePort;
@@ -107,6 +123,10 @@ export interface ApiDeps {
   fraudSubjectPort?: FraudSubjectPort;
   /** Asks a connected fraud vendor for its view of an application (P4-16). Without it only the internal checks run. */
   fraudVendorPort?: FraudVendorPort;
+  /** The tenant's click-to-call provider (P4-14). Without it the dialler answers "not configured" and callbacks are refused. */
+  telephonyProviderPort?: TelephonyProviderPort;
+  /** Creates a lead from a missed call or an IVR choice through the leads module (P4-14). Without it such a call is logged without a lead. */
+  leadIntakePort?: LeadIntakePort;
   /** Puts an application on hold, and lifts a hold the fraud check put (P4-16); implemented in applications. Without it the check is refused (503). */
   applicationHoldPort?: ApplicationHoldPort;
   /** Sends one tenant template to one customer through the send-guard (P4-08). Used by the automation step SEND_TEMPLATE_MESSAGE, which fails closed without it. */

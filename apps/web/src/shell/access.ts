@@ -229,6 +229,8 @@ export const NAV_GROUPS: NavGroup[] = [
       },
       // P4-02: ad-platform webhooks (Facebook, Google Ads, JustDial) that create scored leads.
       { label: 'Lead sources', to: '/settings/lead-sources', anyOf: ['integration.manage', 'integration.read'] },
+      // P4-14: the phone each user takes calls on (API-TEL-006/007 answer 403 without settings.manage or config.manage).
+      { label: 'Telephony', to: '/settings/telephony', anyOf: ['settings.manage', 'config.manage'] },
       {
         label: 'Import and export',
         to: '/admin/import-export',
@@ -765,8 +767,9 @@ export const ALL_SEARCHABLE_ITEMS: SearchableItem[] = [
     category: 'Governance & Administration',
     submodule: 'Administration',
     to: '/admin/organisation',
-    anyOf: ['config.manage'],
-    description: 'Company information, GSTIN, legal address, and branding',
+    // The same rule as the route and the API (org.manage, or config.manage until the split is trimmed).
+    anyOf: opens('org.manage'),
+    description: 'Legal name, constitution and tenant facts',
     keywords: ['company profile', 'tenant settings', 'business details'],
   },
   {
@@ -775,7 +778,7 @@ export const ALL_SEARCHABLE_ITEMS: SearchableItem[] = [
     category: 'Governance & Administration',
     submodule: 'Administration',
     to: '/admin/branches',
-    anyOf: ['config.manage'],
+    anyOf: opens('org.manage'),
     description: 'Operating branch offices, regional codes, and managers',
     keywords: ['branch offices', 'locations', 'hubs', 'branch management'],
   },
@@ -851,6 +854,15 @@ export const ALL_SEARCHABLE_ITEMS: SearchableItem[] = [
     anyOf: ['integration.manage', 'integration.read'],
     description: 'Facebook, Google Ads and JustDial lead forms: webhook URL, secret and field mapping',
     keywords: ['facebook', 'google ads', 'justdial', 'webhook', 'lead capture', 'lead score'],
+  },
+  {
+    id: 'telephony',
+    label: 'Telephony',
+    category: 'Governance & Administration',
+    to: '/settings/telephony',
+    anyOf: ['settings.manage', 'config.manage'],
+    description: 'The phone each user takes calls on when they press Call on a lead or customer',
+    keywords: ['dialler', 'dialer', 'click to call', 'exotel', 'agent number', 'call recording'],
   },
   {
     id: 'import-export',
@@ -1187,9 +1199,9 @@ export const SETTINGS_CATEGORIES: SettingsCategory[] = [
         label: 'Organisation profile',
         category: 'Organization',
         to: '/admin/organisation',
-        description: 'Company information, legal branding, PAN, GSTIN & registered headquarters',
+        description: 'Legal name, constitution, data region and time zone',
         iconName: 'BusinessIcon',
-        anyOf: ['config.manage'],
+        anyOf: opens('org.manage'),
       },
       {
         id: 'admin-branches',
@@ -1198,7 +1210,7 @@ export const SETTINGS_CATEGORIES: SettingsCategory[] = [
         to: '/admin/branches',
         description: 'Operating branch offices, regional codes, city locations & branch managers',
         iconName: 'BusinessIcon',
-        anyOf: ['config.manage'],
+        anyOf: opens('org.manage'),
       },
       {
         id: 'admin-teams',

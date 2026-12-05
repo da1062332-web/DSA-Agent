@@ -42,7 +42,13 @@ export interface EmailAdapterInput {
   /** Plain text. */
   body: string;
   correlationId: string;
+  /** P4-05: files to attach (a scheduled report's CSV), base64 in `content`. Resend takes them as { filename, content }. */
+  attachments?: Array<{ filename: string; contentType: string; content: string }>;
 }
+
+/** Resend accepts up to 40 MB per email after encoding; stay well under it. */
+export const MAX_ATTACHMENT_BASE64_CHARS = 16 * 1024 * 1024;
+const ATTACHMENT_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,120}$/;
 
 const ADDRESS = /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/;
 const FROM = /^(?:[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+|[^<>\r\n]{1,80}\s<[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+>)$/;
@@ -70,6 +76,17 @@ export function emailRequestProblem(input: EmailAdapterInput, config: ResendConf
   }
   if (input.body.trim() === '' || input.body.length > MAX_EMAIL_CHARS) {
     return failure('VALIDATION_ERROR', `The text must be 1 to ${MAX_EMAIL_CHARS} characters.`, 422);
+  }
+  if (input.attachments) {
+    const total = input.attachments.reduce((n, a) => n + a.content.length, 0);
+    if (input.attachments.length > 5 || total > MAX_ATTACHMENT_BASE64_CHARS) {
+      return failure('VALIDATION_ERROR', 'The attachments are too large to send by email.', 422);
+    }
+    if (
+      input.attachments.some((a) => !ATTACHMENT_NAME.test(a.filename) || !/^[A-Za-z0-9+/=]*$/.test(a.content))
+    ) {
+      return failure('VALIDATION_ERROR', 'An attachment has an invalid file name or content.', 422);
+    }
   }
   if (!config.fromAddress || !FROM.test(config.fromAddress)) {
     return failure(
@@ -147,7 +164,15 @@ export async function sendResendEmail(
     },
     `${(config.apiEndpoint ?? DEFAULT_RESEND_API).replace(/\/+$/, '')}/emails`,
     headers,
-    { from: config.fromAddress, to: [input.to], subject: input.subject, text: input.body },
+    {
+      from: config.fromAddress,
+      to: [input.to],
+      subject: input.subject,
+      text: input.body,
+      ...(input.attachments && input.attachments.length > 0
+        ? { attachments: input.attachments.map((a) => ({ filename: a.filename, content: a.content })) }
+        : {}),
+    },
     timeoutMs,
     1,
   );

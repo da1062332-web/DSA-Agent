@@ -1,6 +1,7 @@
 // packages/contracts/src/payouts.ts — owner: Developer 5 (Bhushan) (MOD-PAY / Module 30 Part B)
 import { z } from 'zod';
 import { IdSchema } from './ids';
+import { PayoutLineTaxSchema } from './partner-tax';
 
 export const PAYOUT_ORIGINS = ['CONNECTOR', 'FINANCE'] as const;
 export type PayoutOrigin = (typeof PAYOUT_ORIGINS)[number];
@@ -33,6 +34,8 @@ export const PayoutLineResponseSchema = z.object({
   currency: z.string(),
   status: z.string(),
   createdAt: z.string(),
+  /** F-01: gross, GST, TDS and net of this line; null on a line from before tax was worked out (paid gross). */
+  tax: PayoutLineTaxSchema.nullable().optional(),
 });
 export type PayoutLineResponse = z.infer<typeof PayoutLineResponseSchema>;
 
@@ -41,7 +44,12 @@ export const PayoutRequestResponseSchema = z.object({
   connectorId: z.string(),
   origin: z.enum(PAYOUT_ORIGINS),
   status: z.enum(PAYOUT_STATUSES),
+  /** F-01: the amount paid, which is the net of the lines (gross + GST − TDS). Equal to the gross on a payout with no tax lines. */
   total: z.string(),
+  /** F-01: sums of the lines' tax; present on a single payout read. */
+  grossTotal: z.string().optional(),
+  gstTotal: z.string().optional(),
+  tdsTotal: z.string().optional(),
   currency: z.string(),
   paymentRefMasked: z.string().nullable(),
   paidOn: z.string().nullable(),

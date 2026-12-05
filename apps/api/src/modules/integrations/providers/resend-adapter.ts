@@ -110,6 +110,21 @@ export class ResendAdapter implements BaseAdapter<ResendConfig> {
       body: raw.body,
       correlationId: typeof raw.correlationId === 'string' ? raw.correlationId : '',
     };
+    // P4-05: attachments, read field by field like the rest; a malformed one refuses the email rather than sending it without the file.
+    if (raw.attachments !== undefined) {
+      const list = Array.isArray(raw.attachments) ? (raw.attachments as unknown[]) : null;
+      const parsed = list?.map((a) => {
+        const o = (a !== null && typeof a === 'object' ? a : {}) as Record<string, unknown>;
+        return typeof o.filename === 'string' &&
+          typeof o.contentType === 'string' &&
+          typeof o.content === 'string'
+          ? { filename: o.filename, contentType: o.contentType, content: o.content }
+          : null;
+      });
+      if (!parsed || parsed.some((a) => a === null))
+        return refuse('An email attachment needs a file name, a type and its content.');
+      request.attachments = parsed as NonNullable<EmailAdapterInput['attachments']>;
+    }
 
     const outcome = await sendResendEmail(
       { fetchImpl: this.fetchImpl, config, apiKey: credentials.apiKey ?? credentials.authToken },

@@ -139,7 +139,7 @@ curl -s -X POST https://<api>/public/v1/auth/test-login \
 **Actual.**
 - Line 25-26: a fallback `DATABASE_URL` for role `postgres.<ref>` on the hosted pooler, **with its password**.
 - Line 29-30: the same `service_role` JWT as AUD-003 as a fallback value.
-- Line 61: it sets every demo user's Supabase password to the fixed string `DemoPassword123!` on the shared hosted project, including `admin@alpha.com` and `owner@alpha.com`.
+- Line 61: it sets every demo user's Supabase password to one fixed string (removed from the repository, DEF-12) on the shared hosted project, including `admin@alpha.com` and `owner@alpha.com`.
 - I compared the password in the script to the `dsa_api` password in `apps/api/.env`: they are **the same string**. Either the `postgres` superuser and the API role share one password, or the script carries a password that is wrong for its role. If the first is true, `ADR-SB-03` (the API never connects with superuser rights) is defeated in practice, because whoever holds the API's secret holds the superuser's.
 - It inserts `mobile_hash` as plain SHA-256 (`:164, :204, :225`), not the app's tenant HMAC, so these rows will not match duplicate detection.
 

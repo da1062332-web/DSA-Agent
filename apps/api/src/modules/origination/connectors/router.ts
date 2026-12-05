@@ -21,12 +21,14 @@ import {
   ResolveAttributionDisputeSchema,
   UpdateConnectorSchema,
   UpdateConnectorStatusSchema,
+  PutConnectorTaxProfileInputSchema,
   type RequestContext,
 } from '@dsa/contracts';
 import { ifMatchVersion } from '../../../http/request';
 import type { ApiDeps } from '../../types';
 import { connectorActivity, connectorReferrals, connectorSummary } from './connector-insights';
 import { ConnectorService } from './connector-service';
+import { getConnectorTaxProfile, putConnectorTaxProfile } from './tax-profile';
 
 function requireContext(req: Request): RequestContext {
   const ctx = req.ctx as RequestContext | undefined;
@@ -168,6 +170,31 @@ export function createRouter(deps: ApiDeps, serviceOverride?: ConnectorService):
       const updated = await service.updateConnector(ctx, id, input, ifMatch);
       res.setHeader('ETag', `"${updated.lockVersion}"`);
       res.status(200).json(updated);
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // F-01: the partner's tax profile (GST registration, PAN operative, lower-deduction certificate).
+  router.get('/connectors/:id/tax-profile', async (req: Request, res: Response, next) => {
+    try {
+      const ctx = requireContext(req);
+      const profile = await getConnectorTaxProfile(deps, ctx, String(req.params.id));
+      res.setHeader('ETag', `"${profile.lockVersion}"`);
+      res.status(200).json(profile);
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.put('/connectors/:id/tax-profile', async (req: Request, res: Response, next) => {
+    try {
+      const ctx = requireContext(req);
+      const ifMatch = ifMatchVersion(req);
+      const input = PutConnectorTaxProfileInputSchema.parse(req.body);
+      const profile = await putConnectorTaxProfile(deps, ctx, String(req.params.id), input, ifMatch);
+      res.setHeader('ETag', `"${profile.lockVersion}"`);
+      res.status(200).json(profile);
     } catch (err) {
       next(err);
     }

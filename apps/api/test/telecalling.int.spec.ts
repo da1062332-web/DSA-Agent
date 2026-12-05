@@ -274,7 +274,14 @@ describe('TEST-LEAD-P301 telecaller flow', () => {
       `select from_user_id, to_user_id, reason_code from app.lead_assignment where lead_id = $1`,
       [lead.id],
     );
-    expect(asg.rows).toEqual([{ from_user_id: SNEHA, to_user_id: RIYA, reason_code: 'MANUAL' }]);
+    // TC-LEAD-WF2-028: creation records the first owner too, so the routing row comes first and the handover after it.
+    expect(asg.rows).toHaveLength(2);
+    expect(asg.rows).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ from_user_id: null, to_user_id: SNEHA }),
+        { from_user_id: SNEHA, to_user_id: RIYA, reason_code: 'MANUAL' },
+      ]),
+    );
     const events = await env.admin.query(
       `select event_type from app.outbox_event where subject_id = $1 and event_type like 'lead.%' order by created_at, event_type`,
       [lead.id],
@@ -294,6 +301,20 @@ describe('TEST-LEAD-P301 telecaller flow', () => {
       .send({ toUserId: AMIT });
     expect(res.status).toBe(422);
     expect(res.body.error.code).toBe('INVALID_ASSIGNEE');
+  });
+
+  it('TEST-LEAD-P301-06b a lead nobody holds (in the default queue) cannot be handed over; it must be assigned first', async () => {
+    // Fallback routing leaves the lead in the branch queue with no person (see TEST-LEAD-P301-02).
+    const lead = await createLead({ preferredLanguage: 'TA', pincode: '411045' });
+    expect(lead.ownerUserId).toBeNull();
+    const res = await request(env.appAs(env.A, MANAGER))
+      .post(`/v1/leads/${lead.id}/handover`)
+      .set('If-Match', `"${lead.lockVersion}"`)
+      .set('Idempotency-Key', key('ho-unowned'))
+      .send({});
+    expect(res.status, JSON.stringify(res.body)).toBe(409);
+    expect(res.body.error.code).toBe('INVALID_STATE');
+    expect(res.body.error.details).toEqual([expect.objectContaining({ field: 'ownerUserId', issue: 'NOT_ASSIGNED' })]);
   });
 
   it('TEST-LEAD-P301-07 an admin sets up a telecaller queue through the work-queue API, and new leads route to its member', async () => {

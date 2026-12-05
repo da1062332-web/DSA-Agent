@@ -20,6 +20,7 @@ import {
   RecordPaymentInputSchema,
   RejectClawbackInputSchema,
   UpdateCommissionPlanInputSchema,
+  TdsRegisterQuerySchema,
   withLegacy,
   type RequestContext,
   type Tx,
@@ -32,6 +33,7 @@ import { requireFinancialStepUp } from '../../http/financial-step-up';
 import type { ApiDeps } from '../types';
 import { FinanceService } from './finance-service';
 import { SqlFinanceRepository } from './repository';
+import { createPartnerTaxEngine, parseRegisterQuarter, tdsRegisterToCsv } from './partner-tax';
 
 function getRequestContext(req: Request): RequestContext {
   if (!req.ctx) {
@@ -79,6 +81,7 @@ export function createRouter(deps: ApiDeps): Router {
     outbox: deps.outboxPort,
     connectorShare: deps.connectorSharePort,
     connectorPayoutAccount: deps.connectorPayoutAccountPort,
+    partnerTax: createPartnerTaxEngine(deps) ?? undefined,
   });
 
   // --- COMMISSION PLANS ---
@@ -452,6 +455,40 @@ export function createRouter(deps: ApiDeps): Router {
   });
 
   // --- PAYOUT REQUESTS ---
+
+  // F-01: GET /v1/finance/tds-register?quarter=YYYY-Qn — one quarter's paid partner lines as CSV for the accountant's TDS
+  // return (partner, masked PAN, payment date, gross, rate, TDS). The year is the first year of the financial year, so
+  // 2026-Q3 is October to December 2026. Needs invoice.view and export.run; every download is audited.
+  router.get('/finance/tds-register', async (req: Request, res: Response, next) => {
+    try {
+      const ctx = getRequestContext(req);
+      requireAnyPermission(deps.authz, ctx, withLegacy('invoice.view'));
+      deps.authz.requirePermission(ctx, 'export.run');
+      const parsed = TdsRegisterQuerySchema.safeParse(req.query);
+      if (!parsed.success) handleZodError(parsed.error);
+      const period = parseRegisterQuarter(parsed.data.quarter);
+      const engine = createPartnerTaxEngine(deps);
+      const csv = await deps.txRunner.withTenantTx(ctx, async (tx: Tx) => {
+        const rows = engine
+          ? await engine.store.register(tx, ctx.principal.tenantId, period.financialYear, period.quarter)
+          : [];
+        await deps.audit.record(tx, ctx, {
+          action: 'tds_register.exported',
+          entityType: 'tds_register',
+          entityId: period.label,
+          after: { quarter: period.label, financialYear: period.financialYear, rowCount: rows.length },
+          permissionUsed: 'export.run',
+        });
+        return tdsRegisterToCsv(rows);
+      });
+      res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+      res.setHeader('Content-Disposition', `attachment; filename="tds-register-${period.label}.csv"`);
+      res.setHeader('Cache-Control', 'no-store');
+      res.status(200).send(csv);
+    } catch (err) {
+      next(err);
+    }
+  });
 
   // API-PAY-001: POST /v1/payout-requests
   router.post('/payout-requests', async (req: Request, res: Response, next) => {

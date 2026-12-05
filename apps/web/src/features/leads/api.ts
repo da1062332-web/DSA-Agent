@@ -1,4 +1,10 @@
-import type { EnquiryOutcome, LeadEnquiryHistoryEntry, ReasonMaster, ReasonType } from '@dsa/contracts';
+import type {
+  DuplicateReviewResource,
+  EnquiryOutcome,
+  LeadEnquiryHistoryEntry,
+  ReasonMaster,
+  ReasonType,
+} from '@dsa/contracts';
 import { ApiError as SharedApiError, apiRequest, newIdempotencyKey, type ApiRequest } from '../../api/client';
 import type {
   ConversionResponse,
@@ -95,6 +101,8 @@ export async function transitionLead(
       requestedAmount: { amount: string; currency: string };
       tenureMonths?: number | null;
       purposeCode?: string | null;
+      /** TC-WF3-003: the applicant's monthly income in INR; carried to the customer profile at conversion. */
+      monthlyIncome?: number | null;
     };
   },
   ifMatch: string,
@@ -126,6 +134,9 @@ export async function transitionLead(
         requestedAmount: reqAmount,
         ...(transition.qualification?.tenureMonths
           ? { tenureMonths: transition.qualification.tenureMonths }
+          : {}),
+        ...(transition.qualification?.monthlyIncome !== undefined && transition.qualification?.monthlyIncome !== null
+          ? { monthlyIncome: transition.qualification.monthlyIncome }
           : {}),
       };
     }
@@ -198,25 +209,12 @@ export async function rerouteLead(id: string, ifMatch: string): Promise<LeadReso
   return res.data;
 }
 
-export interface DuplicateReview {
-  id: string;
-  /** The older lead of the pair. */
-  leftId: string;
-  /** The newer lead, flagged at capture. */
-  rightId: string;
-  classification: 'POSSIBLE' | 'EXACT' | 'ATTRIBUTION_CONFLICT';
-  status: 'OPEN' | 'MERGED' | 'DISMISSED';
-  resolution: string | null;
-  survivorId: string | null;
-  resolvedBy: string | null;
-  resolvedAt: string | null;
-  version: number;
-  createdAt: string;
-}
+/** A duplicate review (API-LEAD-008): a lead pair, or since P4-03 a customer pair, with why it was flagged. */
+export type DuplicateReview = DuplicateReviewResource;
 
 /** API-LEAD-008: the duplicate review queue (lead.merge). */
 export async function fetchDuplicateReviews(
-  status: 'OPEN' | 'MERGED' | 'DISMISSED',
+  status: DuplicateReview['status'],
   cursor?: string,
 ): Promise<{ data: DuplicateReview[]; meta: { nextCursor: string | null; limit: number } }> {
   const q = new URLSearchParams({ status, limit: '50' });
@@ -228,10 +226,11 @@ export async function fetchDuplicateReviews(
   ).data;
 }
 
-/** API-LEAD-009: merge (the survivor stays, the other lead becomes MERGED) or dismiss a pair (lead.merge). */
+/** API-LEAD-009: merge (the survivor stays, the other lead becomes MERGED) or dismiss a lead pair; confirm (the same person, both
+ * kept, never merged) or dismiss a customer pair (lead.merge). */
 export async function resolveDuplicateReview(
   id: string,
-  body: { action: 'MERGE' | 'DISMISS'; survivorId?: string; reason: string },
+  body: { action: 'MERGE' | 'DISMISS' | 'CONFIRM'; survivorId?: string; reason: string },
   idempotencyKey: string,
 ): Promise<DuplicateReview> {
   return (

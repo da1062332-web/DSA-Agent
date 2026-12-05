@@ -1,9 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { isEligibleLeadAssignee, leadActions, offerHandover, ownerIsRelationshipManager } from './lead-actions';
+import {
+  canLogActivityOnLead,
+  isEligibleLeadAssignee,
+  leadActions,
+  logBlockedCaption,
+  offerHandover,
+  ownerIsRelationshipManager,
+} from './lead-actions';
 
 describe('isEligibleLeadAssignee: who the Assign picker offers (TC-LEAD-WF2-021)', () => {
   it('offers a telecaller, so routed telecallers can be assigned', () => {
-    expect(isEligibleLeadAssignee({ assignedRoles: ['Telecaller'], primaryBranchId: 'br_1' }, 'br_1')).toBe(true);
+    expect(isEligibleLeadAssignee({ assignedRoles: ['Telecaller'], primaryBranchId: 'br_1' }, 'br_1')).toBe(
+      true,
+    );
   });
 
   it('offers a relationship manager and a branch manager', () => {
@@ -12,8 +21,12 @@ describe('isEligibleLeadAssignee: who the Assign picker offers (TC-LEAD-WF2-021)
   });
 
   it('hides a user from another branch unless tenant-wide', () => {
-    expect(isEligibleLeadAssignee({ assignedRoles: ['Telecaller'], primaryBranchId: 'br_2' }, 'br_1')).toBe(false);
-    expect(isEligibleLeadAssignee({ assignedRoles: ['Tenant administrator'], primaryBranchId: 'br_2' }, 'br_1')).toBe(true);
+    expect(isEligibleLeadAssignee({ assignedRoles: ['Telecaller'], primaryBranchId: 'br_2' }, 'br_1')).toBe(
+      false,
+    );
+    expect(
+      isEligibleLeadAssignee({ assignedRoles: ['Tenant administrator'], primaryBranchId: 'br_2' }, 'br_1'),
+    ).toBe(true);
   });
 
   it('hides a user whose roles do not include a lead role', () => {
@@ -108,8 +121,69 @@ describe('offerHandover: no "Hand over to RM" on a lead the RM already holds (TC
     ).toBe(false);
   });
 
-  it('TC-LEAD-WF2-010 is offered on the telecaller own lead and on an unowned lead', () => {
+  it('TC-LEAD-WF2-010 is offered on the telecaller own lead', () => {
     expect(offerHandover({ ownerUserId: 'usr_tc', me: telecaller, ownerRoleNames: undefined })).toBe(true);
-    expect(offerHandover({ ownerUserId: null, me: rm, ownerRoleNames: undefined })).toBe(true);
+  });
+
+  it('is hidden on an unassigned lead, since there is nothing to hand over until someone holds it', () => {
+    expect(offerHandover({ ownerUserId: null, me: rm, ownerRoleNames: undefined })).toBe(false);
+    expect(offerHandover({ ownerUserId: undefined, me: telecaller, ownerRoleNames: undefined })).toBe(false);
+  });
+});
+
+describe("offerHandover: someone else's lead whose owner roles are unknown is not offered (TC-LEAD-WF2-010)", () => {
+  const telecaller = { id: 'usr_tc', roles: ['ROLE-TELECALLER'] };
+
+  it('is hidden when the owner is not in a readable user list, since the owner may already be an RM', () => {
+    expect(offerHandover({ ownerUserId: 'usr_rm2', me: telecaller, ownerRoleNames: undefined })).toBe(false);
+  });
+
+  it("is still offered on the signed-in user's own lead when their roles are not in the user list", () => {
+    expect(offerHandover({ ownerUserId: 'usr_tc', me: telecaller, ownerRoleNames: undefined })).toBe(true);
+  });
+
+  it("is offered on someone else's lead once the owner's roles are known and are not an RM", () => {
+    expect(offerHandover({ ownerUserId: 'usr_tc2', me: telecaller, ownerRoleNames: ['Telecaller'] })).toBe(
+      true,
+    );
+  });
+});
+
+describe('canLogActivityOnLead: a queue-owned lead can be logged by a grant that covers its branch (TC-LEAD-WF2-032)', () => {
+  const queueLead = { ownerUserId: null, ownerQueueId: 'que_1', branchId: 'br_1' };
+  const tenantWide = { primaryBranchId: 'br_9', grants: [{ code: 'activity.create', scope: 'TENANT' }] };
+  const branchUser = {
+    primaryBranchId: 'br_1',
+    grants: [{ code: 'activity.create', scope: 'BRANCH', branchIds: [] }],
+  };
+  const otherBranch = {
+    primaryBranchId: 'br_2',
+    grants: [{ code: 'activity.create', scope: 'BRANCH', branchIds: [] }],
+  };
+  const ownOnly = { primaryBranchId: 'br_1', grants: [{ code: 'activity.create', scope: 'OWN' }] };
+
+  it('is offered on a queue-owned lead to a tenant-wide grant and to a branch grant for that branch', () => {
+    expect(canLogActivityOnLead({ ...queueLead, me: tenantWide })).toBe(true);
+    expect(canLogActivityOnLead({ ...queueLead, me: branchUser })).toBe(true);
+  });
+
+  it('is not offered to a branch grant for another branch, or to an OWN grant that has no owner to match', () => {
+    expect(canLogActivityOnLead({ ...queueLead, me: otherBranch })).toBe(false);
+    expect(canLogActivityOnLead({ ...queueLead, me: ownOnly })).toBe(false);
+  });
+
+  it('TC-LEAD-WF2-032 the blocked-log note on a queue-owned lead does not say to assign it', () => {
+    expect(logBlockedCaption(true)).not.toMatch(/assign/i);
+    expect(logBlockedCaption(true)).toMatch(/work queue/i);
+    expect(logBlockedCaption(false)).toBe('Assign the lead before logging an activity.');
+  });
+
+  it('a person-owned lead is left to the server, and an unassigned lead with no queue is not offered', () => {
+    expect(
+      canLogActivityOnLead({ ownerUserId: 'usr_tc', ownerQueueId: null, branchId: 'br_1', me: ownOnly }),
+    ).toBe(true);
+    expect(
+      canLogActivityOnLead({ ownerUserId: null, ownerQueueId: null, branchId: 'br_1', me: tenantWide }),
+    ).toBe(false);
   });
 });

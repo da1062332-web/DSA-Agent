@@ -35,6 +35,7 @@ import {
 import { LENDER_API_PUSH_JOB, createLenderApiPushHandler } from './modules/integrations/lender-api/push';
 import { LENDER_API_SWEEP_JOB, createLenderApiSweepHandler } from './modules/integrations/lender-api/poll';
 import { FRAUD_CHECK_JOB, createFraudCheckHandler } from './modules/integrations/fraud/jobs';
+import { REPORT_SCHEDULE_JOB, createReportScheduleJobHandler } from './modules/reporting/mis/schedule';
 import {
   LENDER_CASE_STALENESS_JOB,
   createStalenessJobHandler,
@@ -104,6 +105,8 @@ globalJobQueue.registerHandler(LENDER_API_PUSH_JOB, createLenderApiPushHandler(d
 globalJobQueue.registerHandler(LENDER_API_SWEEP_JOB, createLenderApiSweepHandler(deps));
 // P4-16: checks one application for fraud and risk (the internal checks, the fraud vendor when connected, the hold on HIGH); a vendor that did not answer books one more attempt.
 globalJobQueue.registerHandler(FRAUD_CHECK_JOB, createFraudCheckHandler(deps));
+// P4-05 (Bhushan): emails one scheduled MIS report (CSV attached) and books the schedule's next delivery.
+globalJobQueue.registerHandler(REPORT_SCHEDULE_JOB, createReportScheduleJobHandler(deps));
 // P4-12 (Dipanshu): marks support tickets past their due time and raises each breach once (a task or an alert); booked for the
 // earliest due time by ticket create and re-prioritise, and books its own next run the same way.
 globalJobQueue.registerHandler(SUPPORT_SLA_JOB, createSupportSlaJobHandler(deps));

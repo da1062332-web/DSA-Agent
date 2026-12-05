@@ -15,6 +15,7 @@ import { createNotificationSubscriber } from './modules/crm/notifications/event-
 import { createPushSubscriber } from './modules/crm/notifications/push/push-subscriber';
 import { pushTransportFromEnv } from './modules/crm/notifications/push/push-transport';
 import { createCommissionSubscriber } from './modules/finance/commission-subscriber';
+import { createClawbackSubscriber } from './modules/finance/clawback-subscriber';
 import { PostgresDataSharingPort } from './modules/compliance/data-sharing-port';
 import { createConsentPort, createPartyPort } from './modules/crm/customers/consent-port';
 import { createBorrowerFinancialsPort } from './modules/crm/customers/borrower-financials-port';
@@ -42,6 +43,16 @@ import { createApplicationPort } from './modules/origination/applications/applic
 import { createCommissionPort } from './modules/finance/commission-port';
 import { createConnectorSharePort } from './modules/origination/connectors/share-port';
 import { createConnectorPayoutAccountPort } from './modules/origination/connectors/payout-account-port';
+import { createConnectorTaxPort } from './modules/origination/connectors/tax-port';
+import { createPartnerTaxConfigPort } from './modules/platform/partner-tax-config-port';
+import { createPartnerGstInvoicePort } from './modules/invoices/gst-invoice-port';
+import { createConnectorImportHandler } from './modules/origination/connectors/import-target';
+import { createApplicationImportHandler } from './modules/origination/applications/import-target';
+import { createLenderCaseImportHandler } from './modules/origination/lender-cases/import-target';
+import { createOpeningPayableImportHandler } from './modules/finance/opening-payable-import';
+import { customerByMobile } from './modules/crm/customers/migration-lookup';
+import { catalogueLookups } from './modules/origination/catalogue/migration-lookup';
+import { applicationProduct } from './modules/origination/applications/migration-lookup';
 import { createApplicationSubjectPort } from './modules/origination/applications/subject-port';
 import { createLenderPort } from './modules/origination/catalogue/lender-port';
 import { createLenderPolicyPort } from './modules/origination/catalogue/lender-policy-port';
@@ -53,7 +64,12 @@ import { createLenderApiPushSubscriber } from './modules/integrations/lender-api
 import { createLenderApiWebhookSubscriber } from './modules/integrations/lender-api/webhook';
 import { createFraudStageSubscriber } from './modules/integrations/fraud/jobs';
 import { createLeadScoreSubscriber } from './modules/crm/leads/lead-score';
+import { createCustomerDuplicateSubscriber } from './modules/crm/leads/customer-duplicates';
 import { createFraudVendorPort } from './modules/integrations/fraud-vendor-port';
+import { createTelephonyProviderPort } from './modules/integrations/telephony-port';
+import { withDepAliases } from './app';
+import { createLeadIntakePort } from './modules/crm/leads/lead-intake-port';
+import { createLeadService } from './modules/crm/leads/router';
 import { createFraudSubjectPort } from './modules/origination/verifications/fraud-subject';
 import { createApplicationHoldPort } from './modules/origination/applications/application-hold-port';
 import { createSanctionTranchePort } from './modules/origination/sanctions/tranche-port';
@@ -119,6 +135,17 @@ export function createProductionDeps(
     // P2-03: finance pays a connector its own share of a commission through this port, never by reading the connector table.
     connectorSharePort: createConnectorSharePort(),
     connectorPayoutAccountPort: createConnectorPayoutAccountPort(),
+    // F-01: finance taxes a partner's payout (TDS, GST) through these three, owned by connectors, platform and invoices.
+    connectorTaxPort: createConnectorTaxPort(),
+    partnerTaxConfigPort: createPartnerTaxConfigPort(),
+    partnerGstInvoicePort: createPartnerGstInvoicePort(),
+    migrationImportHandlers: [
+      createConnectorImportHandler({ audit }),
+      createApplicationImportHandler({ audit, ids }),
+      createLenderCaseImportHandler({ audit, ids }),
+      createOpeningPayableImportHandler({ audit, ids }),
+    ],
+    migrationLookupPort: { customerByMobile, ...catalogueLookups, applicationProduct },
     // P1-07: a bank's status sheet moves cases and records tranches only through these two ports, inside the
     // batch's own transaction, so it takes the same path as a person's click: same rules, audit and outbox.
     // (Wording note: do not start a sentence in this file with the word that begins an ES module statement.
@@ -178,6 +205,8 @@ export function createProductionDeps(
     // without the first and the last the check is refused (503), and without the vendor only the internal checks run.
     fraudSubjectPort: createFraudSubjectPort({ authz }),
     fraudVendorPort: createFraudVendorPort({ registry: new IntegrationRegistry() }),
+    // P4-14: the dialler places calls, checks callbacks and opens recordings through this port; without it the dialler is "not configured".
+    telephonyProviderPort: createTelephonyProviderPort({ registry: new IntegrationRegistry() }),
     applicationHoldPort: createApplicationHoldPort({ audit }),
     // The automation step SEND_TEMPLATE_MESSAGE sends through this port; without it the step fails closed.
     templateMessagePort: createTemplateMessagePort({ txRunner, whatsappPort, channelPort, consentPort }),
@@ -191,6 +220,9 @@ export function createProductionDeps(
   };
   // The pack builder needs the finished deps (the document store and the scanner), so this port is added once they exist.
   deps.lenderPackPort = createLenderPackPort(deps);
+  // P4-14: a missed call or an IVR choice creates a lead through the leads module's own create path (it needs the finished deps too).
+  // The lead service reads the directory, audit and id ports under their long names; give it the aliased deps, as the routers get them.
+  deps.leadIntakePort = createLeadIntakePort(() => createLeadService(withDepAliases(deps)));
   return deps;
 }
 
@@ -219,6 +251,9 @@ export function createOutboxSubscribers(deps: ApiDeps): OutboxSubscriber[] {
     createPushSubscriber(deps, pushTransportFromEnv()),
     // P2-01: a verified disbursement tranche is priced from the lender's payout grid without anyone pressing calculate.
     createCommissionSubscriber(deps),
+    // P2-02: a sanction cancelled inside the lender's clawback window proposes the reversal (PENDING only — SOD-07
+    // still needs a second person to approve money going back out).
+    createClawbackSubscriber(deps),
     // P4-15: a verified bank-analysis provider webhook updates its analysis (fail closed on an unrecognised result).
     createBankAnalysisWebhookSubscriber(deps),
     // P4-08: the customer is told at each stage (a STAGE_MESSAGE job per matching channel), only for a tenant that switched it on.
@@ -235,5 +270,7 @@ export function createOutboxSubscribers(deps: ApiDeps): OutboxSubscriber[] {
     createFraudStageSubscriber(deps),
     // P4-02: a lead's score (0-100, with its reasons) follows every change of the lead and its calls; best effort.
     createLeadScoreSubscriber(deps),
+    // P4-03: a PAN held by two customers becomes one customer-to-customer duplicate review per pair (idempotent on the pair).
+    createCustomerDuplicateSubscriber(deps),
   ];
 }

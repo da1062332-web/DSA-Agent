@@ -1,11 +1,22 @@
 // OpenAPI paths for reporting (Contracts §1), registered by src/openapi.ts. Request schemas are the ones the routes
 // validate with. Every /v1 operation here needs an isolation case naming its operationId (tests/isolation/cases).
+import { MisExtractFilterObjectSchema } from '@dsa/contracts';
 import type { OpenAPIRegistry } from '@dsa/contracts/openapi';
 import { registerOperation } from '../../http/openapi-op';
 
 const tag = 'MOD-RPT Reporting';
 
 export function registerPaths(registry: OpenAPIRegistry): void {
+  // P4-05 (Bhushan): one standard MIS extract streamed as CSV (text/csv; mobile and email masked; audited with the filter used).
+  registerOperation(registry, {
+    method: 'get',
+    path: '/v1/reports/:code/extract',
+    operationId: 'API-RPT-MIS-001',
+    summary:
+      'Stream an MIS extract as CSV (RPT_MIS_RAW, RPT_WIP, RPT_SUD, RPT_GO_NO_GO, RPT_REJECT_REASONS); report.read and export.run, branch scope applied',
+    tag,
+    query: MisExtractFilterObjectSchema,
+  });
   registerOperation(registry, {
     method: 'get',
     path: '/v1/metric-definitions',

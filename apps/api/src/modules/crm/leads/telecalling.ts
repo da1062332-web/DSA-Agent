@@ -108,6 +108,15 @@ export function parseInput<T>(schema: z.ZodType<T, unknown>, body: unknown): T {
   );
 }
 
+/** TC-LEAD-WF2-020: a call moves the lead to IN PROGRESS, so it needs a person to hold it first. */
+export function assertCallable(lead: { owner_user_id: string | null }): void {
+  if (!lead.owner_user_id)
+    throw AppError.of(
+      'INVALID_STATE',
+      'Assign this lead to someone before logging a call. An unassigned lead cannot be worked yet.',
+    );
+}
+
 /** The state a call outcome moves an open lead to (unchanged for IN_PROGRESS and QUALIFIED leads). */
 export function stateAfterCall(
   state: LeadRow['state'],
@@ -146,6 +155,7 @@ export function registerTelecallingRoutes(
         { key, method: 'POST', path: `/v1/leads/${id}/call-outcomes`, body: input },
         async () => {
           const lead = await openLeadFor(repo, tx, ctx, id, version);
+          assertCallable(lead);
 
           const callbackAt = input.callbackAt ? new Date(input.callbackAt) : null;
           if (callbackAt) {
@@ -359,6 +369,12 @@ export function registerTelecallingRoutes(
         { key, method: 'POST', path: `/v1/leads/${id}/handover`, body: input },
         async () => {
           const lead = await openLeadFor(repo, tx, ctx, id, version);
+          // A handover moves a lead someone holds. An unassigned lead is assigned first (API-LEAD-006).
+          if (!lead.owner_user_id) {
+            throw AppError.of('INVALID_STATE', 'Assign the lead before handing it over.', [
+              { field: 'ownerUserId', issue: 'NOT_ASSIGNED' },
+            ]);
+          }
           const rmIds = (await directory.listBranchUsersWithRole!(tx, lead.branch_id, HANDOVER_ROLE)).map(
             (u) => u.userId,
           );

@@ -15,6 +15,7 @@ import {
   AppError,
   EmiCalculationRequestSchema,
   LENDER_MATCH_FIELDS,
+  LenderMatchOverrideRequestSchema,
   LenderMatchRunRequestSchema,
   moneyToPaise,
   paiseToMoney,
@@ -41,7 +42,7 @@ import { idempotencyKey, requireCtx } from '../../../http/request';
 import type { ApiDeps } from '../../types';
 import { iso, type Row } from './db';
 import { loadScopedApplication, readApplicantInputs } from './eligibility-inputs';
-import { businessDate, creditReportUsable } from './eligibility-rules';
+import { businessDate, creditReportUsable, isTerminal } from './eligibility-rules';
 import { loadBalanceTransfer } from './variants'; // P4-04 (Dipanshu)
 
 const RUN = 'lender_match.run' as const;
@@ -268,6 +269,17 @@ async function loadRun(tx: Tx, port: LenderPolicyPort, run: Row): Promise<Lender
     tx,
     r.rows.map((x) => String(x.policy_id)),
   );
+  // TC-WF3-014: the manager overrides of this run, by policy. The rule result itself is never changed.
+  const ov = await sql<Row>`
+    select policy_id, reason, overridden_by, overridden_at from lender_match_override where run_id = ${String(run.id)}`.execute(
+    tx,
+  );
+  const overrides = new Map(
+    ov.rows.map((o) => [
+      String(o.policy_id),
+      { reason: String(o.reason), overriddenBy: String(o.overridden_by), overriddenAt: iso(o.overridden_at) },
+    ]),
+  );
   const m = (v: unknown) => (v == null ? null : inr(v));
   return {
     id: String(run.id),
@@ -297,6 +309,7 @@ async function loadRun(tx: Tx, port: LenderPolicyPort, run: Row): Promise<Lender
         processingFee: m(x.processing_fee),
         rateMinBps: label?.rateMinBps ?? 0,
         rateMaxBps: label?.rateMaxBps ?? 0,
+        override: overrides.get(String(x.policy_id)) ?? null,
       };
     }),
     createdBy: String(run.created_by),
@@ -407,6 +420,86 @@ export function registerLenderMatchRoutes(router: Router, deps: ApiDeps): void {
       return loadRun(tx, port, r.rows[0]);
     });
     res.status(200).json(body);
+  });
+
+  // TC-WF3-014: a manager records an override of a NOT_ELIGIBLE result with a reason. Same permission as the eligibility override.
+  router.post('/applications/:id/lender-matches/:runId/overrides', async (req, res) => {
+    const ctx = requireCtx(req);
+    deps.authz.requirePermission(ctx, 'eligibility.override');
+    const key = idempotencyKey(req);
+    const input = LenderMatchOverrideRequestSchema.parse(req.body);
+    const applicationId = String(req.params.id);
+    const runId = String(req.params.runId);
+    const port = policyPort(deps);
+
+    const result = await deps.txRunner.withTenantTx(ctx, (tx) =>
+      withIdempotency(
+        tx,
+        ctx,
+        {
+          key,
+          method: 'POST',
+          path: `/v1/applications/${applicationId}/lender-matches/${runId}/overrides`,
+          body: input,
+        },
+        async () => {
+          // The application is locked first, so two overrides on one application run one after the other.
+          const app = await loadScopedApplication(tx, ctx, 'eligibility.override', applicationId, { lock: true });
+          if (isTerminal(String(app.status))) {
+            throw AppError.of(
+              'INVALID_STATE',
+              `Overrides are not accepted when the application is ${app.status}.`,
+            );
+          }
+          const runRow = await sql<Row>`
+            select * from lender_match_run where id = ${runId} and application_id = ${String(app.id)}`.execute(tx);
+          if (!runRow.rows[0]) throw AppError.of('NOT_FOUND', 'Lender match run not found.');
+          const latest = await sql<Row>`
+            select id from lender_match_run where application_id = ${String(app.id)}
+             order by evaluated_at desc, id desc limit 1`.execute(tx);
+          if (String(latest.rows[0]?.id) !== runId) {
+            throw AppError.of(
+              'INVALID_STATE',
+              'Only the latest lender match can be overridden. Run a new match first.',
+            );
+          }
+          const target = await sql<Row>`
+            select outcome from lender_match_result where run_id = ${runId} and policy_id = ${input.policyId}`.execute(tx);
+          if (!target.rows[0]) {
+            throw AppError.of('VALIDATION_ERROR', 'That lender policy is not part of this match.', [
+              { field: 'policyId', issue: 'NOT_FOUND' },
+            ]);
+          }
+          if (target.rows[0].outcome !== 'NOT_ELIGIBLE') {
+            throw AppError.of('INVALID_STATE', 'Only a Not eligible result can be overridden.');
+          }
+          const prior = await sql<Row>`
+            select id from lender_match_override where run_id = ${runId} and policy_id = ${input.policyId}`.execute(tx);
+          if (prior.rows[0]) {
+            throw AppError.of('INVALID_STATE', 'This result already has an override.');
+          }
+
+          const overrideId = deps.ids.next('lmo');
+          await sql`
+            insert into lender_match_override (id, tenant_id, run_id, policy_id, reason, overridden_by)
+            values (${overrideId}, ${ctx.principal.tenantId}, ${runId}, ${input.policyId}, ${input.reason}, ${ctx.principal.id})`.execute(
+            tx,
+          );
+          // The reason is free text and is kept out of the audit payload; the audit names the run and the policy.
+          await deps.audit.record(tx, ctx, {
+            action: 'lender_match.override',
+            entityType: 'LOAN_APPLICATION',
+            entityId: applicationId,
+            after: { runId, policyId: input.policyId },
+            permissionUsed: 'eligibility.override',
+          });
+          const body = await loadRun(tx, port, runRow.rows[0]);
+          return { status: 201, body, resourceRef: overrideId };
+        },
+      ),
+    );
+    if (result.replayed) res.set('Idempotent-Replayed', 'true');
+    res.status(result.status).json(result.body);
   });
 
   router.post('/emi-calculations', (req, res) => {

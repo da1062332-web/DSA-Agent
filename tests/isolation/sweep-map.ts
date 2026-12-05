@@ -8,8 +8,10 @@ export const SEGMENT_TABLE: Record<string, string> = {
   activities: 'activity',
   addresses: 'customer_address',
   adjustments: 'adjustment',
+  'agent-numbers': 'app_user', // P4-14: PUT /telephony/agent-numbers/{userId}
   agents: 'app_user',
   applications: 'loan_application',
+  calls: 'telephony_call', // P4-14
   'message-templates': 'message_template',
   'drip-campaigns': 'drip_campaign', // P4-08 (Prathamesh)
   messages: 'message',
@@ -45,12 +47,14 @@ export const SEGMENT_TABLE: Record<string, string> = {
   'evidence-packs': 'evidence_pack',
   executions: 'automation_execution',
   exports: 'export_job',
+  fees: 'lender_fee_record', // P4-09 (Devyani) — /lender-cases/{id}/fees/{feeId}
   'fraud-checks': 'fraud_check', // P4-16 (Prathamesh)
   imports: 'import_batch',
   incidents: 'incident_record',
   invoices: 'invoice',
   leads: 'lead',
   'lender-cases': 'lender_case',
+  'lender-matches': 'lender_match_run', // TC-WF3-014: POST /applications/{id}/lender-matches/{runId}/overrides
   'lender-policies': 'lender_policy', // P1-04 (Dipanshu)
   'lender-queries': 'lender_query',
   'lender-statements': 'lender_statement',

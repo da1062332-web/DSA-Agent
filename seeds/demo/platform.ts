@@ -297,6 +297,54 @@ export const ROLE_GRANTS_M139: Record<string, string[]> = {
   'ROLE-SALES-EXEC': ['complaint.create', 'complaint.read'],
 };
 
+// What migration M-149 (F-02 import of a DSA's existing data) grants. Additive; tools/rehearsal-0149.spec.ts checks the migration grants it
+// to this role alone. Undoing an import of existing data is the DSA owner's decision.
+export const ROLE_GRANTS_M149: Record<string, string[]> = {
+  'ROLE-ORG-OWNER': ['import.undo'],
+};
+
+// What migration M-165 (F-02 follow-up, owner decision 2026-12-05) grants: import.run, which the four F-02 targets require. M-033 granted it
+// only to the roles of the tenants that existed when it ran, and this seed never had it, so no role of a later tenant could import existing
+// data. The owner chose the DSA owner and the tenant administrator; undo (import.undo) stays the owner's. TEST-PERM-M165 compares this list
+// with the migration, verify and rollback.
+export const ROLE_GRANTS_M165: Record<string, string[]> = {
+  'ROLE-ORG-OWNER': ['import.run'],
+  'ROLE-TENANT-ADMIN': ['import.run'],
+};
+
+// What migration M-167 (owner decision 2026-12-05) grants: export.run, which the Data Exports tab, the MIS extract, invoice exports and the
+// TDS register download require. M-032 and M-056 granted it only to the roles of the tenants that existed when they ran, and this seed never
+// had it, so no role of a later tenant could export. The owner chose the DSA owner, the tenant administrator and finance. TEST-PERM-M167
+// compares this list with the migration, verify and rollback.
+export const ROLE_GRANTS_M167: Record<string, string[]> = {
+  'ROLE-ORG-OWNER': ['export.run'],
+  'ROLE-TENANT-ADMIN': ['export.run'],
+  'ROLE-FINANCE-EXEC': ['export.run'],
+};
+
+// What migration M-161 (manual test re-test 7 of 2026-12-03, DEF-22, owner Prathamesh) grants: message.send, the list of M-045. M-006 and
+// M-045 granted it only to the roles of the tenants that existed when they ran, and this seed never had it, so a tenant provisioned from it
+// had no Dispatch Message button. A test compares this list with the migration's rows and with tools/sql/0161/verify.sql (TEST-PERM-M161).
+export const ROLE_GRANTS_M161: Record<string, string[]> = {
+  'ROLE-ORG-OWNER': ['message.send'],
+  'ROLE-TENANT-ADMIN': ['message.send'],
+  'ROLE-BRANCH-MGR': ['message.send'],
+  'ROLE-TEAM-MGR': ['message.send'],
+  'ROLE-RM': ['message.send'],
+  'ROLE-SALES-EXEC': ['message.send'],
+  'ROLE-LOAN-OPS': ['message.send'],
+};
+
+// What migration M-117 (P4-14 telephony dialler, owner Bhushan) grants. Additive; a test compares this list with the migration's rows and with
+// tools/sql/batch/117.verify.sql. The telecaller, the RM and the branch manager place calls; managers and Compliance open recordings.
+export const ROLE_GRANTS_M117: Record<string, string[]> = {
+  'ROLE-SALES-EXEC': ['telephony.call'],
+  'ROLE-RM': ['telephony.call'],
+  'ROLE-BRANCH-MGR': ['telephony.call', 'call_recording.read'],
+  'ROLE-TEAM-MGR': ['call_recording.read'],
+  'ROLE-COMPLIANCE': ['call_recording.read'],
+};
+
 /** M-156 (P3-01 follow-up, 2026-12-01): the telecaller calls and hands over; the RM or a manager qualifies or disqualifies. */
 export const ROLE_GRANT_TRIMS_M156: Record<string, string[]> = {
   'ROLE-SALES-EXEC': ['lead.qualify'],
@@ -388,6 +436,10 @@ export const ROLES: RoleSeed[] = BASE_ROLES.map((r) => ({
       ...(ROLE_GRANTS_M136[r.code] ?? []),
       ...(ROLE_GRANTS_M124[r.code] ?? []),
       ...(ROLE_GRANTS_M139[r.code] ?? []),
+      ...(ROLE_GRANTS_M149[r.code] ?? []),
+      ...(ROLE_GRANTS_M161[r.code] ?? []),
+      ...(ROLE_GRANTS_M165[r.code] ?? []),
+      ...(ROLE_GRANTS_M167[r.code] ?? []),
     ]),
   ]
     .filter((p) => !(ROLE_GRANT_TRIMS[r.code] ?? []).includes(p))

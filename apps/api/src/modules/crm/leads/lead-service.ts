@@ -2,7 +2,9 @@
 import {
   AppError,
   coarseDisqualificationReason,
+  DEDUPE_MATCH_REASONS as DEDUPE_REASONS,
   DISQUALIFY_REASON_TYPES,
+  type DedupeMatchReason,
   type ApplicationPort,
   type AuditPort,
   type DecisionPort,
@@ -29,11 +31,23 @@ import {
   validatePincode,
 } from './normalizer';
 import { assertFollowUpTime, pickReason } from './reasons';
+import { findDedupeCandidates } from './lead-dedupe';
 import type { LeadAssignmentRow, LeadRepository, LeadRow, ReasonRow } from './repository';
 import { validateLeadTransition } from './state-machine';
 
 /** P4-01: the states in which an enquiry outcome may be recorded. */
 const ENQUIRY_OPEN_STATES: LeadRow['state'][] = ['NEW', 'CONTACT_ATTEMPTED', 'IN_PROGRESS', 'QUALIFIED'];
+
+/** P4-03: a year of birth may not be after the current year (the schema already bounds it to 1900-2100). */
+function checkBirthYear(year: number | null | undefined, now: Date): number | null {
+  if (year == null) return null;
+  if (year > now.getUTCFullYear()) {
+    throw AppError.of('VALIDATION_ERROR', 'The year of birth cannot be in the future.', [
+      { field: 'birthYear', issue: 'IN_FUTURE' },
+    ]);
+  }
+  return year;
+}
 
 function parseLockVersion(ifMatch: string): number {
   const cleaned = ifMatch.replace(/^W\//, '').replace(/^"|"$/g, '');
@@ -86,6 +100,7 @@ export class LeadService {
         : null,
       pincode: lead.pincode,
       preferredLanguage: lead.preferred_language ?? null,
+      birthYear: lead.birth_year ?? null,
       source: lead.source,
       subSource: lead.sub_source,
       campaign: lead.campaign,
@@ -151,6 +166,15 @@ export class LeadService {
     };
     const roundRobin = async (queueId: string) =>
       directory ? await directory.pickRoundRobin(tx, queueId) : null;
+    // The caller owns the lead when nothing routes it, unless the caller is a service (a lead-source webhook, a missed call): a service is not
+    // a user and cannot own a lead, so its lead goes to the branch's intake queue (P4-14).
+    const callerOrIntake = async (decisionRecordId: string | null) => {
+      if (ctx.principal.kind === 'SERVICE') {
+        const queueId = (await queueOf('INTAKE')) ?? (await queueOf('UNASSIGNED'));
+        if (queueId) return { ownerUserId: null, ownerQueueId: queueId, decisionRecordId };
+      }
+      return { ownerUserId: ctx.principal.id, ownerQueueId: null, decisionRecordId };
+    };
 
     if (input.preferredLanguage && directory?.findTelecallerQueue) {
       const telecaller = await directory.findTelecallerQueue(tx, {
@@ -213,11 +237,7 @@ export class LeadService {
           }
         }
       }
-      return {
-        ownerUserId: ctx.principal.id,
-        ownerQueueId: null,
-        decisionRecordId: decision.decisionRecordId,
-      };
+      return callerOrIntake(decision.decisionRecordId);
     }
 
     const intake = await queueOf('INTAKE');
@@ -227,7 +247,7 @@ export class LeadService {
         ? { ownerUserId: picked.userId, ownerQueueId: null, decisionRecordId: null }
         : { ownerUserId: null, ownerQueueId: intake, decisionRecordId: null };
     }
-    return { ownerUserId: ctx.principal.id, ownerQueueId: null, decisionRecordId: null };
+    return callerOrIntake(null);
   }
 
   /** A first-contact task needs an owner who can hold tasks: a user, or an active queue whose record types include TASK. */
@@ -299,6 +319,7 @@ export class LeadService {
     const emailNorm = normalizeEmail(input.email);
     const emailHash = emailNorm ? computeEmailHash(tenantId, emailNorm) : null;
     const pincode = validatePincode(input.pincode);
+    const birthYear = checkBirthYear(input.birthYear, ctx.now);
 
     // Free text S3 protection
     assertNoS3Data(input.fullName, 'fullName');
@@ -325,7 +346,8 @@ export class LeadService {
           facts: {
             pair: {
               same_mobile: existingMatches.length > 0,
-              same_email: false,
+              same_email:
+                !!emailHash && existingMatches.some((m) => !!m.email_hash && m.email_hash.equals(emailHash)),
               name_similarity: '1.0',
               days_since_existing_created: 0,
               same_branch: existingMatches.some((m) => m.branch_id === input.branchId),
@@ -358,6 +380,25 @@ export class LeadService {
         for (const m of existingMatches) duplicateCandidateIds.push(m.id);
       }
     }
+
+    // P4-03 (M-115): the e-mail and the name with birth year and pincode. These only ever flag a POSSIBLE duplicate; the mobile match
+    // above keeps its own classification. Each pair carries the reasons it matched.
+    const mobileFlagged = new Set(duplicateCandidateIds);
+    const matchReasons = new Map<string, DedupeMatchReason[]>(
+      [...mobileFlagged].map((id) => [id, ['MOBILE']]),
+    );
+    const extraCandidates = await findDedupeCandidates(
+      this.deps.repository,
+      tx,
+      tenantId,
+      { fullName: input.fullName, emailHash, pincode, birthYear },
+      existingMatches,
+    );
+    for (const c of extraCandidates) {
+      matchReasons.set(c.lead.id, c.reasons);
+      if (!mobileFlagged.has(c.lead.id)) duplicateCandidateIds.push(c.lead.id);
+    }
+    if (duplicateFlag === 'NONE' && extraCandidates.length > 0) duplicateFlag = 'POSSIBLE';
 
     // Owner determination (BR-DOM-003: owner required)
     let ownerUserId: string | null = null;
@@ -397,6 +438,7 @@ export class LeadService {
       amount_currency: input.indicativeAmount?.currency ?? 'INR',
       pincode: pincode,
       preferred_language: input.preferredLanguage ?? null,
+      birth_year: birthYear,
       source: input.source,
       sub_source: input.subSource ?? null,
       campaign: input.campaign ?? null,
@@ -409,6 +451,7 @@ export class LeadService {
       qual_requested_amount: null,
       qual_tenure_months: null,
       qual_purpose_code: null,
+      qual_monthly_income: null,
       owner_user_id: ownerUserId,
       owner_queue_id: ownerQueueId,
       priority: input.priority ?? 'MEDIUM',
@@ -446,6 +489,21 @@ export class LeadService {
     // 1. Insert Lead
     await this.deps.repository.insertLead(tx, leadRow);
 
+    // TC-LEAD-WF2-028: the first owner is an assignment too, so Assigned by, Assigned time and reason are filled from the start.
+    await this.deps.repository.insertLeadAssignment(tx, {
+      id: this.nextId('asg'),
+      tenant_id: tenantId,
+      lead_id: leadId,
+      from_user_id: null,
+      from_queue_id: null,
+      to_user_id: leadRow.owner_user_id,
+      to_queue_id: leadRow.owner_user_id ? null : leadRow.owner_queue_id,
+      reason_code: isOwnOnly ? 'MANUAL' : 'AUTO_ROUTING',
+      actor: ctx.principal.id,
+      decision_record_id: routingDecisionId,
+      assigned_at: now,
+    });
+
     // 1b. SUB-LEAD.04: each duplicate pair waits for a merge-or-dismiss decision (API-LEAD-008).
     if (duplicateFlag !== 'NONE' && this.deps.repository.insertDuplicateReviews) {
       await this.deps.repository.insertDuplicateReviews(
@@ -455,11 +513,30 @@ export class LeadService {
           tenant_id: tenantId,
           left_id: existingId,
           right_id: leadId,
-          classification: duplicateFlag as 'POSSIBLE' | 'EXACT' | 'ATTRIBUTION_CONFLICT',
+          classification: mobileFlagged.has(existingId)
+            ? (duplicateFlag as 'POSSIBLE' | 'EXACT' | 'ATTRIBUTION_CONFLICT')
+            : 'POSSIBLE',
           decision_record_id: duplicateDecisionId,
           created_by: ctx.principal.id,
+          match_reasons: matchReasons.get(existingId) ?? ['MOBILE'],
         })),
       );
+    }
+    // P4-03: the internal dedupe answer, kept with the lead (the lender case's dedupe view lists it). Ids and reasons only.
+    if (duplicateFlag !== 'NONE' && this.deps.repository.insertDedupeResult) {
+      const ids = [...new Set(duplicateCandidateIds)];
+      await this.deps.repository.insertDedupeResult(tx, {
+        id: this.nextId('ddr'),
+        tenant_id: tenantId,
+        subject_type: 'LEAD',
+        subject_id: leadId,
+        match_reasons: DEDUPE_REASONS.filter((r) =>
+          ids.some((id) => (matchReasons.get(id) ?? ['MOBILE']).includes(r)),
+        ),
+        matched_ids: ids,
+        checked_at: now,
+        recorded_by: ctx.principal.id,
+      });
     }
 
     // 2. Insert Consent Record
@@ -534,7 +611,12 @@ export class LeadService {
         event_version: 1,
         subject_type: 'LEAD',
         subject_id: leadId,
-        payload: { leadId, duplicateFlag, candidateIds: duplicateCandidateIds },
+        payload: {
+          leadId,
+          duplicateFlag,
+          candidateIds: duplicateCandidateIds,
+          matchReasons: DEDUPE_REASONS.filter((r) => [...matchReasons.values()].some((rs) => rs.includes(r))),
+        },
         correlation_id: ctx.correlationId,
         chain_depth: 0,
         created_at: now,
@@ -689,6 +771,7 @@ export class LeadService {
     }
     if (pincode !== undefined) updates.pincode = pincode;
     if (input.preferredLanguage !== undefined) updates.preferred_language = input.preferredLanguage;
+    if (input.birthYear !== undefined) updates.birth_year = checkBirthYear(input.birthYear, ctx.now);
     if (input.priority !== undefined) updates.priority = input.priority;
     if (input.tags !== undefined) updates.tags = input.tags;
     if (input.nextFollowUpAt !== undefined) {
@@ -1347,6 +1430,16 @@ export class LeadService {
         value: lead.mobile_e164,
         value_hash: lead.mobile_hash,
         is_primary: true,
+        created_at: now,
+        created_by: ctx.principal.id,
+      });
+
+      // TC-WF3-003 / TC-WF3-013: every converted customer gets a profile, carrying the monthly income entered at qualification,
+      // so the income shows on the customer and feeds eligibility. Without it the income was lost at conversion.
+      await this.deps.repository.insertCustomerProfile(tx, {
+        tenant_id: tenantId,
+        customer_id: customerId,
+        monthly_income: lead.qual_monthly_income,
         created_at: now,
         created_by: ctx.principal.id,
       });

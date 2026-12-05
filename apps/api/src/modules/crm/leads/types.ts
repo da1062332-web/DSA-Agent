@@ -98,6 +98,9 @@ export const LeadConsentInputSchema = z.object({
 });
 export type LeadConsentInput = z.infer<typeof LeadConsentInputSchema>;
 
+/** P4-03: a year of birth (never a full date of birth). The service also refuses a year after the current one. */
+export const BirthYearSchema = z.number().int().min(1900).max(2100);
+
 export const CreateLeadInputSchema = z.object({
   fullName: z.string().min(2).max(200),
   mobile: z.string().min(8).max(25),
@@ -119,6 +122,8 @@ export const CreateLeadInputSchema = z.object({
   tags: z.array(z.string()).optional().default([]),
   /** P3-01: routes the lead to a telecaller queue serving this language (migration 0116). */
   preferredLanguage: PreferredLanguageSchema.nullable().optional(),
+  /** P4-03 (M-115): the year of birth, when the form asks; with the name and pincode it finds a possible repeat borrower. */
+  birthYear: BirthYearSchema.nullable().optional(),
   consent: LeadConsentInputSchema,
 });
 export type CreateLeadInput = z.infer<typeof CreateLeadInputSchema>;
@@ -140,6 +145,8 @@ export const UpdateLeadInputSchema = z.object({
   qualTenureMonths: z.number().int().min(1).max(480).nullable().optional(),
   qualPurposeCode: z.string().nullable().optional(),
   preferredLanguage: PreferredLanguageSchema.nullable().optional(),
+  /** P4-03 (M-115): the year of birth (not the date of birth). */
+  birthYear: BirthYearSchema.nullable().optional(),
   /** P4-01: the enquiry outcome. NOT_INTERESTED needs reasonId (a NOT_INTERESTED reason); FOLLOW_UP needs nextFollowUpAt. */
   enquiryOutcome: EnquiryOutcomeSchema.optional(),
   reasonId: ReasonIdSchema.nullable().optional(),
@@ -161,6 +168,8 @@ export const LeadTransitionInputSchema = z.object({
       requestedAmount: MoneySchema,
       tenureMonths: z.number().int().min(1).max(480).nullable().optional(),
       purposeCode: z.string().nullable().optional(),
+      /** TC-WF3-003: the applicant's monthly income in INR, carried to the customer profile at conversion. */
+      monthlyIncome: z.number().nonnegative().max(1_000_000_000).nullable().optional(),
     })
     .optional(),
 });
@@ -212,6 +221,8 @@ export interface MaskedLeadResource {
   pincode: string | null;
   /** P3-01: ISO 639-1 upper case (EN, HI, MR, …), or null when not asked. */
   preferredLanguage: string | null;
+  /** P4-03 (M-115): the year of birth, or null when not asked. */
+  birthYear: number | null;
   source: string;
   subSource: string | null;
   campaign: string | null;

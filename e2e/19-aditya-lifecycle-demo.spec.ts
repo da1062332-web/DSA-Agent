@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
-import { ADITYA_PERSONAS, isHeaded } from './helpers/mock-session';
+import { ADITYA_PERSONAS, DEMO_PASSWORD, isHeaded } from './helpers/mock-session';
 import {
   AuthPage,
   LeadPage,
@@ -20,35 +20,35 @@ import {
  * Demonstrates the single unbroken end-to-end operational lifecycle for Adity Finserv Private Limited
  * with active credentials under the @adityfinserv.com domain, featuring male borrower Rahul Sharma:
  *
- * Stage 1:  Sales Intake Executive (sales@adityfinserv.com / Admin@123)
+ * Stage 1:  Sales Intake Executive (sales@adityfinserv.com)
  *           - Field intake for borrower Rahul Sharma (₹3,00,000 Personal Loan, Mumbai Central)
  *           - DPDP consent record & lifecycle advance: NEW -> CONTACT_ATTEMPTED -> IN_PROGRESS
  *           - Follow-up document task creation
- * Stage 2:  Branch Manager Mumbai (branchmgr@adityfinserv.com / Admin@123)
+ * Stage 2:  Branch Manager Mumbai (branchmgr@adityfinserv.com)
  *           - Supervises MUM01 branch intake queue & pipeline distribution
- * Stage 3:  Relationship Manager 1 (rm1@adityfinserv.com / Admin@123)
+ * Stage 3:  Relationship Manager 1 (rm1@adityfinserv.com)
  *           - Duplicate check validation (Zero conflicts)
  *           - Credit qualification: ₹75,000 monthly income, ₹3,00,000 approved, 36 months tenure
  *           - Atomic conversion to Master Customer (cus_demo_rahul_001) & Loan Application (app_aditya_rahul_001)
- * Stage 4:  Loan Operations Officer (loanops@adityfinserv.com / Admin@123)
+ * Stage 4:  Loan Operations Officer (loanops@adityfinserv.com)
  *           - Generation of secure 2FA customer upload link with 7-day TTL
  * Stage 5:  External Customer Secure Portal (Borrower Rahul Sharma)
  *           - Mobile 2FA verification (+91 ******3210, code 000000 / 123456)
  *           - Encrypted KYC document upload (rahul_pan_card.pdf with SHA-256 integrity hash)
- * Stage 6:  Document Verifier (verifier@adityfinserv.com / Admin@123)
+ * Stage 6:  Document Verifier (verifier@adityfinserv.com)
  *           - KYC attestation on Workbench (SOD-01): PAN Card marked ACCEPTED
  *           - Assessment finalization with POSITIVE verdict
- * Stage 7:  Loan Operations Officer (loanops@adityfinserv.com / Admin@123)
+ * Stage 7:  Loan Operations Officer (loanops@adityfinserv.com)
  *           - Sanction terms entry: ₹2,80,000 @ 11.5% fixed rate, 36 months
  *           - Disbursement Tranche #1 entry: ₹1,40,000 (UTR-ADITYA-20261119-001)
- * Stage 8:  Branch Manager Mumbai (branchmgr@adityfinserv.com / Admin@123)
+ * Stage 8:  Branch Manager Mumbai (branchmgr@adityfinserv.com)
  *           - SOD-04 Dual-Control Maker-Checker disbursal verification
- * Stage 9:  Finance Executive (finance@adityfinserv.com / Admin@123)
+ * Stage 9:  Finance Executive (finance@adityfinserv.com)
  *           - Commission calculation: 1.0% on ₹1,40,000 = ₹1,400.00
  *           - Payout request generation (SOD-03 Maker)
- * Stage 10: Commission Approver (commission@adityfinserv.com / Admin@123)
+ * Stage 10: Commission Approver (commission@adityfinserv.com)
  *           - SOD-03 Dual-Control payout review & authorization
- * Stage 11: Compliance Officer (compliance@adityfinserv.com / Admin@123)
+ * Stage 11: Compliance Officer (compliance@adityfinserv.com)
  *           - Cryptographic SHA-256 Merkle chain verification & evidence pack export
  */
 test.describe('Adity Finserv Origination-to-Payout Demonstration Suite', () => {
@@ -63,7 +63,7 @@ test.describe('Adity Finserv Origination-to-Payout Demonstration Suite', () => {
   const TRANCHE_ID = 'trn_aditya_rahul_001';
   const VRF_CASE_ID = 'vrf_case_rahul_001';
   const PAYOUT_ID = 'pay_req_aditya_rahul_001';
-  const STANDARD_PASSWORD = 'Admin@123';
+  const STANDARD_PASSWORD = DEMO_PASSWORD;
   const DOWNLOADS_ADHAR = 'C:/Users/Bhush/Downloads/Adhar card.pdf';
   const FIXTURE_ADHAR = path.resolve('e2e/fixtures/Adhar card.pdf');
   const adharCardPath = fs.existsSync(DOWNLOADS_ADHAR) ? DOWNLOADS_ADHAR : FIXTURE_ADHAR;
@@ -596,7 +596,7 @@ test.describe('Adity Finserv Origination-to-Payout Demonstration Suite', () => {
     });
 
     // =======================================================================
-    // STAGE 1: SALES INTAKE EXECUTIVE (sales@adityfinserv.com / Admin@123)
+    // STAGE 1: SALES INTAKE EXECUTIVE (sales@adityfinserv.com)
     // =======================================================================
     await authPage.loginAs(ADITYA_PERSONAS.salesExec, '/leads/new', STANDARD_PASSWORD);
     await leadPage.goto('/leads/new');
@@ -646,7 +646,7 @@ test.describe('Adity Finserv Origination-to-Payout Demonstration Suite', () => {
     await authPage.logout();
 
     // =======================================================================
-    // STAGE 2: BRANCH MANAGER MUMBAI (branchmgr@adityfinserv.com / Admin@123)
+    // STAGE 2: BRANCH MANAGER MUMBAI (branchmgr@adityfinserv.com)
     // =======================================================================
     await authPage.loginAs(ADITYA_PERSONAS.branchMgr, '/', STANDARD_PASSWORD);
     await dashboardPage.goto('/');
@@ -662,7 +662,7 @@ test.describe('Adity Finserv Origination-to-Payout Demonstration Suite', () => {
     await authPage.logout();
 
     // =======================================================================
-    // STAGE 3: RELATIONSHIP MANAGER 1 (rm1@adityfinserv.com / Admin@123)
+    // STAGE 3: RELATIONSHIP MANAGER 1 (rm1@adityfinserv.com)
     // =======================================================================
     await authPage.loginAs(ADITYA_PERSONAS.rm1, `/leads/${LEAD_ID}`, STANDARD_PASSWORD);
     await leadPage.goto(`/leads/${LEAD_ID}`);
@@ -698,7 +698,7 @@ test.describe('Adity Finserv Origination-to-Payout Demonstration Suite', () => {
     await authPage.logout();
 
     // =======================================================================
-    // STAGE 4: LOAN OPERATIONS (loanops@adityfinserv.com / Admin@123)
+    // STAGE 4: LOAN OPERATIONS (loanops@adityfinserv.com)
     // =======================================================================
     await authPage.loginAs(
       ADITYA_PERSONAS.loanOps,
@@ -828,7 +828,7 @@ test.describe('Adity Finserv Origination-to-Payout Demonstration Suite', () => {
     await customerContext.close();
 
     // =======================================================================
-    // STAGE 6: DOCUMENT VERIFIER (verifier@adityfinserv.com / Admin@123)
+    // STAGE 6: DOCUMENT VERIFIER (verifier@adityfinserv.com)
     // =======================================================================
     await authPage.loginAs(ADITYA_PERSONAS.docVerifier, '/verifications', STANDARD_PASSWORD);
     await vrfPage.showBanner(
@@ -873,7 +873,7 @@ test.describe('Adity Finserv Origination-to-Payout Demonstration Suite', () => {
     await authPage.logout();
 
     // =======================================================================
-    // STAGE 7: LOAN OPERATIONS (loanops@adityfinserv.com / Admin@123)
+    // STAGE 7: LOAN OPERATIONS (loanops@adityfinserv.com)
     // Sanction recording & disbursement tranche #1 logging
     // =======================================================================
     await authPage.loginAs(ADITYA_PERSONAS.loanOps, `/sanctions/${CASE_ID}`, STANDARD_PASSWORD);
@@ -904,7 +904,7 @@ test.describe('Adity Finserv Origination-to-Payout Demonstration Suite', () => {
     await authPage.logout();
 
     // =======================================================================
-    // STAGE 8: BRANCH MANAGER MUMBAI (branchmgr@adityfinserv.com / Admin@123)
+    // STAGE 8: BRANCH MANAGER MUMBAI (branchmgr@adityfinserv.com)
     // Maker-Checker dual-control disbursal verification (SOD-04)
     // =======================================================================
     await authPage.loginAs(ADITYA_PERSONAS.branchMgr, `/sanctions/${CASE_ID}`, STANDARD_PASSWORD);
@@ -929,7 +929,7 @@ test.describe('Adity Finserv Origination-to-Payout Demonstration Suite', () => {
     await authPage.logout();
 
     // =======================================================================
-    // STAGE 9: FINANCE EXECUTIVE (finance@adityfinserv.com / Admin@123)
+    // STAGE 9: FINANCE EXECUTIVE (finance@adityfinserv.com)
     // Commission calculation & payout request submission (SOD-03 Maker)
     // =======================================================================
     await authPage.loginAs(ADITYA_PERSONAS.financeExec, '/payouts', STANDARD_PASSWORD);
@@ -946,7 +946,7 @@ test.describe('Adity Finserv Origination-to-Payout Demonstration Suite', () => {
     await authPage.logout();
 
     // =======================================================================
-    // STAGE 10: COMMISSION APPROVER (commission@adityfinserv.com / Admin@123)
+    // STAGE 10: COMMISSION APPROVER (commission@adityfinserv.com)
     // SOD-03 Dual Control payout review & approval (SOD-03 Checker)
     // =======================================================================
     await authPage.loginAs(ADITYA_PERSONAS.commissionApprover, '/payouts', STANDARD_PASSWORD);
@@ -974,7 +974,7 @@ test.describe('Adity Finserv Origination-to-Payout Demonstration Suite', () => {
     await authPage.logout();
 
     // =======================================================================
-    // STAGE 11: COMPLIANCE OFFICER (compliance@adityfinserv.com / Admin@123)
+    // STAGE 11: COMPLIANCE OFFICER (compliance@adityfinserv.com)
     // Cryptographic audit chain SHA-256 verification & evidence pack export
     // =======================================================================
     await authPage.loginAs(ADITYA_PERSONAS.compliance, '/audit', STANDARD_PASSWORD);

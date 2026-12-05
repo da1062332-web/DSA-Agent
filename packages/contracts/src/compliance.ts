@@ -25,6 +25,8 @@ export const CONSENT_PURPOSES = [
   'BANK_STATEMENT_ANALYSIS',
   // Added 2026-11-28 (additive, P1-05, migration 0130): consent to pull a credit-bureau report. Its purpose_target is the bureau.
   'BUREAU_PULL',
+  // Added 2026-12-04 (additive, P4-14, migration 0117): consent to record a phone call. No purpose_target.
+  'CALL_RECORDING',
 ] as const;
 export type ConsentPurposeCode = (typeof CONSENT_PURPOSES)[number];
 export const ConsentPurposeSchema = z.enum(CONSENT_PURPOSES);

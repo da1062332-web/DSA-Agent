@@ -68,6 +68,37 @@ describe('P1-04 lender matches: permissions and headers', () => {
     expect(res.status).toBe(503);
     expect(code(res)).toBe('DEPENDENCY_UNAVAILABLE');
   });
+
+  it('TC-WF3-014 an override needs eligibility.override: lender_match.run alone is 403, and an Idempotency-Key is needed', async () => {
+    const body = { policyId: 'lpo_01JD8Y3Z4K5M6N7P8Q9R0S1T2V', reason: 'Customer has a salary account with us' };
+    const denied = await request(as(['lender_match.run']))
+      .post(`/v1/applications/${APP}/lender-matches/lmr_01JD8Y3Z4K5M6N7P8Q9R0S1T2V/overrides`)
+      .set('Idempotency-Key', 'lmo-unit-01')
+      .send(body);
+    expect(denied.status).toBe(403);
+    expect(code(denied)).toBe('FORBIDDEN');
+    const noKey = await request(as(['eligibility.override']))
+      .post(`/v1/applications/${APP}/lender-matches/lmr_01JD8Y3Z4K5M6N7P8Q9R0S1T2V/overrides`)
+      .send(body);
+    expect(noKey.status).toBe(400);
+    expect(code(noKey)).toBe('MALFORMED_REQUEST');
+  });
+
+  it('TC-WF3-014 an override reason of 10 to 500 characters, with no identity numbers, and a policy id are required', async () => {
+    for (const body of [
+      { policyId: 'lpo_01JD8Y3Z4K5M6N7P8Q9R0S1T2V', reason: 'too short' },
+      { policyId: 'lpo_01JD8Y3Z4K5M6N7P8Q9R0S1T2V', reason: 'PAN ABCDE1234F is on file here' },
+      { reason: 'Customer has a salary account with us' },
+      { policyId: 'lpo_01JD8Y3Z4K5M6N7P8Q9R0S1T2V', reason: 'Customer has a salary account', tenantId: 'ten_x' },
+    ]) {
+      const res = await request(as(['eligibility.override']))
+        .post(`/v1/applications/${APP}/lender-matches/lmr_01JD8Y3Z4K5M6N7P8Q9R0S1T2V/overrides`)
+        .set('Idempotency-Key', 'lmo-unit-02')
+        .send(body);
+      expect(res.status, JSON.stringify(body)).toBe(422);
+      expect(code(res)).toBe('VALIDATION_ERROR');
+    }
+  });
 });
 
 describe('P1-04 EMI calculator', () => {

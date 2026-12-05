@@ -1,9 +1,10 @@
 // MOD-ORG work queues (owner: Dev 1) — API-ORG-011 POST /v1/work-queues (Idem) · API-ORG-012 GET /v1/work-queues
 // (restored, TASK-435) · API-ORG-013 PATCH /v1/work-queues/{id} · API-ORG-014 PUT /v1/work-queues/{id}/members.
 // One INTAKE and one UNASSIGNED queue per branch (unique indexes). Round-robin assignment is UserDirectoryPort.
-// Reads: any signed-in user. Queues: config.manage. Members: user.manage, within the caller's branch scope (API-ORG-014).
+// Reads: any signed-in user. Queues: config.manage. Members: team.manage, or its parents config.manage or user.manage, within the
+// caller's branch scope (API-ORG-014; widened from user.manage alone by owner decision 2026-12-05).
 // P3-01: languages and pincodePrefixes make a queue a telecaller queue for lead routing (migration 0116).
-import { AppError, type Tx } from '@dsa/contracts';
+import { AppError, type PermissionCode, type Tx, withLegacy } from '@dsa/contracts';
 import { requirePermissionForBranch, withIdempotency } from '@dsa/kernel';
 import type { Router } from 'express';
 import { sql } from 'kysely';
@@ -26,6 +27,9 @@ import {
   type WorkQueue,
   type WorkQueueDetail,
 } from './schemas';
+
+// Who may replace a queue's members: team.manage and its parents, each only within the scope of its grant.
+const MEMBER_ADMIN: PermissionCode[] = withLegacy('team.manage');
 
 const QUEUE_WITH_COUNT = sql`(
   select q.*, (select count(*)::int from work_queue_member m
@@ -207,14 +211,17 @@ export function registerQueueRoutes(router: Router, deps: ApiDeps): void {
 
   router.put('/work-queues/:id/members', async (req, res) => {
     const ctx = requireCtx(req);
-    deps.authz.requirePermission(ctx, 'user.manage');
+    // Fast 403 before any database work when the caller holds none of the codes at any scope.
+    if (!ctx.principal.grants.some((g) => MEMBER_ADMIN.includes(g.code))) {
+      requirePermissionForBranch(ctx, MEMBER_ADMIN, null);
+    }
     const version = ifMatchVersion(req);
     const input = WorkQueueMembersPut.parse(req.body);
     const wanted = new Map(input.members.map((m) => [m.userId, m]));
 
     const queue = await deps.txRunner.withTenantTx(ctx, async (tx) => {
       const current = await loadForUpdate(tx, 'work_queue', req.params.id, 'Work queue');
-      requirePermissionForBranch(ctx, ['user.manage'], (current.branch_id as string | null) ?? null);
+      const used = requirePermissionForBranch(ctx, MEMBER_ADMIN, (current.branch_id as string | null) ?? null);
       await requireActiveUsers(tx, [...wanted.keys()], 'members');
 
       const active = await sql<{ id: string; user_id: string; can_pick: boolean; can_assign: boolean }>`
@@ -256,7 +263,7 @@ export function registerQueueRoutes(router: Router, deps: ApiDeps): void {
           })),
         },
         after: { members: input.members },
-        permissionUsed: 'user.manage',
+        permissionUsed: used,
       });
       return loadQueueDetail(tx, String(current.id));
     });

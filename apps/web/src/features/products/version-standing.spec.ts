@@ -1,5 +1,7 @@
 // Manual test re-test 2026-12-02, LND-04 / DEF-21: a version starting tomorrow was labelled HISTORICAL while the toast said "pinned as
 // active", and a date clash read "effectiveFrom: not_after_latest".
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ApiError } from '../../api/client';
 import {
@@ -68,5 +70,13 @@ describe('product version standing (DEF-21)', () => {
     expect(new Date(effectiveFromFor('2026-12-10', now)).getTime()).toBe(
       new Date('2026-12-10T00:00:00').getTime(),
     );
+  });
+
+  it('TEST-UI-PRD-VER-06 re-test 2 2026-12-03: the product header shows Not set for a missing rate or fee, never made-up terms', () => {
+    const page = readFileSync(path.join(import.meta.dirname, 'ProductDetailPage.tsx'), 'utf8');
+    expect(page).not.toContain('Variable / Floating');
+    expect(page).not.toContain('As applicable');
+    expect(page).toMatch(/illustrativeRateText \|\| <NotSet \/>/);
+    expect(page).toMatch(/feeText \|\| <NotSet \/>/);
   });
 });

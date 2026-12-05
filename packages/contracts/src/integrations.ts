@@ -298,6 +298,20 @@ export const STANDARD_CAPABILITY_DESCRIPTORS: CapabilityDescriptor[] = [
     supportedProviders: ['FRAUD_REST', 'MOCK'],
   },
   {
+    // P4-14 (additive, 2026-12-04, owner Bhushan). Click-to-call: the provider rings the agent's registered phone, then the customer, and reports
+    // the call by a callback our URL signature proves. A missed call or an IVR choice becomes a lead. The vendor is an open decision: Exotel is the
+    // first adapter; MOCK_TELEPHONY is simulated and refused in production. Numbers are S2. Optional configuration: subdomain (api.exotel.com or
+    // api.in.exotel.com), callerId (the virtual number shown to the customer), missedCallBranchId and missedCallProductCategory.
+    capability: 'TELEPHONY.CALL',
+    displayName: 'Click-to-call Telephony',
+    category: 'TELEPHONY',
+    description:
+      'Bridges an agent and a customer, reports the call (status, duration, recording) and turns a missed call or an IVR choice into a lead',
+    requiredConfigFields: ['callerId'],
+    dataClassification: 'S2',
+    supportedProviders: ['EXOTEL', 'MOCK_TELEPHONY'],
+  },
+  {
     capability: 'STORAGE.DOC_SCAN',
     displayName: 'Document Malware Scan',
     category: 'STORAGE',

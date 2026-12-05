@@ -1,5 +1,5 @@
 // apps/api/src/modules/crm/leads/repository.ts — owner: Dev 5 (ENT-020 persistence)
-import { AppError, type Tx } from '@dsa/contracts';
+import { AppError, type DedupeMatchReason, type Tx } from '@dsa/contracts';
 import { sql } from 'kysely';
 import type { ApplicantType, DuplicateFlag, LeadPriority, LeadState, ProductCategory } from './types';
 
@@ -29,6 +29,8 @@ export interface LeadRow {
   /** M-114 (P4-02): 0-100 and its reasons; absent on rows read before the columns existed. Written only by lead-score.ts. */
   score?: number | null;
   score_reasons?: unknown;
+  /** M-115 (P4-03): the year of birth a lead form may ask for; used only by the possible-duplicate match. */
+  birth_year?: number | null;
   source: string;
   sub_source: string | null;
   campaign: string | null;
@@ -41,6 +43,8 @@ export interface LeadRow {
   qual_requested_amount: string | null;
   qual_tenure_months: number | null;
   qual_purpose_code: string | null;
+  /** TC-WF3-003 (M-161): monthly income entered at qualification. numeric(18,2) comes back as a string. */
+  qual_monthly_income: string | null;
   owner_user_id: string | null;
   owner_queue_id: string | null;
   priority: LeadPriority;
@@ -158,6 +162,15 @@ export interface CustomerRow {
   updated_by: string;
 }
 
+/** TC-WF3-003 / TC-WF3-013: the customer profile created at conversion, carrying the income captured at qualification. */
+export interface CustomerProfileRow {
+  tenant_id: string;
+  customer_id: string;
+  monthly_income: string | null;
+  created_at: Date;
+  created_by: string;
+}
+
 export interface CustomerContactPointRow {
   id: string;
   tenant_id: string;
@@ -255,12 +268,24 @@ export interface LeadRepository {
   insertCustomer(tx: Tx, customer: CustomerRow): Promise<void>;
   findCustomerById(tx: Tx, tenantId: string, id: string): Promise<CustomerRow | null>;
   insertCustomerContactPoint(tx: Tx, cp: CustomerContactPointRow): Promise<void>;
+  insertCustomerProfile(tx: Tx, profile: CustomerProfileRow): Promise<void>;
   insertOutboxEvent(tx: Tx, event: OutboxEventRow): Promise<void>;
   insertAuditEvent(tx: Tx, audit: AuditEventRow): Promise<void>;
   getIdempotency(tx: Tx, tenantId: string, principalId: string, key: string): Promise<IdempotencyRow | null>;
   saveIdempotency(tx: Tx, row: IdempotencyRow): Promise<void>;
   /** SUB-LEAD.04: queue duplicate pairs for review (M-074). Optional: the in-memory test repository has no queue. */
   insertDuplicateReviews?(tx: Tx, rows: DuplicateReviewRow[]): Promise<void>;
+  /** P4-03 (M-115): leads of the tenant with this e-mail hash, newest first (at most 10). */
+  findLeadsByEmailHash?(tx: Tx, tenantId: string, emailHash: Buffer): Promise<LeadRow[]>;
+  /** P4-03 (M-115): leads of the tenant with this pincode and year of birth, newest first (at most 200); the caller compares names. */
+  findLeadsByPincodeAndBirthYear?(
+    tx: Tx,
+    tenantId: string,
+    pincode: string,
+    birthYear: number,
+  ): Promise<LeadRow[]>;
+  /** P4-03 (M-115): one internal dedupe answer (the CRM's own match). */
+  insertDedupeResult?(tx: Tx, row: InternalDedupeResultRow): Promise<void>;
   /** P4-01 (M-113): a reason of this tenant, retired ones included; null when unknown here. */
   findReasonById(tx: Tx, tenantId: string, id: string): Promise<ReasonRow | null>;
   /** P4-01 (M-113): append one row to the lead's follow-up thread. */
@@ -282,6 +307,20 @@ export interface DuplicateReviewRow {
   classification: 'POSSIBLE' | 'EXACT' | 'ATTRIBUTION_CONFLICT';
   decision_record_id: string | null;
   created_by: string;
+  /** P4-03 (M-115): why the pair was flagged. */
+  match_reasons: DedupeMatchReason[];
+}
+
+/** P4-03 (M-115): the CRM's own dedupe answer on a lead or customer: the ids it matched and why. */
+export interface InternalDedupeResultRow {
+  id: string;
+  tenant_id: string;
+  subject_type: 'LEAD' | 'CUSTOMER';
+  subject_id: string;
+  match_reasons: DedupeMatchReason[];
+  matched_ids: string[];
+  checked_at: Date;
+  recorded_by: string;
 }
 
 /** Real SQL implementation of LeadRepository using Kysely SQL against PostgreSQL. */
@@ -292,12 +331,41 @@ export class SqlLeadRepository implements LeadRepository {
       const pairHash = [r.left_id, r.right_id].sort().join(':');
       await sql`
         INSERT INTO duplicate_review (id, tenant_id, left_id, right_id, classification, pair_hash, decision_record_id,
-                                      created_by, updated_by)
+                                      created_by, updated_by, match_reasons)
         VALUES (${r.id}, ${r.tenant_id}, ${r.left_id}, ${r.right_id}, ${r.classification}, ${pairHash},
-                ${r.decision_record_id}, ${r.created_by}, ${r.created_by})
+                ${r.decision_record_id}, ${r.created_by}, ${r.created_by}, ${r.match_reasons}::text[])
         ON CONFLICT (tenant_id, pair_hash) WHERE status = 'OPEN' DO NOTHING
       `.execute(tx);
     }
+  }
+
+  async findLeadsByEmailHash(tx: Tx, tenantId: string, emailHash: Buffer): Promise<LeadRow[]> {
+    const result = await sql<LeadRow>`
+      SELECT * FROM lead WHERE tenant_id = ${tenantId} AND email_hash = ${emailHash} AND state <> 'MERGED'
+       ORDER BY created_at DESC LIMIT 10`.execute(tx);
+    return result.rows;
+  }
+
+  async findLeadsByPincodeAndBirthYear(
+    tx: Tx,
+    tenantId: string,
+    pincode: string,
+    birthYear: number,
+  ): Promise<LeadRow[]> {
+    // lead_dedupe_fuzzy_idx (M-115). The names are compared by the caller (normalisedNameKey), never in a log.
+    const result = await sql<LeadRow>`
+      SELECT * FROM lead
+       WHERE tenant_id = ${tenantId} AND pincode = ${pincode} AND birth_year = ${birthYear} AND state <> 'MERGED'
+       ORDER BY created_at DESC LIMIT 200`.execute(tx);
+    return result.rows;
+  }
+
+  async insertDedupeResult(tx: Tx, r: InternalDedupeResultRow): Promise<void> {
+    await sql`
+      INSERT INTO dedupe_result (id, tenant_id, source, subject_type, subject_id, outcome, match_reasons, matched_ids, checked_at,
+                                 recorded_by)
+      VALUES (${r.id}, ${r.tenant_id}, 'INTERNAL', ${r.subject_type}, ${r.subject_id}, 'MATCH', ${r.match_reasons}::text[],
+              ${r.matched_ids.slice(0, 20)}::text[], ${r.checked_at}, ${r.recorded_by})`.execute(tx);
   }
 
   async insertLead(tx: Tx, lead: LeadRow): Promise<void> {
@@ -308,6 +376,7 @@ export class SqlLeadRepository implements LeadRepository {
         campaign, utm, connector_id, state, owner_user_id, owner_queue_id, priority,
         duplicate_flag, duplicate_candidate_ids, last_duplicate_decision_id, last_routing_decision_id,
         contact_attempts, tags, lock_version, created_at, created_by, updated_at, updated_by, preferred_language
+        ${lead.birth_year != null ? sql`, birth_year` : sql``}
       ) VALUES (
         ${lead.id}, ${lead.tenant_id}, ${lead.branch_id}, ${lead.full_name}, ${lead.mobile_e164},
         ${lead.mobile_hash}, ${lead.email}, ${lead.email_hash}, ${lead.product_category},
@@ -318,6 +387,7 @@ export class SqlLeadRepository implements LeadRepository {
         ${lead.last_duplicate_decision_id}, ${lead.last_routing_decision_id},
         ${lead.contact_attempts}, ${lead.tags}, ${lead.lock_version}, ${lead.created_at},
         ${lead.created_by}, ${lead.updated_at}, ${lead.updated_by}, ${lead.preferred_language ?? null}
+        ${lead.birth_year != null ? sql`, ${lead.birth_year}` : sql``}
       )
     `.execute(tx);
   }
@@ -459,6 +529,7 @@ export class SqlLeadRepository implements LeadRepository {
         qual_requested_amount = ${updates.qual_requested_amount !== undefined ? updates.qual_requested_amount : existing.qual_requested_amount},
         qual_tenure_months = ${updates.qual_tenure_months !== undefined ? updates.qual_tenure_months : existing.qual_tenure_months},
         qual_purpose_code = ${updates.qual_purpose_code !== undefined ? updates.qual_purpose_code : existing.qual_purpose_code},
+        qual_monthly_income = ${updates.qual_monthly_income !== undefined ? updates.qual_monthly_income : existing.qual_monthly_income},
         owner_user_id = ${updates.owner_user_id !== undefined ? updates.owner_user_id : existing.owner_user_id},
         owner_queue_id = ${updates.owner_queue_id !== undefined ? updates.owner_queue_id : existing.owner_queue_id},
         customer_id = ${updates.customer_id !== undefined ? updates.customer_id : existing.customer_id},
@@ -476,6 +547,10 @@ export class SqlLeadRepository implements LeadRepository {
           updates.enquiry_outcome !== undefined ? sql`enquiry_outcome = ${updates.enquiry_outcome},` : sql``
         }
         ${updates.reason_id !== undefined ? sql`reason_id = ${updates.reason_id},` : sql``}
+        ${
+          // M-115 (P4-03): written only when the change sets it, as for the M-113 columns above.
+          updates.birth_year !== undefined ? sql`birth_year = ${updates.birth_year},` : sql``
+        }
         lock_version = ${nextLockVersion},
         updated_at = ${now},
         updated_by = ${updates.updated_by ?? existing.updated_by}
@@ -619,6 +694,18 @@ export class SqlLeadRepository implements LeadRepository {
     `.execute(tx);
   }
 
+  async insertCustomerProfile(tx: Tx, profile: CustomerProfileRow): Promise<void> {
+    await sql`
+      INSERT INTO customer_profile (
+        tenant_id, customer_id, monthly_income, lock_version,
+        created_at, created_by, updated_at, updated_by
+      ) VALUES (
+        ${profile.tenant_id}, ${profile.customer_id}, ${profile.monthly_income}, 1,
+        ${profile.created_at}, ${profile.created_by}, ${profile.created_at}, ${profile.created_by}
+      )
+    `.execute(tx);
+  }
+
   async insertOutboxEvent(tx: Tx, event: OutboxEventRow): Promise<void> {
     await sql`
       INSERT INTO outbox_event (
@@ -686,11 +773,27 @@ export class InMemoryLeadRepository implements LeadRepository {
   readonly assignments: LeadAssignmentRow[] = [];
   readonly customers = new Map<string, CustomerRow>();
   readonly contactPoints = new Map<string, CustomerContactPointRow>();
+  readonly customerProfiles = new Map<string, CustomerProfileRow>();
   readonly outboxEvents: OutboxEventRow[] = [];
   readonly auditEvents: AuditEventRow[] = [];
   readonly idempotencyRecords = new Map<string, IdempotencyRow>();
   readonly reasons = new Map<string, ReasonRow>();
   readonly enquiryHistory: LeadEnquiryHistoryRow[] = [];
+  /** P4-03: the reviews and internal dedupe answers written at capture, for unit tests. */
+  readonly duplicateReviews: DuplicateReviewRow[] = [];
+  readonly dedupeResults: InternalDedupeResultRow[] = [];
+
+  async insertDuplicateReviews(_tx: Tx, rows: DuplicateReviewRow[]): Promise<void> {
+    for (const r of rows) {
+      const pair = [r.left_id, r.right_id].sort().join(':');
+      if (!this.duplicateReviews.some((d) => [d.left_id, d.right_id].sort().join(':') === pair))
+        this.duplicateReviews.push({ ...r });
+    }
+  }
+
+  async insertDedupeResult(_tx: Tx, row: InternalDedupeResultRow): Promise<void> {
+    this.dedupeResults.push({ ...row });
+  }
 
   async insertLead(_tx: Tx, lead: LeadRow): Promise<void> {
     this.leads.set(lead.id, { ...lead });
@@ -703,6 +806,39 @@ export class InMemoryLeadRepository implements LeadRepository {
 
   async findLeadByIdForUpdate(_tx: Tx, tenantId: string, id: string): Promise<LeadRow | null> {
     return this.findLeadById(_tx, tenantId, id);
+  }
+
+  async findLeadsByEmailHash(_tx: Tx, tenantId: string, emailHash: Buffer): Promise<LeadRow[]> {
+    return Array.from(this.leads.values())
+      .filter(
+        (l) =>
+          l.tenant_id === tenantId &&
+          l.state !== 'MERGED' &&
+          l.email_hash &&
+          Buffer.compare(l.email_hash, emailHash) === 0,
+      )
+      .sort((a, b) => b.created_at.getTime() - a.created_at.getTime())
+      .slice(0, 10)
+      .map((l) => ({ ...l }));
+  }
+
+  async findLeadsByPincodeAndBirthYear(
+    _tx: Tx,
+    tenantId: string,
+    pincode: string,
+    birthYear: number,
+  ): Promise<LeadRow[]> {
+    return Array.from(this.leads.values())
+      .filter(
+        (l) =>
+          l.tenant_id === tenantId &&
+          l.state !== 'MERGED' &&
+          l.pincode === pincode &&
+          l.birth_year === birthYear,
+      )
+      .sort((a, b) => b.created_at.getTime() - a.created_at.getTime())
+      .slice(0, 200)
+      .map((l) => ({ ...l }));
   }
 
   async findLeadsByMobileHash(_tx: Tx, tenantId: string, mobileHashes: Buffer[]): Promise<LeadRow[]> {
@@ -782,7 +918,11 @@ export class InMemoryLeadRepository implements LeadRepository {
     if (hasMore && leads.length > 0) {
       const last = leads[leads.length - 1]!;
       nextCursor = Buffer.from(
-        JSON.stringify({ k: last.created_at.toISOString(), id: last.id, ...(byScore ? { s: scoreOf(last) } : {}) }),
+        JSON.stringify({
+          k: last.created_at.toISOString(),
+          id: last.id,
+          ...(byScore ? { s: scoreOf(last) } : {}),
+        }),
       ).toString('base64url');
     }
 
@@ -880,6 +1020,10 @@ export class InMemoryLeadRepository implements LeadRepository {
 
   async insertCustomerContactPoint(_tx: Tx, cp: CustomerContactPointRow): Promise<void> {
     this.contactPoints.set(cp.id, { ...cp });
+  }
+
+  async insertCustomerProfile(_tx: Tx, profile: CustomerProfileRow): Promise<void> {
+    this.customerProfiles.set(profile.customer_id, { ...profile });
   }
 
   async insertOutboxEvent(_tx: Tx, event: OutboxEventRow): Promise<void> {

@@ -106,6 +106,16 @@ export function createChannelProviderPort(options: ChannelProviderPortOptions): 
         subject: request.subject,
         body: request.body,
         correlationId: request.correlationId,
+        // P4-05: a scheduled report's CSV. The key `content` is one the registry's call-log masking omits, so the file never reaches a log.
+        ...(request.attachments && request.attachments.length > 0
+          ? {
+              attachments: request.attachments.map((a) => ({
+                filename: a.filename,
+                contentType: a.contentType,
+                content: a.contentBase64,
+              })),
+            }
+          : {}),
       };
       return send(tx, ctx, EMAIL_CAPABILITY, input, request.correlationId);
     },

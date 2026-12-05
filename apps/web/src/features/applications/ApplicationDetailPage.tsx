@@ -148,6 +148,10 @@ export function ApplicationDetailPage() {
       <Box sx={{ mt: 2.5 }}>
         <RiskCard applicationId={a.id} />
       </Box>
+      {/* TC-WF3-012: Cancel, Send back and Withdraw are on the overview too, not only inside the steps. */}
+      <Box sx={{ mt: 2.5 }}>
+        <TransitionCard app={a} />
+      </Box>
       <Box sx={{ mt: 2.5 }}>
         <Section title="Status history" testId="application.activity-history">
           <StatusTimeline entries={entries} />

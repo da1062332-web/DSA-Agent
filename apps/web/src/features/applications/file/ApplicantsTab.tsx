@@ -100,7 +100,8 @@ function ProfileCard({ party }: { party: Party }) {
         underline="hover"
         sx={{ display: 'inline-block', mt: 1.5 }}
       >
-        Open customer profile
+        {/* TC-WF3-004: when income is missing, the link says where to enter it. */}
+        {p?.monthlyIncome ? 'Open customer profile' : 'Enter income and EMIs on the customer profile'}
       </Link>
     </Box>
   );

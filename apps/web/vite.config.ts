@@ -1,5 +1,5 @@
 import react from '@vitejs/plugin-react';
-import { loadEnv } from 'vite';
+import { loadEnv, type ProxyOptions } from 'vite';
 import { defineConfig } from 'vitest/config';
 import { pwaServiceWorker } from './src/pwa/vite-plugin'; // P3-02 (Dipanshu)
 
@@ -9,6 +9,23 @@ export default defineConfig(({ mode }) => {
   // VITE_API_PROXY_TARGET lets the page call its own origin (VITE_API_BASE_URL=http://localhost:5173) while the proxy forwards to the API.
   const apiTarget = viteEnv.VITE_API_PROXY_TARGET || viteEnv.VITE_API_BASE_URL || 'http://localhost:3000';
   const proxied = { target: apiTarget, changeOrigin: true };
+  // VITE_SUPABASE_PROXY_TARGET does for Supabase what VITE_API_PROXY_TARGET does for the API: it lets the page
+  // reach it on its own origin (VITE_SUPABASE_URL=http://localhost:5173/supabase-local) instead of 127.0.0.1:54321.
+  // A browser that sandboxes origins blocks that direct call, which reads as ERR_BLOCKED_BY_CLIENT with no CORS error.
+  // Supabase needs its own prefix because '/auth' already belongs to the API. Dev server only; unset, no route is added.
+  const proxy: Record<string, string | ProxyOptions> = {
+    '/v1': proxied,
+    '/auth': proxied,
+    '/public': proxied,
+  };
+  const supabaseTarget = viteEnv.VITE_SUPABASE_PROXY_TARGET;
+  if (supabaseTarget) {
+    proxy['/supabase-local'] = {
+      target: supabaseTarget,
+      changeOrigin: true,
+      rewrite: (requestPath: string) => requestPath.replace(/^\/supabase-local/, ''),
+    };
+  }
 
   return {
     plugins: [react(), pwaServiceWorker()],
@@ -21,11 +38,7 @@ export default defineConfig(({ mode }) => {
               if (id.includes('@mui') || id.includes('@emotion')) {
                 return 'vendor-mui';
               }
-              if (
-                id.includes('react') ||
-                id.includes('scheduler') ||
-                id.includes('@remix-run')
-              ) {
+              if (id.includes('react') || id.includes('scheduler') || id.includes('@remix-run')) {
                 return 'vendor-react';
               }
               if (id.includes('@supabase')) {
@@ -40,11 +53,7 @@ export default defineConfig(({ mode }) => {
     server: {
       port: 5173,
       strictPort: true,
-      proxy: {
-        '/v1': proxied,
-        '/auth': proxied,
-        '/public': proxied,
-      },
+      proxy,
     },
     test: {
       include: ['src/**/*.spec.{ts,tsx}'],

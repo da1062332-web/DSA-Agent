@@ -18,6 +18,7 @@ import { createApp } from './app';
 import { loadConfig, scrubProvisioningSecrets, type ApiConfig } from './config';
 import { resolveTestAuth } from './test-auth';
 import { redactSecrets, registerDatabaseUrl, registerSecrets } from './http/redact';
+import { createSessionChecker } from './http/session-check';
 import { supabaseAuth } from './http/supabase-auth';
 import { createDb } from './kernel-min/db';
 import { checkDatabase } from './startup-check';
@@ -54,6 +55,7 @@ import {
   LENDER_CASE_STALENESS_JOB,
   createStalenessJobHandler,
 } from './modules/origination/lender-cases/staleness-job';
+import { REPORT_SCHEDULE_JOB, createReportScheduleJobHandler } from './modules/reporting/mis/schedule';
 
 // The HTTP API never holds the service-role key (ADR-SB-02, Architecture B): only the provisioning worker does. It is removed from this
 // process before anything else reads the environment.
@@ -179,6 +181,8 @@ globalJobQueue.registerHandler(FRAUD_CHECK_JOB, createFraudCheckHandler(deps));
 globalJobQueue.registerHandler(SUPPORT_SLA_JOB, createSupportSlaJobHandler(deps));
 // P1-07: the daily sweep for lender cases nobody has heard about in a week; it books its own next run.
 globalJobQueue.registerHandler(LENDER_CASE_STALENESS_JOB, createStalenessJobHandler(deps));
+// P4-05 (Bhushan): emails one scheduled MIS report (CSV attached) and books the schedule's next delivery.
+globalJobQueue.registerHandler(REPORT_SCHEDULE_JOB, createReportScheduleJobHandler(deps));
 
 const app = createApp({
   deps,
@@ -201,6 +205,8 @@ const app = createApp({
       onEmailFallback: (userId) =>
         logger.warn({ userId }, 'identity resolved by e-mail: bind this account (tools/identity-binding.ts)'),
     }),
+    // DEF-23 (manual test re-test 7): the token of a signed-out session is refused at once, not when it expires. Needs migration 0162.
+    sessions: createSessionChecker(db, { onUnavailable: (reason) => logger.warn(reason) }),
   }),
 });
 

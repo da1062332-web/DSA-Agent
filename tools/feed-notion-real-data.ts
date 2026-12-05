@@ -14,7 +14,7 @@
  *    - Lead E: Neha Iyer (HL, ₹45,00,000, MUM01, Website)
  * 4. DPDP Statutory Consent Records (Loan processing, Contact, Notice v1.0, In person)
  * 5. Rule Set: TST Demo lead routing
- * 6. Supabase Auth passwords synchronized for all demo users to `DemoPassword123!`
+ * 6. Supabase Auth passwords of the demo users reset to DEMO_USERS_PASSWORD, when it is set (no password in the repository, DEF-12)
  */
 import crypto from 'node:crypto';
 import pg from 'pg';
@@ -65,10 +65,13 @@ export async function feedRealData() {
     for (const email of demoEmails) {
       const user = userList.users.find(u => u.email?.toLowerCase() === email.toLowerCase());
       if (user) {
-        await supabase.auth.admin.updateUserById(user.id, { password: 'DemoPassword123!' });
+        // DEF-12: no password in the repository. Set DEMO_USERS_PASSWORD to reset the demo users' passwords; unset, they are left alone.
+        if (process.env.DEMO_USERS_PASSWORD) {
+          await supabase.auth.admin.updateUserById(user.id, { password: process.env.DEMO_USERS_PASSWORD });
+        }
       }
     }
-    console.log('Auth passwords synchronized to "DemoPassword123!" for demo-alpha users.');
+    console.log(process.env.DEMO_USERS_PASSWORD ? 'Auth passwords reset for demo-alpha users.' : 'DEMO_USERS_PASSWORD not set: demo-alpha passwords left unchanged.');
   }
 
   // 2. Connect to Database directly

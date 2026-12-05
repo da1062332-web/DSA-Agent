@@ -237,6 +237,7 @@ describe('TEST-APP-ROLLUP ApplicationPort roll-ups against the database', () => 
       version: 0,
       connectorId: null, // P2-03: the lead has no partner
       salesOwnerId: env.A.userIds[0], // P3-02: the RM a lender case change is pushed to
+      leadId: null, // P4-03: the lead the application came from (the seeded application has none)
     });
   });
 });
