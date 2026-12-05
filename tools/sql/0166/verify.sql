@@ -22,7 +22,8 @@ UNION ALL SELECT 'rls: lender_match_override has the tenant_isolation policy',
             THEN 'PASS' ELSE 'FAIL' END
 
 UNION ALL SELECT 'grant: dsa_app can read and insert, and cannot update or delete',
-       CASE WHEN has_table_privilege('dsa_app', 'app.lender_match_override', 'SELECT')
+       CASE WHEN to_regclass('app.lender_match_override') IS NULL THEN 'FAIL'
+            WHEN has_table_privilege('dsa_app', 'app.lender_match_override', 'SELECT')
              AND has_table_privilege('dsa_app', 'app.lender_match_override', 'INSERT')
              AND NOT has_table_privilege('dsa_app', 'app.lender_match_override', 'UPDATE')
              AND NOT has_table_privilege('dsa_app', 'app.lender_match_override', 'DELETE')
