@@ -10,6 +10,8 @@ import { unzipSync } from 'fflate';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startIsolationEnv, type IsolationEnv } from '../../../tests/isolation/harness';
+import { createPushSubscriber } from '../src/modules/crm/notifications/push/push-subscriber';
+import { OutboxRelay } from '../src/modules/platform/outbox-relay';
 
 const ids = createIdGenerator();
 const sha = (b: Buffer | Uint8Array) => createHash('sha256').update(b).digest('hex');
@@ -338,5 +340,53 @@ describe('P2-04 lender document packs against PostgreSQL', () => {
     } finally {
       await api.end();
     }
+  });
+});
+
+// P3-02: lives here because this file already has a real frozen lender case to submit.
+describe('P3-02 push from the real lender-case API', () => {
+  it("TEST-PUSH-INT-010 submitting a case and a later status change each push to the application's sales owner", async () => {
+    const sent: { deepLink: string; body?: string }[] = [];
+    const subscriber = createPushSubscriber(env.deps, {
+      send: async (_target, payload) => {
+        sent.push(payload);
+        return 'SENT';
+      },
+    });
+    const drain = () => new OutboxRelay({ txRunner: env.deps.txRunner, subscribers: [subscriber] }).drain(200);
+    await drain(); // whatever the earlier tests queued
+    const subscribed = await request(env.appAs(env.A))
+      .post('/v1/me/push-subscriptions')
+      .set('Idempotency-Key', 'idem-pack-push-1')
+      .send({
+        endpoint: 'https://push.example.test/sales-owner',
+        keys: {
+          p256dh: 'BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_0QTpQtUbVlUls0VJXg7A8u-Ts1XbjhazAkj7I99e8QcYP7DkM',
+          auth: 'tBHItJI5svbpez7KI4CCXg',
+        },
+      });
+    expect(subscribed.status, JSON.stringify(subscribed.body)).toBe(201);
+    sent.length = 0;
+
+    const version = async () =>
+      (await env.admin.query(`select lock_version from app.lender_case where id = $1`, [S.caseId])).rows[0].lock_version;
+    const submitted = await request(ops())
+      .post(`/v1/lender-cases/${S.caseId}/submission`)
+      .set('Idempotency-Key', 'idem-pack-submit-1')
+      .set('If-Match', `"${await version()}"`)
+      .send({ channel: 'PORTAL', lenderReference: 'REF-SYNTHETIC-1' });
+    expect(submitted.status, JSON.stringify(submitted.body)).toBe(200);
+    await drain();
+    expect(sent.map((p) => [p.deepLink, p.body])).toEqual([[`/applications/${S.appId}`, 'A lender case moved to submitted.']]);
+
+    sent.length = 0;
+    const moved = await request(env.appAs(env.A, ['lender_case.update_status', 'application.read']))
+      .post(`/v1/lender-cases/${S.caseId}/status-updates`)
+      .set('Idempotency-Key', 'idem-pack-status-1')
+      .set('If-Match', `"${await version()}"`)
+      .send({ toStatus: 'UNDER_PROCESSING' });
+    expect(moved.status, JSON.stringify(moved.body)).toBe(200);
+    await drain();
+    expect(sent.map((p) => p.body)).toEqual(['A lender case moved to under processing.']);
   });
 });

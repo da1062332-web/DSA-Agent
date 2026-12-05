@@ -37,6 +37,7 @@ export const browserSyncDeps: SyncDeps = {
   owner: () => currentOwner,
   send: (path, body, idempotencyKey) => apiFetch(path, { method: 'POST', body, idempotencyKey }),
   prepare: (item) => prepareItem(item),
+  isOffline: () => typeof navigator !== 'undefined' && navigator.onLine === false,
 };
 
 export const syncNow = () => syncQueue(browserSyncDeps);

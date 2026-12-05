@@ -13,6 +13,7 @@ import {
   checkLead,
   EMPTY_FIELD_LEAD,
   leadBody,
+  leadFormFromBody,
   subjectTypeOf,
   type FieldActivityForm,
   type FieldLeadForm,
@@ -214,5 +215,25 @@ describe('P3-02 field page', () => {
   it('TEST-PWA-FIELD-009 signed out, it renders no form (the router sends the user to the login page)', () => {
     signedIn(null);
     expect(render()).not.toContain('data-testid="field"');
+  });
+});
+
+describe('P3-02 correcting a saved lead', () => {
+  it('TEST-PWA-FIELD-020 a saved body fills the form again and builds the same request', () => {
+    const full: FieldLeadForm = {
+      ...lead,
+      email: 'sunita@example.com',
+      preferredLanguage: 'MR',
+      priority: 'HIGH',
+      branchId: 'br_pune_01',
+      campaign: 'Synthetic campaign',
+      connectorId: 'con_1',
+      evidenceRef: 'form 12',
+    };
+    for (const form of [lead, full]) {
+      const body = leadBody(form);
+      expect(leadBody(leadFormFromBody(body))).toEqual(body);
+      expect(checkLead(leadFormFromBody(body))).toEqual({});
+    }
   });
 });

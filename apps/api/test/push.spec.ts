@@ -122,6 +122,34 @@ describe('P3-02 push: who is told and what it says', () => {
     expect(await pushNoticesFor(event('lender_case.state_changed', data), async () => null)).toEqual([]);
   });
 
+  it('TEST-PUSH-010 the Assign action (toUserId) and a new lead routed to a person push to the owner; a queue pushes to nobody', async () => {
+    // The payloads exactly as lead-service writes them.
+    for (const [type, data] of [
+      ['lead.assigned', { leadId: 'lead_1', toUserId: 'usr_rm' }],
+      ['lead.reassigned', { leadId: 'lead_1', toUserId: 'usr_rm' }],
+      ['lead.created', { leadId: 'lead_1', branchId: 'br_1', ownerUserId: 'usr_rm', ownerQueueId: null }],
+    ] as const) {
+      const notices = await pushNoticesFor(event(type, data), noLookup);
+      expect(notices.map((n) => n.userId), type).toEqual(['usr_rm']);
+      expect(notices[0]!.payload.deepLink).toBe('/leads/lead_1');
+    }
+    for (const [type, data] of [
+      ['lead.reassigned', { leadId: 'lead_1', toQueueId: 'que_1' }],
+      ['lead.created', { leadId: 'lead_1', ownerUserId: null, ownerQueueId: 'que_1' }],
+    ] as const) {
+      expect(await pushNoticesFor(event(type, data), noLookup), type).toEqual([]);
+    }
+  });
+
+  it('TEST-PUSH-011 a lender case event that names no application finds it from the case', async () => {
+    const caseApp = vi.fn(async () => 'app_1');
+    const data = { lenderCaseId: 'lcs_1', fromStatus: 'PACKAGE_READY', toStatus: 'SUBMITTED' };
+    const [n] = await pushNoticesFor(event('lender_case.state_changed', data, 'lcs_1'), async () => 'usr_rm', caseApp);
+    expect(caseApp).toHaveBeenCalledWith('lcs_1');
+    expect(n).toMatchObject({ userId: 'usr_rm', payload: { deepLink: '/applications/app_1', tag: 'lender-case-lcs_1' } });
+    expect(await pushNoticesFor(event('lender_case.state_changed', data, 'lcs_1'), noLookup, async () => null)).toEqual([]);
+  });
+
   it('TEST-PUSH-008 other events push nothing, and with push off the subscriber touches nothing', async () => {
     expect(await pushNoticesFor(event('task.created', { ownerUserId: 'usr_rm' }), noLookup)).toEqual([]);
     const withTenantTx = vi.fn();

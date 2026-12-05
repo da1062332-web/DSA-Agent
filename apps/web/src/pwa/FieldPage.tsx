@@ -1,6 +1,7 @@
 // P3-02 field mode (owner: Dipanshu). /field, outside the main shell so it opens with no signal: it needs only the stored sign-in,
 // not /v1/me. New lead and Log activity save to the offline queue and send as soon as there is a connection; the sync bar shows what
-// waits and what the API refused. Permissions are the API's: a queued item the user may not create comes back FAILED.
+// waits and what the API refused. A saved lead can be corrected here while it cannot yet exist in the CRM (offline-queue.ts
+// canChange). Permissions are the API's: a queued item the user may not create comes back FAILED.
 import {
   Alert,
   AppBar,
@@ -26,7 +27,7 @@ import {
   PREFERRED_LANGUAGES,
   PREFERRED_LANGUAGE_LABELS,
 } from '@dsa/contracts';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type MutableRefObject } from 'react';
 import { Link as RouterLink, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
 import {
@@ -39,9 +40,10 @@ import { useConnection, type Connection } from './connectivity';
 import { fieldReturnPath } from './field-redirect';
 import { useFieldReference } from './field-reference';
 import { clearLeadDraft, draftFromFieldLead, fieldLeadFromDraft, holdLeadDraft } from './lead-draft';
-import { enqueue } from './offline-queue';
+import { canChange, enqueue, type QueueItem } from './offline-queue';
 import { PushOptIn } from './PushOptIn';
 import { browserSyncDeps, ownerOf, syncNow } from './runtime';
+import { editItem, holdItem } from './sync';
 import { SyncStatusBar } from './SyncStatusBar';
 import { useOfflineQueue } from './useOfflineQueue';
 import {
@@ -50,6 +52,7 @@ import {
   EMPTY_FIELD_LEAD,
   checkLead,
   leadBody,
+  leadFormFromBody,
   localDateTime,
   type Errors,
   type FieldActivityForm,
@@ -89,36 +92,83 @@ function useSaved() {
   };
 }
 
-/** `carried`: the lead half-typed on /leads/new when the signal went; edits here go back to it until the lead is saved. */
-function LeadForm({ online, carried }: { online: boolean; carried: FieldLeadForm | null }) {
+/** One save at a time: a second tap while the first is still being stored is ignored. */
+function useOnce() {
+  const running = useRef(false);
+  const [busy, setBusy] = useState(false);
+  const run = async (op: () => Promise<void>) => {
+    if (running.current) return;
+    running.current = true;
+    setBusy(true);
+    try {
+      await op();
+    } finally {
+      running.current = false;
+      setBusy(false);
+    }
+  };
+  return { busy, run };
+}
+
+/**
+ * `carried`: the lead half-typed on /leads/new when the signal went; edits here go back to it until the lead is saved.
+ * `kept`: what is typed in the new lead form, so it is still there after another tab or an edit.
+ * `editing`: a lead saved on this phone being corrected; `onDone` closes it, true when the change was saved.
+ */
+function LeadForm({
+  online,
+  carried,
+  kept,
+  editing,
+  onDone,
+}: {
+  online: boolean;
+  carried: FieldLeadForm | null;
+  kept?: MutableRefObject<FieldLeadForm | null>;
+  editing?: QueueItem;
+  onDone?: (changed: boolean) => void;
+}) {
   const { session } = useAuth();
-  const [f, setF] = useState<FieldLeadForm>(carried ?? EMPTY_LEAD);
+  const [f, setF] = useState<FieldLeadForm>(() =>
+    editing ? leadFormFromBody(editing.body) : (kept?.current ?? carried ?? EMPTY_LEAD),
+  );
+  const [tooLate, setTooLate] = useState(false);
+  const once = useOnce();
   const [errors, setErrors] = useState<Errors<FieldLeadForm>>({});
   const saved = useSaved();
   // Branches and connectors to pick from: kept on the phone, refreshed whenever there is a connection.
   const ref = useFieldReference(ownerOf(session), online);
   const set = (k: keyof FieldLeadForm) => (e: React.ChangeEvent<HTMLInputElement>) => {
     const next = { ...f, [k]: k === 'consent' ? e.target.checked : e.target.value };
+    // While correcting a saved lead, a different purpose or channel is a different consent: it is confirmed again.
+    if (editing && (k === 'consentPurpose' || k === 'consentChannel')) next.consent = false;
     setF(next);
+    if (editing) return;
+    if (kept) kept.current = next;
     if (carried) holdLeadDraft(session?.user.id, draftFromFieldLead(next));
   };
 
-  const save = async () => {
-    const found = checkLead(f);
-    setErrors(found);
-    const owner = ownerOf(session);
-    if (Object.keys(found).length || !owner) return;
-    await enqueue(browserSyncDeps.store, owner, {
-      kind: 'LEAD',
-      path: '/v1/leads',
-      body: leadBody(f),
-      label: `Lead: ${f.fullName.trim()}`,
+  const save = () =>
+    once.run(async () => {
+      // The second half of a double tap lands on the form just emptied: nothing to say about it.
+      if (!editing && saved.saved && !f.fullName && !f.mobile) return;
+      const found = checkLead(f);
+      setErrors(found);
+      const owner = ownerOf(session);
+      if (Object.keys(found).length || !owner) return;
+      const change = { body: leadBody(f), label: `Lead: ${f.fullName.trim()}` };
+      if (editing) {
+        if (await editItem(browserSyncDeps.store, owner, editing.id, change)) onDone?.(true);
+        else setTooLate(true);
+        return;
+      }
+      await enqueue(browserSyncDeps.store, owner, { kind: 'LEAD', path: '/v1/leads', ...change });
+      setF(EMPTY_LEAD);
+      if (kept) kept.current = EMPTY_LEAD;
+      clearLeadDraft(); // saved here, so /leads/new starts empty again
+      saved.show(online);
+      if (online) void syncNow();
     });
-    setF(EMPTY_LEAD);
-    clearLeadDraft(); // saved here, so /leads/new starts empty again
-    saved.show(online);
-    if (online) void syncNow();
-  };
 
   return (
     <Stack
@@ -127,7 +177,18 @@ function LeadForm({ online, carried }: { online: boolean; carried: FieldLeadForm
       onSubmit={(e) => (e.preventDefault(), void save())}
       data-testid="field.lead"
     >
-      {carried && !saved.saved && (
+      {editing && (
+        <Alert severity="info" data-testid="field.lead.editing">
+          Correcting “{editing.label.replace(/^Lead: /, '')}”, saved on this phone.
+          {editing.lastError && editing.status === 'FAILED' ? ` The server refused it: ${editing.lastError}` : ''}
+        </Alert>
+      )}
+      {tooLate && (
+        <Alert severity="error" data-testid="field.lead.tooLate">
+          This lead has already been sent, so your changes were not saved. Correct it in the CRM.
+        </Alert>
+      )}
+      {!editing && carried && !saved.saved && (
         <Alert severity="info" data-testid="field.lead.carried">
           Carried over from the lead you were typing. Ask the customer to confirm consent, then save.
         </Alert>
@@ -365,9 +426,14 @@ function LeadForm({ online, carried }: { online: boolean; carried: FieldLeadForm
         />
         {errors.consent && <FormHelperText error>{errors.consent}</FormHelperText>}
       </Box>
-      <Button type="submit" variant="contained" size="large" data-testid="field.lead.save">
-        Save lead
+      <Button type="submit" variant="contained" size="large" disabled={once.busy} data-testid="field.lead.save">
+        {editing ? 'Save changes' : 'Save lead'}
       </Button>
+      {editing && (
+        <Button onClick={() => onDone?.(false)} data-testid="field.lead.cancelEdit">
+          Cancel
+        </Button>
+      )}
     </Stack>
   );
 }
@@ -379,28 +445,41 @@ function ActivityForm({ online }: { online: boolean }) {
   const [errors, setErrors] = useState<Errors<FieldActivityForm>>({});
   const saved = useSaved();
   const queuedLeads = q.items.filter((i) => i.kind === 'LEAD');
-  const [manual, setManual] = useState(queuedLeads.length === 0);
+  // The saved leads are read after the form first draws, so the choice follows them until the user switches by hand.
+  const [chosen, setChosen] = useState<boolean | null>(null);
+  const typedId = f.subject !== '' && !f.subject.startsWith('queued:');
+  const manual = chosen ?? (queuedLeads.length === 0 || typedId);
+  const once = useOnce();
+  const queuedKeys = queuedLeads.map((i) => `queued:${i.id}`).join(' ');
+  // A chosen lead that has since been sent or deleted is no longer a choice.
+  useEffect(() => {
+    setF((cur) =>
+      cur.subject.startsWith('queued:') && !queuedKeys.split(' ').includes(cur.subject) ? { ...cur, subject: '' } : cur,
+    );
+  }, [queuedKeys]);
   const set = (k: keyof FieldActivityForm) => (e: React.ChangeEvent<HTMLInputElement>) =>
     setF({ ...f, [k]: e.target.value });
 
-  const save = async () => {
-    const found = checkActivity(f);
-    setErrors(found);
-    const owner = ownerOf(session);
-    if (Object.keys(found).length || !owner) return;
-    const { body, dependsOn } = activityBody(f);
-    const lead = dependsOn ? queuedLeads.find((i) => i.id === dependsOn) : null;
-    await enqueue(browserSyncDeps.store, owner, {
-      kind: 'ACTIVITY',
-      path: '/v1/activities',
-      body,
-      dependsOn,
-      label: `${label(f.kind)}: ${lead ? lead.label.replace(/^Lead: /, '') : f.subject.trim()}`,
+  const save = () =>
+    once.run(async () => {
+      if (saved.saved && !f.subject && !f.note) return; // the second half of a double tap
+      const found = checkActivity(f);
+      setErrors(found);
+      const owner = ownerOf(session);
+      if (Object.keys(found).length || !owner) return;
+      const { body, dependsOn } = activityBody(f);
+      const lead = dependsOn ? queuedLeads.find((i) => i.id === dependsOn) : null;
+      await enqueue(browserSyncDeps.store, owner, {
+        kind: 'ACTIVITY',
+        path: '/v1/activities',
+        body,
+        dependsOn,
+        label: `${label(f.kind)}: ${lead ? lead.label.replace(/^Lead: /, '') : f.subject.trim()}`,
+      });
+      setF(emptyActivity());
+      saved.show(online);
+      if (online) void syncNow();
     });
-    setF(emptyActivity());
-    saved.show(online);
-    if (online) void syncNow();
-  };
 
   return (
     <Stack
@@ -444,7 +523,7 @@ function ActivityForm({ online }: { online: boolean }) {
       {queuedLeads.length > 0 && (
         <Button
           size="small"
-          onClick={() => (setManual(!manual), setF({ ...f, subject: '' }))}
+          onClick={() => (setChosen(!manual), setF({ ...f, subject: '' }))}
           sx={{ alignSelf: 'flex-start' }}
           data-testid="field.activity.subjectMode"
         >
@@ -509,7 +588,7 @@ function ActivityForm({ online }: { online: boolean }) {
         minRows={3}
         inputProps={{ 'data-testid': 'field.activity.note' }}
       />
-      <Button type="submit" variant="contained" size="large" data-testid="field.activity.save">
+      <Button type="submit" variant="contained" size="large" disabled={once.busy} data-testid="field.activity.save">
         Save activity
       </Button>
     </Stack>
@@ -531,11 +610,36 @@ export function FieldPage() {
   const [crmWaiting, setCrmWaiting] = useState(false);
   const [tab, setTab] = useState<'lead' | 'activity'>('lead');
   // Set when the shell switched here because the signal went: the page to go back to, offered once the signal returns.
-  const state = useLocation().state as { from?: string } | null;
+  const state = useLocation().state as { from?: string; editItemId?: string } | null;
   const switchedHere = !!state?.from;
   const backTo = fieldReturnPath(state);
   // Read once: the lead half-typed on /leads/new, when that is where the shell switched from.
   const [carried] = useState(() => fieldLeadFromDraft(session?.user.id, state?.from));
+  const keptLead = useRef<FieldLeadForm | null>(null);
+  const [editing, setEditing] = useState<QueueItem | null>(null);
+  const [changed, setChanged] = useState(false);
+  const startEdit = useCallback((item: QueueItem) => {
+    setChanged(false);
+    setTab('lead');
+    setEditing(item);
+  }, []);
+  // Edit pressed in the sync list on a CRM page opens field mode on that item.
+  const asked = useRef(state?.editItemId ?? null);
+  useEffect(() => {
+    const item = asked.current ? q.items.find((i) => i.id === asked.current) : undefined;
+    if (!item) return;
+    asked.current = null;
+    if (canChange(item)) startEdit(item);
+  }, [q.items, startEdit]);
+  // Not sent while it is being corrected; sent as soon as the correction is saved or given up.
+  useEffect(() => {
+    if (!editing) return;
+    const release = holdItem(editing.id);
+    return () => {
+      release();
+      void syncNow();
+    };
+  }, [editing]);
   useEffect(() => {
     if (crmWaiting && connection !== 'NO_SIGNAL') navigate(backTo, { state: { fromField: true } });
   }, [crmWaiting, connection, backTo, navigate]);
@@ -629,18 +733,38 @@ export function FieldPage() {
             Signal is back.
           </Alert>
         )}
-        <SyncStatusBar />
+        <SyncStatusBar onEdit={startEdit} />
+        {changed && (
+          <Alert severity="success" sx={{ mb: 2 }} onClose={() => setChanged(false)} data-testid="field.edit.saved">
+            Changes saved on this phone.
+          </Alert>
+        )}
         {/* PushOptIn draws its own card, and nothing at all when push is not set up, so no empty box shows. */}
         {q.online && <PushOptIn />}
         <Paper variant="outlined" sx={{ p: 2 }}>
-          <Tabs value={tab} onChange={(_, v) => setTab(v)} variant="fullWidth" sx={{ mb: 2 }}>
-            <Tab value="lead" label="New lead" data-testid="field.tab.lead" />
-            <Tab value="activity" label="Log activity" data-testid="field.tab.activity" />
-          </Tabs>
-          {tab === 'lead' ? (
-            <LeadForm online={q.online} carried={carried} />
+          {editing ? (
+            <LeadForm
+              key={editing.id}
+              online={q.online}
+              carried={null}
+              editing={editing}
+              onDone={(saved) => {
+                setEditing(null);
+                setChanged(saved);
+              }}
+            />
           ) : (
-            <ActivityForm online={q.online} />
+            <>
+              <Tabs value={tab} onChange={(_, v) => setTab(v)} variant="fullWidth" sx={{ mb: 2 }}>
+                <Tab value="lead" label="New lead" data-testid="field.tab.lead" />
+                <Tab value="activity" label="Log activity" data-testid="field.tab.activity" />
+              </Tabs>
+              {tab === 'lead' ? (
+                <LeadForm online={q.online} carried={carried} kept={keptLead} />
+              ) : (
+                <ActivityForm online={q.online} />
+              )}
+            </>
           )}
         </Paper>
       </Box>

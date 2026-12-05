@@ -112,5 +112,17 @@ export function createUserDirectory(): UserDirectoryPort {
          order by u.id`.execute(tx);
       return r.rows.map((row) => ({ userId: row.id }));
     },
+
+    // P4-12: who holds a role for the whole tenant now (who hears of a breach when the branch has nobody).
+    async listTenantUsersWithRole(tx, roleCode) {
+      const r = await sql<{ id: string }>`
+        select distinct u.id
+          from app_user u
+          join user_role_assignment a on a.user_id = u.id and a.effective_range @> now() and a.scope_type = 'TENANT'
+          join role r on r.id = a.role_id and r.code = ${roleCode}
+         where u.status = 'ACTIVE' and u.availability <> 'ON_LEAVE'
+         order by u.id`.execute(tx);
+      return r.rows.map((row) => ({ userId: row.id }));
+    },
   };
 }

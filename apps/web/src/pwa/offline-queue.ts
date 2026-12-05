@@ -27,7 +27,18 @@ export interface QueueItem extends QueueOwner {
   lastError: string | null;
   /** An activity about a lead that is itself still queued: the lead item's id until that lead is created. */
   dependsOn?: string | null;
+  /**
+   * True once a send may have reached the server without an answer, so the record may already exist. Items queued before this was
+   * kept have none; one that has been attempted counts as possibly sent.
+   */
+  maybeSent?: boolean;
 }
+
+/** Whether the user may edit or delete a saved item: one the server refused, or one that has never left the phone. */
+export const canChange = (item: QueueItem): boolean =>
+  item.status === 'FAILED' || !(item.maybeSent ?? item.attempts > 0);
+
+export const newIdempotencyKey = (): string => crypto.randomUUID();
 
 export interface QueueStore {
   all(): Promise<QueueItem[]>;
@@ -115,11 +126,12 @@ export async function enqueue(
     ...entry,
     dependsOn: entry.dependsOn ?? null,
     id: `q_${newKey()}`,
-    idempotencyKey: newKey(),
+    idempotencyKey: newIdempotencyKey(),
     createdAt: now.toISOString(),
     status: 'WAITING',
     attempts: 0,
     lastError: null,
+    maybeSent: false,
   };
   await store.put(item);
   notifyQueueChange();

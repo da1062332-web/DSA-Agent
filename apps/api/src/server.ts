@@ -49,6 +49,7 @@ import {
 import { LENDER_API_PUSH_JOB, createLenderApiPushHandler } from './modules/integrations/lender-api/push';
 import { LENDER_API_SWEEP_JOB, createLenderApiSweepHandler } from './modules/integrations/lender-api/poll';
 import { FRAUD_CHECK_JOB, createFraudCheckHandler } from './modules/integrations/fraud/jobs';
+import { SUPPORT_SLA_JOB, createSupportSlaJobHandler } from './modules/support/sla-job'; // P4-12 (Dipanshu)
 
 // The HTTP API never holds the service-role key (ADR-SB-02, Architecture B): only the provisioning worker does. It is removed from this
 // process before anything else reads the environment.
@@ -170,6 +171,8 @@ globalJobQueue.registerHandler(LENDER_API_PUSH_JOB, createLenderApiPushHandler(d
 globalJobQueue.registerHandler(LENDER_API_SWEEP_JOB, createLenderApiSweepHandler(deps));
 // P4-16: checks one application for fraud and risk (the internal checks, the fraud vendor when connected, the hold on HIGH); a vendor that did not answer books one more attempt.
 globalJobQueue.registerHandler(FRAUD_CHECK_JOB, createFraudCheckHandler(deps));
+// P4-12: marks support tickets past their due time and raises each breach once; without it a single-instance API fails the job.
+globalJobQueue.registerHandler(SUPPORT_SLA_JOB, createSupportSlaJobHandler(deps));
 
 const app = createApp({
   deps,

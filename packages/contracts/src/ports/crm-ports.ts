@@ -121,4 +121,9 @@ export interface UserDirectoryPort {
    * or whose BRANCH-scope assignment names it, sorted by user id.
    */
   listBranchUsersWithRole?(tx: Tx, branchId: string, roleCode: string): Promise<{ userId: string }[]>;
+  /**
+   * P4-12 (added 2026-12-05, Contracts §15; optional so older fakes still satisfy the port). ACTIVE users not on leave holding
+   * `roleCode` through a TENANT-scope assignment effective now, whatever their home branch, sorted by user id.
+   */
+  listTenantUsersWithRole?(tx: Tx, roleCode: string): Promise<{ userId: string }[]>;
 }

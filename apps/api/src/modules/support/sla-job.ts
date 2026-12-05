@@ -3,6 +3,8 @@
 //   - on a loan application or lender case: a task for the assignee, else a DSA owner, else a Tenant administrator of the ticket's
 //     branch (the task links to the record, which is all the task table can link to);
 //   - on anything else (lead, customer, lender, general), or when the task cannot be made: an alert notification to the same person.
+// When the ticket's branch has no owner or administrator (or the ticket has no branch), the whole-tenant DSA owner, else Tenant
+// administrator, is asked instead: they usually sit in head office.
 // With nobody to tell, the ticket still carries the breach (the queue shows a red badge).
 // The job has no fixed schedule: it is booked for the earliest due time of an open ticket, and books its own next run the same way,
 // so it runs exactly when a ticket can breach and not at all when nothing is open.
@@ -38,15 +40,25 @@ export function slaContext(tenantId: string, now: Date): RequestContext {
   };
 }
 
-/** Who hears about a breach: the assignee, else the first owner, else the first administrator of the ticket's branch. */
+/**
+ * Who hears about a breach: the assignee, else the first owner, else the first administrator of the ticket's branch, else the first
+ * whole-tenant owner, else the first whole-tenant administrator.
+ */
 async function breachRecipient(tx: Tx, deps: SlaDeps, t: Row): Promise<string | null> {
   if (t.assignee_id) return String(t.assignee_id);
   const branch = t.branch_id ? String(t.branch_id) : null;
   const directory = deps.userDirectoryPort ?? deps.userDirectory;
-  if (!branch || !directory?.listBranchUsersWithRole) return null;
-  for (const role of BREACH_FALLBACK_ROLES) {
-    const users = await directory.listBranchUsersWithRole(tx, branch, role);
-    if (users[0]) return users[0].userId;
+  if (branch && directory?.listBranchUsersWithRole) {
+    for (const role of BREACH_FALLBACK_ROLES) {
+      const users = await directory.listBranchUsersWithRole(tx, branch, role);
+      if (users[0]) return users[0].userId;
+    }
+  }
+  if (directory?.listTenantUsersWithRole) {
+    for (const role of BREACH_FALLBACK_ROLES) {
+      const users = await directory.listTenantUsersWithRole(tx, role);
+      if (users[0]) return users[0].userId;
+    }
   }
   return null;
 }

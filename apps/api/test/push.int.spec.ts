@@ -7,6 +7,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startIsolationEnv, type IsolationEnv } from '../../../tests/isolation/harness';
 import { createPushSubscriber } from '../src/modules/crm/notifications/push/push-subscriber';
+import { OutboxRelay } from '../src/modules/platform/outbox-relay';
 import type { PushOutcome, PushTarget, PushTransport } from '../src/modules/crm/notifications/push/push-transport';
 import { testPrincipal } from './support/fake-auth';
 
@@ -176,5 +177,36 @@ describe('P3-02 push sending from domain events', () => {
     );
     expect(fake.sent.map((s) => s.endpoint)).toEqual(['https://push.example.test/rm-phone']);
     expect(fake.sent[0]!.payload).toMatchObject({ deepLink: '/applications/app_x', tag: 'lender-case-lcs_x' });
+  });
+});
+
+describe('P3-02 push from the real lead API', () => {
+  it('TEST-PUSH-INT-009 a lead assigned with the Assign action pushes to the new owner', async () => {
+    const rm = env.A.userIds[1];
+    expect((await subscribe(env.appAs(env.A, [], 1), 'https://push.example.test/assign-phone')).status).toBeLessThan(300);
+    const app = env.appAs(env.A, ['lead.create', 'lead.read', 'lead.assign', 'lead.update']);
+    const lead = await request(app)
+      .post('/v1/leads')
+      .set('Idempotency-Key', 'idem-push-lead-1')
+      .send({
+        fullName: 'Synthetic Push Lead',
+        mobile: '+919876500931',
+        productCategory: 'PL',
+        branchId: env.A.branchId,
+        source: 'WEBSITE',
+        consent: { purpose: 'CONTACT', noticeVersion: 'v1', channel: 'PHONE' },
+      });
+    expect(lead.status, JSON.stringify(lead.body)).toBe(201);
+    const assigned = await request(app)
+      .post(`/v1/leads/${lead.body.id}/assignments`)
+      .set('Idempotency-Key', 'idem-push-assign-1')
+      .set('If-Match', `"${lead.body.lockVersion}"`)
+      .send({ toUserId: rm, reasonCode: 'MANUAL' });
+    expect(assigned.status, JSON.stringify(assigned.body)).toBe(200);
+
+    const fake = new FakePush();
+    await new OutboxRelay({ txRunner: env.deps.txRunner, subscribers: [createPushSubscriber(env.deps, fake)] }).drain(200);
+    const mine = fake.sent.filter((s) => s.payload.deepLink === `/leads/${lead.body.id}`);
+    expect(mine.map((s) => s.endpoint)).toContain('https://push.example.test/assign-phone');
   });
 });

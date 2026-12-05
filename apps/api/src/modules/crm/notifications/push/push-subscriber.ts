@@ -1,7 +1,9 @@
 // P3-02 web push from domain events (owner: Dipanshu; guest folder in MOD-NTF, reviewed by Dev 1). The outbox relay hands every
 // published event here, next to the in-app notification subscriber. Two kinds of event push:
-//   lead.assigned with an owner → the new owner ("A lead has been assigned to you");
-//   lender_case.state_changed to a new status (not the DRAFT a new case starts in) → the application's sales owner (RM).
+//   lead.created, lead.assigned or lead.reassigned with an owner → that owner ("A lead has been assigned to you"). Routing and
+//   handover name the owner as ownerUserId; the Assign action (API-LEAD-007) names it as toUserId;
+//   lender_case.state_changed to a new status (not the DRAFT a new case starts in) → the application's sales owner (RM). Only the
+//   event that opens a case names the application, so the others are looked up from the case through LenderCaseApiPort.
 // The payload carries no name, mobile or amount (it shows on a lock screen). Each (event, subscription) is logged once in
 // push_delivery before sending, so a retried event pushes nothing twice; the same rows enforce the hourly limits. A failed send is
 // logged and never thrown, so push can never hold up the relay.
@@ -15,6 +17,7 @@ import {
   type Tx,
   type TxRunner,
   type ApplicationPort,
+  type LenderCaseApiPort,
 } from '@dsa/contracts';
 import {
   claimDelivery,
@@ -34,15 +37,19 @@ export interface PushNotice {
 const text = (v: unknown): string | null => (typeof v === 'string' && v.length > 0 ? v : null);
 const label = (status: string) => status.toLowerCase().replace(/_/g, ' ');
 
-/** Who gets a push for an event, and what it says. Async only because a lender case names its RM through ApplicationPort. */
+/** Who gets a push for an event, and what it says. Async only because a lender case names its application and RM through ports. */
 export async function pushNoticesFor(
   event: DomainEventEnvelope,
   lookupSalesOwner: (applicationId: string) => Promise<string | null>,
+  lookupCaseApplication: (lenderCaseId: string) => Promise<string | null> = async () => null,
 ): Promise<PushNotice[]> {
   const data = event.data as Record<string, unknown>;
-  switch (event.type) {
-    case 'lead.assigned': {
-      const owner = text(data.ownerUserId);
+  // As a string: the Assign action also writes lead.reassigned, which is not in the DomainEventType list in @dsa/contracts.
+  switch (event.type as string) {
+    case 'lead.created':
+    case 'lead.assigned':
+    case 'lead.reassigned': {
+      const owner = text(data.ownerUserId) ?? text(data.toUserId);
       if (!owner) return [];
       return [
         {
@@ -53,8 +60,10 @@ export async function pushNoticesFor(
     }
     case 'lender_case.state_changed': {
       const to = text(data.toStatus);
-      const applicationId = text(data.applicationId);
-      if (!to || to === 'DRAFT' || to === text(data.fromStatus) || !applicationId) return [];
+      if (!to || to === 'DRAFT' || to === text(data.fromStatus)) return [];
+      const lenderCaseId = text(data.lenderCaseId) ?? event.subject.id;
+      const applicationId = text(data.applicationId) ?? (await lookupCaseApplication(lenderCaseId));
+      if (!applicationId) return [];
       const owner = await lookupSalesOwner(applicationId);
       if (!owner) return [];
       return [
@@ -64,7 +73,7 @@ export async function pushNoticesFor(
             title: 'Lender case update',
             body: `A lender case moved to ${label(to)}.`,
             deepLink: `/applications/${applicationId}`,
-            tag: `lender-case-${text(data.lenderCaseId) ?? event.subject.id}`,
+            tag: `lender-case-${lenderCaseId}`,
           },
         },
       ];
@@ -78,6 +87,7 @@ export interface PushSubscriberDeps {
   txRunner: TxRunner;
   ids: IdGenerator;
   applicationPort?: ApplicationPort;
+  lenderCaseApiPort?: LenderCaseApiPort;
 }
 
 /** The relay subscriber. Off (does nothing) without a transport, that is without VAPID keys. */
@@ -91,9 +101,16 @@ export function createPushSubscriber(deps: PushSubscriberDeps, transport: PushTr
             return app?.salesOwnerId ?? null;
           })
         : null;
+    const lookupCaseApplication = async (lenderCaseId: string) =>
+      deps.lenderCaseApiPort
+        ? deps.txRunner.withTenantTx(ctx, async (tx: Tx) => {
+            const found = await deps.lenderCaseApiPort!.findById(tx, lenderCaseId);
+            return found?.applicationId ?? null;
+          })
+        : null;
     let notices: PushNotice[];
     try {
-      notices = await pushNoticesFor(event, lookupSalesOwner);
+      notices = await pushNoticesFor(event, lookupSalesOwner, lookupCaseApplication);
     } catch {
       return; // push is best effort: never make the relay retry an event for it
     }

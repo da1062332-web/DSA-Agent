@@ -2,6 +2,8 @@
 // app has no database), and who is notified is a pure function. Database behaviour, visibility, transitions and the SLA job are in
 // support-tickets.int.spec.ts.
 import { ErrorEnvelope, type DomainEventEnvelope, type PermissionCode } from '@dsa/contracts';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { noticesFor } from '../src/modules/crm/notifications/event-subscriber';
@@ -147,5 +149,14 @@ describe('P4-12 support desk: who is notified', () => {
     expect(
       noticesFor(event('support_ticket.sla_breached', { priority: 'P1', via: 'TASK', alertUserId: null })),
     ).toEqual([]);
+  });
+});
+
+describe('P4-12 support desk: the SLA job', () => {
+  it('TEST-SUP-008 every process that runs jobs registers the SLA handler: the API server and the dedicated worker', () => {
+    for (const file of ['server.ts', 'worker.ts']) {
+      const source = readFileSync(path.resolve(__dirname, '../src', file), 'utf8');
+      expect(source, file).toContain('globalJobQueue.registerHandler(SUPPORT_SLA_JOB, createSupportSlaJobHandler(deps));');
+    }
   });
 });

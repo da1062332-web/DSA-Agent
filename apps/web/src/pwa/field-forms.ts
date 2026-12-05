@@ -114,6 +114,33 @@ export function leadBody(f: FieldLeadForm): Record<string, unknown> {
   };
 }
 
+/** A saved lead's request body back in the form, to correct it before it is sent. The consent it was saved with stays ticked. */
+export function leadFormFromBody(body: Record<string, unknown>): FieldLeadForm {
+  const s = (v: unknown) => (typeof v === 'string' ? v : '');
+  const consent = (body.consent ?? {}) as Record<string, unknown>;
+  const amount = body.indicativeAmount as { amount?: unknown } | null | undefined;
+  return {
+    fullName: s(body.fullName),
+    mobile: s(body.mobile),
+    email: s(body.email),
+    pincode: s(body.pincode),
+    preferredLanguage: s(body.preferredLanguage),
+    productCategory: s(body.productCategory) || EMPTY_FIELD_LEAD.productCategory,
+    amount: s(amount?.amount),
+    priority: (s(body.priority) || EMPTY_FIELD_LEAD.priority) as FieldLeadForm['priority'],
+    branchId: s(body.branchId),
+    source: s(body.source) || EMPTY_FIELD_LEAD.source,
+    subSource: s(body.subSource),
+    campaign: s(body.campaign),
+    connectorId: s(body.connectorId),
+    consentPurpose: s(consent.purpose) || EMPTY_FIELD_LEAD.consentPurpose,
+    noticeVersion: s(consent.noticeVersion) || EMPTY_FIELD_LEAD.noticeVersion,
+    consentChannel: s(consent.channel) || EMPTY_FIELD_LEAD.consentChannel,
+    evidenceRef: s(consent.evidenceRef),
+    consent: true,
+  };
+}
+
 export type ActivityKind = (typeof ACTIVITY_KINDS)[number];
 export type OutcomeCode = (typeof ACTIVITY_OUTCOME_CODES)[number];
 
