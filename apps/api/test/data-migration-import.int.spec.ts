@@ -292,10 +292,52 @@ describe('F-02 import of a DSA existing data', () => {
       await count(`select count(*) n from app.import_record_link where batch_id = $1`, [caseBatch]),
     ).toBe(0);
 
-    // The history tables are still append-only for everything else.
+    // A co-applicant on the imported application can still be marked removed (API-APP-006, M-072), and nothing but undo deletes a
+    // party (M-164: 0149 had stacked a second guard on application_party that refused the removal).
+    const appId = (
+      await env.admin.query(
+        `select record_id from app.import_record_link where tenant_id = $1 and entity = 'APPLICATION' and source_key = 'APP-1'`,
+        [env.A.tenantId],
+      )
+    ).rows[0].record_id as string;
+    const u = env.A.userIds[0];
+    await env.admin.query(
+      `insert into app.customer (id, tenant_id, party_type, full_name, home_branch_id, created_by, updated_by)
+       values ('cust_mig_a2', $1, 'INDIVIDUAL', 'Synthetic Co-applicant', $2, $3, $3)`,
+      [env.A.tenantId, env.A.branchId, u],
+    );
+    await env.admin.query(
+      `insert into app.application_party (id, tenant_id, application_id, customer_id, role, party_type, created_by)
+       values ('apty_mig_co', $1, $2, 'cust_mig_a2', 'CO_APPLICANT', 'INDIVIDUAL', $3)`,
+      [env.A.tenantId, appId, u],
+    );
+    await env.admin.query(
+      `update app.application_party set removed_at = now(), removed_by = $1 where id = 'apty_mig_co'`,
+      [u],
+    );
+    await expect(
+      env.admin.query(`delete from app.application_party where id = 'apty_mig_co'`),
+    ).rejects.toThrow(/never deleted/);
+
+    // The history tables are still append-only for everything but undo.
     await expect(
       env.admin.query(`delete from app.application_status_history where tenant_id = $1`, [env.A.tenantId]),
     ).rejects.toThrow(/append-only/);
+
+    // Undo of the application batch removes the application with its parties and its status history.
+    const appBatch = (
+      await env.admin.query(
+        `select id from app.import_batch where tenant_id = $1 and target_entity = 'APPLICATION'`,
+        [env.A.tenantId],
+      )
+    ).rows[0].id as string;
+    const u3 = await undo(OWNER, appBatch);
+    expect(u3.status, JSON.stringify(u3.body)).toBe(200);
+    expect(u3.body.undoResult).toEqual({ deleted: 1, changed: 0, inUse: 0, gone: 0 });
+    for (const table of ['loan_application', 'application_party', 'application_status_history']) {
+      const column = table === 'loan_application' ? 'id' : 'application_id';
+      expect(await count(`select count(*) n from app.${table} where ${column} = $1`, [appId])).toBe(0);
+    }
   });
 
   it('TEST-F02-INT-05 a 5,000-row partner preview takes under 15 seconds', async () => {
@@ -326,5 +368,18 @@ describe('F-02 import of a DSA existing data', () => {
     const rows = Array.isArray(res) ? res[res.length - 1]!.rows : res.rows;
     expect(rows.filter((r) => r.result !== 'PASS')).toEqual([]);
     expect(rows.length).toBe(14);
+  });
+
+  it('TEST-F02-INT-07 migration 0164 verify passes: application_party keeps one guard, aware of undo', async () => {
+    const verify = readFileSync(
+      path.resolve(import.meta.dirname, '../../../tools/sql/0164/verify.sql'),
+      'utf8',
+    );
+    const res = (await env.admin.query(verify)) as unknown as
+      | { rows: { check_name: string; result: string }[] }[]
+      | { rows: { check_name: string; result: string }[] };
+    const rows = Array.isArray(res) ? res[res.length - 1]!.rows : res.rows;
+    expect(rows.filter((r) => r.result !== 'PASS')).toEqual([]);
+    expect(rows.length).toBe(3);
   });
 });
