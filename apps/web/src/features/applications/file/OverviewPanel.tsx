@@ -167,8 +167,9 @@ export function OverviewPanel({
   const values = (collateral.data ?? []).map((c) => c.estimatedMarketValue);
   const ltv = loanToValue(app.requestedAmount, values);
   const summary = checklist.data?.summary;
-  const done = summary ? summary.accepted : 0;
-  const pct = summary && summary.total > 0 ? Math.round((done / summary.total) * 100) : 0;
+  // TC-WF3-022: the tile counts mandatory documents, the same basis as "complete" (waived and not-applicable count as done).
+  const mandatoryDone = summary ? summary.mandatory - summary.outstandingMandatory : 0;
+  const pct = summary && summary.mandatory > 0 ? Math.round((mandatoryDone / summary.mandatory) * 100) : 0;
 
   const coApplicants = live.filter((p) => p.role === 'CO_APPLICANT').length;
   const guarantors = live.filter((p) => p.role === 'GUARANTOR').length;
@@ -240,7 +241,13 @@ export function OverviewPanel({
         <Tile
           label="Documents"
           testId="application.overview-documents"
-          value={summary && summary.total > 0 ? `${done} of ${summary.total}` : '—'}
+          value={
+            !summary || summary.total === 0
+              ? '—'
+              : summary.mandatory > 0
+                ? `${mandatoryDone} of ${summary.mandatory}`
+                : `${summary.total} listed`
+          }
           sub={
             !summary || summary.total === 0
               ? checklist.error
@@ -248,7 +255,7 @@ export function OverviewPanel({
                 : 'Requested when the documents start.'
               : summary.complete
                 ? 'Every mandatory document is in.'
-                : `accepted · ${summary.outstandingMandatory} mandatory outstanding`
+                : `${summary.outstandingMandatory} mandatory outstanding`
           }
           action={<OpenStep stage="documents" label="Open the checklist" onOpen={onOpen} />}
         >
@@ -280,7 +287,9 @@ export function OverviewPanel({
               </span>
             ) : eligibilityLockNote(summary) ? (
               // TC-WF3-009: eligibility opens after the documents; say so on the card instead of leaving the step to look broken.
-              <span data-testid="application.overview-eligibility-locked">{eligibilityLockNote(summary)}</span>
+              <span data-testid="application.overview-eligibility-locked">
+                {eligibilityLockNote(summary)}
+              </span>
             ) : canMatch ? (
               'Not worked out yet.'
             ) : (
