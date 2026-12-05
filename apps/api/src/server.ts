@@ -50,6 +50,10 @@ import { LENDER_API_PUSH_JOB, createLenderApiPushHandler } from './modules/integ
 import { LENDER_API_SWEEP_JOB, createLenderApiSweepHandler } from './modules/integrations/lender-api/poll';
 import { FRAUD_CHECK_JOB, createFraudCheckHandler } from './modules/integrations/fraud/jobs';
 import { SUPPORT_SLA_JOB, createSupportSlaJobHandler } from './modules/support/sla-job'; // P4-12 (Dipanshu)
+import {
+  LENDER_CASE_STALENESS_JOB,
+  createStalenessJobHandler,
+} from './modules/origination/lender-cases/staleness-job';
 
 // The HTTP API never holds the service-role key (ADR-SB-02, Architecture B): only the provisioning worker does. It is removed from this
 // process before anything else reads the environment.
@@ -173,6 +177,8 @@ globalJobQueue.registerHandler(LENDER_API_SWEEP_JOB, createLenderApiSweepHandler
 globalJobQueue.registerHandler(FRAUD_CHECK_JOB, createFraudCheckHandler(deps));
 // P4-12: marks support tickets past their due time and raises each breach once; without it a single-instance API fails the job.
 globalJobQueue.registerHandler(SUPPORT_SLA_JOB, createSupportSlaJobHandler(deps));
+// P1-07: the daily sweep for lender cases nobody has heard about in a week; it books its own next run.
+globalJobQueue.registerHandler(LENDER_CASE_STALENESS_JOB, createStalenessJobHandler(deps));
 
 const app = createApp({
   deps,

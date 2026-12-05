@@ -40,6 +40,8 @@ import {
   createStalenessJobHandler,
 } from './modules/origination/lender-cases/staleness-job';
 import { SUPPORT_SLA_JOB, createSupportSlaJobHandler } from './modules/support/sla-job'; // P4-12 (Dipanshu)
+import { createAutoReviewHandler } from './modules/origination/applications/auto-review';
+import { AUTO_REVIEW_JOB } from './modules/origination/applications/auto-review-rules';
 
 // Remove provisioning secrets from memory
 scrubProvisioningSecrets();
@@ -105,6 +107,8 @@ globalJobQueue.registerHandler(FRAUD_CHECK_JOB, createFraudCheckHandler(deps));
 // P4-12 (Dipanshu): marks support tickets past their due time and raises each breach once (a task or an alert); booked for the
 // earliest due time by ticket create and re-prioritise, and books its own next run the same way.
 globalJobQueue.registerHandler(SUPPORT_SLA_JOB, createSupportSlaJobHandler(deps));
+// Automatic credit review (migration 0155): checks a file at Credit review and marks it ready when every check passes.
+globalJobQueue.registerHandler(AUTO_REVIEW_JOB, createAutoReviewHandler(deps));
 
 void checkDatabase(db, config.DATABASE_URL).then((status) => {
   if (!status.connected) {
