@@ -7,7 +7,7 @@
 // already cover what a DSA needs on this step. It stays available on the Eligibility page (/eligibility).
 // The figures come from GET /v1/applications/{id}/lender-matches/inputs, which the lender matching also uses, so the working and the
 // lender answers never disagree.
-import type { LenderMatchPrefill } from '@dsa/contracts';
+import type { LenderMatchPrefill, LenderMatchRun } from '@dsa/contracts';
 import {
   Alert,
   Box,
@@ -21,7 +21,7 @@ import {
   Typography,
 } from '@mui/material';
 import { useQuery } from '@tanstack/react-query';
-import { apiFetch } from '../../../api/client';
+import { ApiError, apiFetch } from '../../../api/client';
 import { hasPermission, useMe } from '../../../api/useMe';
 import { CustomerName } from '../../../shell/display';
 import type { Application } from '../ApplicationsPage';
@@ -54,6 +54,18 @@ function Figure({ label, value, hint }: { label: string; value: string; hint?: s
 
 function IncomeWorking({ app }: { app: Application }) {
   const base = `/v1/applications/${app.id}/lender-matches`;
+  const me = useMe();
+  const canMatch = hasPermission(me.data, 'lender_match.run');
+  // TC-WF3-016: an age typed into the lender match is kept on that run. The card shows it, so it does not read as missing.
+  const latestRun = useQuery({
+    queryKey: [base, 'latest'],
+    queryFn: () =>
+      apiFetch<LenderMatchRun>(`${base}/latest`).catch((e: unknown) => {
+        if (e instanceof ApiError && e.httpStatus === 404) return null;
+        throw e;
+      }),
+    enabled: canMatch,
+  });
   const prefill = useQuery({
     queryKey: [base, 'inputs'],
     queryFn: () => apiFetch<LenderMatchPrefill>(`${base}/inputs`),
@@ -72,7 +84,8 @@ function IncomeWorking({ app }: { app: Application }) {
   const totals = incomeTotals(lines);
   const value = prefill.data.inputs.collateralValue?.amount ?? null;
   const ltv = ltvPercent(app.requestedAmount, value);
-  const age = prefill.data.inputs.ageYears;
+  const runAge = latestRun.data?.inputs.ageYears ?? null;
+  const age = runAge ?? prefill.data.inputs.ageYears;
 
   return (
     <Section title="Income and obligations" testId="application.eligibility-working">
@@ -169,7 +182,7 @@ function IncomeWorking({ app }: { app: Application }) {
         <Figure
           label="Borrower age"
           value={age === null ? '—' : `${age} years`}
-          hint="From the year of birth"
+          hint={runAge !== null ? 'As entered in the last lender match' : 'From the year of birth'}
         />
       </Box>
 
