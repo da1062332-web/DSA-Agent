@@ -1,12 +1,13 @@
 // Lender document pack download (owner: Dipanshu; task P2-04, migration M-121).
 //   GET /v1/lender-cases/{id}/pack    lender_case.submit (with the case's application in the caller's scope)
-// Streams one ZIP of exactly the documents the case's FROZEN submission package lists, never the live checklist: each file is the
+// Streams one ZIP, or one merged PDF when the lender's pack profile asks for it (lender-pack-merge.ts), of exactly the documents the case's FROZEN submission package lists, never the live checklist: each file is the
 // version the manifest pinned (its sha256 when the manifest has one, otherwise the newest clean version uploaded before the freeze),
 // and its bytes must hash to the stored sha256. Files are ordered and named by the lender's pack profile (catalogue), or the default.
 // Refusals: no package or not frozen 409 INVALID_STATE; a manifest altered after it was built, or a file whose bytes no longer match,
 // 409 CONTENT_HASH_MISMATCH; a listed file that is gone (purged, quarantined) 409 INVALID_STATE with the checklist items. Unknown or
 // out-of-scope case 404. The download is audited (who, which package, how many files) and each document version gets an access-log
-// row, in one transaction before the bytes are sent. The ZIP is built in memory: packs are a handful of scanned documents.
+// row, in one transaction before the bytes are sent. The file is built in memory: packs are a handful of scanned documents. A
+// document that cannot go into a merged PDF is a 409 naming it, never a pack with it missing.
 import {
   AppError,
   orderPackDocuments,
@@ -28,6 +29,7 @@ import { applicationScope } from './applications';
 import type { Row } from './db';
 import { sha256Hex } from './document-store';
 import { documentDeps } from './documents';
+import { mergePack } from './lender-pack-merge';
 
 /** One file of the pack, resolved from the manifest. versionId is set for MOD-DOC versions (they get an access-log row). */
 export interface PackFile {
@@ -43,7 +45,10 @@ export interface PackFile {
 export interface BuiltPack {
   packageId: string;
   manifestSha256: string;
-  zip: Uint8Array;
+  format: 'ZIP' | 'PDF';
+  /** The ZIP, or the merged PDF. */
+  bytes: Uint8Array;
+  /** The file names inside the ZIP; for a merged PDF, the same names in page order. */
   names: string[];
 }
 
@@ -179,11 +184,13 @@ async function resolveFiles(
   return files;
 }
 
+/** `allowMerge` false always builds the ZIP: the lender API connector sends one whatever the profile says. */
 export async function buildLenderPack(
   tx: Tx,
   ctx: RequestContext,
   deps: ApiDeps,
   caseId: string,
+  { allowMerge = true }: { allowMerge?: boolean } = {},
 ): Promise<BuiltPack> {
   if (!deps.lenderCasePackagePort)
     throw AppError.of('DEPENDENCY_UNAVAILABLE', 'Lender case packages are not available.');
@@ -216,6 +223,23 @@ export async function buildLenderPack(
   if (!profile) throw AppError.of('NOT_FOUND', 'Lender case not found.');
   const files = await resolveFiles(tx, deps, tenantId, view.applicationId, view.frozenAt, view.documents);
   const { zip, names } = zipPack(files, profile, view.frozenAt);
+  const format = allowMerge && profile.mergePdf ? 'PDF' : 'ZIP';
+  let bytes = zip;
+  if (format === 'PDF') {
+    const merged = await mergePack(files, profile.documentOrder, view.frozenAt);
+    if (merged.unmergeable.length) {
+      throw AppError.of(
+        'INVALID_STATE',
+        'Some documents cannot be merged into one PDF (a protected or damaged PDF, or a file type that is not PDF, JPEG or PNG). Turn off "Merge into one PDF" in the lender pack profile to download them as a ZIP.',
+        merged.unmergeable.map((f) => ({
+          field: 'documents',
+          issue: 'DOCUMENT_NOT_MERGEABLE',
+          meta: { checklistItemId: f.checklistItemId, documentTypeCode: f.documentTypeCode },
+        })),
+      );
+    }
+    bytes = merged.pdf;
+  }
 
   const purpose = `lender pack ${caseId}`;
   for (const f of files) {
@@ -235,10 +259,11 @@ export async function buildLenderPack(
       manifestSha256: view.manifestSha256,
       fileCount: files.length,
       defaultProfile: profile.isDefault,
+      format,
     },
     permissionUsed: 'lender_case.submit',
   });
-  return { packageId: view.packageId, manifestSha256: view.manifestSha256, zip, names };
+  return { packageId: view.packageId, manifestSha256: view.manifestSha256, format, bytes, names };
 }
 
 /**
@@ -248,11 +273,11 @@ export async function buildLenderPack(
 export function createLenderPackPort(deps: ApiDeps): LenderPackPort {
   return {
     async buildPack(tx, ctx, lenderCaseId) {
-      const built = await buildLenderPack(tx, ctx, deps, lenderCaseId);
+      const built = await buildLenderPack(tx, ctx, deps, lenderCaseId, { allowMerge: false });
       return {
         packageId: built.packageId,
         manifestSha256: built.manifestSha256,
-        zip: built.zip,
+        zip: built.bytes,
         names: built.names,
       };
     },
@@ -264,13 +289,14 @@ export function registerLenderPackRoutes(router: Router, deps: ApiDeps): void {
     const ctx = requireCtx(req);
     deps.authz.requirePermission(ctx, 'lender_case.submit');
     const pack = await deps.txRunner.withTenantTx(ctx, (tx) => buildLenderPack(tx, ctx, deps, req.params.id));
+    const extension = pack.format === 'PDF' ? 'pdf' : 'zip';
     res.set({
-      'Content-Type': 'application/zip',
-      'Content-Disposition': `attachment; filename="lender-pack-${req.params.id.replace(/[^A-Za-z0-9_-]/g, '')}.zip"`,
+      'Content-Type': `application/${extension}`,
+      'Content-Disposition': `attachment; filename="lender-pack-${req.params.id.replace(/[^A-Za-z0-9_-]/g, '')}.${extension}"`,
       'Cache-Control': 'no-store',
       'X-Package-Id': pack.packageId,
       'X-Manifest-Sha256': pack.manifestSha256,
     });
-    res.status(200).send(Buffer.from(pack.zip));
+    res.status(200).send(Buffer.from(pack.bytes));
   });
 }

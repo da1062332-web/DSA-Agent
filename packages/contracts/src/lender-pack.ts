@@ -2,6 +2,7 @@
 // Additive (Contracts §15 change log: 2026-11-28 P2-04). Shared by the API (origination/catalogue for the profile,
 // origination/applications for the pack download) and the web app (features/lenders), so the file names the editor previews are
 // exactly the names the download uses. Pure: no I/O, no clock.
+// 2026-12-05 P2-04 (additive, §15): mergePdf, the owner's choice to download the pack as one merged PDF instead of a ZIP.
 import { z } from 'zod';
 
 // ---- Profile --------------------------------------------------------------------------------------------------------------------
@@ -34,7 +35,12 @@ export const PackDocumentOrderSchema = z
 
 /** PUT /v1/lenders/{id}/pack-profile (If-Match; "0" when the lender still uses the default profile). */
 export const LenderPackProfilePutSchema = z
-  .object({ documentOrder: PackDocumentOrderSchema, filenamePattern: PackFilenamePatternSchema })
+  .object({
+    documentOrder: PackDocumentOrderSchema,
+    filenamePattern: PackFilenamePatternSchema,
+    /** Download one merged PDF instead of a ZIP. Left out, a saved profile keeps its choice; a new one is a ZIP. */
+    mergePdf: z.boolean().optional(),
+  })
   .strict();
 export type LenderPackProfilePut = z.infer<typeof LenderPackProfilePutSchema>;
 
@@ -44,6 +50,7 @@ export const LenderPackProfileSchema = z.object({
   isDefault: z.boolean(),
   documentOrder: z.array(z.string()),
   filenamePattern: z.string(),
+  mergePdf: z.boolean(),
   /** lock_version; 0 for the default profile. */
   version: z.number().int(),
   updatedAt: z.string().nullable(),
@@ -56,6 +63,7 @@ export const defaultPackProfile = (lenderId: string): LenderPackProfile => ({
   isDefault: true,
   documentOrder: [],
   filenamePattern: DEFAULT_PACK_FILENAME_PATTERN,
+  mergePdf: false,
   version: 0,
   updatedAt: null,
   updatedBy: null,

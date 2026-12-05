@@ -400,6 +400,13 @@ function PolicyDialog({
                   'Such as PROPRIETORSHIP, PVT_LTD. Empty allows all.',
                 )}
               </Grid>
+              <Grid item xs={12} sm={6}>
+                {field(
+                  'documentProfileId',
+                  'Document profile (optional)',
+                  'The document profile of the product version this policy goes with.',
+                )}
+              </Grid>
               <Grid item xs={12}>
                 <FormControl>
                   <FormLabel>Allowed applicant types (none ticked allows all)</FormLabel>

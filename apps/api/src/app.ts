@@ -79,6 +79,7 @@ export function createApp(opts: CreateAppOptions): Express {
       exposedHeaders: [
         CORRELATION_HEADER,
         'ETag',
+        'Content-Disposition', // P2-04: a lender pack is a .zip or a .pdf, and only this header says which
         'Idempotent-Replayed',
         'Retry-After',
         'RateLimit-Limit',

@@ -7,6 +7,7 @@ import { LenderPackProfileSchema, type PermissionCode } from '@dsa/contracts';
 import { createIdGenerator } from '@dsa/kernel';
 import { createHash } from 'node:crypto';
 import { unzipSync } from 'fflate';
+import { PDFDocument } from 'pdf-lib';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startIsolationEnv, type IsolationEnv } from '../../../tests/isolation/harness';
@@ -46,8 +47,14 @@ const S = {
   panDoc: '',
   panVersion: '',
 };
-const PAN = Buffer.from('%PDF-1.4 synthetic PAN card for a test applicant');
-const BANK = Buffer.from('%PDF-1.4 synthetic bank statement, Jan to Jun');
+// Real one-page and two-page PDFs, made in beforeAll, so the merged pack can read them.
+let PAN: Buffer;
+let BANK: Buffer;
+async function syntheticPdf(width: number, pages: number): Promise<Buffer> {
+  const doc = await PDFDocument.create();
+  for (let i = 0; i < pages; i++) doc.addPage([width, 400]);
+  return Buffer.from(await doc.save());
+}
 const ops = () => env.appAs(env.A, OPS);
 const pack = (app = ops()) =>
   request(app)
@@ -61,6 +68,8 @@ const pack = (app = ops()) =>
 const entries = (body: Buffer) => unzipSync(new Uint8Array(body));
 
 beforeAll(async () => {
+  PAN = await syntheticPdf(200, 1);
+  BANK = await syntheticPdf(300, 2);
   env = await startIsolationEnv({ documentStore: staffStore });
   env.deps.customerUploadStore = customerStore;
   const t = env.A;
@@ -321,6 +330,35 @@ describe('P2-04 lender document packs against PostgreSQL', () => {
           .send({ documentOrder: [], filenamePattern: '{seq}_{docType}' })
       ).status,
     ).toBe(403);
+  });
+
+  it('TEST-PACK-INT-009 a profile that asks for it gets one merged PDF in its order; switching it off gets the ZIP again', async () => {
+    const admin = env.appAs(env.A, ADMIN);
+    const save = async (mergePdf: boolean) => {
+      const current = await request(admin).get(`/v1/lenders/${S.lenderId}/pack-profile`);
+      return request(admin)
+        .put(`/v1/lenders/${S.lenderId}/pack-profile`)
+        .set('If-Match', String(current.headers.etag))
+        .send({ documentOrder: ['BANK_STATEMENT', 'PAN'], filenamePattern: '{seq}_{docType}', mergePdf });
+    };
+    const on = await save(true);
+    expect(on.status, JSON.stringify(on.body)).toBe(200);
+    expect(on.body.mergePdf).toBe(true);
+    const res = await pack();
+    expect(res.status, res.body.toString()).toBe(200);
+    expect(res.headers['content-type']).toBe('application/pdf');
+    expect(res.headers['content-disposition']).toBe(`attachment; filename="lender-pack-${S.caseId}.pdf"`);
+    const pages = (await PDFDocument.load(res.body)).getPages().map((p) => Math.round(p.getWidth()));
+    expect(pages).toEqual([300, 300, 200]);
+    const audit = await env.admin.query(
+      `select after from app.audit_event where action = 'lender_case.pack_downloaded' and entity_id = $1 order by occurred_at desc limit 1`,
+      [S.caseId],
+    );
+    expect(audit.rows[0].after).toMatchObject({ format: 'PDF', fileCount: 2 });
+
+    // The lender API connector's port still gets the ZIP.
+    expect((await save(false)).body.mergePdf).toBe(false);
+    expect((await pack()).headers['content-type']).toBe('application/zip');
   });
 
   it('TEST-PACK-INT-008 row-level security keeps profiles per tenant and the API role cannot delete one', async () => {

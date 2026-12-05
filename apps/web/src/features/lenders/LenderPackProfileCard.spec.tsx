@@ -19,6 +19,7 @@ const PATH = `/v1/lenders/${LENDER}/pack-profile`;
 const saved = {
   lenderId: LENDER,
   isDefault: false,
+  mergePdf: false,
   documentOrder: ['PAN', 'BANK_STATEMENT'],
   filenamePattern: '{seq}_{docType}_{party}',
   version: 2,
@@ -62,10 +63,16 @@ describe('P2-04 Lender pack profile card', () => {
     expect(html).not.toContain('lenderPack.default');
   });
 
+  it('TEST-PACK-WEB-008 says whether the pack downloads as a ZIP or one merged PDF', () => {
+    expect(render(<LenderPackProfileCard lenderId={LENDER} />)).toContain('ZIP of separate files');
+    expect(render(<LenderPackProfileCard lenderId={LENDER} />, { ...saved, mergePdf: true })).toContain('One merged PDF');
+  });
+
   it('TEST-PACK-WEB-005 a lender on the default says so', () => {
     const html = render(<LenderPackProfileCard lenderId={LENDER} />, {
       ...saved,
       isDefault: true,
+      mergePdf: false,
       documentOrder: [],
       filenamePattern: '{seq}_{docType}',
       version: 0,
