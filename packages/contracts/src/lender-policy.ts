@@ -7,6 +7,7 @@ import { IdSchema } from './ids';
 import { ListMeta, CursorQuery } from './pagination';
 import { MoneySchema, type Money } from './money';
 import { PRODUCT_APPLICANT_TYPES } from './products';
+import { freeTextNoS3 } from './s3-text';
 
 // ---- Enumerations -------------------------------------------------------------------------------------------------------------
 
@@ -277,6 +278,27 @@ export const LenderMatchPrefillSchema = z.object({
 });
 export type LenderMatchPrefill = z.infer<typeof LenderMatchPrefillSchema>;
 
+/** TC-WF3-014: a manager's override of a NOT_ELIGIBLE result, with the reason. Recorded beside the rule result; it never changes it. */
+export const LenderMatchOverrideRequestSchema = z
+  .object({
+    policyId: IdSchema('lpo'),
+    reason: z
+      .string()
+      .trim()
+      .min(10)
+      .max(500)
+      .refine((s) => !freeTextNoS3(s), 'must not contain identity or account numbers'),
+  })
+  .strict();
+export type LenderMatchOverrideRequest = z.infer<typeof LenderMatchOverrideRequestSchema>;
+
+export const LenderMatchOverrideSchema = z.object({
+  reason: z.string(),
+  overriddenBy: z.string(),
+  overriddenAt: z.string(),
+});
+export type LenderMatchOverride = z.infer<typeof LenderMatchOverrideSchema>;
+
 export const LenderMatchResultSchema = z.object({
   rank: z.number().int().min(1),
   policyId: IdSchema('lpo'),
@@ -295,6 +317,8 @@ export const LenderMatchResultSchema = z.object({
   processingFee: MoneySchema.nullable(),
   rateMinBps: z.number().int(),
   rateMaxBps: z.number().int(),
+  /** Set when a manager overrode a NOT_ELIGIBLE result (TC-WF3-014). Absent on results never overridden. */
+  override: LenderMatchOverrideSchema.nullish(),
 });
 export type LenderMatchResultView = z.infer<typeof LenderMatchResultSchema>;
 

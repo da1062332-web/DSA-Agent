@@ -9,6 +9,7 @@ let env: IsolationEnv;
 const ids = createIdGenerator();
 let appA: string;
 let appB: string;
+let runIdA: string;
 
 async function seedApplication(t: TenantFixture): Promise<string> {
   const id = ids.next('app');
@@ -69,6 +70,7 @@ beforeAll(async () => {
     .set('Idempotency-Key', 'iso-lmr-a-0001')
     .send({});
   expect(run.status).toBe(201);
+  runIdA = String(run.body.id);
 }, 240_000);
 afterAll(async () => {
   await env?.stop();
@@ -89,6 +91,19 @@ describe('TEST-SEC-001 lender matches: tenants never cross', () => {
     expect(res.status).toBe(404);
     const rows = await env.admin.query(
       `select count(*)::int as n from app.lender_match_run where tenant_id = $1`,
+      [env.B.tenantId],
+    );
+    expect(rows.rows[0].n).toBe(0);
+  });
+
+  it('TC-WF3-014: tenant B cannot record an override on a tenant A run, and nothing is stored', async () => {
+    const res = await request(env.appAs(env.B, ['eligibility.override']))
+      .post(`/v1/applications/${appA}/lender-matches/${runIdA}/overrides`)
+      .set('Idempotency-Key', 'iso-lmo-b-0001')
+      .send({ policyId: 'lpo_01JD8Y3Z4K5M6N7P8Q9R0S1T2V', reason: 'Customer has a salary account with us' });
+    expect(res.status).toBe(404);
+    const rows = await env.admin.query(
+      `select count(*)::int as n from app.lender_match_override where tenant_id = $1`,
       [env.B.tenantId],
     );
     expect(rows.rows[0].n).toBe(0);
