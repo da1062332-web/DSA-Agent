@@ -140,17 +140,28 @@ export function LoanFileHeader({
                 {formatInr(app.requestedAmount)}
               </Typography>
             </Box>
-            {hasPermission(me.data, 'document.upload') && (
-              <AppButton
-                size="small"
-                variant="outlined"
-                to={`/document-sharing?applicationId=${encodeURIComponent(app.id)}&action=upload-link`}
-                dataTestId="application.upload-link"
-                sx={{ whiteSpace: 'nowrap' }}
-              >
-                Send upload link
-              </AppButton>
-            )}
+            {hasPermission(me.data, 'document.upload') &&
+              (app.productVersionId ? (
+                <AppButton
+                  size="small"
+                  variant="outlined"
+                  to={`/document-sharing?applicationId=${encodeURIComponent(app.id)}&action=upload-link`}
+                  dataTestId="application.upload-link"
+                  sx={{ whiteSpace: 'nowrap' }}
+                >
+                  Send upload link
+                </AppButton>
+              ) : (
+                // TC-WF3-025: the document checklist is built when a product is chosen (transitions.ts), so there is nothing to upload against yet.
+                <Typography
+                  variant="caption"
+                  color="text.secondary"
+                  data-testid="application.upload-link-reason"
+                  sx={{ maxWidth: 220, textAlign: 'right' }}
+                >
+                  Choose a product before sending an upload link.
+                </Typography>
+              ))}
           </Stack>
         </Stack>
       </Box>
