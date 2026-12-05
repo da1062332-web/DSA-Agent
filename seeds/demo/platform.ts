@@ -418,6 +418,7 @@ export const ROLES: RoleSeed[] = BASE_ROLES.map((r) => ({
       ...(ROLE_GRANTS_M124[r.code] ?? []),
       ...(ROLE_GRANTS_M139[r.code] ?? []),
       ...(ROLE_GRANTS_M149[r.code] ?? []),
+      ...(ROLE_GRANTS_M161[r.code] ?? []),
     ]),
   ]
     .filter((p) => !(ROLE_GRANT_TRIMS[r.code] ?? []).includes(p))

@@ -49,32 +49,6 @@ import { useMe } from '../../api/useMe';
 import { readConfig } from '../../config';
 import { callbackNotice, checkCallbackSetting, defaultConfigJson } from './whatsapp-setup';
 
-// The provider and capability choices come from the server's capability catalogue (GET /v1/integrations/capabilities), so every
-// capability the API can serve is offered, including BUREAU.SOFT_PULL and BANKING.ANALYSE (Workflow 4 test 2026-12-04: they were
-// missing from a fixed list, so no bureau or bank-statement connection could be set up). The fixed lists are only the fallback while
-// the catalogue loads.
-const PROVIDER_LABELS: Record<string, string> = {
-  TWILIO: 'Twilio (SMS / WhatsApp)',
-  KARZA: 'Karza (Identity & PAN/GST Verification)',
-  SUREPASS: 'SurePass (Bureau / KYC)',
-  SETU: 'Setu (Penny-Drop Banking)',
-  MOCK: 'Mock Test Provider (Sandbox Testing)',
-  MOCK_BANKING: 'Mock Bank-Statement Analysis (Sandbox Testing)',
-  MOCK_TELEPHONY: 'Mock Telephony (Sandbox Testing)',
-};
-const FALLBACK_PROVIDERS = ['TWILIO', 'KARZA', 'SUREPASS', 'SETU', 'MOCK'];
-const FALLBACK_CAPABILITIES = [
-  'MESSAGING.SMS',
-  'MESSAGING.WHATSAPP',
-  'VERIFICATION.PAN',
-  'VERIFICATION.GST',
-  'VERIFICATION.BANK',
-  'STORAGE.DOC_SCAN',
-];
-function providerLabel(provider: string): string {
-  return PROVIDER_LABELS[provider] ?? provider;
-}
-
 function RefreshIcon(props: React.ComponentProps<typeof SvgIcon>) {
   return (
     <SvgIcon {...props}>
@@ -147,6 +121,7 @@ const PROVIDER_LABELS: Record<string, string> = {
   MOCK: 'Mock Test Provider (Sandbox Testing)',
   EXOTEL: 'Exotel (Click-to-call)',
   MOCK_TELEPHONY: 'Mock Telephony (Sandbox Testing)',
+  MOCK_BANKING: 'Mock Bank-Statement Analysis (Sandbox Testing)',
 };
 const FALLBACK_CAPABILITIES: Record<string, string[]> = {
   'MESSAGING.SMS': ['TWILIO', 'MOCK'],
@@ -207,15 +182,6 @@ export function IntegrationsPage() {
     queryKey: ['integration-capabilities'],
     queryFn: fetchCapabilities,
   });
-
-  const catalogue = capabilitiesQuery.data?.data ?? [];
-  const capabilityOptions = catalogue.length ? catalogue.map((d) => d.capability) : FALLBACK_CAPABILITIES;
-  const providersFor = (capability: string): string[] => {
-    const found = catalogue.find((d) => d.capability === capability);
-    return found ? found.supportedProviders : FALLBACK_PROVIDERS;
-  };
-  // A saved connection keeps showing its own provider even if the catalogue no longer lists it.
-  const providerOptions = Array.from(new Set([...providersFor(formCapability), formProvider]));
   const providerCaps = providerCapabilities(capabilitiesQuery.data?.data);
 
   // Ping Mutation
@@ -650,13 +616,19 @@ export function IntegrationsPage() {
                     setFormCredRef(
                       `vault://tenants/${tenantRef}/${formEnv.toLowerCase()}/${p.toLowerCase()}/credentials`,
                     );
+                    const supported = providerCaps.get(p) ?? [];
+                    if (!supported.includes(formCapability) && supported[0]) {
+                      setFormCapability(supported[0]);
+                      setFormConfigJson(configFor(supported[0]));
+                    }
                   }}
                 >
-                  <MenuItem value="TWILIO">Twilio (SMS / WhatsApp)</MenuItem>
-                  <MenuItem value="KARZA">Karza (Identity &amp; PAN/GST Verification)</MenuItem>
-                  <MenuItem value="SUREPASS">SurePass (Bureau / KYC)</MenuItem>
-                  <MenuItem value="SETU">Setu (Penny-Drop Banking)</MenuItem>
-                  <MenuItem value="MOCK">Mock Test Provider (Sandbox Testing)</MenuItem>
+                  {/* DEF-27: a saved connection keeps showing its own provider even if the catalogue no longer lists it. */}
+                  {[...new Set([...providerCaps.keys(), formProvider])].map((p) => (
+                    <MenuItem key={p} value={p}>
+                      {providerLabel(p)}
+                    </MenuItem>
+                  ))}
                 </Select>
               </FormControl>
             </Grid>
@@ -669,18 +641,16 @@ export function IntegrationsPage() {
                   label="Standard Capability"
                   disabled={!!selectedConnection}
                   onChange={(e) => {
-                    const capability = e.target.value;
-                    setFormCapability(capability);
+                    setFormCapability(e.target.value);
                     // A new connection starts from the settings its capability needs (WhatsApp: the sender and the callback URL).
-                    if (!selectedConnection) setFormConfigJson(defaultConfigJson(e.target.value));
+                    if (!selectedConnection) setFormConfigJson(configFor(e.target.value));
                   }}
                 >
-                  <MenuItem value="MESSAGING.SMS">MESSAGING.SMS</MenuItem>
-                  <MenuItem value="MESSAGING.WHATSAPP">MESSAGING.WHATSAPP</MenuItem>
-                  <MenuItem value="VERIFICATION.PAN">VERIFICATION.PAN</MenuItem>
-                  <MenuItem value="VERIFICATION.GST">VERIFICATION.GST</MenuItem>
-                  <MenuItem value="VERIFICATION.BANK">VERIFICATION.BANK</MenuItem>
-                  <MenuItem value="STORAGE.DOC_SCAN">STORAGE.DOC_SCAN</MenuItem>
+                  {[...new Set([...(providerCaps.get(formProvider) ?? []), formCapability])].map((c) => (
+                    <MenuItem key={c} value={c}>
+                      {c}
+                    </MenuItem>
+                  ))}
                 </Select>
               </FormControl>
             </Grid>
