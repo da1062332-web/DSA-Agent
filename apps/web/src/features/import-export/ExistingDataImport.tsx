@@ -128,7 +128,9 @@ export function ExistingDataImport() {
       if (result.undoResult) setUndone(undoSummary(result.undoResult));
     });
 
-  const committed = batch?.status === 'COMPLETED' || batch?.status === 'FAILED';
+  // An undone batch was committed too: it keeps its summary and never offers the commit again.
+  const committed =
+    batch?.status === 'COMPLETED' || batch?.status === 'FAILED' || batch?.status === 'ROLLED_BACK';
 
   return (
     <Card data-testid="import.existing">

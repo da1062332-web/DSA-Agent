@@ -303,6 +303,15 @@ export const ROLE_GRANTS_M149: Record<string, string[]> = {
   'ROLE-ORG-OWNER': ['import.undo'],
 };
 
+// What migration M-165 (F-02 follow-up, owner decision 2026-12-05) grants: import.run, which the four F-02 targets require. M-033 granted it
+// only to the roles of the tenants that existed when it ran, and this seed never had it, so no role of a later tenant could import existing
+// data. The owner chose the DSA owner and the tenant administrator; undo (import.undo) stays the owner's. TEST-PERM-M165 compares this list
+// with the migration, verify and rollback.
+export const ROLE_GRANTS_M165: Record<string, string[]> = {
+  'ROLE-ORG-OWNER': ['import.run'],
+  'ROLE-TENANT-ADMIN': ['import.run'],
+};
+
 // What migration M-161 (manual test re-test 7 of 2026-12-03, DEF-22, owner Prathamesh) grants: message.send, the list of M-045. M-006 and
 // M-045 granted it only to the roles of the tenants that existed when they ran, and this seed never had it, so a tenant provisioned from it
 // had no Dispatch Message button. A test compares this list with the migration's rows and with tools/sql/0161/verify.sql (TEST-PERM-M161).
@@ -419,6 +428,7 @@ export const ROLES: RoleSeed[] = BASE_ROLES.map((r) => ({
       ...(ROLE_GRANTS_M139[r.code] ?? []),
       ...(ROLE_GRANTS_M149[r.code] ?? []),
       ...(ROLE_GRANTS_M161[r.code] ?? []),
+      ...(ROLE_GRANTS_M165[r.code] ?? []),
     ]),
   ]
     .filter((p) => !(ROLE_GRANT_TRIMS[r.code] ?? []).includes(p))
