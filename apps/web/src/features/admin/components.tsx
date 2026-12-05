@@ -94,20 +94,20 @@ export function ConfirmDialog(props: {
     <UiConfirmDialog
       open={props.open}
       title={props.title}
-      description={
-        <Box>
-          <ErrorAlert error={props.error} />
-          <Typography variant="body2" color="text.secondary">
-            {props.text}
-          </Typography>
-        </Box>
-      }
       confirmLabel={props.confirmLabel}
       severity="error"
       isLoading={props.busy}
       onConfirm={props.onConfirm}
       onClose={props.onClose}
-    />
+    >
+      {/* Children, not `description`: the description is a <p>, and an alert's <div> cannot sit inside one. */}
+      <Box>
+        <ErrorAlert error={props.error} />
+        <Typography variant="body2" color="text.secondary">
+          {props.text}
+        </Typography>
+      </Box>
+    </UiConfirmDialog>
   );
 }
 
@@ -253,4 +253,5 @@ export function UserPicker<M extends boolean>(props: {
 }
 
 export { ConnectorSelect } from '../connectors/ConnectorSelect';
-export const formatDate = (iso: string) => new Date(iso).toLocaleDateString();
+// Indian day-first dates (26/11/2026), as the rest of the app shows them; the browser's own locale may be en-US.
+export const formatDate = (iso: string) => new Date(iso).toLocaleDateString('en-IN');
