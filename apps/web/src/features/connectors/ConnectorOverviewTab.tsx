@@ -10,6 +10,7 @@ import { displayEmail, displayMobile } from '../../shell/display';
 import { connectorPortalUsersQuery } from './ConnectorPortalUsers';
 import { activityLabel } from './connector-workspace-model';
 import { ConnectorShareSection } from './ConnectorShareSection';
+import { ConnectorTaxSection } from './ConnectorTaxSection';
 
 const Field = ({ label, value }: { label: string; value: React.ReactNode }) => (
   <Box>
@@ -109,6 +110,8 @@ export function ConnectorOverviewTab({
       </StatCardGrid>
 
       <ConnectorShareSection connector={connector} canManage={canManage} onSaved={onConnectorChanged} />
+
+      <ConnectorTaxSection connectorId={connector.id} canManage={canManage} />
 
       <Box>
         <Typography variant="subtitle2" fontWeight={700} gutterBottom>

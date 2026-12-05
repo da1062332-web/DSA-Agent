@@ -1,7 +1,11 @@
 // OpenAPI paths for finance (Contracts §1), registered by src/openapi.ts. Request schemas are the ones the routes
 // validate with. Every /v1 operation here needs an isolation case naming its operationId (tests/isolation/cases).
 import type { OpenAPIRegistry } from '@dsa/contracts/openapi';
-import { CalculateCommissionInputSchema, DisbursePayoutGatewayInputSchema } from '@dsa/contracts';
+import {
+  CalculateCommissionInputSchema,
+  DisbursePayoutGatewayInputSchema,
+  TdsRegisterQuerySchema,
+} from '@dsa/contracts';
 import { ConsentOtpRequest, PortalDispute, PortalPayoutRequest, ReferralCreate } from './connector-portal';
 import { registerOperation } from '../../http/openapi-op';
 import { z } from 'zod';
@@ -80,6 +84,14 @@ export function registerPaths(registry: OpenAPIRegistry): void {
     operationId: 'COM-GET-PAYOUT-REQUESTS-BY-ID',
     summary: 'GET /v1/payout-requests/:id',
     tag,
+  });
+  registerOperation(registry, {
+    method: 'get',
+    path: '/v1/finance/tds-register',
+    operationId: 'FIN-GET-TDS-REGISTER',
+    summary: 'GET /v1/finance/tds-register (F-01, CSV of one quarter of partner TDS)',
+    tag,
+    query: TdsRegisterQuerySchema,
   });
   registerOperation(registry, {
     method: 'get',

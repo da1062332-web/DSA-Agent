@@ -185,6 +185,11 @@ export const ID_PREFIXES = [
   'tcl',
   'tan',
   'tce',
+  // F-01 (migration 0148): a partner's tax profile, the tax worked out on one payout line.
+  'ctp',
+  'ptl',
+  // F-02 (migration 0149): which record an import batch created, for its undo.
+  'irl',
 ] as const;
 export type IdPrefix = (typeof ID_PREFIXES)[number];
 

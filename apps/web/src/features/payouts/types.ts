@@ -1,3 +1,5 @@
+import type { PayoutLineTax } from '@dsa/contracts';
+
 export type PayoutRequestStatus =
   | 'DRAFT'
   | 'SUBMITTED'
@@ -16,6 +18,8 @@ export interface PayoutLine {
   currency: string;
   status: string;
   createdAt: string;
+  /** F-01: gross, GST, TDS and net; null on a line from before tax was worked out. */
+  tax?: PayoutLineTax | null;
 }
 
 export interface PayoutRequest {
@@ -24,7 +28,11 @@ export interface PayoutRequest {
   connectorId: string;
   origin: 'CONNECTOR' | 'FINANCE';
   status: PayoutRequestStatus;
+  /** The amount paid: the net of the lines (gross + GST - TDS). */
   total: string;
+  grossTotal?: string;
+  gstTotal?: string;
+  tdsTotal?: string;
   currency: string;
   paymentRefMasked: string | null;
   paidOn: string | null;

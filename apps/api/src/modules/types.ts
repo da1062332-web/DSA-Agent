@@ -5,6 +5,9 @@ import type {
   CommissionPort,
   ConnectorSharePort,
   ConnectorPayoutAccountPort,
+  ConnectorTaxPort,
+  PartnerTaxConfigPort,
+  PartnerGstInvoicePort,
   LenderCaseStatusPort,
   SanctionTranchePort,
   ComplaintSubjectPort,
@@ -63,6 +66,11 @@ export interface ApiDeps {
   connectorSharePort?: ConnectorSharePort;
   /** P3-04: the payee's bank account for the NEFT payout file, for finance. Provided by origination/connectors. */
   connectorPayoutAccountPort?: ConnectorPayoutAccountPort;
+  /** F-01: what finance needs to tax a partner's payout: the partner (origination/connectors), the tenant's rates (platform), and
+   * whether the partner has invoiced (invoices). Without the first two a payout pays its gross, as before F-01 (unit tests only). */
+  connectorTaxPort?: ConnectorTaxPort;
+  partnerTaxConfigPort?: PartnerTaxConfigPort;
+  partnerGstInvoicePort?: PartnerGstInvoicePort;
   /** P1-07: the MIS import moves lender cases and records tranches only through these. */
   lenderCaseStatusPort?: LenderCaseStatusPort;
   sanctionTranchePort?: SanctionTranchePort;

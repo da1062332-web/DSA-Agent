@@ -310,6 +310,26 @@ export function ConnectorPortalPage() {
       render: (s) => <strong>{money(Number(s.amount.amount))}</strong>,
     },
     {
+      // F-01: TDS deducted and the net paid, once the line is in a payout.
+      id: 'tds',
+      header: 'TDS',
+      align: 'right',
+      render: (s) =>
+        s.tax ? (
+          <span data-testid={`cpt.tds.${s.id}`} title={`${(s.tax.tdsRateBps / 100).toFixed(2)}%`}>
+            {money(Number(s.tax.tdsAmount.amount))}
+          </span>
+        ) : (
+          'Not yet in a payout'
+        ),
+    },
+    {
+      id: 'net',
+      header: 'Net paid',
+      align: 'right',
+      render: (s) => (s.tax ? money(Number(s.tax.net.amount)) : '—'),
+    },
+    {
       id: 'state',
       header: 'State',
       render: (s) => <StatusBadge status={STATEMENT_TONE[s.state] ?? 'neutral'} label={s.state} />,

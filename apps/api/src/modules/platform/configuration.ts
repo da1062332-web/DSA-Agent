@@ -51,6 +51,29 @@ export const SETTING_KEYS: Record<string, { schema: ZodTypeAny; default: unknown
     default: 'MEDIUM',
     description: 'New task priority',
   },
+  // F-01: tax on partner payouts. Seeded per tenant by migration 0148 with the statutory values at the time (confirm them with
+  // the accountant). A null default means "not set": finance refuses to tax a payout until each is set at TENANT scope.
+  'finance.tdsRateBps': {
+    schema: z.number().int().min(0).max(10_000),
+    default: null,
+    description: 'TDS rate on partner commission, section 194H, in basis points (200 = 2%)',
+  },
+  'finance.tdsThresholdRupees': {
+    schema: z.number().int().min(0).max(100_000_000),
+    default: null,
+    description: 'Yearly commission per partner, in rupees, above which TDS applies',
+  },
+  'finance.tdsNoPanRateBps': {
+    schema: z.number().int().min(0).max(10_000),
+    default: null,
+    description: 'TDS rate when the partner has no operative PAN (section 206AA), in basis points',
+  },
+  'finance.partnerGstRateBps': {
+    schema: z.number().int().min(0).max(10_000),
+    default: null,
+    description:
+      'GST rate added for a GST-registered partner that has invoiced, in basis points (1800 = 18%)',
+  },
 };
 
 const LEVELS = ['TENANT', 'ORGANISATION', 'BRANCH', 'USER'] as const;

@@ -38,14 +38,7 @@ import { canPerformAction } from '../../shell/access';
 import { ConnectorName, UserName } from '../../shell/display';
 import { fetchPayables } from '../commission/api';
 import type { CommissionPayable } from '../commission/types';
-import {
-  DataTable,
-  PageHeader,
-  StatCard,
-  StatCardGrid,
-  StatusBadge,
-  type ColumnDef,
-} from '../../ui';
+import { DataTable, PageHeader, StatCard, StatCardGrid, StatusBadge, type ColumnDef } from '../../ui';
 import {
   approvePayoutRequest,
   cancelPayoutRequest,
@@ -71,6 +64,7 @@ import type {
 } from './types';
 import { NotSet } from '../../ui/NotSet';
 import { RowAction } from '../../shell/RowAction';
+import { PayoutTaxLines, TdsRegisterDownload } from './PayoutTaxPanels';
 
 export function PayoutsDashboardPage() {
   const me = useMe();
@@ -81,6 +75,8 @@ export function PayoutsDashboardPage() {
   const canRecordPayment = hasPermission(me.data, 'payout.record_payment');
   // Batches, the bank file and the gateway are their own permission (payout.disburse), separate from recording a payment.
   const canDisburse = canPerformAction('payout.disburse', (code) => hasPermission(me.data, code));
+  // F-01: the TDS register is an export of invoice data, so it needs both.
+  const canExportTds = hasPermission(me.data, 'invoice.view') && hasPermission(me.data, 'export.run');
 
   const [activeTab, setActiveTab] = useState<number>(0);
   const [loading, setLoading] = useState<boolean>(true);
@@ -433,11 +429,7 @@ export function PayoutsDashboardPage() {
             </Button>
           </RowAction>
           <RowAction allowed={r.status === 'SUBMITTED' && canApprovePayout}>
-            <Button
-              size="small"
-              variant="outlined"
-              onClick={() => handleOpenApprovalDialog(r)}
-            >
+            <Button size="small" variant="outlined" onClick={() => handleOpenApprovalDialog(r)}>
               Review
             </Button>
           </RowAction>
@@ -595,11 +587,7 @@ export function PayoutsDashboardPage() {
 
       {/* KPI Stats */}
       <StatCardGrid columns={{ xs: 1, sm: 2, md: 4 }} sx={{ mb: 3 }}>
-        <StatCard
-          title="Total Requests"
-          value={requests.length}
-          subtext="Registered payouts"
-        />
+        <StatCard title="Total Requests" value={requests.length} subtext="Registered payouts" />
         <StatCard
           title="Pending Approvals"
           value={pendingApprovals.length}
@@ -619,6 +607,12 @@ export function PayoutsDashboardPage() {
           colorVariant="success"
         />
       </StatCardGrid>
+
+      {canExportTds && (
+        <Paper sx={{ p: 2, mb: 3 }}>
+          <TdsRegisterDownload />
+        </Paper>
+      )}
 
       {successMsg && (
         <Alert severity="success" sx={{ mb: 2 }} onClose={() => setSuccessMsg(null)}>
@@ -866,9 +860,12 @@ export function PayoutsDashboardPage() {
           )}
           <Typography variant="body2" sx={{ mb: 2 }}>
             Reviewing this payout request for connector{' '}
-            <strong><ConnectorName id={selectedRequest?.connectorId} /></strong>. Total Amount:{' '}
-            <strong>₹{selectedRequest?.total}</strong>.
+            <strong>
+              <ConnectorName id={selectedRequest?.connectorId} />
+            </strong>
+            . Net to pay: <strong>₹{selectedRequest?.total}</strong>.
           </Typography>
+          {selectedRequest && <PayoutTaxLines payout={selectedRequest} />}
 
           <Stack spacing={2}>
             <FormControl fullWidth>
@@ -916,8 +913,8 @@ export function PayoutsDashboardPage() {
               </Alert>
             )}
             <Typography variant="body2" sx={{ mb: 2 }}>
-              Enter the bank Unique Transaction Reference (UTR) for payout{' '}
-              this payout (₹{selectedRequest?.total}).
+              Enter the bank Unique Transaction Reference (UTR) for payout this payout (₹
+              {selectedRequest?.total}).
             </Typography>
             <TextField
               required
@@ -960,8 +957,8 @@ export function PayoutsDashboardPage() {
               </Alert>
             )}
             <Typography variant="body2" sx={{ mb: 2 }}>
-              Recording a payment failure will mark this payout as{' '}
-              <code>PAYMENT_FAILED</code> and return all constituent payables back to <code>ELIGIBLE</code>.
+              Recording a payment failure will mark this payout as <code>PAYMENT_FAILED</code> and return all
+              constituent payables back to <code>ELIGIBLE</code>.
             </Typography>
             <TextField
               required

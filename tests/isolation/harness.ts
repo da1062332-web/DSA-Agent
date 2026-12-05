@@ -144,6 +144,20 @@ async function seedTenant(admin: pg.Client, s: string): Promise<TenantFixture> {
     `insert into app.tenant (id, slug, legal_name, tenant_type, created_by) values ($1, $2, 'Tenant', 'DSA_ORG', 'iso')`,
     [f.tenantId, `iso-${s}`],
   );
+  // F-01: a tenant made after migration 0148 has no partner-tax settings, and payouts are refused until it does. Synthetic
+  // fixture values, the same as the migration seeds for existing tenants.
+  for (const [key, value] of [
+    ['finance.tdsRateBps', 200],
+    ['finance.tdsThresholdRupees', 20000],
+    ['finance.tdsNoPanRateBps', 2000],
+    ['finance.partnerGstRateBps', 1800],
+  ] as const) {
+    await q(
+      `insert into app.setting (id, tenant_id, scope_type, scope_id, key, value, created_by, updated_by)
+             values ($1, $2, 'TENANT', $2, $3, $4::jsonb, 'iso', 'iso')`,
+      [`set_iso_${s}_${key.replace(/\W/g, '_')}`, f.tenantId, key, JSON.stringify(value)],
+    );
+  }
   await q(
     `insert into app.organisation (id, tenant_id, legal_name, constitution, created_by, updated_by)
            values ($1, $2, 'Same Name Pvt Ltd', 'PVT_LTD', 'iso', 'iso')`,

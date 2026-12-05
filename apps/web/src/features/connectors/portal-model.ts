@@ -22,6 +22,8 @@ export interface PortalStatementLine {
   state: string;
   disputed: boolean;
   createdAt: string;
+  /** F-01: the TDS on this line once it is in a payout; null before. */
+  tax?: { tdsRateBps: number; tdsAmount: PortalMoney; gstAmount: PortalMoney; net: PortalMoney } | null;
 }
 
 export interface PortalStatements {

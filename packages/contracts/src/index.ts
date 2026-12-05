@@ -101,3 +101,5 @@ export type * from './ports/connector-payout-account-port'; // P3-04 (Devyani)
 export * from './product-variant'; // P4-04 (Dipanshu)
 export * from './support-ticket'; // P4-12 (Dipanshu)
 export * from './dedupe'; // P4-03 (Bhushan)
+export * from './partner-tax'; // F-01 (tax on partner payouts)
+export type * from './ports/partner-tax-ports'; // F-01

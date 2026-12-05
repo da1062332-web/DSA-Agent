@@ -50,6 +50,14 @@ import { createHash } from 'crypto';
 import { ulid } from 'ulid';
 import { encryptPaymentRef, maskPaymentRef } from './crypto';
 import { paymentGatewayService } from './payment-gateway';
+import {
+  financialPeriod,
+  indiaDate,
+  payoutTaxTotals,
+  toLineTax,
+  type PartnerTaxEngine,
+  type PayoutTaxLineRow,
+} from './partner-tax';
 import type {
   AdjustmentRow,
   CommissionPlanSlabRow,
@@ -83,6 +91,11 @@ export interface FinanceServiceDeps {
    * bank file is written, which is the safe half of the behaviour. It is never absent in a wired application.
    */
   connectorPayoutAccount?: ConnectorPayoutAccountPort;
+  /**
+   * F-01: TDS and GST on each payout line. Wired in every application (finance/router.ts); absent only in unit tests that
+   * build the service on an in-memory repository, where a payout then pays its gross as it did before F-01.
+   */
+  partnerTax?: PartnerTaxEngine;
 }
 
 /** The connector's share when neither the request nor the connector itself names one. The DSA keeps the rest. */
@@ -182,6 +195,36 @@ export class FinanceService {
    */
   private assertCommissionRead(ctx: RequestContext): void {
     this.assertAnyPermission(ctx, withLegacy('commission.view'));
+  }
+
+  /**
+   * F-01: a reversed payable reverses its tax line. A paid line becomes REVERSED (shown in its quarter's register, out of the
+   * total and out of the partner's yearly total); a line still pending becomes VOID. Audited in the same transaction.
+   */
+  async reversePayableTax(tx: Tx, ctx: RequestContext, payableId: string): Promise<void> {
+    if (!this.deps.partnerTax) return;
+    const changed = await this.deps.partnerTax.store.reverseForPayable(
+      tx,
+      ctx.principal.tenantId,
+      payableId,
+      ctx.now,
+      ctx.principal.id,
+    );
+    if (changed.length > 0 && this.deps.audit) {
+      await this.deps.audit.record(tx, ctx, {
+        action: 'payout_tax_line.reversed',
+        entityType: 'commission_payable',
+        entityId: payableId,
+        after: {
+          lines: changed.map((r) => ({
+            id: r.id,
+            status: r.status,
+            tdsAmount: r.tds_amount,
+            gstAmount: r.gst_amount,
+          })),
+        },
+      });
+    }
   }
 
   // --- COMMISSION PLANS ---
@@ -639,6 +682,7 @@ export class FinanceService {
     // When clawback is approved, reverse the payable
     if (approved.payable_id) {
       await this.deps.repository.updateCommissionPayableState(tx, tenantId, approved.payable_id, 'REVERSED');
+      await this.reversePayableTax(tx, ctx, approved.payable_id);
     }
 
     return this.toAdjustmentResponse(approved);
@@ -741,6 +785,7 @@ export class FinanceService {
       for (const p of payables.rows) {
         if (p.calculation_id === calcId) {
           await this.deps.repository.updateCommissionPayableState(tx, tenantId, p.id, 'REVERSED');
+          await this.reversePayableTax(tx, ctx, p.id);
         }
       }
     }
@@ -807,7 +852,13 @@ export class FinanceService {
       throw AppError.of('VALIDATION_ERROR', 'Duplicate payable IDs provided in payout request.');
     }
     let totalPaise = 0n;
-    const linesToCreate: { payableId: string; amount: string; currency: string }[] = [];
+    const linesToCreate: {
+      lineId: string;
+      payableId: string;
+      calculationId: string;
+      amount: string;
+      currency: string;
+    }[] = [];
 
     for (const pId of input.payableIds) {
       const payable = await this.deps.repository.findCommissionPayableById(tx, tenantId, pId);
@@ -837,11 +888,34 @@ export class FinanceService {
       }
 
       totalPaise += parseMoneyToPaise(payable.amount);
-      linesToCreate.push({ payableId: payable.id, amount: payable.amount, currency: payable.currency });
+      linesToCreate.push({
+        lineId: this.nextId('pln'),
+        payableId: payable.id,
+        calculationId: payable.calculation_id,
+        amount: payable.amount,
+        currency: payable.currency,
+      });
     }
 
     const payoutId = this.nextId('prq');
     const now = new Date();
+
+    // F-01: the tax of every line is worked out before anything is written, so a missing setting refuses the payout
+    // cleanly. The payout's total is then the net (gross + GST - TDS), which is what the bank file pays.
+    const tax = this.deps.partnerTax
+      ? await this.deps.partnerTax.prepare(tx, ctx, {
+          payoutId,
+          connectorId: input.connectorId,
+          lines: linesToCreate.map((l) => ({
+            payoutLineId: l.lineId,
+            payableId: l.payableId,
+            calculationId: l.calculationId,
+            gross: l.amount,
+          })),
+        })
+      : null;
+    const grossPaise = totalPaise;
+    if (tax) totalPaise = tax.netPaise;
     const reqRow: PayoutRequestRow = {
       id: payoutId,
       tenant_id: tenantId,
@@ -868,9 +942,8 @@ export class FinanceService {
 
     const createdLines: PayoutLineResponse[] = [];
     for (const line of linesToCreate) {
-      const lineId = this.nextId('pln');
       const lineRow: PayoutLineRow = {
-        id: lineId,
+        id: line.lineId,
         tenant_id: tenantId,
         payout_id: payoutId,
         payable_id: line.payableId,
@@ -892,6 +965,7 @@ export class FinanceService {
         throw err;
       }
       await this.deps.repository.updateCommissionPayableState(tx, tenantId, line.payableId, 'IN_PAYOUT');
+      const lineTax = tax?.rows.find((r) => r.payout_line_id === line.lineId);
       createdLines.push({
         id: lineRow.id as any,
         payoutId: payoutId as any,
@@ -900,8 +974,16 @@ export class FinanceService {
         currency: lineRow.currency,
         status: lineRow.status,
         createdAt: lineRow.created_at.toISOString(),
+        tax: lineTax ? toLineTax(lineTax) : null,
       });
     }
+    if (tax && this.deps.partnerTax) await this.deps.partnerTax.persist(tx, tax);
+
+    const taxTotals = {
+      grossTotal: formatPaiseToMoney(grossPaise),
+      gstTotal: formatPaiseToMoney(tax?.gstPaise ?? 0n),
+      tdsTotal: formatPaiseToMoney(tax?.tdsPaise ?? 0n),
+    };
 
     if (this.deps.audit) {
       await this.deps.audit.record(tx, ctx, {
@@ -911,6 +993,7 @@ export class FinanceService {
         after: {
           connectorId: reqRow.connector_id,
           total: reqRow.total,
+          ...taxTotals,
           currency: reqRow.currency,
           origin: reqRow.origin,
           lineCount: linesToCreate.length,
@@ -926,6 +1009,7 @@ export class FinanceService {
         payoutId,
         connectorId: reqRow.connector_id,
         total: reqRow.total,
+        ...taxTotals,
         currency: reqRow.currency,
         lineCount: linesToCreate.length,
       },
@@ -933,6 +1017,7 @@ export class FinanceService {
 
     const response = this.toPayoutResponse(reqRow);
     response.lines = createdLines;
+    Object.assign(response, taxTotals);
     return response;
   }
 
@@ -943,16 +1028,34 @@ export class FinanceService {
       throw AppError.of('NOT_FOUND', `Payout request ${id} not found.`);
     }
     const lines = await this.deps.repository.listPayoutLines(tx, tenantId, id);
+    const taxRows: PayoutTaxLineRow[] = this.deps.partnerTax
+      ? await this.deps.partnerTax.store.listForPayout(tx, tenantId, id)
+      : [];
     const resp = this.toPayoutResponse(row);
-    resp.lines = lines.map((l) => ({
-      id: l.id as any,
-      payoutId: l.payout_id as any,
-      payableId: l.payable_id as any,
-      amount: l.amount,
-      currency: l.currency,
-      status: l.status,
-      createdAt: l.created_at.toISOString(),
-    }));
+    resp.lines = lines.map((l) => {
+      const t = taxRows.find((r) => r.payout_line_id === l.id);
+      return {
+        id: l.id as any,
+        payoutId: l.payout_id as any,
+        payableId: l.payable_id as any,
+        amount: l.amount,
+        currency: l.currency,
+        status: l.status,
+        createdAt: l.created_at.toISOString(),
+        tax: t ? toLineTax(t) : null,
+      };
+    });
+    if (taxRows.some((r) => r.status !== 'VOID')) {
+      const totals = payoutTaxTotals(taxRows);
+      resp.grossTotal = totals.gross;
+      resp.gstTotal = totals.gst;
+      resp.tdsTotal = totals.tds;
+    } else {
+      // A payout from before F-01, or one whose tax lines were voided: its total is its gross.
+      resp.grossTotal = String(row.total);
+      resp.gstTotal = '0.00';
+      resp.tdsTotal = '0.00';
+    }
     return resp;
   }
 
@@ -1048,6 +1151,8 @@ export class FinanceService {
         await this.deps.repository.updatePayoutLineStatus(tx, tenantId, line.id, 'REMOVED');
         await this.deps.repository.updateCommissionPayableState(tx, tenantId, line.payable_id, 'ELIGIBLE');
       }
+      // F-01: the lines' tax goes with them; a later payout of the same payables works it out again.
+      await this.deps.partnerTax?.store.voidForPayout(tx, tenantId, id, ctx.principal.id);
     }
 
     if (this.deps.audit) {
@@ -1115,6 +1220,7 @@ export class FinanceService {
       await this.deps.repository.updatePayoutLineStatus(tx, tenantId, line.id, 'REMOVED');
       await this.deps.repository.updateCommissionPayableState(tx, tenantId, line.payable_id, 'ELIGIBLE');
     }
+    await this.deps.partnerTax?.store.voidForPayout(tx, tenantId, id, ctx.principal.id);
 
     if (this.deps.audit) {
       await this.deps.audit.record(tx, ctx, {
@@ -1173,6 +1279,18 @@ export class FinanceService {
       await this.deps.repository.updatePayoutLineStatus(tx, tenantId, line.id, 'PAYMENT_RECORDED');
       await this.deps.repository.updateCommissionPayableState(tx, tenantId, line.payable_id, 'PAID');
     }
+    // F-01: the TDS is reported in the quarter of the payment date (India).
+    if (this.deps.partnerTax) {
+      const paidDay = indiaDate(paidOn);
+      await this.deps.partnerTax.store.markPaidForPayout(
+        tx,
+        tenantId,
+        id,
+        paidDay,
+        financialPeriod(paidDay),
+        ctx.principal.id,
+      );
+    }
 
     if (this.deps.audit) {
       // Security: NEVER log plaintext paymentRef or encryption keys
@@ -1226,6 +1344,8 @@ export class FinanceService {
       await this.deps.repository.updatePayoutLineStatus(tx, tenantId, line.id, 'PAYMENT_FAILED');
       await this.deps.repository.updateCommissionPayableState(tx, tenantId, line.payable_id, 'ELIGIBLE');
     }
+    // A retry is a new payout, which works the tax out again.
+    await this.deps.partnerTax?.store.voidForPayout(tx, tenantId, id, ctx.principal.id);
 
     if (this.deps.audit) {
       await this.deps.audit.record(tx, ctx, {
