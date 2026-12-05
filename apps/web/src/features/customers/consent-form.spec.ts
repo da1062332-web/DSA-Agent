@@ -10,6 +10,7 @@ import {
   CONSENT_PURPOSE_OPTIONS,
   LENDER_OR_AGENCY_REQUIRED,
   NOT_AVAILABLE_YET,
+  NOTICE_VERSION_INVALID,
   buildConsentPayload,
   describeConsentError,
   initialConsentForm,
@@ -147,6 +148,14 @@ describe('P1-05 consent form: the request that is sent', () => {
       ok: false,
       error: LENDER_OR_AGENCY_REQUIRED,
     });
+  });
+
+  it('TC-WF3-019 a lowercase notice version is refused and the message names the field', () => {
+    expect(buildConsentPayload(form({ noticeVersion: 'nv-2026.1' }))).toEqual({
+      ok: false,
+      error: NOTICE_VERSION_INVALID,
+    });
+    expect(NOTICE_VERSION_INVALID.startsWith('Notice version:')).toBe(true);
   });
 
   it('P1-05 the notice version falls back as before and the evidence reference is trimmed or left out', () => {
