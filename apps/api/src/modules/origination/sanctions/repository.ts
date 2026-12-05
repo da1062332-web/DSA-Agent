@@ -21,6 +21,14 @@ export interface LenderCaseSummary {
   lock_version: number;
 }
 
+/** DEF-R11-02: one stored response per (tenant, principal, Idempotency-Key) in the kernel idempotency_key table. */
+export interface StoredIdempotentResponse {
+  requestHash: string;
+  status: 'IN_PROGRESS' | 'COMPLETED';
+  responseStatus: number | null;
+  responseBody: unknown;
+}
+
 export interface SanctionRepository {
   findLenderCase(tx: Tx, tenantId: string, caseId: string): Promise<LenderCaseSummary | null>;
   findSanctionById(tx: Tx, tenantId: string, id: string): Promise<SanctionRow | null>;
@@ -51,6 +59,52 @@ export interface SanctionRepository {
   ): Promise<void>;
   findExpiringSanctions(tx: Tx, tenantId: string, currentDate: string): Promise<SanctionRow[]>;
   emitOutboxEvent(tx: Tx, event: OutboxEventRecord): Promise<void>;
+  /** Serialises requests that share an Idempotency-Key until the transaction ends, then reads the stored response. */
+  lockAndFindIdempotent(
+    tx: Tx,
+    tenantId: string,
+    principalId: string,
+    key: string,
+  ): Promise<StoredIdempotentResponse | null>;
+  saveIdempotent(
+    tx: Tx,
+    row: {
+      tenantId: string;
+      principalId: string;
+      key: string;
+      method: string;
+      path: string;
+      requestHash: string;
+      responseStatus: number;
+      responseBody: unknown;
+      resourceRef: string | null;
+    },
+  ): Promise<void>;
+}
+
+/**
+ * DEF-R11-07: node-postgres turns a `date` column into a JS Date at local midnight, which then serialises as the
+ * previous day in UTC ("2026-12-04T18:30:00.000Z" for 5 Dec in IST) and never compares equal to a YYYY-MM-DD string
+ * (so the sanction-expiry check silently passed). Date-only columns are handed back as YYYY-MM-DD.
+ */
+const DATE_ONLY_COLUMNS = ['sanction_date', 'valid_until', 'disbursed_on'] as const;
+
+function toDateOnly(value: unknown): unknown {
+  if (!(value instanceof Date)) return value;
+  const y = value.getFullYear();
+  const m = String(value.getMonth() + 1).padStart(2, '0');
+  const d = String(value.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+// Rows come from an untyped driver result (as everywhere in this repository), so the helper keeps that type.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function withDateOnly(rows: any[]): any[] {
+  return rows.map((row: Record<string, unknown>) => {
+    const r = { ...row };
+    for (const c of DATE_ONLY_COLUMNS) if (c in r) r[c] = toDateOnly(r[c]);
+    return r;
+  });
 }
 
 export class SqlSanctionRepository implements SanctionRepository {
@@ -69,7 +123,7 @@ export class SqlSanctionRepository implements SanctionRepository {
       tenantId,
       id,
     ]);
-    return res.rows[0] ?? null;
+    return withDateOnly(res.rows)[0] ?? null;
   }
 
   async listSanctionsByCase(tx: Tx, tenantId: string, lenderCaseId: string): Promise<SanctionRow[]> {
@@ -79,7 +133,7 @@ export class SqlSanctionRepository implements SanctionRepository {
        ORDER BY version ASC`,
       [tenantId, lenderCaseId],
     );
-    return res.rows;
+    return withDateOnly(res.rows);
   }
 
   async listAllSanctions(
@@ -93,13 +147,13 @@ export class SqlSanctionRepository implements SanctionRepository {
         `SELECT * FROM app.sanction WHERE tenant_id = $1 AND status = $2 ORDER BY created_at DESC LIMIT $3`,
         [tenantId, filter.status, limit],
       );
-      return res.rows;
+      return withDateOnly(res.rows);
     }
     const res = await (tx as any).query(
       `SELECT * FROM app.sanction WHERE tenant_id = $1 ORDER BY created_at DESC LIMIT $2`,
       [tenantId, limit],
     );
-    return res.rows;
+    return withDateOnly(res.rows);
   }
 
   async insertSanction(tx: Tx, row: SanctionRow): Promise<SanctionRow> {
@@ -140,7 +194,7 @@ export class SqlSanctionRepository implements SanctionRepository {
         row.updated_by,
       ],
     );
-    return res.rows[0];
+    return withDateOnly(res.rows)[0];
   }
 
   async updateSanction(tx: Tx, row: SanctionRow): Promise<SanctionRow> {
@@ -155,7 +209,7 @@ export class SqlSanctionRepository implements SanctionRepository {
        RETURNING *`,
       [row.tenant_id, row.id, row.status, row.cancel_reason, row.updated_by],
     );
-    return res.rows[0];
+    return withDateOnly(res.rows)[0];
   }
 
   async findTrancheById(tx: Tx, tenantId: string, id: string): Promise<DisbursementTrancheRow | null> {
@@ -163,7 +217,7 @@ export class SqlSanctionRepository implements SanctionRepository {
       `SELECT * FROM app.disbursement_tranche WHERE tenant_id = $1 AND id = $2`,
       [tenantId, id],
     );
-    return res.rows[0] ?? null;
+    return withDateOnly(res.rows)[0] ?? null;
   }
 
   async listTranchesBySanction(
@@ -177,7 +231,7 @@ export class SqlSanctionRepository implements SanctionRepository {
        ORDER BY tranche_no ASC`,
       [tenantId, sanctionId],
     );
-    return res.rows;
+    return withDateOnly(res.rows);
   }
 
   async listAllTranches(
@@ -191,13 +245,13 @@ export class SqlSanctionRepository implements SanctionRepository {
         `SELECT * FROM app.disbursement_tranche WHERE tenant_id = $1 AND status = $2 ORDER BY created_at DESC LIMIT $3`,
         [tenantId, filter.status, limit],
       );
-      return res.rows;
+      return withDateOnly(res.rows);
     }
     const res = await (tx as any).query(
       `SELECT * FROM app.disbursement_tranche WHERE tenant_id = $1 ORDER BY created_at DESC LIMIT $2`,
       [tenantId, limit],
     );
-    return res.rows;
+    return withDateOnly(res.rows);
   }
 
   async insertTranche(tx: Tx, row: DisbursementTrancheRow): Promise<DisbursementTrancheRow> {
@@ -244,7 +298,7 @@ export class SqlSanctionRepository implements SanctionRepository {
         row.updated_by,
       ],
     );
-    return res.rows[0];
+    return withDateOnly(res.rows)[0];
   }
 
   async updateTranche(tx: Tx, row: DisbursementTrancheRow): Promise<DisbursementTrancheRow> {
@@ -277,7 +331,7 @@ export class SqlSanctionRepository implements SanctionRepository {
         row.updated_by,
       ],
     );
-    return res.rows[0];
+    return withDateOnly(res.rows)[0];
   }
 
   async updateLenderCaseStatus(
@@ -318,7 +372,7 @@ export class SqlSanctionRepository implements SanctionRepository {
        ORDER BY valid_until ASC`,
       [tenantId, currentDate],
     );
-    return res.rows;
+    return withDateOnly(res.rows);
   }
 
   async emitOutboxEvent(tx: Tx, event: OutboxEventRecord): Promise<void> {
@@ -339,6 +393,70 @@ export class SqlSanctionRepository implements SanctionRepository {
       ],
     );
   }
+
+  async lockAndFindIdempotent(
+    tx: Tx,
+    tenantId: string,
+    principalId: string,
+    key: string,
+  ): Promise<StoredIdempotentResponse | null> {
+    // Transaction-scoped advisory lock: a concurrent request with the same key waits here until the first commits,
+    // then finds its stored response instead of recording a second tranche.
+    await (tx as any).query(`SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`, [
+      `idem:${tenantId}:${principalId}:${key}`,
+    ]);
+    const res = await (tx as any).query(
+      `SELECT request_hash, status, response_status, response_body
+       FROM app.idempotency_key
+       WHERE tenant_id = $1 AND principal_id = $2 AND key = $3 AND expires_at > now()`,
+      [tenantId, principalId, key],
+    );
+    const r = res.rows[0];
+    if (!r) return null;
+    return {
+      requestHash: String(r.request_hash).trim(),
+      status: r.status,
+      responseStatus: r.response_status ?? null,
+      responseBody: r.response_body ?? null,
+    };
+  }
+
+  async saveIdempotent(
+    tx: Tx,
+    row: {
+      tenantId: string;
+      principalId: string;
+      key: string;
+      method: string;
+      path: string;
+      requestHash: string;
+      responseStatus: number;
+      responseBody: unknown;
+      resourceRef: string | null;
+    },
+  ): Promise<void> {
+    await (tx as any).query(
+      `INSERT INTO app.idempotency_key (
+        tenant_id, principal_id, key, method, path, request_hash, status, response_status, response_body, resource_ref
+      ) VALUES ($1, $2, $3, $4, $5, $6, 'COMPLETED', $7, $8::jsonb, $9)
+      ON CONFLICT (tenant_id, principal_id, key) DO UPDATE SET
+        method = EXCLUDED.method, path = EXCLUDED.path, request_hash = EXCLUDED.request_hash,
+        status = 'COMPLETED', response_status = EXCLUDED.response_status,
+        response_body = EXCLUDED.response_body, resource_ref = EXCLUDED.resource_ref,
+        created_at = now(), expires_at = now() + interval '24 hours'`,
+      [
+        row.tenantId,
+        row.principalId,
+        row.key,
+        row.method,
+        row.path,
+        row.requestHash,
+        row.responseStatus,
+        JSON.stringify(row.responseBody),
+        row.resourceRef,
+      ],
+    );
+  }
 }
 
 export class InMemorySanctionRepository implements SanctionRepository {
@@ -346,6 +464,28 @@ export class InMemorySanctionRepository implements SanctionRepository {
   readonly tranches = new Map<string, DisbursementTrancheRow>();
   readonly lenderCases = new Map<string, LenderCaseSummary>();
   readonly outboxEvents: OutboxEventRecord[] = [];
+  readonly idempotency = new Map<string, StoredIdempotentResponse>();
+
+  async lockAndFindIdempotent(
+    _tx: Tx,
+    tenantId: string,
+    principalId: string,
+    key: string,
+  ): Promise<StoredIdempotentResponse | null> {
+    return this.idempotency.get(`${tenantId}:${principalId}:${key}`) ?? null;
+  }
+
+  async saveIdempotent(
+    _tx: Tx,
+    row: { tenantId: string; principalId: string; key: string; requestHash: string; responseStatus: number; responseBody: unknown },
+  ): Promise<void> {
+    this.idempotency.set(`${row.tenantId}:${row.principalId}:${row.key}`, {
+      requestHash: row.requestHash,
+      status: 'COMPLETED',
+      responseStatus: row.responseStatus,
+      responseBody: row.responseBody,
+    });
+  }
 
   async findLenderCase(_tx: Tx, tenantId: string, caseId: string): Promise<LenderCaseSummary | null> {
     const k = `${tenantId}:${caseId}`;

@@ -85,6 +85,7 @@ export function VerificationCreateDialog({ open, onClose, onSuccess }: Props) {
               required
               value={applicationId}
               onChange={setApplicationId}
+              openOnly
               testId="verification.create.applicationId"
             />
 

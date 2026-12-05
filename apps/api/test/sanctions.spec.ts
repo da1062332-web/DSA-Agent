@@ -1,5 +1,6 @@
 // apps/api/test/sanctions.spec.ts — owner: Dev 3 (MOD-SND Sanctions & Disbursement Unit Tests)
 import type { RequestContext, Tx, TxRunner } from '@dsa/contracts';
+import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { FakeApplicationPort } from '@dsa/contracts/fakes';
@@ -247,16 +248,32 @@ describe('Module 19 — Sanction and Disbursement (MOD-SND)', () => {
   });
 
   describe('API-SND-002: Record Disbursement Tranche', () => {
-    it('records tranche 1 with masked banking identifiers and calculates remaining limit', async () => {
+    it('DEF-R11-01 refuses UTR and loan account number with 422 and stores neither (ADR-4D-10)', async () => {
       const app = getApp();
       const sRes = await request(app).post(`/v1/lender-cases/${caseId}/sanctions`).send(validSanctionPayload);
       const sanctionId = sRes.body.id;
 
-      const tRes = await request(app).post(`/v1/sanctions/${sanctionId}/tranches`).send({
+      const refused = await request(app).post(`/v1/sanctions/${sanctionId}/tranches`).set('Idempotency-Key', `it-${randomUUID()}`).send({
         amount: 1000000,
         disbursedOn: DISBURSED_ON,
-        utr: 'HDFCR5202610051234',
-        loanAccountNumber: '987654321098',
+        utr: 'SYNTHUTR0000000001',
+        loanAccountNumber: '000000000001',
+      });
+      expect(refused.status).toBe(422);
+      expect(refused.body.error.code).toBe('VALIDATION_ERROR');
+      expect(refused.body.error.details.map((d: { field: string }) => d.field).sort()).toEqual(['loanAccountNumber', 'utr']);
+      expect(JSON.stringify(refused.body)).not.toContain('SYNTHUTR0000000001');
+      expect(repository.tranches.size).toBe(0);
+    });
+
+    it('records tranche 1 without banking identifiers and calculates remaining limit', async () => {
+      const app = getApp();
+      const sRes = await request(app).post(`/v1/lender-cases/${caseId}/sanctions`).send(validSanctionPayload);
+      const sanctionId = sRes.body.id;
+
+      const tRes = await request(app).post(`/v1/sanctions/${sanctionId}/tranches`).set('Idempotency-Key', `it-${randomUUID()}`).send({
+        amount: 1000000,
+        disbursedOn: DISBURSED_ON,
         evidenceDocumentId: 'doc_ev_tranche_01',
       });
 
@@ -264,8 +281,8 @@ describe('Module 19 — Sanction and Disbursement (MOD-SND)', () => {
       expect(tRes.body.tranche.id).toMatch(/^trn_/);
       expect(tRes.body.tranche.trancheNo).toBe(1);
       expect(tRes.body.tranche.status).toBe('RECORDED');
-      expect(tRes.body.tranche.utrMasked).toBe('XXXX-XXXX-1234');
-      expect(tRes.body.tranche.loanAccountMasked).toBe('XXXX-XXXX-1098');
+      expect(tRes.body.tranche.utrMasked).toBeNull();
+      expect(tRes.body.tranche.loanAccountMasked).toBeNull();
       expect(tRes.body.remainingSanctionAmount).toBe(1500000);
 
       // Lender case updated to PARTIALLY_DISBURSED
@@ -276,12 +293,38 @@ describe('Module 19 — Sanction and Disbursement (MOD-SND)', () => {
       expect(repository.outboxEvents.some((e) => e.eventName === 'disbursement.recorded')).toBe(true);
     });
 
+    it('DEF-R11-02 replays the first tranche for a repeated Idempotency-Key instead of recording a second (AUD-025)', async () => {
+      const app = getApp();
+      const sRes = await request(app).post(`/v1/lender-cases/${caseId}/sanctions`).send(validSanctionPayload);
+      const sanctionId = sRes.body.id;
+      const key = `it-${randomUUID()}`;
+      const body = { amount: 1000, disbursedOn: DISBURSED_ON };
+
+      const first = await request(app).post(`/v1/sanctions/${sanctionId}/tranches`).set('Idempotency-Key', key).send(body);
+      const second = await request(app).post(`/v1/sanctions/${sanctionId}/tranches`).set('Idempotency-Key', key).send(body);
+      expect(first.status).toBe(201);
+      expect(second.status).toBe(201);
+      expect(second.headers['idempotent-replayed']).toBe('true');
+      expect(second.body.tranche.id).toBe(first.body.tranche.id);
+      expect(repository.tranches.size).toBe(1);
+
+      const changed = await request(app)
+        .post(`/v1/sanctions/${sanctionId}/tranches`)
+        .set('Idempotency-Key', key)
+        .send({ ...body, amount: 2000 });
+      expect(changed.status).toBe(422);
+      expect(changed.body.error.code).toBe('IDEMPOTENCY_KEY_REUSED');
+
+      const missing = await request(app).post(`/v1/sanctions/${sanctionId}/tranches`).send(body);
+      expect(missing.status).toBe(400);
+    });
+
     it('rejects tranche exceeding remaining sanctioned limit with 422 EXCEEDS_SANCTION', async () => {
       const app = getApp();
       const sRes = await request(app).post(`/v1/lender-cases/${caseId}/sanctions`).send(validSanctionPayload);
       const sanctionId = sRes.body.id;
 
-      const tRes = await request(app).post(`/v1/sanctions/${sanctionId}/tranches`).send({
+      const tRes = await request(app).post(`/v1/sanctions/${sanctionId}/tranches`).set('Idempotency-Key', `it-${randomUUID()}`).send({
         amount: 3000000, // Sanction is 2,500,000
         disbursedOn: DISBURSED_ON,
       });
@@ -299,7 +342,7 @@ describe('Module 19 — Sanction and Disbursement (MOD-SND)', () => {
         .send(validSanctionPayload);
       const sanctionId = sRes.body.id;
 
-      const tRes = await request(opsApp).post(`/v1/sanctions/${sanctionId}/tranches`).send({
+      const tRes = await request(opsApp).post(`/v1/sanctions/${sanctionId}/tranches`).set('Idempotency-Key', `it-${randomUUID()}`).send({
         amount: 500000,
         disbursedOn: DISBURSED_ON,
         evidenceDocumentId: 'doc_ev_01',
@@ -322,7 +365,7 @@ describe('Module 19 — Sanction and Disbursement (MOD-SND)', () => {
         .send(validSanctionPayload);
       const sanctionId = sRes.body.id;
 
-      const tRes = await request(opsApp).post(`/v1/sanctions/${sanctionId}/tranches`).send({
+      const tRes = await request(opsApp).post(`/v1/sanctions/${sanctionId}/tranches`).set('Idempotency-Key', `it-${randomUUID()}`).send({
         amount: 500000,
         disbursedOn: DISBURSED_ON,
         evidenceDocumentId: 'doc_ev_01',
@@ -354,7 +397,7 @@ describe('Module 19 — Sanction and Disbursement (MOD-SND)', () => {
       const sanctionId = sRes.body.id;
 
       // Tranche without evidence document
-      const tRes = await request(opsApp).post(`/v1/sanctions/${sanctionId}/tranches`).send({
+      const tRes = await request(opsApp).post(`/v1/sanctions/${sanctionId}/tranches`).set('Idempotency-Key', `it-${randomUUID()}`).send({
         amount: 500000,
         disbursedOn: DISBURSED_ON,
       });
@@ -376,7 +419,7 @@ describe('Module 19 — Sanction and Disbursement (MOD-SND)', () => {
         .send(validSanctionPayload);
       const sanctionId = sRes.body.id;
 
-      const tRes = await request(opsApp).post(`/v1/sanctions/${sanctionId}/tranches`).send({
+      const tRes = await request(opsApp).post(`/v1/sanctions/${sanctionId}/tranches`).set('Idempotency-Key', `it-${randomUUID()}`).send({
         amount: 500000,
         disbursedOn: DISBURSED_ON,
         evidenceDocumentId: 'doc_ev_01',
@@ -407,7 +450,7 @@ describe('Module 19 — Sanction and Disbursement (MOD-SND)', () => {
       const sanctionId = sRes.body.id;
 
       // Tranche missing evidence document
-      const tRes = await request(opsApp).post(`/v1/sanctions/${sanctionId}/tranches`).send({
+      const tRes = await request(opsApp).post(`/v1/sanctions/${sanctionId}/tranches`).set('Idempotency-Key', `it-${randomUUID()}`).send({
         amount: 500000,
         disbursedOn: DISBURSED_ON,
       });
@@ -439,7 +482,7 @@ describe('Module 19 — Sanction and Disbursement (MOD-SND)', () => {
         .send(validSanctionPayload);
       const sanctionId = sRes.body.id;
 
-      const tRes = await request(opsApp).post(`/v1/sanctions/${sanctionId}/tranches`).send({
+      const tRes = await request(opsApp).post(`/v1/sanctions/${sanctionId}/tranches`).set('Idempotency-Key', `it-${randomUUID()}`).send({
         amount: 500000,
         disbursedOn: DISBURSED_ON,
       });
@@ -454,7 +497,6 @@ describe('Module 19 — Sanction and Disbursement (MOD-SND)', () => {
           replacement: {
             amount: 500000,
             disbursedOn: DISBURSED_NEXT_DAY,
-            loanAccountNumber: 'CORRECT-ACC-1234',
           },
         });
 
@@ -480,11 +522,9 @@ describe('Module 19 — Sanction and Disbursement (MOD-SND)', () => {
       expect(getRes.body.error.code).toBe('NOT_FOUND');
 
       // Tenant B cannot record tranche on Tenant A sanction -> 404
-      const trancheRes = await request(appB).post(`/v1/sanctions/${sanctionId}/tranches`).send({
+      const trancheRes = await request(appB).post(`/v1/sanctions/${sanctionId}/tranches`).set('Idempotency-Key', `it-${randomUUID()}`).send({
         amount: 200000,
         disbursedOn: DISBURSED_LATER,
-        utr: 'HDFCCROSS001',
-        loanAccountNumber: '987654321098',
         evidenceDocumentId: 'doc_ev_01',
       });
       expect(trancheRes.status).toBe(404);
@@ -510,11 +550,9 @@ describe('Module 19 — Sanction and Disbursement (MOD-SND)', () => {
       expect(sRes.status).toBe(201);
       expect(sRes.body.id).toMatch(/^snc_/);
 
-      const tRes = await request(app).post(`/v1/sanctions/${sRes.body.id}/tranches`).send({
+      const tRes = await request(app).post(`/v1/sanctions/${sRes.body.id}/tranches`).set('Idempotency-Key', `it-${randomUUID()}`).send({
         amount: 500000,
         disbursedOn: DISBURSED_LATER,
-        utr: 'UTR-ADMIN-001',
-        loanAccountNumber: '987654321098',
         evidenceDocumentId: 'doc_ev_admin',
       });
       expect(tRes.status).toBe(201);

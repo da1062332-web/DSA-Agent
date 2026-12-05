@@ -11,6 +11,7 @@ import {
 } from '@dsa/contracts';
 import { Router, type Request, type Response } from 'express';
 import { ZodError } from 'zod';
+import { idempotencyKey } from '../../../http/request';
 import type { ApiDeps } from '../../types';
 import { SqlSanctionRepository, type SanctionRepository } from './repository';
 import { SanctionService } from './service';
@@ -170,8 +171,11 @@ export function createRouter(deps: ApiDeps): Router {
         throw err;
       }
 
-      const result = await service.recordTranche(ctx, sanctionId, body);
+      // DEF-R11-02: Idempotency-Key is required on this money-moving POST (Contracts §6, AUD-025).
+      const key = idempotencyKey(req);
+      const { replayed, ...result } = await service.recordTranche(ctx, sanctionId, body, key);
       res.setHeader('ETag', `"${result.tranche.lockVersion}"`);
+      if (replayed) res.setHeader('Idempotent-Replayed', 'true');
       return res.status(201).json(result);
     } catch (err) {
       return next(err);

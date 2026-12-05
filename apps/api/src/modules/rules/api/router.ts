@@ -1,6 +1,7 @@
 // apps/api/src/modules/rules/api/router.ts — owner: Developer 6 & 2 (Module 23: Business Rule Engine)
 import { registerReferenceListRoutes } from './reference-lists';
-import { secondFactorSkipped } from '../../../http/mfa-switch';
+import { PROJECT_SECOND_FACTOR_OFF } from '../../../http/financial-step-up';
+import { mfaDisabled, projectMfaOff } from '../../../http/mfa-switch';
 import {
   AppError,
   CreateRuleSetRequestSchema,
@@ -94,7 +95,16 @@ function requireAnyPermission(ctx: RequestContext, codes: PermissionCode[]): voi
 }
 
 function requireStepUp(ctx: RequestContext): void {
-  if (secondFactorSkipped()) return;
+  // DEF-R11-05 (CLAUDE.md, BRE): approve, publish and suspend need step-up. A project with its second factor off cannot give one, so
+  // these are refused rather than skipped, as payouts are (http/financial-step-up.ts). Only the local developer switch still skips.
+  if (projectMfaOff()) {
+    throw AppError.of(
+      'FORBIDDEN',
+      'Approving, publishing or suspending a rule is unavailable: the project has no second factor, so step-up MFA cannot be checked.',
+      [{ field: 'SUPABASE_MFA_ENABLED', issue: PROJECT_SECOND_FACTOR_OFF }],
+    );
+  }
+  if (mfaDisabled()) return;
   if (ctx.principal.kind === 'SERVICE') return;
   if (!ctx.principal.authTime) {
     throw AppError.of('STEP_UP_REQUIRED', 'MFA step-up verification required.');

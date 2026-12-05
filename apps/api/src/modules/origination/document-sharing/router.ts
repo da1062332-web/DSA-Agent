@@ -13,6 +13,16 @@ import {
 import type { ApiDeps } from '../../types';
 import { DocumentSharingService } from './document-sharing-service';
 
+/**
+ * Whether the public customer upload route (/public/v1/upload) is open. It is closed by the 2026-11-04 containment
+ * (docs/PRODUCTION_SECURITY_CONTAINMENT.md). DEF-R11-08: while it is closed, staff cannot create a customer upload link either, so a
+ * customer is never sent a link that only answers "Link Inaccessible". Reopening the route is one reviewed change to this value.
+ */
+export const PUBLIC_UPLOAD_OPEN = false;
+
+const UPLOAD_LINKS_OFF_MESSAGE =
+  'Customer upload links are switched off for now, so a link would not open for the customer. Upload the documents from the checklist instead.';
+
 export function createRouter(deps: ApiDeps, serviceOverride?: DocumentSharingService): Router {
   const router = Router();
   const service = serviceOverride ?? new DocumentSharingService(deps);
@@ -41,6 +51,11 @@ export function createRouter(deps: ApiDeps, serviceOverride?: DocumentSharingSer
       }
 
       const input = CreateUploadLinkSchema.parse(req.body);
+      if (!PUBLIC_UPLOAD_OPEN) {
+        throw AppError.of('DEPENDENCY_UNAVAILABLE', UPLOAD_LINKS_OFF_MESSAGE, [
+          { field: 'applicationId', issue: 'PUBLIC_UPLOAD_CLOSED' },
+        ]);
+      }
       const { link, isReplayed } = await service.createUploadLink(ctx, input, idempotencyKey);
 
       res.setHeader('ETag', `"${link.lockVersion}"`);
@@ -169,6 +184,7 @@ export function createPublicDocumentSharingRouter(
   // changed or removed. The handlers below are kept unchanged so the route can be reopened by a reviewed change once the upload-session
   // secret, persistent document storage and malware scanning are in place.
   router.use('/upload', (_req: Request, _res: Response, next) => {
+    if (PUBLIC_UPLOAD_OPEN) return next();
     next(
       AppError.of(
         'DEPENDENCY_UNAVAILABLE',

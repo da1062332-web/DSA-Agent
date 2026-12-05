@@ -408,6 +408,10 @@ export function TransitionCard({
   >(
     () => ({ path: `/v1/applications/${app.id}/transitions`, method: 'POST', version: app.version }),
     [[`/v1/applications/${app.id}`], ['/v1/applications']],
+    'Saved.',
+    // DEF-R11-11: a transition (Start documents, Send to review, ...) changes the checklist, eligibility, lender matches and status history
+    // too; refetch every read of this application, keyed by path or by [name, applicationId], so the tiles do not need a reload.
+    (key) => key.some((part) => typeof part === 'string' && (part.startsWith(`/v1/applications/${app.id}`) || part === app.id)),
   );
 
   if (

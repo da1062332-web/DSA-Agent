@@ -24,6 +24,7 @@ import {
 import { DataTable, PageHeader } from '../../ui';
 import React, { useEffect, useState } from 'react';
 import { Link as RouterLink, useParams, useSearchParams } from 'react-router-dom';
+import { apiFetch } from '../../api/client';
 import { useMe } from '../../api/useMe';
 import { Can } from '../../shell/Can';
 import { sanctionsApi } from './api';
@@ -36,9 +37,20 @@ import type {
   VerifyTrancheInput,
   VoidTrancheInput,
 } from './types';
-import { NotSet } from '../../ui/NotSet';
 import { PostSanctionTab } from './PostSanctionTab';
 import { RowAction } from '../../shell/RowAction';
+
+/**
+ * DEF-R11-07: a YYYY-MM-DD date shown as "5 Dec 2026", read in local time so it never moves a day. Anything else
+ * (an older API answer with a timestamp) is shown as it came rather than guessed at.
+ */
+function formatDateOnly(value: string | null | undefined): string {
+  if (!value) return '';
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!m) return value;
+  const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+}
 
 interface SanctionsPanelProps {
   lenderCaseId?: string;
@@ -72,11 +84,12 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
   const [voidDialogOpen, setVoidDialogOpen] = useState<boolean>(false);
   const [selectedTranche, setSelectedTranche] = useState<DisbursementTranche | null>(null);
 
-  // Sanction form
-  const [sanctionForm, setSanctionForm] = useState<RecordSanctionInput & { conditionsText?: string }>({
-    amount: 1000000,
-    tenureMonths: 120,
-    rateValue: 8.75,
+  // Sanction form. DEF-R11-06: a new sanction starts blank (0 renders as an empty field) and takes the amount and
+  // tenure from the application; nothing is pre-filled with figures that belong to no file.
+  const blankSanctionForm = (): RecordSanctionInput & { conditionsText?: string } => ({
+    amount: 0,
+    tenureMonths: 0,
+    rateValue: 0,
     rateType: 'FLOATING' as RateType,
     benchmarkText: '',
     feesText: '',
@@ -85,6 +98,31 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
     validUntil: new Date(Date.now() + 90 * 86400000).toISOString().slice(0, 10),
     letterDocumentId: '',
   });
+  const [sanctionForm, setSanctionForm] = useState<RecordSanctionInput & { conditionsText?: string }>(
+    blankSanctionForm,
+  );
+
+  /** Fills amount and tenure from the lender case's application; leaves them blank if either read fails. */
+  const prefillFromApplication = async (caseId: string) => {
+    try {
+      const lc = await apiFetch<{ applicationId?: string }>(`/v1/lender-cases/${encodeURIComponent(caseId)}`);
+      if (!lc.applicationId) return;
+      const app = await apiFetch<{
+        requestedAmount?: string | { amount?: string } | null;
+        tenureMonths?: number | null;
+      }>(`/v1/applications/${encodeURIComponent(lc.applicationId)}`);
+      // The application answers requestedAmount as "500000.00"; the money object form is accepted too.
+      const requested = app.requestedAmount;
+      const amount = Number(typeof requested === 'string' ? requested : (requested?.amount ?? 0));
+      setSanctionForm((prev) => ({
+        ...prev,
+        amount: prev.amount || (Number.isFinite(amount) ? amount : 0),
+        tenureMonths: prev.tenureMonths || (app.tenureMonths ?? 0),
+      }));
+    } catch {
+      // Prefill is a convenience: the person types the figures from the sanction letter.
+    }
+  };
 
   // Cancel form
   const [cancelReason, setCancelReason] = useState<string>('');
@@ -94,8 +132,6 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
   const [trancheForm, setTrancheForm] = useState<RecordTrancheInput>({
     amount: 500000,
     disbursedOn: new Date().toISOString().slice(0, 10),
-    utr: '',
-    loanAccountNumber: '',
     evidenceDocumentId: '',
   });
 
@@ -108,8 +144,6 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
   }>({});
   const [trancheErrors, setTrancheErrors] = useState<{
     amount?: string;
-    utr?: string;
-    loanAccountNumber?: string;
   }>({});
 
   // Verify form
@@ -129,8 +163,6 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
   const [replacementDisbursedOn, setReplacementDisbursedOn] = useState<string>(
     new Date().toISOString().slice(0, 10),
   );
-  const [replacementUtr, setReplacementUtr] = useState<string>('');
-  const [replacementLoanAccount, setReplacementLoanAccount] = useState<string>('');
   const [voidError, setVoidError] = useState<string | null>(null);
 
   const activeSanction = sanctions.find((s) => s.status === 'ACTIVE') ?? sanctions[sanctions.length - 1];
@@ -239,19 +271,14 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
 
   const handleRecordTranche = async () => {
     if (!activeSanction) return;
-    const errors: { amount?: string; utr?: string; loanAccountNumber?: string } = {};
+    const errors: { amount?: string } = {};
 
     if (!trancheForm.amount || isNaN(trancheForm.amount) || trancheForm.amount <= 0) {
       errors.amount = 'Tranche amount must be greater than zero.';
     } else if (trancheForm.amount > remainingSanctionLimit) {
       errors.amount = `Tranche amount cannot exceed remaining limit of ₹${remainingSanctionLimit.toLocaleString('en-IN')}.`;
     }
-    if (!trancheForm.utr || !trancheForm.utr.trim()) {
-      errors.utr = 'UTR reference is required.';
-    }
-    if (!trancheForm.loanAccountNumber || !trancheForm.loanAccountNumber.trim()) {
-      errors.loanAccountNumber = 'Loan account number is required.';
-    }
+    // DEF-R11-01 / ADR-4D-10: UTR and loan account number are not collected or stored in the MVP.
 
     setTrancheErrors(errors);
     if (Object.keys(errors).length > 0) return;
@@ -261,8 +288,6 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
       await sanctionsApi.recordTranche(activeSanction.id, {
         amount: Number(trancheForm.amount),
         disbursedOn: trancheForm.disbursedOn,
-        utr: trancheForm.utr?.trim() || null,
-        loanAccountNumber: trancheForm.loanAccountNumber?.trim() || null,
         evidenceDocumentId: trancheForm.evidenceDocumentId?.trim() || null,
       });
       setTrancheDialogOpen(false);
@@ -319,8 +344,6 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
           ? {
               amount: Number(replacementAmount),
               disbursedOn: replacementDisbursedOn,
-              utr: replacementUtr.trim() || null,
-              loanAccountNumber: replacementLoanAccount.trim() || null,
             }
           : undefined,
       };
@@ -399,7 +422,7 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
             >
               {lenderCaseId}
             </Typography>
-            {' · '}Credit sanctions, multi-tranche disbursals, UTR tracking, and dual-control verification
+            {' · '}Credit sanctions, multi-tranche disbursals and dual-control verification
           </Box>
         }
       />
@@ -414,7 +437,7 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
               </Typography>
               {activeSanction && (
                 <Typography variant="body2" color="text.secondary">
-                  Version {activeSanction.version} • Sanctioned on {activeSanction.sanctionDate} • Source: {activeSanction.source}
+                  Version {activeSanction.version} • Sanctioned on {formatDateOnly(activeSanction.sanctionDate)} • Source: {activeSanction.source}
                 </Typography>
               )}
             </Box>
@@ -441,6 +464,11 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
                     variant="contained"
                     size="small"
                     onClick={() => {
+                      if (!activeSanction) {
+                        setSanctionForm(blankSanctionForm());
+                        setSanctionErrors({});
+                        if (lenderCaseId) void prefillFromApplication(lenderCaseId);
+                      }
                       if (activeSanction) {
                         setSanctionForm({
                           amount: activeSanction.amount,
@@ -500,7 +528,7 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
                   <Typography variant="caption" color="text.secondary">
                     Validity Period
                   </Typography>
-                  <Typography variant="subtitle1">Until {activeSanction.validUntil}</Typography>
+                  <Typography variant="subtitle1">Until {formatDateOnly(activeSanction.validUntil)}</Typography>
                 </Grid>
                 <Grid item xs={12} sm={3}>
                   <Typography variant="caption" color="text.secondary">
@@ -600,8 +628,6 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
                     setTrancheForm({
                       amount: Math.min(500000, remainingSanctionLimit),
                       disbursedOn: new Date().toISOString().slice(0, 10),
-                      utr: '',
-                      loanAccountNumber: '',
                       evidenceDocumentId: '',
                     });
                     setTrancheDialogOpen(true);
@@ -629,7 +655,7 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
                     header: 'Amount',
                     render: (t) => <Box sx={{ fontWeight: 'bold' }}>₹{t.amount.toLocaleString('en-IN')}</Box>,
                   },
-                  { id: 'on', header: 'Disbursed On', render: (t) => t.disbursedOn },
+                  { id: 'on', header: 'Disbursed On', render: (t) => formatDateOnly(t.disbursedOn) },
                   {
                     id: 'status',
                     header: 'Status',
@@ -672,8 +698,6 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
                       </Box>
                     ),
                   },
-                  { id: 'utr', header: 'UTR (Masked)', render: (t) => t.utrMasked ?? <NotSet /> },
-                  { id: 'loan', header: 'Loan Account', render: (t) => t.loanAccountMasked ?? <NotSet /> },
                   {
                     id: 'evidence',
                     header: 'Evidence Doc',
@@ -751,8 +775,6 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
                                 setCreateReplacement(false);
                                 setReplacementAmount(Number(t.amount));
                                 setReplacementDisbursedOn(new Date().toISOString().slice(0, 10));
-                                setReplacementUtr('');
-                                setReplacementLoanAccount('');
                                 setVoidDialogOpen(true);
                               }}
                               data-testid={`void-tranche-btn-${t.id}`}
@@ -1010,37 +1032,6 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
                 inputProps={{ 'data-testid': 'tranche.date' }}
               />
             </Grid>
-            <Grid item xs={12} sm={6}>
-              <TextField
-                label="UTR Reference"
-                fullWidth
-                required
-                error={Boolean(trancheErrors.utr)}
-                helperText={trancheErrors.utr}
-                value={trancheForm.utr}
-                onChange={(e) => {
-                  setTrancheForm({ ...trancheForm, utr: e.target.value });
-                  if (trancheErrors.utr) setTrancheErrors((prev) => ({ ...prev, utr: undefined }));
-                }}
-                inputProps={{ 'data-testid': 'tranche.utr' }}
-              />
-            </Grid>
-            <Grid item xs={12} sm={6}>
-              <TextField
-                label="Loan Account Number"
-                fullWidth
-                required
-                error={Boolean(trancheErrors.loanAccountNumber)}
-                helperText={trancheErrors.loanAccountNumber}
-                value={trancheForm.loanAccountNumber}
-                onChange={(e) => {
-                  setTrancheForm({ ...trancheForm, loanAccountNumber: e.target.value });
-                  if (trancheErrors.loanAccountNumber)
-                    setTrancheErrors((prev) => ({ ...prev, loanAccountNumber: undefined }));
-                }}
-                inputProps={{ 'data-testid': 'tranche.loanAccount' }}
-              />
-            </Grid>
             <Grid item xs={12}>
               <TextField
                 label="Evidence Document ID (Receipt / Bank Advice)"
@@ -1205,22 +1196,6 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
                   InputLabelProps={{ shrink: true }}
                   value={replacementDisbursedOn}
                   onChange={(e) => setReplacementDisbursedOn(e.target.value)}
-                />
-              </Grid>
-              <Grid item xs={12} sm={6}>
-                <TextField
-                  label="Corrected UTR Reference"
-                  fullWidth
-                  value={replacementUtr}
-                  onChange={(e) => setReplacementUtr(e.target.value)}
-                />
-              </Grid>
-              <Grid item xs={12} sm={6}>
-                <TextField
-                  label="Corrected Loan Account"
-                  fullWidth
-                  value={replacementLoanAccount}
-                  onChange={(e) => setReplacementLoanAccount(e.target.value)}
                 />
               </Grid>
             </Grid>

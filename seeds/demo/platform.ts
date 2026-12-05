@@ -335,6 +335,22 @@ export const ROLE_GRANTS_M161: Record<string, string[]> = {
   'ROLE-LOAN-OPS': ['message.send'],
 };
 
+// What migration M-168 (manual test round R11 of 2026-12-05, DEF-R11-03; first numbered 0165, renumbered because the import.run grants took
+// 0165 on beta first) grants: the five automation codes of M-041 to the DSA owner and Tenant admin. M-041 granted them only on the tenants
+// that existed when it ran, and this seed gave Tenant admin automation.manage and automation.operate, codes the automation API never checks,
+// so nobody could open Automation. TEST-PERM-M168 compares.
+const AUTOMATION_CODES_M168 = [
+  'automation.read',
+  'automation.author',
+  'automation.approve',
+  'automation.execute',
+  'automation.operator',
+];
+export const ROLE_GRANTS_M168: Record<string, string[]> = {
+  'ROLE-ORG-OWNER': AUTOMATION_CODES_M168,
+  'ROLE-TENANT-ADMIN': AUTOMATION_CODES_M168,
+};
+
 // What migration M-117 (P4-14 telephony dialler, owner Bhushan) grants. Additive; a test compares this list with the migration's rows and with
 // tools/sql/batch/117.verify.sql. The telecaller, the RM and the branch manager place calls; managers and Compliance open recordings.
 export const ROLE_GRANTS_M117: Record<string, string[]> = {
@@ -440,6 +456,7 @@ export const ROLES: RoleSeed[] = BASE_ROLES.map((r) => ({
       ...(ROLE_GRANTS_M161[r.code] ?? []),
       ...(ROLE_GRANTS_M165[r.code] ?? []),
       ...(ROLE_GRANTS_M167[r.code] ?? []),
+      ...(ROLE_GRANTS_M168[r.code] ?? []),
     ]),
   ]
     .filter((p) => !(ROLE_GRANT_TRIMS[r.code] ?? []).includes(p))

@@ -131,10 +131,8 @@ test.describe('Persona 08: Loan Operations (ROLE-LOAN-OPS)', () => {
     await sanctionPage.pause(1500);
 
     // Fill valid tranche details
-    await sanctionPage.showBanner('Fill Valid Tranche', 'Tranche #1 ₹7,50,000 with UTR & Loan Account');
+    await sanctionPage.showBanner('Fill Valid Tranche', 'Tranche #1 ₹7,50,000 (no UTR or loan account: ADR-4D-10)');
     await sanctionPage.type(sanctionPage.trancheAmountInput, '750000');
-    await sanctionPage.type(sanctionPage.trancheUtrInput, 'UTR202610219999');
-    await sanctionPage.type(sanctionPage.trancheLoanAccountInput, 'LN8877665544');
     await sanctionPage.pause(1200);
 
     await sanctionPage.showBanner('Submit Tranche', 'Recording disbursement evidence');

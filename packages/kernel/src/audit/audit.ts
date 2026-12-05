@@ -3,8 +3,46 @@
 import type { AuditPort, IdGenerator } from '@dsa/contracts';
 import { sql } from 'kysely';
 
-const SENSITIVE_KEY_PATTERN =
-  /(password|passwd|secret|token|access_token|refresh_token|auth|authorization|api_key|apikey|private_key|otp|pin|cvv|pan|aadhaar|account_number|card_number)/i;
+/**
+ * AUD-017 / DEF-R11-09: a key is sensitive when one of its WORDS is, not when a sensitive string appears inside it. The old substring
+ * pattern turned `pincode` into [REDACTED] (it contains "pin") and `authorizedBy` too (it contains "auth"). Keys are split into words at
+ * camelCase humps and at any non-alphanumeric character: `refresh_token` -> [refresh, token], `pinHash` -> [pin, hash].
+ */
+const SENSITIVE_KEY_WORDS: ReadonlySet<string> = new Set([
+  'password',
+  'passwd',
+  'pwd',
+  'secret',
+  'token',
+  'auth',
+  'authorization',
+  'apikey',
+  'accesstoken',
+  'refreshtoken',
+  'privatekey',
+  'otp',
+  'pin',
+  'mpin',
+  'cvv',
+  'pan',
+  'aadhaar',
+  'accountnumber',
+  'cardnumber',
+]);
+
+/** Two adjacent words that are sensitive together: `api_key`, `private_key`, `account_number`, `card_number`. */
+const SENSITIVE_KEY_PAIRS: ReadonlySet<string> = new Set(['api key', 'private key', 'account number', 'card number']);
+
+export function isSensitiveKey(key: string): boolean {
+  const words = key
+    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean);
+  if (words.some((w) => SENSITIVE_KEY_WORDS.has(w))) return true;
+  for (let i = 0; i + 1 < words.length; i++) if (SENSITIVE_KEY_PAIRS.has(`${words[i]} ${words[i + 1]}`)) return true;
+  return false;
+}
 
 const SENSITIVE_VALUE_PATTERNS = [
   /^[A-Z]{5}[0-9]{4}[A-Z]$/, // PAN
@@ -32,7 +70,7 @@ export function redactSensitivePayload(val: unknown): unknown {
   if (typeof val === 'object') {
     const res: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(val as Record<string, unknown>)) {
-      if (SENSITIVE_KEY_PATTERN.test(k)) {
+      if (isSensitiveKey(k)) {
         res[k] = '[REDACTED]';
       } else {
         res[k] = redactSensitivePayload(v);
