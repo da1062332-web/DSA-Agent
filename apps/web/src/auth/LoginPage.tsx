@@ -1,14 +1,14 @@
-// apps/web/src/auth/LoginPage.tsx — Sign-in screen: white page, one centred card, work email and password.
+// apps/web/src/auth/LoginPage.tsx — Sign-in screen: brand backdrop, the brand on the left and a white sign-in panel on the right
+// (work email and password, then the password reset as the alternative).
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Alert,
   Box,
   Button,
-  Card,
   CircularProgress,
+  Divider,
   IconButton,
   InputAdornment,
-  Link,
   Stack,
   TextField,
   Typography,
@@ -16,6 +16,7 @@ import {
 import type { SxProps, Theme } from '@mui/material';
 import { Link as RouterLink, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from './AuthProvider';
+import { AuthBackdrop, AuthPanel } from './AuthBackdrop';
 import { getSupabase } from './supabase';
 import { readConfig } from '../config';
 import { TimeoutError, withTimeout } from './timeout';
@@ -66,12 +67,33 @@ function EyeIcon({ off }: { off?: boolean }) {
   );
 }
 
+// Key, for the password reset button.
+function KeyIcon() {
+  return (
+    <Box
+      component="svg"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      sx={{ width: 18, height: 18, color: 'primary.main' }}
+    >
+      <circle cx="7.5" cy="15.5" r="4.5" />
+      <path d="m10.7 12.3 9.8-9.8" />
+      <path d="m16 7 3 3" />
+      <path d="m19 4 2 2" />
+    </Box>
+  );
+}
+
 function FieldLabel({ htmlFor, children }: { htmlFor: string; children: React.ReactNode }) {
   return (
     <Typography
       component="label"
       htmlFor={htmlFor}
-      sx={{ fontSize: '0.8125rem', fontWeight: 600, color: 'grey.700' }}
+      sx={{ fontSize: '0.75rem', fontWeight: 600, color: 'grey.600' }}
     >
       {children}
     </Typography>
@@ -90,7 +112,9 @@ export function LoginPage() {
   const { session, aal, refreshAal, signOut } = useAuth();
   const requested = (location.state as { from?: string } | null)?.from ?? '/';
   const from = requested.startsWith('/') && !requested.startsWith('//') ? requested : '/';
-  const addAuthenticator = Boolean((location.state as { addAuthenticator?: boolean } | null)?.addAuthenticator);
+  const addAuthenticator = Boolean(
+    (location.state as { addAuthenticator?: boolean } | null)?.addAuthenticator,
+  );
   // The API's setting for second factors (GET /public/v1/auth/config). Null until it is known.
   const authConfig = useAuthConfig();
 
@@ -261,7 +285,10 @@ export function LoginPage() {
         return;
       }
       try {
-        const enrolment = await startTotpEnrolment(`Authenticator ${new Date().toISOString().slice(0, 10)}`, false);
+        const enrolment = await startTotpEnrolment(
+          `Authenticator ${new Date().toISOString().slice(0, 10)}`,
+          false,
+        );
         setMfaProjectState('enabled');
         setSecondFactor({ mode: 'enrol', resetExisting, enrolment });
       } catch (err) {
@@ -297,137 +324,168 @@ export function LoginPage() {
   const mfaEnabled = authConfig?.mfaEnabled ?? null;
   useEffect(() => {
     if (secondFactor) return;
-    if (!secondFactorDialogAllowed({ session: !!session, mfaEnabled, aal: aalLevel, developerSkip, addAuthenticator })) return;
+    if (
+      !secondFactorDialogAllowed({
+        session: !!session,
+        mfaEnabled,
+        aal: aalLevel,
+        developerSkip,
+        addAuthenticator,
+      })
+    )
+      return;
     void openSecondFactor(addAuthenticator);
   }, [session, aalLevel, addAuthenticator, secondFactor, mfaEnabled, developerSkip]);
 
-  const redirect = loginRedirect({ session: !!session, mfaEnabled, aal: aalLevel, developerSkip, addAuthenticator });
+  const redirect = loginRedirect({
+    session: !!session,
+    mfaEnabled,
+    aal: aalLevel,
+    developerSkip,
+    addAuthenticator,
+  });
   if (redirect === 'home') return <Navigate to={HOME_PATH} replace />;
   if (redirect === 'from') return <Navigate to={resolveSafeRedirect(from, session)} replace />;
 
   return (
-    <Box
-      sx={{
-        minHeight: '100vh',
-        width: '100%',
-        bgcolor: '#ffffff',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        px: 2,
-        py: 5,
-      }}
-    >
-      <Box sx={{ width: '100%', maxWidth: 420 }}>
-        {/* Brand */}
-        <Stack alignItems="center" spacing={1} sx={{ mb: 3.5 }}>
-          <Box component="img" src="/logo.png" alt="DSA Platform" sx={{ height: 64, width: 'auto' }} />
-          <Box sx={{ textAlign: 'center' }}>
-            <Typography sx={{ fontWeight: 600, fontSize: '1.25rem', color: 'primary.main', letterSpacing: '-0.01em' }}>
-              DSA CRM
-            </Typography>
-            <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-              Loan Origination &amp; Distribution Platform
-            </Typography>
-          </Box>
-        </Stack>
-
-        <Card sx={{ p: { xs: 3, sm: 4 } }}>
-          <Typography variant="h5" component="h1" sx={{ color: 'text.primary', mb: 0.5 }}>
-            Sign In
+    <AuthBackdrop>
+      <AuthPanel
+        tall
+        footer={
+          <Typography sx={{ fontSize: '0.8125rem', color: 'text.secondary' }}>
+            Need access? Contact your administrator.
           </Typography>
-          <Typography variant="body2" sx={{ color: 'text.secondary', mb: 3 }}>
-            Use your work email and password to continue
-          </Typography>
+        }
+      >
+        <Typography
+          component="h1"
+          sx={{
+            color: 'text.primary',
+            fontSize: { xs: '1.75rem', sm: '2rem' },
+            fontWeight: 700,
+            letterSpacing: '-0.02em',
+            lineHeight: 1.2,
+          }}
+        >
+          Sign in
+        </Typography>
+        <Typography sx={{ color: 'text.secondary', fontSize: '0.875rem', mt: 0.75, mb: 3.5 }}>
+          Use your work email and password to continue.
+        </Typography>
 
-          {errorMessage && (
-            <Alert severity="error" sx={{ mb: 2.5 }} onClose={() => setErrorMessage(null)}>
-              {errorMessage}
-            </Alert>
-          )}
+        {errorMessage && (
+          <Alert severity="error" sx={{ mb: 2.5 }} onClose={() => setErrorMessage(null)}>
+            {errorMessage}
+          </Alert>
+        )}
 
-          <Box component="form" onSubmit={handleSubmit} noValidate>
-            <Stack spacing={2.5}>
-              <Stack spacing={0.75}>
-                <FieldLabel htmlFor="auth-email-input">Work email</FieldLabel>
-                <TextField
-                  id="auth-email-input"
-                  name="email"
-                  type="email"
-                  fullWidth
-                  required
-                  autoFocus
-                  value={identifier}
-                  onChange={(e) => setIdentifier(e.target.value)}
-                  disabled={isLoading}
-                  placeholder="name@company.com"
-                  autoComplete="username"
-                  inputProps={{ 'data-testid': 'auth.email' }}
-                  sx={fieldSx}
-                />
-              </Stack>
+        <Box component="form" onSubmit={handleSubmit} noValidate>
+          <Stack spacing={2.25}>
+            <Stack spacing={0.5}>
+              <FieldLabel htmlFor="auth-email-input">Work email address</FieldLabel>
+              <TextField
+                id="auth-email-input"
+                name="email"
+                type="email"
+                fullWidth
+                required
+                autoFocus
+                value={identifier}
+                onChange={(e) => setIdentifier(e.target.value)}
+                disabled={isLoading}
+                placeholder="name@company.com"
+                autoComplete="username"
+                inputProps={{ 'data-testid': 'auth.email' }}
+                sx={fieldSx}
+              />
+            </Stack>
 
-              <Stack spacing={0.75}>
-                <Stack direction="row" alignItems="baseline" justifyContent="space-between">
-                  <FieldLabel htmlFor="auth-password-input">Password</FieldLabel>
-                  <Link
-                    component={RouterLink}
-                    to="/forgot-password"
-                    data-testid="auth.forgot"
-                    sx={{ fontSize: '0.8125rem', fontWeight: 600 }}
-                  >
-                    Forgot password?
-                  </Link>
-                </Stack>
-                <TextField
-                  id="auth-password-input"
-                  name="password"
-                  type={showPassword ? 'text' : 'password'}
-                  fullWidth
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  disabled={isLoading}
-                  placeholder="Enter your password"
-                  autoComplete="current-password"
-                  inputProps={{ 'data-testid': 'auth.password' }}
-                  InputProps={{
-                    endAdornment: (
-                      <InputAdornment position="end">
-                        <IconButton
-                          aria-label={showPassword ? 'Hide password' : 'Show password'}
-                          onClick={() => setShowPassword((prev) => !prev)}
-                          edge="end"
-                          size="small"
-                          sx={{ color: 'grey.500' }}
-                        >
-                          <EyeIcon off={showPassword} />
-                        </IconButton>
-                      </InputAdornment>
-                    ),
-                  }}
-                  sx={fieldSx}
-                />
-              </Stack>
+            <Stack spacing={0.5}>
+              <FieldLabel htmlFor="auth-password-input">Password</FieldLabel>
+              <TextField
+                id="auth-password-input"
+                name="password"
+                type={showPassword ? 'text' : 'password'}
+                fullWidth
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                disabled={isLoading}
+                placeholder="Enter your password"
+                autoComplete="current-password"
+                inputProps={{ 'data-testid': 'auth.password' }}
+                InputProps={{
+                  endAdornment: (
+                    <InputAdornment position="end">
+                      <IconButton
+                        aria-label={showPassword ? 'Hide password' : 'Show password'}
+                        onClick={() => setShowPassword((prev) => !prev)}
+                        edge="end"
+                        size="small"
+                        sx={{ color: 'grey.500' }}
+                      >
+                        <EyeIcon off={showPassword} />
+                      </IconButton>
+                    </InputAdornment>
+                  ),
+                }}
+                sx={fieldSx}
+              />
+            </Stack>
 
-              <Button type="submit" data-testid="auth.submit" fullWidth variant="contained" size="large" disabled={isLoading}>
+            <Stack direction="row" alignItems="center" justifyContent="space-between" spacing={2}>
+              <Typography sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
+                {authConfig?.mfaEnabled ? 'Next, you confirm with your authenticator app.' : ''}
+              </Typography>
+              <Button
+                type="submit"
+                data-testid="auth.submit"
+                variant="contained"
+                disabled={isLoading}
+                sx={{ borderRadius: 999, px: 3, minWidth: 104, height: 38, flexShrink: 0 }}
+              >
                 {isLoading ? (
-                  <Stack direction="row" alignItems="center" spacing={1.25}>
-                    <CircularProgress size={18} color="inherit" />
+                  <Stack direction="row" alignItems="center" spacing={1}>
+                    <CircularProgress size={16} color="inherit" />
                     <span>Signing in…</span>
                   </Stack>
                 ) : (
-                  'Sign In'
+                  'Sign in'
                 )}
               </Button>
             </Stack>
-          </Box>
-        </Card>
+          </Stack>
+        </Box>
 
-        <Typography variant="caption" sx={{ display: 'block', textAlign: 'center', color: 'text.secondary', mt: 3 }}>
-          Need access? Contact your administrator.
-        </Typography>
-      </Box>
+        <Divider
+          sx={{
+            my: 3.5,
+            color: 'text.secondary',
+            fontSize: '0.8125rem',
+            '&::before, &::after': { borderColor: 'grey.200' },
+          }}
+        >
+          Or
+        </Divider>
+
+        <Button
+          component={RouterLink}
+          to="/forgot-password"
+          data-testid="auth.forgot"
+          variant="outlined"
+          fullWidth
+          startIcon={<KeyIcon />}
+          sx={{
+            borderRadius: 999,
+            height: 44,
+            color: 'text.primary',
+            borderColor: 'grey.300',
+            '&:hover': { borderColor: 'grey.400', bgcolor: 'grey.50' },
+          }}
+        >
+          Forgot password? Reset it by email
+        </Button>
+      </AuthPanel>
 
       {/* Second factor (authenticator code) dialog */}
       <SecondFactorDialog
@@ -437,7 +495,7 @@ export function LoginPage() {
         onVerified={onSecondFactorVerified}
         onCancel={cancelSecondFactor}
       />
-    </Box>
+    </AuthBackdrop>
   );
 }
 

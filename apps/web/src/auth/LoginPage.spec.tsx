@@ -43,8 +43,10 @@ describe('LoginPage Component — Clean Sign In UI', () => {
       </QueryClientProvider>,
     );
 
-    expect(html).toContain('Sign In');
+    expect(html).toContain('Sign in');
     expect(html).toContain('Use your work email and password');
+    expect(html).toContain('DSA CRM');
+    expect(html).toContain('Forgot password? Reset it by email');
     expect(html).toContain('data-testid="auth.email"');
     expect(html).toContain('data-testid="auth.password"');
     expect(html).toContain('data-testid="auth.submit"');
