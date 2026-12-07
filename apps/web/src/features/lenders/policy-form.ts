@@ -3,6 +3,7 @@
 // (India), sent as the instant midnight IST begins. The server validates again; these checks only give an early, field-level message.
 import {
   LENDER_POLICY_EMPLOYMENT_TYPES,
+  freeTextNoS3,
   type LenderPolicy,
   type LenderPolicyCreate,
   type LenderPolicyEmploymentType,
@@ -26,6 +27,8 @@ export interface PolicyForm {
   allowedEmployment: LenderPolicyEmploymentType[];
   effectiveFrom: string;
   effectiveTo: string;
+  /** The product document profile this policy goes with; '' for none. */
+  documentProfileId: string;
 }
 
 export type PolicyFormErrors = Partial<Record<keyof PolicyForm, string>>;
@@ -55,6 +58,7 @@ export const EMPTY_POLICY_FORM: PolicyForm = {
   allowedEmployment: [],
   effectiveFrom: '',
   effectiveTo: '',
+  documentProfileId: '',
 };
 
 /** "10.5" → 1050. Up to two decimals, 0–100 %. Null when not a valid percentage. */
@@ -168,6 +172,11 @@ export function formToTerms(form: PolicyForm): {
       errors.effectiveTo = 'Must be after the start date.';
   }
 
+  const documentProfileId = form.documentProfileId.trim();
+  if (documentProfileId.length > 64) errors.documentProfileId = 'Keep this to 64 characters.';
+  else if (freeTextNoS3(documentProfileId))
+    errors.documentProfileId = 'Leave out PAN, Aadhaar and account numbers.';
+
   if (Object.keys(errors).length > 0) return { body: null, errors };
   return {
     body: {
@@ -184,7 +193,7 @@ export function formToTerms(form: PolicyForm): {
       serviceablePincodes,
       allowedConstitutions,
       allowedEmployment: form.allowedEmployment,
-      documentProfileId: null,
+      documentProfileId: documentProfileId || null,
       effectiveFrom: effectiveFrom!,
       effectiveTo,
     },
@@ -205,10 +214,7 @@ export function formToCreate(
 
 /** An edit of a draft: every term is sent, so the draft becomes exactly what the form shows. */
 export function formToPatch(form: PolicyForm): { body: LenderPolicyPatch | null; errors: PolicyFormErrors } {
-  const { body, errors } = formToTerms(form);
-  if (!body) return { body: null, errors };
-  const { documentProfileId: _unused, ...terms } = body;
-  return { body: terms, errors };
+  return formToTerms(form);
 }
 
 export function policyToForm(p: LenderPolicy): PolicyForm {
@@ -230,6 +236,7 @@ export function policyToForm(p: LenderPolicy): PolicyForm {
     allowedEmployment: [...p.allowedEmployment],
     effectiveFrom: instantToBusinessDate(p.effectiveFrom),
     effectiveTo: instantToBusinessDate(p.effectiveTo),
+    documentProfileId: p.documentProfileId ?? '',
   };
 }
 

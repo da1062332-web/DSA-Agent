@@ -8,7 +8,7 @@ import * as AuthModule from '../auth/AuthProvider';
 import * as MeModule from '../api/useMe';
 import { LeadCreate } from '../features/leads/LeadCreate';
 import { FieldPage } from './FieldPage';
-import { checkLead, leadBody, type FieldLeadForm } from './field-forms';
+import { EMPTY_FIELD_LEAD, checkLead, leadBody, type FieldLeadForm } from './field-forms';
 import {
   clearLeadDraft,
   draftFromFieldLead,
@@ -30,7 +30,9 @@ vi.mock('../shell/MasterPicker', () => ({ PincodeField: () => null }));
 vi.mock('../features/admin/components', () => ({ BranchSelect: () => null, ConnectorSelect: () => null }));
 
 const USER = 'usr_field_draft_1';
+const { consent: _c, ...emptyDraft } = EMPTY_FIELD_LEAD;
 const draft: LeadDraft = {
+  ...emptyDraft,
   fullName: 'Kavya Synthetic',
   mobile: '9800000002',
   email: 'kavya@example.com',
@@ -39,15 +41,19 @@ const draft: LeadDraft = {
   productCategory: 'BL',
   preferredLanguage: 'MR',
   branchId: 'br_pune_02',
+  priority: 'HIGH',
+  source: 'REFERRAL',
+  subSource: '',
+  campaign: 'Diwali drive',
+  connectorId: 'con_synthetic_1',
+  consentPurpose: 'LOAN_PROCESSING',
+  consentChannel: 'PHONE',
+  evidenceRef: 'Call recording 17',
 };
 const lead: FieldLeadForm = {
+  ...EMPTY_FIELD_LEAD,
   fullName: 'Kavya Synthetic',
   mobile: '9800000002',
-  productCategory: 'PL',
-  amount: '',
-  pincode: '',
-  email: '',
-  preferredLanguage: '',
   consent: true,
 };
 
@@ -75,17 +81,8 @@ describe('P3-02 the lead being typed carries over to field mode', () => {
   it('TEST-PWA-DRAFT-002 the draft starts the field form only for its own user and only after a switch from /leads/new; never its consent', () => {
     holdLeadDraft(USER, draft);
     const carried = fieldLeadFromDraft(USER, '/leads/new');
-    expect(carried).toEqual({
-      fullName: 'Kavya Synthetic',
-      mobile: '9800000002',
-      productCategory: 'BL',
-      amount: '250000',
-      pincode: '411002',
-      email: 'kavya@example.com',
-      preferredLanguage: 'MR',
-      consent: false,
-      branchId: 'br_pune_02',
-    });
+    // Every field comes across (source, connector, priority and the consent details too), except the consent tick itself.
+    expect(carried).toEqual({ ...draft, consent: false });
     expect(fieldLeadFromDraft(USER, '/leads/new?x=1')).not.toBeNull();
     expect(fieldLeadFromDraft(USER, '/tasks')).toBeNull();
     expect(fieldLeadFromDraft(USER, undefined)).toBeNull();

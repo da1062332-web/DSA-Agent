@@ -172,7 +172,13 @@ export function supportTransitionProblem(
   rootCause: string | undefined,
 ): { code: 'INVALID_STATE' | 'VALIDATION_ERROR'; field?: string; message: string } | null {
   if (!SUPPORT_TRANSITIONS[from].includes(to)) {
-    return { code: 'INVALID_STATE', message: `A ${from} ticket cannot move to ${to}.` };
+    // Plain words, not enum names: "An in-progress ticket cannot move to closed."
+    const word = (s: SupportTicketStatus) => s.toLowerCase().replace('_', '-');
+    const article = /^[aeiou]/.test(word(from)) ? 'An' : 'A';
+    return {
+      code: 'INVALID_STATE',
+      message: `${article} ${word(from)} ticket cannot move to ${word(to)}.`,
+    };
   }
   if (to === 'RESOLVED' && !rootCause?.trim()) {
     return {

@@ -46,13 +46,14 @@ describe('P2-04 lender pack profile', () => {
   it('TEST-PACK-003 a pattern needs {seq}, known tokens and safe text; the order has each type once', () => {
     const ok = { documentOrder: ['PAN', 'BANK_STATEMENT'], filenamePattern: '{seq}_{docType}' };
     expect(LenderPackProfilePutSchema.parse(ok)).toEqual(ok);
+    expect(LenderPackProfilePutSchema.parse({ ...ok, mergePdf: true })).toEqual({ ...ok, mergePdf: true });
     for (const bad of [
       { ...ok, filenamePattern: '{docType}_file' },
       { ...ok, filenamePattern: '{seq}_{name}' },
       { ...ok, filenamePattern: '{seq}/{docType}' },
       { ...ok, documentOrder: ['PAN', 'PAN'] },
       { ...ok, documentOrder: ['pan'] },
-      { ...ok, mergePdf: true },
+      { ...ok, mergePdf: 'yes' },
     ]) {
       expect(LenderPackProfilePutSchema.safeParse(bad).success, JSON.stringify(bad)).toBe(false);
     }

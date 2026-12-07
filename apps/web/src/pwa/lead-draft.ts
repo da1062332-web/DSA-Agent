@@ -6,22 +6,13 @@
 import { useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useOptionalAuth } from '../auth/AuthProvider';
-import type { FieldLeadForm } from './field-forms';
+import { EMPTY_FIELD_LEAD, type FieldLeadForm } from './field-forms';
 
 /** The page whose typing is carried over. */
 export const LEAD_FORM_PATH = '/leads/new';
 
-/** The fields both lead forms have. Branch is an id chosen online; the others are typed. */
-export interface LeadDraft {
-  fullName: string;
-  mobile: string;
-  email: string;
-  pincode: string;
-  amount: string;
-  productCategory: string;
-  preferredLanguage: string;
-  branchId: string;
-}
+/** The fields both lead forms have: every field of /leads/new. The consent tick is not one: it is always confirmed again. */
+export type LeadDraft = Omit<FieldLeadForm, 'consent'>;
 
 /** Navigation state "Back to CRM" sends, so /leads/new knows to take the draft back. */
 export type BackFromField = { fromField?: boolean };
@@ -59,31 +50,13 @@ export function fieldLeadFromDraft(
   if (pathOf(from) !== LEAD_FORM_PATH) return null;
   const d = peekLeadDraft(owner);
   if (!d) return null;
-  return {
-    fullName: d.fullName,
-    mobile: d.mobile,
-    productCategory: d.productCategory || 'PL',
-    amount: d.amount,
-    pincode: d.pincode,
-    email: d.email,
-    preferredLanguage: d.preferredLanguage,
-    consent: false,
-    ...(d.branchId ? { branchId: d.branchId } : {}),
-  };
+  return { ...EMPTY_FIELD_LEAD, ...d, productCategory: d.productCategory || 'PL', consent: false };
 }
 
 /** The field lead form as a draft, so edits made in field mode go back to /leads/new too. */
 export function draftFromFieldLead(f: FieldLeadForm): LeadDraft {
-  return {
-    fullName: f.fullName,
-    mobile: f.mobile,
-    email: f.email,
-    pincode: f.pincode,
-    amount: f.amount,
-    productCategory: f.productCategory,
-    preferredLanguage: f.preferredLanguage,
-    branchId: f.branchId ?? '',
-  };
+  const { consent: _consent, ...draft } = f;
+  return draft;
 }
 
 /**

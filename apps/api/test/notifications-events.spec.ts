@@ -47,6 +47,35 @@ describe('MOD-NTF domain-event notifications (CMP-NTF.01.1)', () => {
     expect(noticesFor(event('lead.assigned', 'led_1', { ownerUserId: null, ownerQueueId: 'q_1' }))).toEqual([]);
   });
 
+  // The payloads below are the ones the services write, as they come back from the jsonb column (undefined keys are dropped).
+  it.each(['lead.assigned', 'lead.reassigned'])(
+    'TEST-NTF-EV-008 the Assign action (%s with toUserId) notifies the new owner once',
+    (type) => {
+      const written = JSON.parse(JSON.stringify({ leadId: 'led_1', toUserId: owner, toQueueId: undefined }));
+      for (const data of [written, { leadId: 'led_1', toUserId: owner, toQueueId: null }]) {
+        expect(noticesFor(event(type, 'led_1', data))).toEqual([
+          { userId: owner, category: 'LEAD', title: 'A lead has been assigned to you', deepLink: '/leads/led_1' },
+        ]);
+      }
+    },
+  );
+
+  it.each(['lead.assigned', 'lead.reassigned'])(
+    'TEST-NTF-EV-009 the Assign action to a queue (%s with toQueueId) notifies nobody',
+    (type) => {
+      expect(noticesFor(event(type, 'led_1', { leadId: 'led_1', toQueueId: 'q_1' }))).toEqual([]);
+      expect(noticesFor(event(type, 'led_1', { leadId: 'led_1', toUserId: null, toQueueId: 'q_1' }))).toEqual([]);
+    },
+  );
+
+  it('TEST-NTF-EV-010 reroute and handover (lead.assigned with ownerUserId) notify the new owner once', () => {
+    const data = { leadId: 'led_1', ownerUserId: owner, ownerQueueId: null };
+    expect(noticesFor(event('lead.assigned', 'led_1', data))).toHaveLength(1);
+    // A handover also writes lead.handed_over, which must not add a second notification.
+    const handedOver = { leadId: 'led_1', fromUserId: 'usr_old', fromQueueId: null, toUserId: owner };
+    expect(noticesFor(event('lead.handed_over', 'led_1', handedOver))).toEqual([]);
+  });
+
   it('TEST-NTF-EV-003 a new task notifies its owner', () => {
     const notices = noticesFor(event('task.created', 'tsk_1', { ownerUserId: owner, title: 'Collect salary slip' }));
     expect(notices).toHaveLength(1);

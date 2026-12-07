@@ -17,10 +17,13 @@ const text = (v: unknown): string | null => (typeof v === 'string' && v.length >
 /** Who is told about a domain event, and what they are told. Pure: no database, no clock. */
 export function noticesFor(event: DomainEventEnvelope): Notice[] {
   const data = event.data as Record<string, unknown>;
-  switch (event.type) {
-    case 'lead.assigned': {
-      const owner = text(data.ownerUserId);
-      if (!owner) return []; // routed to a queue: queue members are not named, so nobody is told here
+  // As a string: the Assign action also writes lead.reassigned, which is not in the DomainEventType list in @dsa/contracts.
+  switch (event.type as string) {
+    case 'lead.assigned':
+    case 'lead.reassigned': {
+      // Reroute and handover name the new owner ownerUserId; the Assign action (API-LEAD-006) names them toUserId.
+      const owner = text(data.ownerUserId) ?? text(data.toUserId);
+      if (!owner) return []; // assigned to a queue: queue members are not named, so nobody is told here
       return [{ userId: owner, category: 'LEAD', title: 'A lead has been assigned to you', deepLink: `/leads/${event.subject.id}` }];
     }
     case 'task.created': {
@@ -41,14 +44,14 @@ export function noticesFor(event: DomainEventEnvelope): Notice[] {
     case 'support_ticket.status_changed': {
       const reporter = text(data.reporterId);
       if (!reporter || data.toStatus !== 'RESOLVED') return [];
-      const deepLink = `/support?ticket=${event.subject.id}`;
+      const deepLink = `/support/${event.subject.id}`;
       return [{ userId: reporter, category: 'SYSTEM', title: 'Your support ticket was resolved', deepLink }];
     }
     case 'support_ticket.sla_breached': {
       const to = text(data.alertUserId);
       if (!to) return [];
       const title = `A ${text(data.priority) ?? 'support'} ticket missed its SLA`;
-      return [{ userId: to, category: 'ALERT', title, deepLink: `/support-desk?ticket=${event.subject.id}` }];
+      return [{ userId: to, category: 'ALERT', title, deepLink: `/support-desk/${event.subject.id}` }];
     }
     default:
       return [];

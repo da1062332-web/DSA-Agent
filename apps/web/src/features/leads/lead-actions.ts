@@ -4,6 +4,7 @@
 // reroute and restore). The API refuses the request without it either way; hiding the button only stops the screen from offering
 // something that cannot work.
 export interface LeadActions {
+  edit: boolean; // API-LEAD-004 correct the details of a lead that is not converted, merged or archived, needs lead.update
   attemptContact: boolean; // T-LEAD-01 from NEW or CONTACT_ATTEMPTED, needs lead.update
   markInProgress: boolean; // T-LEAD-02 from NEW or CONTACT_ATTEMPTED, needs lead.update
   qualify: boolean; // T-LEAD-04 from an open, unqualified state, needs lead.qualify
@@ -131,6 +132,7 @@ export function leadActions(state: string, can: (code: string) => boolean): Lead
   const early = state === 'NEW' || state === 'CONTACT_ATTEMPTED';
   const contacted = state === 'CONTACT_ATTEMPTED' || state === 'IN_PROGRESS';
   return {
+    edit: !CLOSED.includes(state) && can('lead.update'),
     attemptContact: early && can('lead.update'),
     markInProgress: early && can('lead.update'),
     // TC-LEAD-WF2-017: qualifying and disqualifying need contact to have been attempted, so not from a NEW lead.

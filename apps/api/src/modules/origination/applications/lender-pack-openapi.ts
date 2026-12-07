@@ -35,19 +35,22 @@ export function registerLenderPackOpenApi(registry: OpenAPIRegistry): void {
     path: '/v1/lender-cases/{id}/pack',
     operationId: 'API-LCS-PCK-001',
     summary:
-      "Download the case's frozen submission package as one ZIP, files ordered and named by the lender's pack profile; audited (lender_case.submit)",
+      "Download the case's frozen submission package as one ZIP, files ordered and named by the lender's pack profile, or as one merged PDF when the profile asks for it; audited (lender_case.submit)",
     tags: ['MOD-LCS Lender Cases'],
     request: { params: z.object({ id: z.string() }) },
     responses: {
       200: {
-        description: 'The ZIP. X-Package-Id and X-Manifest-Sha256 name the frozen package it was built from.',
-        content: { 'application/zip': { schema: { type: 'string', format: 'binary' } } },
+        description: 'The ZIP or the merged PDF. X-Package-Id and X-Manifest-Sha256 name the frozen package it was built from.',
+        content: {
+          'application/zip': { schema: { type: 'string', format: 'binary' } },
+          'application/pdf': { schema: { type: 'string', format: 'binary' } },
+        },
       },
       401: error('Not authenticated'),
       403: error('Missing permission'),
       404: error('Not found, or outside the caller tenant or scope'),
       409: error(
-        'No frozen package (INVALID_STATE), a listed file is gone (INVALID_STATE), or the manifest or a file no longer matches its checksum (CONTENT_HASH_MISMATCH)',
+        'No frozen package (INVALID_STATE), a listed file is gone or cannot be merged into a PDF (INVALID_STATE), or the manifest or a file no longer matches its checksum (CONTENT_HASH_MISMATCH)',
       ),
     },
   });

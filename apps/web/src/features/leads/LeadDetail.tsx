@@ -50,6 +50,7 @@ import { canLogActivityOnLead, isEligibleLeadAssignee, leadActions, offerHandove
 import { duplicateFlagLabel, moneyLabel, productLabel, sentenceCase, sourceLabel } from './lead-labels';
 import { LeadFollowUps } from './LeadFollowUps';
 import { EnquiryPanel } from './EnquiryPanel';
+import { LeadEditDialog } from './LeadEditDialog';
 import { groupedLabel, istDateTime, pickableReasons, reasonText } from './enquiry';
 import { useReasonMasters } from './useReasonMasters';
 import { TelecallerActions } from './TelecallerActions';
@@ -84,6 +85,7 @@ export function LeadDetail() {
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   // Modal states
+  const [editOpen, setEditOpen] = useState(false);
   const [qualifyOpen, setQualifyOpen] = useState(false);
   const [qualApplicantType, setQualApplicantType] = useState('SALARIED');
   const [qualMonthlyIncome, setQualMonthlyIncome] = useState('');
@@ -405,6 +407,19 @@ export function LeadDetail() {
                 />
               </Can>
             )}
+            {actions.edit && etag && (
+              <Can permission="lead.update">
+                <AppButton
+                  variant="outlined"
+                  disabled={isTransitionPending}
+                  onClick={() => setEditOpen(true)}
+                  data-testid="lead.action.edit"
+                >
+                  Edit details
+                </AppButton>
+              </Can>
+            )}
+
             {actions.qualify && (
               <Can permission="lead.qualify">
                 <AppButton
@@ -1083,6 +1098,27 @@ export function LeadDetail() {
           </Grid>
         )}
       </Grid>
+
+      {/* Edit details (API-LEAD-004) */}
+      {editOpen && etag && (
+        <LeadEditDialog
+          lead={lead}
+          etag={etag}
+          onClose={() => setEditOpen(false)}
+          onSaved={(saved) => {
+            setEditOpen(false);
+            setErrorMessage(null);
+            setSuccessMessage('Lead details updated.');
+            queryClient.setQueryData(['lead', id], saved);
+            void queryClient.invalidateQueries({ queryKey: ['lead', id] });
+            void queryClient.invalidateQueries({ queryKey: ['leads'] });
+          }}
+          onReload={async () => {
+            const latest = await refetch();
+            return latest.isError ? undefined : latest.data;
+          }}
+        />
+      )}
 
       {/* Qualify Dialog (T-LEAD-04) */}
       <Dialog open={qualifyOpen} onClose={() => setQualifyOpen(false)} maxWidth="sm" fullWidth>

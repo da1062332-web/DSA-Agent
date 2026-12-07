@@ -47,7 +47,7 @@ describe('P2-04 lender packs: permissions and headers', () => {
     for (const body of [
       { ...profile, filenamePattern: '{docType}' },
       { ...profile, documentOrder: ['PAN', 'PAN'] },
-      { ...profile, mergePdf: true },
+      { ...profile, mergePdf: 'yes' },
       { ...profile, tenantId: 'ten_x' },
     ]) {
       const res = await request(as(['config.manage']))

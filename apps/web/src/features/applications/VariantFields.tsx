@@ -42,7 +42,7 @@ export function VariantFields({
         value={value.productVariant}
         disabled={disabled}
         onChange={(e) => set({ productVariant: e.target.value as VariantForm['productVariant'] })}
-        inputProps={{ 'data-testid': 'applications.variant.type' }}
+        SelectProps={{ SelectDisplayProps: { 'data-testid': 'applications.variant.type' } as never }}
       >
         {PRODUCT_VARIANTS.map((v) => (
           <MenuItem key={v} value={v}>
@@ -116,11 +116,15 @@ export function VariantFields({
           helperText={
             !customerId
               ? 'Choose the customer first.'
-              : candidates.isSuccess && parents.length === 0
-                ? 'This customer has no disbursed loan to top up.'
-                : err('topUpOfApplicationId')
+              : err('topUpOfApplicationId')
+                ? candidates.isSuccess && parents.length === 0
+                  ? 'This customer has no disbursed loan to top up. Choose Fresh loan or Balance transfer.'
+                  : err('topUpOfApplicationId')
+                : candidates.isSuccess && parents.length === 0
+                  ? 'This customer has no disbursed loan to top up.'
+                  : undefined
           }
-          inputProps={{ 'data-testid': 'applications.variant.parent' }}
+          SelectProps={{ SelectDisplayProps: { 'data-testid': 'applications.variant.parent' } as never }}
         >
           {parents.map((p) => (
             <MenuItem key={p.id} value={p.id} data-testid={`applications.variant.parent.${p.id}`}>

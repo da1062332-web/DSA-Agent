@@ -7,9 +7,12 @@ import { LenderPackProfileSchema, type PermissionCode } from '@dsa/contracts';
 import { createIdGenerator } from '@dsa/kernel';
 import { createHash } from 'node:crypto';
 import { unzipSync } from 'fflate';
+import { PDFDocument } from 'pdf-lib';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startIsolationEnv, type IsolationEnv } from '../../../tests/isolation/harness';
+import { createPushSubscriber } from '../src/modules/crm/notifications/push/push-subscriber';
+import { OutboxRelay } from '../src/modules/platform/outbox-relay';
 
 const ids = createIdGenerator();
 const sha = (b: Buffer | Uint8Array) => createHash('sha256').update(b).digest('hex');
@@ -44,8 +47,14 @@ const S = {
   panDoc: '',
   panVersion: '',
 };
-const PAN = Buffer.from('%PDF-1.4 synthetic PAN card for a test applicant');
-const BANK = Buffer.from('%PDF-1.4 synthetic bank statement, Jan to Jun');
+// Real one-page and two-page PDFs, made in beforeAll, so the merged pack can read them.
+let PAN: Buffer;
+let BANK: Buffer;
+async function syntheticPdf(width: number, pages: number): Promise<Buffer> {
+  const doc = await PDFDocument.create();
+  for (let i = 0; i < pages; i++) doc.addPage([width, 400]);
+  return Buffer.from(await doc.save());
+}
 const ops = () => env.appAs(env.A, OPS);
 const pack = (app = ops()) =>
   request(app)
@@ -59,6 +68,8 @@ const pack = (app = ops()) =>
 const entries = (body: Buffer) => unzipSync(new Uint8Array(body));
 
 beforeAll(async () => {
+  PAN = await syntheticPdf(200, 1);
+  BANK = await syntheticPdf(300, 2);
   env = await startIsolationEnv({ documentStore: staffStore });
   env.deps.customerUploadStore = customerStore;
   const t = env.A;
@@ -321,6 +332,35 @@ describe('P2-04 lender document packs against PostgreSQL', () => {
     ).toBe(403);
   });
 
+  it('TEST-PACK-INT-009 a profile that asks for it gets one merged PDF in its order; switching it off gets the ZIP again', async () => {
+    const admin = env.appAs(env.A, ADMIN);
+    const save = async (mergePdf: boolean) => {
+      const current = await request(admin).get(`/v1/lenders/${S.lenderId}/pack-profile`);
+      return request(admin)
+        .put(`/v1/lenders/${S.lenderId}/pack-profile`)
+        .set('If-Match', String(current.headers.etag))
+        .send({ documentOrder: ['BANK_STATEMENT', 'PAN'], filenamePattern: '{seq}_{docType}', mergePdf });
+    };
+    const on = await save(true);
+    expect(on.status, JSON.stringify(on.body)).toBe(200);
+    expect(on.body.mergePdf).toBe(true);
+    const res = await pack();
+    expect(res.status, res.body.toString()).toBe(200);
+    expect(res.headers['content-type']).toBe('application/pdf');
+    expect(res.headers['content-disposition']).toBe(`attachment; filename="lender-pack-${S.caseId}.pdf"`);
+    const pages = (await PDFDocument.load(res.body)).getPages().map((p) => Math.round(p.getWidth()));
+    expect(pages).toEqual([300, 300, 200]);
+    const audit = await env.admin.query(
+      `select after from app.audit_event where action = 'lender_case.pack_downloaded' and entity_id = $1 order by occurred_at desc limit 1`,
+      [S.caseId],
+    );
+    expect(audit.rows[0].after).toMatchObject({ format: 'PDF', fileCount: 2 });
+
+    // The lender API connector's port still gets the ZIP.
+    expect((await save(false)).body.mergePdf).toBe(false);
+    expect((await pack()).headers['content-type']).toBe('application/zip');
+  });
+
   it('TEST-PACK-INT-008 row-level security keeps profiles per tenant and the API role cannot delete one', async () => {
     const api = await import('pg').then(
       (m) => new m.default.Client({ connectionString: env.apiDatabaseUrl }),
@@ -338,5 +378,53 @@ describe('P2-04 lender document packs against PostgreSQL', () => {
     } finally {
       await api.end();
     }
+  });
+});
+
+// P3-02: lives here because this file already has a real frozen lender case to submit.
+describe('P3-02 push from the real lender-case API', () => {
+  it("TEST-PUSH-INT-010 submitting a case and a later status change each push to the application's sales owner", async () => {
+    const sent: { deepLink: string; body?: string }[] = [];
+    const subscriber = createPushSubscriber(env.deps, {
+      send: async (_target, payload) => {
+        sent.push(payload);
+        return 'SENT';
+      },
+    });
+    const drain = () => new OutboxRelay({ txRunner: env.deps.txRunner, subscribers: [subscriber] }).drain(200);
+    await drain(); // whatever the earlier tests queued
+    const subscribed = await request(env.appAs(env.A))
+      .post('/v1/me/push-subscriptions')
+      .set('Idempotency-Key', 'idem-pack-push-1')
+      .send({
+        endpoint: 'https://push.example.test/sales-owner',
+        keys: {
+          p256dh: 'BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_0QTpQtUbVlUls0VJXg7A8u-Ts1XbjhazAkj7I99e8QcYP7DkM',
+          auth: 'tBHItJI5svbpez7KI4CCXg',
+        },
+      });
+    expect(subscribed.status, JSON.stringify(subscribed.body)).toBe(201);
+    sent.length = 0;
+
+    const version = async () =>
+      (await env.admin.query(`select lock_version from app.lender_case where id = $1`, [S.caseId])).rows[0].lock_version;
+    const submitted = await request(ops())
+      .post(`/v1/lender-cases/${S.caseId}/submission`)
+      .set('Idempotency-Key', 'idem-pack-submit-1')
+      .set('If-Match', `"${await version()}"`)
+      .send({ channel: 'PORTAL', lenderReference: 'REF-SYNTHETIC-1' });
+    expect(submitted.status, JSON.stringify(submitted.body)).toBe(200);
+    await drain();
+    expect(sent.map((p) => [p.deepLink, p.body])).toEqual([[`/applications/${S.appId}`, 'A lender case moved to submitted.']]);
+
+    sent.length = 0;
+    const moved = await request(env.appAs(env.A, ['lender_case.update_status', 'application.read']))
+      .post(`/v1/lender-cases/${S.caseId}/status-updates`)
+      .set('Idempotency-Key', 'idem-pack-status-1')
+      .set('If-Match', `"${await version()}"`)
+      .send({ toStatus: 'UNDER_PROCESSING' });
+    expect(moved.status, JSON.stringify(moved.body)).toBe(200);
+    await drain();
+    expect(sent.map((p) => p.body)).toEqual(['A lender case moved to under processing.']);
   });
 });

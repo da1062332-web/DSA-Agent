@@ -323,6 +323,65 @@ test('TEST-PWA-E2E-008 Open CRM with no signal explains why and opens the CRM by
   await expect(page).toHaveURL(/\/account\/security$/, { timeout: 15_000 });
 });
 
+test('TEST-PWA-E2E-009 the offline lead form has every /leads/new field: a branch kept from the last connection, source, priority and consent go out as chosen', async ({
+  page,
+  context,
+}) => {
+  await signInRm(page);
+  const bodies: Record<string, unknown>[] = [];
+  await page.route('**/v1/leads', async (route) => {
+    if (route.request().method() !== 'POST') return route.fallback();
+    bodies.push(JSON.parse(route.request().postData() ?? '{}'));
+    return route.fulfill({
+      status: 201,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        id: 'lead_01JPWAE2E000009',
+        fullName: 'Asha Synthetic',
+        state: 'NEW',
+        lockVersion: 0,
+      }),
+    });
+  });
+
+  // Online once: field mode keeps the branch list (the helper serves MUM01 and PUN01).
+  await page.goto('/field');
+  await expect(page.getByTestId('field.network')).toHaveText('Online');
+  await expect(page.getByTestId('field.lead.branch')).toBeAttached();
+
+  // Signal gone: every field is still there and the kept branches can be chosen.
+  await context.setOffline(true);
+  await expect(page.getByTestId('field.network')).toHaveText('Offline', { timeout: 10_000 });
+  await page.getByTestId('field.lead.fullName').fill('Asha Synthetic');
+  await page.getByTestId('field.lead.mobile').fill('9800000009');
+  const pick = async (testId: string, option: string | RegExp) => {
+    await page.getByTestId(testId).locator('xpath=..').getByRole('combobox').click();
+    await page.getByRole('option', { name: option }).click();
+  };
+  await pick('field.lead.branch', /PUN01/);
+  await pick('field.lead.source', 'Campaign');
+  await pick('field.lead.priority', 'High');
+  await page.getByTestId('field.lead.campaign').fill('Diwali drive');
+  await pick('field.lead.consentChannel', 'Phone');
+  await page.getByTestId('field.lead.consent').check();
+  await page.getByTestId('field.lead.save').click();
+  await expect(page.getByTestId('field.lead.saved')).toContainText('Saved on this phone');
+  expect(bodies).toEqual([]);
+
+  // Signal back: the lead goes out with what was chosen.
+  await context.setOffline(false);
+  await expect.poll(() => bodies.length, { timeout: 15_000 }).toBe(1);
+  expect(bodies[0]).toMatchObject({
+    fullName: 'Asha Synthetic',
+    branchId: 'PUN01',
+    source: 'CAMPAIGN',
+    subSource: 'FIELD_APP',
+    campaign: 'Diwali drive',
+    priority: 'HIGH',
+    consent: { purpose: 'CONTACT', noticeVersion: 'v1.0', channel: 'PHONE' },
+  });
+});
+
 // Against the real API and sign-in, no mocked health answers: run with the API up (npm run dev) and
 //   PWA_REAL_SERVERS=1 PLAYWRIGHT_BASE_URL=http://localhost:5173 npx playwright test e2e/21-pwa-offline-field.spec.ts -g E2E-006
 test('TEST-PWA-E2E-006 with the real servers up, the app stays online (their security headers do not fail the check)', async ({
@@ -406,4 +465,143 @@ test('TEST-PWA-E2E-002 the production build is installable (Chrome reports no in
     return urls.filter((u) => /\/(v1|auth|public|portal)\//.test(new URL(u).pathname));
   });
   expect(cachedApi).toEqual([]);
+});
+
+/** The RM in field mode, with an API that records every create and can refuse leads. */
+async function fieldWithRecordingApi(page: Page, refuse: () => boolean = () => false) {
+  await setupPersonaSession(page, { ...PERSONAS.rm!, primaryBranchId: 'br_pune_01' });
+  const posts: { path: string; key: string; body: Record<string, unknown> }[] = [];
+  await page.route(/\/v1\/(leads|activities)$/, async (route) => {
+    if (route.request().method() !== 'POST') return route.fallback();
+    const path = new URL(route.request().url()).pathname;
+    posts.push({
+      path,
+      key: route.request().headers()['idempotency-key'] ?? '',
+      body: JSON.parse(route.request().postData() ?? '{}'),
+    });
+    if (path.endsWith('/leads') && refuse()) {
+      return route.fulfill({
+        status: 422,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          error: {
+            code: 'VALIDATION_ERROR',
+            message: 'The mobile number is not accepted.',
+            httpStatus: 422,
+            correlationId: 'cor_e2e',
+            details: [],
+            retryable: false,
+          },
+        }),
+      });
+    }
+    return route.fulfill({
+      status: 201,
+      contentType: 'application/json',
+      body: JSON.stringify({ id: path.endsWith('/leads') ? 'lead_01JPWAE2E000010' : 'act_01JPWAE2E000010' }),
+    });
+  });
+  await page.route('**/v1/me/push-config', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ enabled: false, vapidPublicKey: null }),
+    }),
+  );
+  await page.goto('/field');
+  await expect(page.getByTestId('field')).toBeVisible();
+  return posts;
+}
+
+async function fillLead(page: Page, name: string, mobile: string) {
+  await page.getByTestId('field.lead.fullName').fill(name);
+  await page.getByTestId('field.lead.mobile').fill(mobile);
+  await page.getByTestId('field.lead.consent').check();
+}
+
+test('TEST-PWA-E2E-010 a double tap on Save sends one lead', async ({ page }) => {
+  const posts = await fieldWithRecordingApi(page);
+  await expect(page.getByTestId('field.network')).toHaveText('Online');
+  await fillLead(page, 'Double Tap Synthetic', '9800000003');
+  await page.getByTestId('field.lead.save').dblclick();
+  await expect.poll(() => posts.length).toBe(1);
+  await page.waitForTimeout(2000);
+  expect(posts.length).toBe(1);
+  await expect(page.getByTestId('field.lead.saved')).toBeVisible();
+});
+
+test('TEST-PWA-E2E-011 a lead waiting on the phone is corrected before it is sent, and its activity follows it', async ({
+  page,
+  context,
+}) => {
+  const posts = await fieldWithRecordingApi(page);
+  await context.setOffline(true);
+  await expect(page.getByTestId('field.network')).toHaveText('Offline');
+  await fillLead(page, 'Waiting Synthetic', '9800000004');
+  await page.getByTestId('field.lead.save').click();
+  await expect(page.getByTestId('field.lead.saved')).toBeVisible();
+
+  // The activity tab offers the saved lead straight away.
+  await page.getByTestId('field.tab.activity').click();
+  await page.getByRole('combobox', { name: /About/ }).click();
+  await page.getByRole('option', { name: /Waiting Synthetic/ }).click();
+  await page.getByTestId('field.activity.save').click();
+  await expect(page.getByTestId('pwa.syncBar')).toContainText('2 waiting');
+
+  // Something half-typed for the next lead is still there after the correction.
+  await page.getByTestId('field.tab.lead').click();
+  await page.getByTestId('field.lead.fullName').fill('Next Synthetic');
+  await page.getByTestId('pwa.syncBar.view').click();
+  await page.getByTestId(/^pwa\.item\.edit\./).click();
+  await expect(page.getByTestId('field.lead.editing')).toContainText('Waiting Synthetic');
+  await expect(page.getByTestId('field.lead.mobile')).toHaveValue('9800000004');
+  await page.getByTestId('field.lead.mobile').fill('9800000005');
+  await page.getByTestId('field.lead.save').click();
+  await expect(page.getByTestId('field.edit.saved')).toBeVisible();
+  await expect(page.getByTestId('field.lead.fullName')).toHaveValue('Next Synthetic');
+  expect(posts).toEqual([]);
+
+  await context.setOffline(false);
+  await expect.poll(() => posts.length, { timeout: 40_000 }).toBe(2);
+  expect(posts[0]!.body).toMatchObject({ fullName: 'Waiting Synthetic', mobile: '9800000005' });
+  expect(posts[1]!.body).toMatchObject({ subjectType: 'LEAD', subjectId: 'lead_01JPWAE2E000010' });
+  await expect(page.getByTestId('pwa.syncBar')).toHaveCount(0);
+});
+
+test('TEST-PWA-E2E-012 a refused lead is corrected and sent with a new key; deleting one asks first', async ({
+  page,
+  context,
+}) => {
+  let refuse = true;
+  const posts = await fieldWithRecordingApi(page, () => refuse);
+  await fillLead(page, 'Refused Synthetic', '9800000006');
+  await page.getByTestId('field.lead.save').click();
+  await expect(page.getByTestId('pwa.syncBar')).toContainText('1 could not be saved');
+
+  await page.getByTestId('pwa.syncBar.view').click();
+  await page.getByTestId(/^pwa\.item\.edit\./).click();
+  await expect(page.getByTestId('field.lead.editing')).toContainText('The mobile number is not accepted.');
+  refuse = false;
+  await page.getByTestId('field.lead.mobile').fill('9800000007');
+  await page.getByTestId('field.lead.save').click();
+  await expect.poll(() => posts.length).toBe(2);
+  expect(posts[1]!.body).toMatchObject({ mobile: '9800000007' });
+  expect(posts[1]!.key).not.toBe(posts[0]!.key);
+  await expect(page.getByTestId('pwa.syncBar')).toHaveCount(0);
+
+  await context.setOffline(true);
+  await expect(page.getByTestId('field.network')).toHaveText('Offline');
+  await fillLead(page, 'Unwanted Synthetic', '9800000008');
+  await page.getByTestId('field.lead.save').click();
+  await page.getByTestId('pwa.syncBar.view').click();
+  await page.getByTestId(/^pwa\.failure\.discard\./).click();
+  await expect(page.getByTestId('pwa.delete.text')).toContainText('Unwanted Synthetic');
+  await page.getByTestId('pwa.delete.cancel').click();
+  await expect(page.getByTestId('pwa.syncBar')).toContainText('1 waiting');
+  await page.getByTestId(/^pwa\.failure\.discard\./).click();
+  await page.getByTestId('pwa.delete.confirm').click();
+  await expect(page.getByTestId('pwa.syncBar')).toHaveText('Offline');
+  await context.setOffline(false);
+  await page.waitForTimeout(2000);
+  expect(posts.length).toBe(2);
 });

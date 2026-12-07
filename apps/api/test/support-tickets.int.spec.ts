@@ -284,4 +284,44 @@ describe('P4-12 support desk against PostgreSQL', () => {
     const b = await request(env.appAs(env.B, [...MANAGER])).get('/v1/support-tickets/sla-settings');
     expect(b.body).toEqual({ hours: { P1: 4, P2: 24, P3: 72 } });
   });
+
+  it('TEST-SUP-INT-007 an unassigned breach in a branch with no owner or administrator reaches the whole-tenant owner in head office', async () => {
+    const q = (text: string, values: unknown[]) => env.admin.query(text, values);
+    const t = env.A;
+    await q(
+      `insert into app.branch (id, tenant_id, organisation_id, code, name, pincode, created_by, updated_by)
+       values ('br_sup_ho', $1, $2, 'SUPHO', 'Synthetic Head Office', '400001', 'iso', 'iso')`,
+      [t.tenantId, t.orgId],
+    );
+    await q(
+      `insert into app.app_user (id, tenant_id, idp_subject, email, display_name, primary_branch_id, created_by, updated_by)
+       values ('usr_sup_owner', $1, 'sub-sup-owner', 'sup-owner@iso-a.example.com', 'Synthetic Owner', 'br_sup_ho', 'iso', 'iso')`,
+      [t.tenantId],
+    );
+    await q(`insert into app.role (id, tenant_id, code, name, created_by) values ('role_sup_owner', $1, 'ROLE-ORG-OWNER', 'DSA owner', 'iso')`, [
+      t.tenantId,
+    ]);
+    await q(
+      `insert into app.user_role_assignment (id, tenant_id, user_id, role_id, scope_type, scope_branch_ids, created_by)
+       values ('ura_sup_owner', $1, 'usr_sup_owner', 'role_sup_owner', 'TENANT', '{}', 'iso')`,
+      [t.tenantId],
+    );
+    const onApp = await report(reporter(), { priority: 'P1' });
+    const general = await report(reporter(), { referenceType: 'GENERAL', referenceId: null, priority: 'P1' });
+    await q(`update app.support_ticket set due_at = now() - interval '1 minute' where id = any($1)`, [
+      [onApp.body.id, general.body.id],
+    ]);
+    const runner = createTxRunner(env.db);
+    await runner.withTenantTx(slaContext(t.tenantId, new Date()), (tx) => sweepSupportBreaches(tx, t.tenantId, env.deps));
+
+    const raised = await q(
+      `select subject_id, payload from app.outbox_event where event_type = 'support_ticket.sla_breached' and subject_id = any($1)`,
+      [[onApp.body.id, general.body.id]],
+    );
+    const via = new Map(raised.rows.map((r) => [r.subject_id, r.payload]));
+    expect(via.get(onApp.body.id)).toMatchObject({ via: 'TASK' });
+    expect(via.get(general.body.id)).toMatchObject({ via: 'ALERT', alertUserId: 'usr_sup_owner' });
+    const task = await q(`select owner_user_id from app.task where idempotency_key = $1`, [`stk_breach_${onApp.body.id}`]);
+    expect(task.rows).toEqual([{ owner_user_id: 'usr_sup_owner' }]);
+  });
 });

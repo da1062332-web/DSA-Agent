@@ -57,7 +57,7 @@ export function TicketTable({
     );
   }
   return (
-    <Box sx={{ overflowX: 'auto', '& th': { whiteSpace: 'nowrap' } }}>
+    <Box sx={{ overflowX: 'auto', '& th': { whiteSpace: 'nowrap' }, '& th, & td': { px: 1.25 } }}>
       <Table size="small" data-testid="support.list">
         <TableHead>
           <TableRow>
@@ -82,7 +82,7 @@ export function TicketTable({
                 data-testid={`support.row.${t.id}`}
                 sx={{ verticalAlign: 'top' }}
               >
-                <TableCell sx={{ minWidth: 220 }}>
+                <TableCell sx={{ minWidth: 180, maxWidth: 300, overflowWrap: 'anywhere' }}>
                   <Typography variant="body2" fontWeight={600}>
                     {t.title}
                   </Typography>
@@ -102,10 +102,10 @@ export function TicketTable({
                     </Typography>
                   )}
                 </TableCell>
-                <TableCell>
+                <TableCell sx={{ maxWidth: 165, overflowWrap: 'anywhere' }}>
                   {REFERENCE_LABELS[t.referenceType]}
                   {link && (
-                    <Typography variant="caption" component="div">
+                    <Typography variant="caption" component="div" sx={{ wordBreak: 'break-all' }}>
                       <RouterLink to={link}>{t.referenceId}</RouterLink>
                     </Typography>
                   )}
@@ -115,7 +115,7 @@ export function TicketTable({
                     </Typography>
                   )}
                 </TableCell>
-                <TableCell>
+                <TableCell sx={{ whiteSpace: 'nowrap' }}>
                   {manage && t.status !== 'CLOSED' ? (
                     <TextField
                       select
@@ -136,12 +136,13 @@ export function TicketTable({
                     t.priority
                   )}
                 </TableCell>
-                <TableCell>{STATUS_LABELS[t.status]}</TableCell>
+                <TableCell sx={{ whiteSpace: 'nowrap' }}>{STATUS_LABELS[t.status]}</TableCell>
                 <TableCell>
                   <Chip
                     size="small"
                     label={sla.label}
                     color={sla.color}
+                    sx={{ whiteSpace: 'nowrap' }}
                     data-testid={`support.row.${t.id}.sla`}
                   />
                 </TableCell>
@@ -156,6 +157,7 @@ export function TicketTable({
                     <Box>
                       <Button
                         size="small"
+                        sx={{ px: 0.5, whiteSpace: 'nowrap' }}
                         onClick={() => patch.mutate({ ticket: t, body: { assigneeId: meId } })}
                         data-testid={`support.row.${t.id}.assignMe`}
                       >
@@ -166,7 +168,13 @@ export function TicketTable({
                 </TableCell>
                 {manage && (
                   <TableCell align="right">
-                    <Stack direction="row" spacing={1} justifyContent="flex-end">
+                    <Stack
+                      direction="row"
+                      spacing={0.75}
+                      justifyContent="flex-end"
+                      flexWrap="wrap"
+                      useFlexGap
+                    >
                       {nextMoves(t.status).map((m) => (
                         <Button
                           key={m.to}
@@ -198,7 +206,7 @@ export function TicketTable({
 function ResolveDialog({ ticket, onClose }: { ticket: SupportTicket; onClose: () => void }) {
   const [text, setText] = useState('');
   const [tried, setTried] = useState(false);
-  const move = useMoveTicket();
+  const move = useMoveTicket({ inDialog: true }); // the error shows in the dialog, not again as a toast
   const problem = rootCauseProblem(text);
   const submit = () => {
     setTried(true);

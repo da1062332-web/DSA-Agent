@@ -112,3 +112,14 @@ describe('P1-04 policy form', () => {
     expect(rateBand(1200, 1200)).toBe('12%');
   });
 });
+
+describe('P1-04 the policy document profile', () => {
+  it('P1-04 the document profile goes out with a new draft and an edit, blank means none, and identity numbers are refused', () => {
+    const withProfile = { ...filled, documentProfileId: '  PL-SALARIED-DOCS  ' };
+    expect(formToCreate(LENDER, withProfile).body?.documentProfileId).toBe('PL-SALARIED-DOCS');
+    expect(formToPatch(withProfile).body?.documentProfileId).toBe('PL-SALARIED-DOCS');
+    expect(formToPatch(filled).body?.documentProfileId).toBeNull();
+    expect(formToPatch({ ...filled, documentProfileId: 'x'.repeat(65) }).errors.documentProfileId).toBeTruthy();
+    expect(formToPatch({ ...filled, documentProfileId: 'ABCDE1234F' }).errors.documentProfileId).toBeTruthy();
+  });
+});

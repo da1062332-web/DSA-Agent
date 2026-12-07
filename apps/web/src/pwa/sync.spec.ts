@@ -3,9 +3,9 @@
 // a refusal lands in the failure list, and one user's drafts are never sent with another user's session.
 import { describe, expect, it } from 'vitest';
 import { ApiError } from '../api/client';
-import { enqueue, itemsFor, memoryStore, type QueueOwner } from './offline-queue';
+import { canChange, enqueue, itemsFor, memoryStore, type QueueOwner } from './offline-queue';
 import { prepareItem } from './runtime';
-import { discardItem, retryItem, syncQueue, type SyncDeps } from './sync';
+import { discardItem, editItem, holdItem, removeItem, retryItem, syncQueue, type SyncDeps } from './sync';
 
 const RM: QueueOwner = { userId: 'usr_rm', tenantId: 'ten_a' };
 const OTHER: QueueOwner = { userId: 'usr_other', tenantId: 'ten_a' };
@@ -162,5 +162,94 @@ describe('P3-02 offline queue and sync', () => {
     await expect(
       prepareItem({ ...kept!, body: noBranch }, async () => ({ primaryBranchId: null })),
     ).rejects.toMatchObject({ code: 'VALIDATION_ERROR', httpStatus: 422 });
+  });
+});
+
+describe('P3-02 correcting what is saved on the phone', () => {
+  const refused = () => new ApiError('VALIDATION_ERROR', 422, 'The mobile number is not accepted.');
+  const queueLead = (store: ReturnType<typeof memoryStore>) =>
+    enqueue(store, RM, { kind: 'LEAD', path: '/v1/leads', body: lead, label: 'Lead: Sunita' });
+  const only = async (store: ReturnType<typeof memoryStore>, id: string) =>
+    (await itemsFor(store, RM)).find((i) => i.id === id)!;
+
+  it('TEST-PWA-SYNC-020 with the device offline nothing is attempted, so a saved lead stays editable', async () => {
+    const { store, api, d } = deps();
+    const item = await queueLead(store);
+    expect(await syncQueue({ ...d, isOffline: () => true })).toEqual({ sent: 0, failed: 0, waiting: 1 });
+    expect(api.calls).toEqual([]);
+    expect(canChange(await only(store, item.id))).toBe(true);
+  });
+
+  it('TEST-PWA-SYNC-021 a send that got no answer locks the lead: it can be neither edited nor deleted', async () => {
+    const { store, api, d } = deps();
+    const item = await queueLead(store);
+    api.loseNext();
+    await syncQueue(d);
+    expect(canChange(await only(store, item.id))).toBe(false);
+    expect(await editItem(store, RM, item.id, { body: { ...lead, mobile: '9800000009' }, label: 'Lead: Sunita' })).toBe(false);
+    expect(await removeItem(store, RM, item.id)).toBe(false);
+    expect(await syncQueue(d)).toEqual({ sent: 1, failed: 0, waiting: 0 });
+    expect(api.created.map((c) => c.body)).toEqual([lead]);
+  });
+
+  it('TEST-PWA-SYNC-022 a sign-in or rate-limit answer, or a failure before sending, does not lock the lead', async () => {
+    for (const err of [new ApiError('UNAUTHENTICATED', 401, 'Sign in again.'), new ApiError('RATE_LIMITED', 429, 'Slow down.')]) {
+      const { store, api, d } = deps();
+      const item = await queueLead(store);
+      api.refuseWith(err);
+      await syncQueue(d);
+      expect(canChange(await only(store, item.id)), err.code).toBe(true);
+    }
+    const { store, d } = deps();
+    const item = await queueLead(store);
+    await syncQueue({
+      ...d,
+      prepare: async () => {
+        throw new ApiError('DEPENDENCY_UNAVAILABLE', 0, 'Cannot reach the API.');
+      },
+    });
+    expect(canChange(await only(store, item.id))).toBe(true);
+  });
+
+  it('TEST-PWA-SYNC-023 a refused lead, corrected, goes out with a new key and takes its activity with it', async () => {
+    const { store, api, d } = deps();
+    const item = await queueLead(store);
+    await enqueue(store, RM, {
+      kind: 'ACTIVITY',
+      path: '/v1/activities',
+      body: { kind: 'VISIT' },
+      label: 'Visit: Sunita',
+      dependsOn: item.id,
+    });
+    api.refuseWith(refused());
+    await syncQueue(d);
+    expect((await itemsFor(store, RM)).map((i) => i.status)).toEqual(['FAILED', 'FAILED']);
+
+    const corrected = { ...lead, mobile: '9800000009' };
+    expect(await editItem(store, RM, item.id, { body: corrected, label: 'Lead: Sunita' })).toBe(true);
+    const after = await only(store, item.id);
+    expect(after).toMatchObject({ status: 'WAITING', attempts: 0, body: corrected, lastError: null });
+    expect(after.idempotencyKey).not.toBe(item.idempotencyKey);
+
+    api.refuseWith(null);
+    expect(await syncQueue(d)).toEqual({ sent: 2, failed: 0, waiting: 0 });
+    expect(api.created.map((c) => c.path)).toEqual(['/v1/leads', '/v1/activities']);
+    expect(api.created[0]!.body).toEqual(corrected);
+    expect(api.created[1]!.body).toMatchObject({ subjectType: 'LEAD', subjectId: 'lead_000001' });
+  });
+
+  it('TEST-PWA-SYNC-024 a lead being edited is held back until the editing ends; retrying a refused lead brings its activity back', async () => {
+    const { store, api, d } = deps();
+    const item = await queueLead(store);
+    const release = holdItem(item.id);
+    expect(await syncQueue(d)).toEqual({ sent: 0, failed: 0, waiting: 1 });
+    release();
+
+    await enqueue(store, RM, { kind: 'ACTIVITY', path: '/v1/activities', body: {}, label: 'Visit', dependsOn: item.id });
+    api.refuseWith(refused());
+    await syncQueue(d);
+    api.refuseWith(null);
+    await retryItem(store, await only(store, item.id));
+    expect(await syncQueue(d)).toEqual({ sent: 2, failed: 0, waiting: 0 });
   });
 });

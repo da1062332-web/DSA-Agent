@@ -1,60 +1,143 @@
 // P3-02 offline field forms, the pure part (owner: Dipanshu). Checks what the user typed and builds the exact request body the API
 // takes (POST /v1/leads, POST /v1/activities), so a queued item is the same request it would have been online. The API re-checks it.
 import { freeTextNoS3, type ACTIVITY_KINDS, type ACTIVITY_OUTCOME_CODES } from '@dsa/contracts';
-import { isValidMobile, normalizeAmount } from '../features/leads/validation';
+import { isValidMobile, normalizeAmount, validateLead } from '../features/leads/validation';
 
+/**
+ * The offline lead: every field of the online form (/leads/new). Branch and connector are chosen from the lists kept on the phone the
+ * last time field mode had a connection (field-reference.ts); a blank branch is the user's home branch, filled when the lead is sent.
+ */
 export interface FieldLeadForm {
   fullName: string;
   mobile: string;
-  productCategory: string;
-  amount: string;
-  pincode: string;
   /** Optional. */
   email: string;
+  pincode: string;
   /** A PREFERRED_LANGUAGES code, or '' when not asked. With the pincode it routes the lead to a telecaller who speaks it (P3-01). */
   preferredLanguage: string;
+  productCategory: string;
+  amount: string;
+  priority: 'HIGH' | 'MEDIUM' | 'LOW';
+  /** '' = the user's home branch, filled at send time (runtime.ts prepareItem). */
+  branchId: string;
+  source: string;
+  subSource: string;
+  campaign: string;
+  /** '' = no connector. */
+  connectorId: string;
+  consentPurpose: string;
+  noticeVersion: string;
+  consentChannel: string;
+  evidenceRef: string;
   consent: boolean;
-  /** Set only when the lead was carried over from /leads/new with a branch chosen there; otherwise the sync uses the home branch. */
-  branchId?: string;
 }
 
 export type Errors<F> = Partial<Record<keyof F, string>>;
 
-// The same check as the online lead form (features/leads/validation.ts); the API has the last word.
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-/** The notice the customer is shown in person: the same version the online lead form sends. */
+/** The notice the customer is shown in person: the same version the online lead form starts with. */
 export const FIELD_NOTICE_VERSION = 'v1.0';
 
+/** A new field lead: the online form's defaults, with the source marked as captured in the field. */
+export const EMPTY_FIELD_LEAD: FieldLeadForm = {
+  fullName: '',
+  mobile: '',
+  email: '',
+  pincode: '',
+  preferredLanguage: '',
+  productCategory: 'PL',
+  amount: '',
+  priority: 'MEDIUM',
+  branchId: '',
+  source: 'WALK_IN',
+  subSource: 'FIELD_APP',
+  campaign: '',
+  connectorId: '',
+  consentPurpose: 'CONTACT',
+  noticeVersion: FIELD_NOTICE_VERSION,
+  consentChannel: 'IN_PERSON',
+  evidenceRef: '',
+  consent: false,
+};
+
+const NO_S3 = 'Leave out PAN, Aadhaar and account numbers.';
+
+/** The online form's rules (validateLead), plus: no identity numbers in any free text, and the customer's consent confirmed. */
 export function checkLead(f: FieldLeadForm): Errors<FieldLeadForm> {
-  const e: Errors<FieldLeadForm> = {};
-  if (f.fullName.trim().length < 2) e.fullName = 'Enter the customer name.';
-  else if (freeTextNoS3(f.fullName)) e.fullName = 'A name cannot contain a PAN, Aadhaar or account number.';
-  if (!isValidMobile(f.mobile)) e.mobile = 'Enter a 10-digit mobile number starting with 6, 7, 8 or 9.';
-  if (f.email.trim() && !EMAIL.test(f.email.trim()))
-    e.email = 'Enter a valid email address, or leave it blank.';
-  if (f.amount.trim() && !normalizeAmount(f.amount)) e.amount = 'Enter the amount in rupees, e.g. 300000.';
-  if (f.pincode.trim() && !/^[1-9][0-9]{5}$/.test(f.pincode.trim())) e.pincode = 'Enter a 6-digit pincode.';
-  if (!f.consent) e.consent = 'The customer must agree to be contacted before you save the lead.';
+  // A blank branch is allowed here: the home branch is filled when the lead is sent.
+  const online = validateLead({
+    fullName: f.fullName,
+    mobile: f.mobile,
+    email: f.email,
+    pincode: f.pincode,
+    amount: f.amount,
+    branchId: f.branchId || 'home',
+    subSource: f.subSource,
+    campaign: f.campaign,
+    noticeVersion: f.noticeVersion,
+    evidenceRef: f.evidenceRef,
+  });
+  const e: Errors<FieldLeadForm> = { ...online };
+  if (!e.fullName && freeTextNoS3(f.fullName))
+    e.fullName = 'A name cannot contain a PAN, Aadhaar or account number.';
+  if (!e.mobile && !isValidMobile(f.mobile))
+    e.mobile = 'Enter a 10-digit mobile number starting with 6, 7, 8 or 9.';
+  if (!e.subSource && freeTextNoS3(f.subSource)) e.subSource = NO_S3;
+  if (!e.campaign && freeTextNoS3(f.campaign)) e.campaign = NO_S3;
+  if (!e.evidenceRef && freeTextNoS3(f.evidenceRef)) e.evidenceRef = NO_S3;
+  if (!f.consent) e.consent = 'The customer must give this consent before you save the lead.';
   return e;
 }
 
-/** POST /v1/leads. Without a carried-over branch the sync fills the user's home branch (runtime.ts prepareItem). */
+/** POST /v1/leads, the same body the online form sends. Without a branch the sync fills the user's home branch. */
 export function leadBody(f: FieldLeadForm): Record<string, unknown> {
   const amount = f.amount.trim() ? normalizeAmount(f.amount) : null;
   return {
     fullName: f.fullName.trim(),
     mobile: f.mobile.trim(),
+    email: f.email.trim() || null,
     productCategory: f.productCategory,
     indicativeAmount: amount ? { amount, currency: 'INR' } : null,
     pincode: f.pincode.trim() || null,
-    email: f.email.trim() || null,
-    preferredLanguage: f.preferredLanguage || null,
     ...(f.branchId ? { branchId: f.branchId } : {}),
-    source: 'WALK_IN',
-    subSource: 'FIELD_APP',
-    priority: 'MEDIUM',
-    consent: { purpose: 'CONTACT', noticeVersion: FIELD_NOTICE_VERSION, channel: 'IN_PERSON' },
+    source: f.source,
+    subSource: f.subSource.trim() || null,
+    campaign: f.campaign.trim() || null,
+    connectorId: f.connectorId || null,
+    priority: f.priority,
+    preferredLanguage: f.preferredLanguage || null,
+    consent: {
+      purpose: f.consentPurpose,
+      noticeVersion: f.noticeVersion.trim(),
+      channel: f.consentChannel,
+      evidenceRef: f.evidenceRef.trim() || null,
+    },
+  };
+}
+
+/** A saved lead's request body back in the form, to correct it before it is sent. The consent it was saved with stays ticked. */
+export function leadFormFromBody(body: Record<string, unknown>): FieldLeadForm {
+  const s = (v: unknown) => (typeof v === 'string' ? v : '');
+  const consent = (body.consent ?? {}) as Record<string, unknown>;
+  const amount = body.indicativeAmount as { amount?: unknown } | null | undefined;
+  return {
+    fullName: s(body.fullName),
+    mobile: s(body.mobile),
+    email: s(body.email),
+    pincode: s(body.pincode),
+    preferredLanguage: s(body.preferredLanguage),
+    productCategory: s(body.productCategory) || EMPTY_FIELD_LEAD.productCategory,
+    amount: s(amount?.amount),
+    priority: (s(body.priority) || EMPTY_FIELD_LEAD.priority) as FieldLeadForm['priority'],
+    branchId: s(body.branchId),
+    source: s(body.source) || EMPTY_FIELD_LEAD.source,
+    subSource: s(body.subSource),
+    campaign: s(body.campaign),
+    connectorId: s(body.connectorId),
+    consentPurpose: s(consent.purpose) || EMPTY_FIELD_LEAD.consentPurpose,
+    noticeVersion: s(consent.noticeVersion) || EMPTY_FIELD_LEAD.noticeVersion,
+    consentChannel: s(consent.channel) || EMPTY_FIELD_LEAD.consentChannel,
+    evidenceRef: s(consent.evidenceRef),
+    consent: true,
   };
 }
 

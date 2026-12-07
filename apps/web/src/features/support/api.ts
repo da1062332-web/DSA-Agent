@@ -3,6 +3,7 @@
 import type { SupportPriority, SupportSlaSettings, SupportTicket, SupportTicketStatus } from '@dsa/contracts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiFetch, apiRequest } from '../../api/client';
+import { toastBridge } from '../../shell/toast';
 
 export const TICKETS = '/v1/support-tickets';
 const SLA = `${TICKETS}/sla-settings`;
@@ -32,6 +33,17 @@ export function useTickets(filters: QueueFilters, enabled = true) {
   });
 }
 
+/**
+ * For a write made from a dialog or form that shows its own error (report a problem, resolve, SLA hours): the error is written there
+ * only, not repeated as a toast, and success still gets its toast. Row buttons with no place for an error keep the shared toasts.
+ */
+function inForm(successMessage: string) {
+  return {
+    meta: { handled: true },
+    toastSuccess: () => toastBridge.success(successMessage),
+  } as const;
+}
+
 function useRefresh() {
   const qc = useQueryClient();
   return () => qc.invalidateQueries({ queryKey: [TICKETS] });
@@ -39,24 +51,33 @@ function useRefresh() {
 
 export function useReportProblem() {
   const refresh = useRefresh();
+  const form = inForm('Problem reported. The support desk will pick it up.');
   return useMutation({
-    meta: { successMessage: 'Problem reported. The support desk will pick it up.' },
+    meta: form.meta,
     mutationFn: (body: Record<string, unknown>) => apiFetch<SupportTicket>(TICKETS, { method: 'POST', body }),
-    onSuccess: refresh,
+    onSuccess: () => {
+      form.toastSuccess();
+      return refresh();
+    },
   });
 }
 
-export function useMoveTicket() {
+/** `inDialog`: the resolve dialog, which shows its own error. */
+export function useMoveTicket({ inDialog = false }: { inDialog?: boolean } = {}) {
   const refresh = useRefresh();
+  const form = inForm('Ticket updated.');
   return useMutation({
-    meta: { successMessage: 'Ticket updated.' },
+    meta: inDialog ? form.meta : { successMessage: 'Ticket updated.' },
     mutationFn: (v: { ticket: SupportTicket; toStatus: SupportTicketStatus; rootCause?: string }) =>
       apiFetch<SupportTicket>(`${TICKETS}/${encodeURIComponent(v.ticket.id)}/transitions`, {
         method: 'POST',
         version: v.ticket.version,
         body: { toStatus: v.toStatus, ...(v.rootCause ? { rootCause: v.rootCause.trim() } : {}) },
       }),
-    onSuccess: refresh,
+    onSuccess: () => {
+      if (inDialog) form.toastSuccess();
+      return refresh();
+    },
   });
 }
 
@@ -87,10 +108,14 @@ export function useSlaSettings(enabled = true) {
 
 export function useSaveSla() {
   const qc = useQueryClient();
+  const form = inForm('SLA hours saved.');
   return useMutation({
-    meta: { successMessage: 'SLA hours saved.' },
+    meta: form.meta,
     mutationFn: (v: { etag?: string; hours: SupportSlaSettings['hours'] }) =>
       apiRequest<SupportSlaSettings>(SLA, { method: 'PUT', ifMatch: v.etag, body: { hours: v.hours } }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: [SLA] }),
+    onSuccess: () => {
+      form.toastSuccess();
+      return qc.invalidateQueries({ queryKey: [SLA] });
+    },
   });
 }

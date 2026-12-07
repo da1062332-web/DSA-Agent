@@ -11,7 +11,9 @@ import {
   activityBody,
   checkActivity,
   checkLead,
+  EMPTY_FIELD_LEAD,
   leadBody,
+  leadFormFromBody,
   subjectTypeOf,
   type FieldActivityForm,
   type FieldLeadForm,
@@ -27,13 +29,12 @@ vi.mock('../auth/AuthProvider', async () => {
 });
 
 const lead: FieldLeadForm = {
+  ...EMPTY_FIELD_LEAD,
   fullName: 'Sunita Synthetic',
   mobile: '9800000001',
   productCategory: 'PL',
   amount: '300000',
   pincode: '411001',
-  email: '',
-  preferredLanguage: '',
   consent: true,
 };
 const activity: FieldActivityForm = {
@@ -64,8 +65,10 @@ describe('P3-02 field forms', () => {
       preferredLanguage: null,
       source: 'WALK_IN',
       subSource: 'FIELD_APP',
+      campaign: null,
+      connectorId: null,
       priority: 'MEDIUM',
-      consent: { purpose: 'CONTACT', noticeVersion: 'v1.0', channel: 'IN_PERSON' },
+      consent: { purpose: 'CONTACT', noticeVersion: 'v1.0', channel: 'IN_PERSON', evidenceRef: null },
     });
     expect(leadBody(lead)).not.toHaveProperty('branchId'); // filled at send time from the home branch
   });
@@ -175,13 +178,62 @@ describe('P3-02 field page', () => {
     ]) {
       expect(html, id).toContain(`data-testid="${id}"`);
     }
-    for (const id of ['field.lead.fullName', 'field.lead.mobile', 'field.lead.consent'])
-      expect(html).toContain(`data-testid="${id}"`);
-    expect(html).toContain('agreed, in person, to be contacted');
+    // Every field of /leads/new (the connector shows once the phone has a connector list).
+    for (const id of [
+      'fullName',
+      'mobile',
+      'email',
+      'pincode',
+      'preferredLanguage',
+      'productCategory',
+      'amount',
+      'priority',
+      'branch',
+      'source',
+      'subSource',
+      'campaign',
+      'consentPurpose',
+      'noticeVersion',
+      'consentChannel',
+      'evidenceRef',
+      'consent',
+    ])
+      expect(html, id).toContain(`data-testid="field.lead.${id}"`);
+    expect(html).toContain('The customer gave this consent (Contact, In person)');
+  });
+
+  it('TEST-PWA-FIELD-010 no empty box when push is not set up, and the branch reads "My home branch" until another is chosen', () => {
+    signedIn({ user: { id: 'usr_rm', app_metadata: { tenant_id: 'ten_a' } } });
+    const html = render();
+    // Push config has not answered (or push is off): the only outlined card is the form's.
+    expect(html.match(/MuiPaper-outlined/g) ?? []).toHaveLength(1);
+    expect(html).not.toContain('data-testid="pwa.push');
+    const branch = html.slice(html.indexOf('Branch'), html.indexOf('data-testid="field.lead.branch"'));
+    expect(branch).toContain('My home branch');
   });
 
   it('TEST-PWA-FIELD-009 signed out, it renders no form (the router sends the user to the login page)', () => {
     signedIn(null);
     expect(render()).not.toContain('data-testid="field"');
+  });
+});
+
+describe('P3-02 correcting a saved lead', () => {
+  it('TEST-PWA-FIELD-020 a saved body fills the form again and builds the same request', () => {
+    const full: FieldLeadForm = {
+      ...lead,
+      email: 'sunita@example.com',
+      preferredLanguage: 'MR',
+      priority: 'HIGH',
+      branchId: 'br_pune_01',
+      campaign: 'Synthetic campaign',
+      connectorId: 'con_1',
+      evidenceRef: 'form 12',
+    };
+    for (const form of [lead, full]) {
+      const body = leadBody(form);
+      expect(leadBody(leadFormFromBody(body))).toEqual(body);
+      expect(checkLead(leadFormFromBody(body))).toEqual({});
+    }
   });
 });

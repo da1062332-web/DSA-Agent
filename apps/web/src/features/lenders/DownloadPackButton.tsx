@@ -1,5 +1,6 @@
 // "Download pack" for a lender case (owner: Dipanshu; task P2-04, API-LCS-PCK-001). Shown on the case's frozen package to users with
-// lender_case.submit. The API builds the ZIP from the frozen manifest, in the lender's pack profile order and names, and audits it.
+// lender_case.submit. The API builds the ZIP, or one merged PDF, from the frozen manifest as the lender's pack profile says, and
+// audits it; the saved file takes the name the API gives.
 import { Alert, Button, Stack } from '@mui/material';
 import { useState } from 'react';
 import { apiDownload, errorText } from '../../api/client';

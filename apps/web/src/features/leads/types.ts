@@ -91,6 +91,16 @@ export interface CreateLeadPayload {
   };
 }
 
+/** API-LEAD-004: the details a saved lead can be corrected with. A field left out is not changed; null clears it. */
+export interface UpdateLeadPayload {
+  fullName?: string;
+  email?: string;
+  pincode?: string | null;
+  indicativeAmount?: { amount: string; currency: string } | null;
+  priority?: LeadResource['priority'];
+  preferredLanguage?: string | null;
+}
+
 export interface LeadAssignment {
   id: string;
   leadId: string;

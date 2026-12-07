@@ -5,7 +5,7 @@ import { useConnection } from './connectivity';
 import { useOptionalAuth } from '../auth/AuthProvider';
 import { itemsFor, onQueueChange, type QueueItem } from './offline-queue';
 import { browserSyncDeps, ownerOf, syncNow } from './runtime';
-import { discardItem, retryItem } from './sync';
+import { removeItem, retryItem } from './sync';
 
 /** True only while the CRM can be reached (connectivity.ts): with no signal, or with the CRM server down, nothing can be sent. */
 export function useOnline(): boolean {
@@ -63,6 +63,6 @@ export function useOfflineQueue() {
       await retryItem(browserSyncDeps.store, item);
       await sync();
     },
-    discard: (item: QueueItem) => discardItem(browserSyncDeps.store, owner, item),
+    discard: async (item: QueueItem) => (owner ? removeItem(browserSyncDeps.store, owner, item.id) : false),
   };
 }

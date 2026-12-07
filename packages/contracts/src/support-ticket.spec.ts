@@ -66,6 +66,16 @@ describe('P4-12 support desk contract', () => {
     expect(supportTransitionProblem('IN_PROGRESS', 'RESOLVED', '   ')?.code).toBe('VALIDATION_ERROR');
     expect(supportTransitionProblem('CLOSED', 'IN_PROGRESS', undefined)?.code).toBe('INVALID_STATE');
     expect(supportTransitionProblem('OPEN', 'CLOSED', undefined)?.code).toBe('INVALID_STATE');
+    // The refusal is written in plain words, with the right article, never the enum names.
+    expect(supportTransitionProblem('IN_PROGRESS', 'CLOSED', undefined)?.message).toBe(
+      'An in-progress ticket cannot move to closed.',
+    );
+    expect(supportTransitionProblem('OPEN', 'CLOSED', undefined)?.message).toBe(
+      'An open ticket cannot move to closed.',
+    );
+    expect(supportTransitionProblem('CLOSED', 'OPEN', undefined)?.message).toBe(
+      'A closed ticket cannot move to open.',
+    );
   });
 
   it('TEST-SUP-C-004 the due time is the priority hours after reporting: defaults 4 h, 24 h, 72 h, or the tenant setting', () => {

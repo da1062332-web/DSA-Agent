@@ -1,6 +1,7 @@
 // P3-02 PWA runtime (owner: Dipanshu). Registers the service worker in production builds, clears every cache when the user signs
 // out, refills the app shell and syncs the offline queue when they sign in, and connects the queue to the API client.
 import type { Session } from '@supabase/supabase-js';
+import { clearReferences } from './field-reference';
 import { ApiError, apiFetch } from '../api/client';
 import { getSupabase } from '../auth/supabase';
 import { browserStore, type QueueItem, type QueueOwner } from './offline-queue';
@@ -15,7 +16,10 @@ export function ownerOf(session: Session | null | undefined): QueueOwner | null 
 let currentOwner: QueueOwner | null = null;
 
 /** Fills a lead's branch from the user's home branch at send time; the form offline cannot list branches. */
-export async function prepareItem(item: QueueItem, loadMe = () => apiFetch<{ primaryBranchId?: string | null }>('/v1/me')) {
+export async function prepareItem(
+  item: QueueItem,
+  loadMe = () => apiFetch<{ primaryBranchId?: string | null }>('/v1/me'),
+) {
   if (item.kind !== 'LEAD' || item.body.branchId) return item;
   const me = await loadMe();
   if (!me.primaryBranchId) {
@@ -33,6 +37,7 @@ export const browserSyncDeps: SyncDeps = {
   owner: () => currentOwner,
   send: (path, body, idempotencyKey) => apiFetch(path, { method: 'POST', body, idempotencyKey }),
   prepare: (item) => prepareItem(item),
+  isOffline: () => typeof navigator !== 'undefined' && navigator.onLine === false,
 };
 
 export const syncNow = () => syncQueue(browserSyncDeps);
@@ -99,6 +104,7 @@ export function startPwa(): void {
       currentOwner = null;
       void clearPwaCaches();
       void dropLocalPush();
+      clearReferences(); // the branch and connector lists the offline lead form keeps
       return;
     }
     follow(session);

@@ -64,6 +64,13 @@ export class FakeUserDirectoryPort implements UserDirectoryPort {
     return best ? { queueId: best.queueId } : null;
   }
 
+  /** P4-12: keyed by roleCode → userIds holding it for the whole tenant. */
+  readonly tenantRoleUsers = new Map<string, string[]>();
+
+  async listTenantUsersWithRole(_tx: Tx, roleCode: string): Promise<{ userId: string }[]> {
+    return (this.tenantRoleUsers.get(roleCode) ?? []).map((userId) => ({ userId }));
+  }
+
   async listBranchUsersWithRole(_tx: Tx, branchId: string, roleCode: string): Promise<{ userId: string }[]> {
     return (this.branchRoleUsers.get(`${branchId}:${roleCode}`) ?? []).map((userId) => ({ userId }));
   }

@@ -1,5 +1,6 @@
 // MOD-LND lender pack profile (owner: Dipanshu; task P2-04, migration M-121). How one lender wants its submission pack: the
-// document type order and the file name pattern. A lender without a row uses defaultPackProfile (version 0).
+// document type order, the file name pattern and whether the pack is one merged PDF. A lender without a row uses
+// defaultPackProfile (version 0, a ZIP).
 //   GET /v1/lenders/{id}/pack-profile               lender.read, lender.manage, config.manage or lender_case.submit
 //   PUT /v1/lenders/{id}/pack-profile (If-Match)    lender.manage or config.manage; If-Match "0" creates the lender's profile
 // Every write is audited in the same transaction (Contracts §4.1). A profile holds document type codes and a pattern only.
@@ -22,6 +23,7 @@ export const toPackProfile = (r: Row): LenderPackProfile => ({
   isDefault: false,
   documentOrder: (r.document_order as string[]) ?? [],
   filenamePattern: String(r.filename_pattern),
+  mergePdf: r.merge_pdf === true,
   version: Number(r.lock_version),
   updatedAt: iso(r.updated_at),
   updatedBy: String(r.updated_by),
@@ -75,14 +77,15 @@ export function registerLenderPackProfileRoutes(router: Router, deps: ApiDeps): 
       const order = JSON.stringify(input.documentOrder);
       const r = before.isDefault
         ? await sql<Row>`
-            insert into lender_pack_profile (id, tenant_id, lender_id, document_order, filename_pattern, lock_version,
-                                             created_by, updated_by)
+            insert into lender_pack_profile (id, tenant_id, lender_id, document_order, filename_pattern, merge_pdf,
+                                             lock_version, created_by, updated_by)
             values (${deps.ids.next('lpp')}, ${ctx.principal.tenantId}, ${req.params.id}, ${order}::jsonb,
-                    ${input.filenamePattern}, 1, ${ctx.principal.id}, ${ctx.principal.id})
+                    ${input.filenamePattern}, ${input.mergePdf ?? false}, 1, ${ctx.principal.id}, ${ctx.principal.id})
             returning *`.execute(tx)
         : await sql<Row>`
             update lender_pack_profile
-               set document_order = ${order}::jsonb, filename_pattern = ${input.filenamePattern}, updated_by = ${ctx.principal.id}
+               set document_order = ${order}::jsonb, filename_pattern = ${input.filenamePattern},
+                   merge_pdf = ${input.mergePdf ?? before.mergePdf}, updated_by = ${ctx.principal.id}
              where lender_id = ${req.params.id}
             returning *`.execute(tx);
       const after = toPackProfile(r.rows[0]!);
@@ -92,8 +95,8 @@ export function registerLenderPackProfileRoutes(router: Router, deps: ApiDeps): 
         entityId: req.params.id,
         before: before.isDefault
           ? undefined
-          : { documentOrder: before.documentOrder, filenamePattern: before.filenamePattern },
-        after: { documentOrder: after.documentOrder, filenamePattern: after.filenamePattern },
+          : { documentOrder: before.documentOrder, filenamePattern: before.filenamePattern, mergePdf: before.mergePdf },
+        after: { documentOrder: after.documentOrder, filenamePattern: after.filenamePattern, mergePdf: after.mergePdf },
         permissionUsed: hasAnyPermission(deps.authz, ctx, ['lender.manage'])
           ? 'lender.manage'
           : 'config.manage',

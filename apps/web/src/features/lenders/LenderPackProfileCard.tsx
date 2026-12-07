@@ -1,5 +1,5 @@
-// Lender pack profile on /lenders/:id (owner: Dipanshu; task P2-04, API-LND-PCK-001/002). The order a lender wants documents in
-// and how each file in the downloaded pack is named. A lender without a profile uses the default (manifest order, {seq}_{docType}).
+// Lender pack profile on /lenders/:id (owner: Dipanshu; task P2-04, API-LND-PCK-001/002). The order a lender wants documents in,
+// how each file in the downloaded pack is named, and whether the pack is a ZIP or one merged PDF. A lender without a profile uses the default (manifest order, {seq}_{docType}).
 // Viewing needs a lender permission or lender_case.submit; saving needs lender.manage or config.manage and sends the version it
 // loaded (If-Match; "0" creates the lender's profile). The preview uses the same naming function as the download.
 import {
@@ -9,12 +9,15 @@ import {
   Card,
   CardContent,
   CardHeader,
+  Checkbox,
   Chip,
   Dialog,
   DialogActions,
   DialogContent,
   DialogTitle,
   Divider,
+  FormControlLabel,
+  FormHelperText,
   IconButton,
   List,
   ListItem,
@@ -64,7 +67,7 @@ export function LenderPackProfileCard({ lenderId }: { lenderId: string }) {
             Document pack
           </Typography>
         }
-        subheader="How this lender wants the submission pack: the document order and the file names in the downloaded ZIP."
+        subheader="How this lender wants the submission pack: the document order, the file names, and a ZIP or one PDF."
         action={
           canEdit &&
           p && (
@@ -118,6 +121,14 @@ export function LenderPackProfileCard({ lenderId }: { lenderId: string }) {
                 {p.filenamePattern}
               </Typography>
             </Box>
+            <Box>
+              <Typography variant="caption" color="text.secondary">
+                Downloaded as
+              </Typography>
+              <Typography variant="body2" data-testid="lenderPack.format">
+                {p.mergePdf ? 'One merged PDF' : 'ZIP of separate files'}
+              </Typography>
+            </Box>
           </Stack>
         ) : null}
       </CardContent>
@@ -148,13 +159,14 @@ function PackProfileDialog({
   const [order, setOrder] = useState<string[]>(profile.documentOrder);
   const [pattern, setPattern] = useState(profile.filenamePattern);
   const [adding, setAdding] = useState('');
+  const [mergePdf, setMergePdf] = useState(profile.mergePdf);
   const save = useMutation({
     meta: { handled: true },
     mutationFn: () =>
       apiFetch<LenderPackProfile>(path, {
         method: 'PUT',
         version: profile.version,
-        body: { documentOrder: order, filenamePattern: pattern.trim() },
+        body: { documentOrder: order, filenamePattern: pattern.trim(), mergePdf },
       }),
     onSuccess: (saved) => {
       qc.setQueryData([path], saved);
@@ -255,11 +267,28 @@ function PackProfileDialog({
               ))}
             </Box>
           ) : null}
+          <Box>
+            <FormControlLabel
+              control={
+                <Checkbox
+                  checked={mergePdf}
+                  onChange={(e) => setMergePdf(e.target.checked)}
+                  inputProps={{ 'data-testid': 'lenderPack.mergePdf' } as never}
+                />
+              }
+              label="Merge into one PDF"
+            />
+            <FormHelperText>
+              Pages follow the order above. Works with PDF, JPEG and PNG files; other files need the ZIP.
+            </FormHelperText>
+          </Box>
           {save.error ? <Alert severity="error">{errorText(save.error)}</Alert> : null}
         </Stack>
       </DialogContent>
       <DialogActions>
-        <Button onClick={onClose}>Cancel</Button>
+        <Button onClick={onClose} data-testid="lenderPack.cancel">
+          Cancel
+        </Button>
         <Button
           variant="contained"
           disabled={!!error || save.isPending}
