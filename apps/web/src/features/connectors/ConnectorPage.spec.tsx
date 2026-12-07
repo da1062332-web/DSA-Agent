@@ -69,7 +69,12 @@ describe('Module 27 — ConnectorPage Component Rendering & Action Guarding', ()
   });
 
   it('renders clean top-level directory tabs without leaking connector-specific tabs onto main screen', () => {
-    mockGrants(['connector.read', 'connector.manage']);
+    mockGrants([
+      'connector.read',
+      'connector.manage',
+      'connector.attribution_change',
+      'connector.dispute_resolve',
+    ]);
     const html = renderConnectorPage();
 
     expect(html).toContain('>Directory<');
@@ -78,5 +83,14 @@ describe('Module 27 — ConnectorPage Component Rendering & Action Guarding', ()
     // Connector-specific tabs are NOT rendered on the top-level main screen
     expect(html).not.toContain('Bank Accounts &amp; SOD (');
     expect(html).not.toContain('Agreements &amp; Rate Cards (');
+  });
+
+  it('TEST-CRG-UI-01 a relationship manager, finance or compliance login sees the Directory tab only: the API refuses the other two lists', () => {
+    mockGrants(['connector.read']);
+    const html = renderConnectorPage();
+
+    expect(html).toContain('>Directory<');
+    expect(html).not.toContain('Attribution Requests');
+    expect(html).not.toContain('Disputes &amp; Duplicate Referrals');
   });
 });

@@ -1394,9 +1394,14 @@ export function ConnectorPage() {
           variant="scrollable"
           scrollButtons="auto"
         >
-          <Tab label="Directory" />
-          <Tab label={`Attribution Requests (${attributionRequestsQuery.data?.length || 0})`} />
-          <Tab label={`Disputes & Duplicate Referrals (${disputesQuery.data?.length || 0})`} />
+          <Tab value={0} label="Directory" />
+          {/* The API lists these only for connector.attribution_change and connector.dispute_resolve, so the others do not see the tab. */}
+          {canReadAttributionChanges && (
+            <Tab value={1} label={`Attribution Requests (${attributionRequestsQuery.data?.length || 0})`} />
+          )}
+          {canReadDisputes && (
+            <Tab value={2} label={`Disputes & Duplicate Referrals (${disputesQuery.data?.length || 0})`} />
+          )}
         </Tabs>
       </Paper>
 
