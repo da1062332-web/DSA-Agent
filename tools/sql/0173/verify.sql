@@ -27,13 +27,20 @@ UNION ALL SELECT 'trigger: append-only',
 UNION ALL SELECT 'rls: tenant_isolation policy, RLS enabled',
        CASE WHEN EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'app' AND tablename = 'connector_compliance_record'
                           AND policyname = 'tenant_isolation')
-             AND (SELECT relrowsecurity FROM pg_class WHERE oid = to_regclass('app.connector_compliance_record'))
+             AND COALESCE((SELECT relrowsecurity FROM pg_class WHERE oid = to_regclass('app.connector_compliance_record')), false)
             THEN 'PASS' ELSE 'FAIL' END
 
 UNION ALL SELECT 'grants: dsa_app may select and insert, never update or delete',
-       CASE WHEN has_table_privilege('dsa_app', 'app.connector_compliance_record', 'SELECT')
-             AND has_table_privilege('dsa_app', 'app.connector_compliance_record', 'INSERT')
-             AND NOT has_table_privilege('dsa_app', 'app.connector_compliance_record', 'UPDATE')
-             AND NOT has_table_privilege('dsa_app', 'app.connector_compliance_record', 'DELETE')
+       -- Read from pg_class.relacl (aclexplode), as tools/apply-hosted-migration.ts asks: answerable without error by a low-privilege
+       -- role on a database without the table (no row, so FAIL).
+       CASE WHEN EXISTS (
+              SELECT 1 FROM pg_class c
+               WHERE c.oid = to_regclass('app.connector_compliance_record') AND c.relacl IS NOT NULL
+                 AND EXISTS (SELECT 1 FROM aclexplode(c.relacl) a JOIN pg_roles r ON r.oid = a.grantee
+                              WHERE r.rolname = 'dsa_app' AND a.privilege_type = 'SELECT')
+                 AND EXISTS (SELECT 1 FROM aclexplode(c.relacl) a JOIN pg_roles r ON r.oid = a.grantee
+                              WHERE r.rolname = 'dsa_app' AND a.privilege_type = 'INSERT')
+                 AND NOT EXISTS (SELECT 1 FROM aclexplode(c.relacl) a JOIN pg_roles r ON r.oid = a.grantee
+                              WHERE r.rolname = 'dsa_app' AND a.privilege_type IN ('UPDATE', 'DELETE')))
             THEN 'PASS' ELSE 'FAIL' END
 ;
