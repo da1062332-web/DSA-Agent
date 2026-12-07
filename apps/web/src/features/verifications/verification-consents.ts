@@ -13,6 +13,7 @@ const COMPLETE_ID: Record<VerificationSubjectType, RegExp> = {
   CUSTOMER: new RegExp(`^cust_${ULID}$`),
   LOAN_APPLICATION: new RegExp(`^app_${ULID}$`),
   LEAD: new RegExp(`^lead_${ULID}$`),
+  CONNECTOR: new RegExp(`^con_${ULID}$`),
 };
 
 export function isCompleteSubjectId(type: VerificationSubjectType, id: string): boolean {
@@ -73,4 +74,44 @@ export const SUBJECT_WORDS: Record<VerificationSubjectType, string> = {
   CUSTOMER: 'customer',
   LOAN_APPLICATION: 'loan application',
   LEAD: 'lead',
+  CONNECTOR: 'connector',
 };
+
+/**
+ * A connector's KYC consent (GET /v1/connectors/{id}/kyc-consent, migration 0169) in the shape of a consent, so the picker treats it like a
+ * customer's. A connector has at most one active KYC consent, and it is always for verification.
+ */
+export interface ConnectorKycConsentLike {
+  consentId: string;
+  connectorId: string;
+  noticeVersion: string;
+  channel: string;
+  evidenceRef: string | null;
+  capturedBy: string;
+  capturedAt: string;
+  expiresAt: string | null;
+}
+export function connectorConsentAsConsent(c: ConnectorKycConsentLike): ConsentResource {
+  return {
+    id: c.consentId,
+    tenantId: '',
+    subjectType: 'CONNECTOR' as ConsentResource['subjectType'],
+    subjectId: c.connectorId,
+    purpose: 'VERIFICATION_CHECK',
+    purposeTarget: null,
+    noticeVersion: c.noticeVersion,
+    channel: c.channel as ConsentResource['channel'],
+    evidenceRef: c.evidenceRef,
+    capturedBy: c.capturedBy,
+    capturedAt: c.capturedAt,
+    status: 'ACTIVE',
+    withdrawnAt: null,
+    withdrawnBy: null,
+    withdrawalReason: null,
+    expiresAt: c.expiresAt,
+    createdAt: c.capturedAt,
+  };
+}
+
+/** Where a connector's KYC consent is recorded: the Verification tab of the Connectors page. */
+export const RECORD_CONNECTOR_CONSENT_PATH = '/connectors';

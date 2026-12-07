@@ -7,11 +7,14 @@ import { Link as RouterLink, useInRouterContext } from 'react-router-dom';
 import { Link, MenuItem, TextField } from '@mui/material';
 import { useQuery } from '@tanstack/react-query';
 import type { VerificationSubjectType } from '@dsa/contracts';
-import { apiFetch } from '../../api/client';
+import { ApiError, apiFetch } from '../../api/client';
 import { getCustomerConsents } from '../customers/api';
 import {
+  RECORD_CONNECTOR_CONSENT_PATH,
   SUBJECT_WORDS,
+  connectorConsentAsConsent,
   consentOptionLabel,
+  type ConnectorKycConsentLike,
   isCompleteSubjectId,
   pickConsent,
   recordVerificationConsentPath,
@@ -31,15 +34,14 @@ export interface ConsentSelectProps {
   required?: boolean;
 }
 
-function RecordLink({ customerId }: { customerId: string }) {
+function RecordLink({ to, words }: { to: string; words: string }) {
   const inRouter = useInRouterContext();
-  const to = recordVerificationConsentPath(customerId);
   return inRouter ? (
     <Link component={RouterLink} to={to}>
-      Record one on the customer's consents page
+      {words}
     </Link>
   ) : (
-    <Link href={to}>Record one on the customer's consents page</Link>
+    <Link href={to}>{words}</Link>
   );
 }
 
@@ -62,14 +64,37 @@ export function ConsentSelect(props: ConsentSelectProps) {
         ? id
         : (application.data?.customerId ?? null);
 
-  const consents = useQuery({
+  const customerConsents = useQuery({
     queryKey: ['customer-consents', customerId],
     queryFn: () => getCustomerConsents(customerId as string),
     enabled: Boolean(customerId),
     retry: false,
   });
+  // A connector has its own KYC consent (migration 0169). A 404 means it has none yet: a state, not an error.
+  const isConnector = subjectType === 'CONNECTOR';
+  const connectorConsent = useQuery<ConnectorKycConsentLike | null>({
+    queryKey: ['connector-kyc-consent', id],
+    queryFn: async () => {
+      try {
+        return await apiFetch<ConnectorKycConsentLike>(`/v1/connectors/${encodeURIComponent(id)}/kyc-consent`);
+      } catch (err) {
+        if (err instanceof ApiError && err.httpStatus === 404) return null;
+        throw err;
+      }
+    },
+    enabled: complete && isConnector,
+    retry: false,
+  });
+  const consents = isConnector ? connectorConsent : customerConsents;
+  const consentList = isConnector
+    ? connectorConsent.data
+      ? [connectorConsentAsConsent(connectorConsent.data)]
+      : []
+    : customerConsents.data;
+  const ownerId = isConnector ? (complete ? id : null) : customerId;
   const options = useMemo(
-    () => (consents.isSuccess ? usableVerificationConsents(consents.data, new Date()) : []),
+    () => (consents.isSuccess ? usableVerificationConsents(consentList, new Date()) : []),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [consents.isSuccess, consents.data],
   );
 
@@ -85,14 +110,14 @@ export function ConsentSelect(props: ConsentSelectProps) {
   // (left over after the id was changed) is dropped.
   useEffect(() => {
     if (isLead || disabled) return;
-    if (!customerId) {
+    if (!ownerId) {
       if (value && !complete) onChange('');
       return;
     }
     if (!consents.isSuccess) return;
     const next = pickConsent(options, value);
     if (next !== value) onChange(next);
-  }, [isLead, disabled, customerId, complete, consents.isSuccess, options, value, onChange]);
+  }, [isLead, disabled, ownerId, complete, consents.isSuccess, options, value, onChange]);
 
   const unreadable = consents.isError || (subjectType === 'LOAN_APPLICATION' && application.isError);
   if (isLead || unreadable) {
@@ -119,6 +144,11 @@ export function ConsentSelect(props: ConsentSelectProps) {
     );
   }
 
+  const recordLink = isConnector ? (
+    <RecordLink to={RECORD_CONNECTOR_CONSENT_PATH} words="Record it on the connector's Verification tab" />
+  ) : (
+    <RecordLink to={recordVerificationConsentPath(ownerId ?? '')} words="Record one on the customer's consents page" />
+  );
   const loading = complete && (consents.isLoading || (subjectType === 'LOAN_APPLICATION' && application.isLoading));
   let guidance: React.ReactNode;
   if (!complete) guidance = `Enter the ${SUBJECT_WORDS[subjectType]} id first. Its verification consents are then listed here.`;
@@ -126,17 +156,17 @@ export function ConsentSelect(props: ConsentSelectProps) {
   else if (options.length === 0)
     guidance = (
       <>
-        No active consent for verification checks. <RecordLink customerId={customerId as string} />.
+        No active consent for verification checks. {recordLink}.
       </>
     );
   else guidance = 'Only active consents given for verification checks are listed.';
   // A form error replaces the guidance, but with no consent on offer the way to record one stays next to it.
-  const noneOnOffer = complete && consents.isSuccess && options.length === 0 && Boolean(customerId);
+  const noneOnOffer = complete && consents.isSuccess && options.length === 0 && Boolean(ownerId);
   const shownHelp: React.ReactNode = error
     ? noneOnOffer
       ? (
           <>
-            {helperText} <RecordLink customerId={customerId as string} />.
+            {helperText} {recordLink}.
           </>
         )
       : helperText

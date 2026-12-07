@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ConsentResource } from '../customers/types';
 import {
+  connectorConsentAsConsent,
   consentOptionLabel,
   isCompleteSubjectId,
   pickConsent,
@@ -84,5 +85,24 @@ describe('DEF-26 ids and links', () => {
     expect(recordVerificationConsentPath('cust_01M908DG9HT9V9GCSG2RH0MXMX')).toBe(
       '/customers/cust_01M908DG9HT9V9GCSG2RH0MXMX/consents?record=VERIFICATION_CHECK',
     );
+  });
+});
+
+describe('DEF-26 a connector subject (migration 0169)', () => {
+  it('TEST-VER-CONSENT-008 a connector id is recognised, and its KYC consent counts as a verification consent', () => {
+    expect(isCompleteSubjectId('CONNECTOR', 'con_01M908DG9HT9V9GCSG2RH0MXMX')).toBe(true);
+    expect(isCompleteSubjectId('CONNECTOR', 'cust_01M908DG9HT9V9GCSG2RH0MXMX')).toBe(false);
+    const asConsent = connectorConsentAsConsent({
+      consentId: 'cnst_01M909Y5Q3BBTA16SQYBX8VR78',
+      connectorId: 'con_01M908DG9HT9V9GCSG2RH0MXMX',
+      noticeVersion: 'V1.0',
+      channel: 'IN_PERSON',
+      evidenceRef: null,
+      capturedBy: 'usr_demo_01',
+      capturedAt: '2026-12-04T10:00:00.000Z',
+      expiresAt: null,
+    });
+    expect(usableVerificationConsents([asConsent], NOW).map((c) => c.id)).toEqual(['cnst_01M909Y5Q3BBTA16SQYBX8VR78']);
+    expect(consentOptionLabel(asConsent)).toBe('Given 4 Dec 2026 · in person · …X8VR78');
   });
 });

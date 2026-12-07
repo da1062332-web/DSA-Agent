@@ -80,4 +80,39 @@ describe('DEF-26 the consent picker', () => {
     expect(none).toContain('Choose the consent.');
     expect(none).toContain('record=VERIFICATION_CHECK');
   });
+
+  it('TEST-VER-CONSENT-015 a connector lists its KYC consent, and with none links to the Connectors page', () => {
+    const CON = 'con_01M908DG9HT9V9GCSG2RH0MXMX';
+    const withConsent = new QueryClient();
+    withConsent.setQueryData(['connector-kyc-consent', CON], {
+      consentId: CONSENT,
+      connectorId: CON,
+      noticeVersion: 'V1.0',
+      channel: 'IN_PERSON',
+      evidenceRef: null,
+      capturedBy: 'usr_demo_01',
+      capturedAt: '2026-12-04T10:00:00.000Z',
+      expiresAt: null,
+    });
+    const shown = renderToString(
+      <QueryClientProvider client={withConsent}>
+        <MemoryRouter>
+          <ConsentSelect subjectType="CONNECTOR" subjectId={CON} value={CONSENT} onChange={() => {}} />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    expect(shown).toContain('Given 4 Dec 2026 · in person · …X8VR78');
+
+    const without = new QueryClient();
+    without.setQueryData(['connector-kyc-consent', CON], null);
+    const none = renderToString(
+      <QueryClientProvider client={without}>
+        <MemoryRouter>
+          <ConsentSelect subjectType="CONNECTOR" subjectId={CON} value="" onChange={() => {}} />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    expect(none).toContain("Record it on the connector's Verification tab");
+    expect(none).toContain('href="/connectors"');
+  });
 });
