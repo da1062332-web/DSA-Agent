@@ -14,6 +14,7 @@ export * from './kernel';
 export * from './users';
 export * from './config';
 export * from './activity';
+export * from './visit-plan'; // F-06 (Bhushan)
 export * from './messaging';
 export * from './drip'; // P4-08 (Prathamesh)
 export * from './notification';

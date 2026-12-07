@@ -55,6 +55,8 @@ import {
   LENDER_CASE_STALENESS_JOB,
   createStalenessJobHandler,
 } from './modules/origination/lender-cases/staleness-job';
+import { VISIT_DAY_END_JOB } from './modules/crm/visits/service';
+import { createVisitDayEndJobHandler } from './modules/crm/visits/day-end-job'; // F-06 (Bhushan)
 import { REPORT_SCHEDULE_JOB, createReportScheduleJobHandler } from './modules/reporting/mis/schedule';
 
 // The HTTP API never holds the service-role key (ADR-SB-02, Architecture B): only the provisioning worker does. It is removed from this
@@ -181,6 +183,8 @@ globalJobQueue.registerHandler(FRAUD_CHECK_JOB, createFraudCheckHandler(deps));
 globalJobQueue.registerHandler(SUPPORT_SLA_JOB, createSupportSlaJobHandler(deps));
 // P1-07: the daily sweep for lender cases nobody has heard about in a week; it books its own next run.
 globalJobQueue.registerHandler(LENDER_CASE_STALENESS_JOB, createStalenessJobHandler(deps));
+// F-06 (Bhushan): marks a day's unvisited field visits MISSED and raises one follow-up task each; booked when a plan for the date is made.
+globalJobQueue.registerHandler(VISIT_DAY_END_JOB, createVisitDayEndJobHandler(deps));
 // P4-05 (Bhushan): emails one scheduled MIS report (CSV attached) and books the schedule's next delivery.
 globalJobQueue.registerHandler(REPORT_SCHEDULE_JOB, createReportScheduleJobHandler(deps));
 

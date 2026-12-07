@@ -77,6 +77,8 @@ export const NAV_GROUPS: NavGroup[] = [
         ],
       },
       { label: 'Activity', to: '/activities', anyOf: opens('activity.read') },
+      // F-06 (Bhushan): the RM's planned visits for the day, and the team's planned against done for a manager.
+      { label: 'Field visits', to: '/visits', anyOf: ['activity.create', 'attendance.manage'] },
       { label: 'Notifications', to: '/notifications' },
       // P4-12 (Dipanshu): the problems I reported to the support desk, and the desk queue for managers.
       { label: 'My support tickets', to: '/support', anyOf: ['support_ticket.create', 'support_ticket.manage'] },
