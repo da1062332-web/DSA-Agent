@@ -4542,6 +4542,8 @@ paths:
                           type: string
                         displayName:
                           type: string
+                        userType:
+                          type: string
                         primaryBranchId:
                           type: string
                         status:

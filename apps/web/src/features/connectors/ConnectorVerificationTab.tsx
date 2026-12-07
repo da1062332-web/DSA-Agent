@@ -21,6 +21,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ConnectorActivityResource, ConnectorKycConsent, ConnectorResource } from '@dsa/contracts';
 import { ApiError, apiFetch, errorText, newIdempotencyKey } from '../../api/client';
 import { DataTable, StatusBadge, type ColumnDef } from '../../ui';
+import { UserName } from '../../shell/display';
 import { activityLabel, verificationHistory } from './connector-workspace-model';
 import {
   checkBody,
@@ -283,7 +284,11 @@ export function ConnectorVerificationTab({
               },
               { id: 'masked', header: 'Identifier', render: (c) => c.minimalResult?.maskedIdentifier ?? '—' },
               { id: 'valid', header: 'Valid until', render: (c) => day(c.validityExpiresAt) },
-              { id: 'by', header: 'Recorded by', render: (c) => c.performedBy },
+              {
+                id: 'by',
+                header: 'Recorded by',
+                render: (c) => <UserName id={c.performedBy} fallback="Name not available" />,
+              },
             ]}
             keyExtractor={(c) => c.id}
             emptyMessage="No KYC check is recorded for this connector yet."
