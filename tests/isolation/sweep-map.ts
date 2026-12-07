@@ -13,6 +13,8 @@ export const SEGMENT_TABLE: Record<string, string> = {
   applications: 'loan_application',
   calls: 'telephony_call', // P4-14
   'message-templates': 'message_template',
+  'visit-plans': 'visit_plan', // F-06 (Bhushan)
+  'partner-signups': 'partner_signup', // F-09 (Bhushan)
   'drip-campaigns': 'drip_campaign', // P4-08 (Prathamesh)
   messages: 'message',
   'attribution-change-requests': 'attribution_change_request',

@@ -9,7 +9,14 @@ import { StatusPage } from './StatusPage';
 import type { PublicStatusView } from './status-view';
 
 const TOKEN = 'tok_status_1';
-const STEPS = ['Application started', 'Under processing', 'Under review', 'Submitted to lender', 'Approved', 'Disbursed'];
+const STEPS = [
+  'Application started',
+  'Under processing',
+  'Under review',
+  'Submitted to lender',
+  'Approved',
+  'Disbursed',
+];
 
 function render(view: PublicStatusView): string {
   const queryClient = new QueryClient();

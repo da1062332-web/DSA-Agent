@@ -50,7 +50,12 @@ export async function validateVariant(
   tx: Tx,
   ctx: RequestContext,
   choice: VariantChoice,
-  app: { id: string | null; customerId: string; currentVariant: ProductVariant; currentTopUpOf: string | null },
+  app: {
+    id: string | null;
+    customerId: string;
+    currentVariant: ProductVariant;
+    currentTopUpOf: string | null;
+  },
 ): Promise<ProductVariant> {
   const variant = choice.productVariant ?? app.currentVariant;
   // A field left out keeps what the file has; switching variant clears the other variant's detail.
@@ -69,12 +74,15 @@ export async function validateVariant(
           : null,
     topUpOfApplicationId: topUp,
   });
-  if (issues.length) throw AppError.of('VALIDATION_ERROR', 'The product variant details do not match the variant.', issues);
+  if (issues.length)
+    throw AppError.of('VALIDATION_ERROR', 'The product variant details do not match the variant.', issues);
   if (variant === 'TOP_UP' && topUp) {
     const r = await sql<Row>`
       select id from loan_application
        where id = ${topUp} and tenant_id = ${ctx.principal.tenantId} and customer_id = ${app.customerId}
-         and status = any(${[...TOP_UP_PARENT_STATUSES]}::text[]) and id is distinct from ${app.id}`.execute(tx);
+         and status = any(${[...TOP_UP_PARENT_STATUSES]}::text[]) and id is distinct from ${app.id}`.execute(
+      tx,
+    );
     if (!r.rows[0]) {
       throw AppError.of(
         'VALIDATION_ERROR',
@@ -111,7 +119,8 @@ export async function saveVariant(
        where id = ${applicationId}`.execute(tx);
   }
   if (variant !== 'BALANCE_TRANSFER') {
-    const del = await sql`delete from application_transfer_detail where application_id = ${applicationId}`.execute(tx);
+    const del =
+      await sql`delete from application_transfer_detail where application_id = ${applicationId}`.execute(tx);
     changed = changed || Number(del.numAffectedRows ?? 0) > 0;
   } else if (choice.balanceTransfer) {
     const bt = choice.balanceTransfer;
@@ -143,7 +152,10 @@ export async function saveVariant(
 
 /** The balance-transfer detail of one application, or null. */
 export async function loadBalanceTransfer(tx: Tx, applicationId: string): Promise<BalanceTransfer | null> {
-  const r = await sql<Row>`select * from application_transfer_detail where application_id = ${applicationId}`.execute(tx);
+  const r =
+    await sql<Row>`select * from application_transfer_detail where application_id = ${applicationId}`.execute(
+      tx,
+    );
   const row = r.rows[0];
   if (!row) return null;
   return {
@@ -185,7 +197,9 @@ async function emit(
     insert into outbox_event (id, tenant_id, event_type, event_version, subject_type, subject_id, payload,
                               correlation_id, chain_depth, created_at)
     values (${deps.ids.next('evt')}, ${ctx.principal.tenantId}, ${eventType}, 1, 'LOAN_APPLICATION', ${applicationId},
-            ${JSON.stringify({ applicationId, ...data })}::jsonb, ${ctx.correlationId}, 0, ${ctx.now})`.execute(tx);
+            ${JSON.stringify({ applicationId, ...data })}::jsonb, ${ctx.correlationId}, 0, ${ctx.now})`.execute(
+    tx,
+  );
 }
 
 async function readableApplication(tx: Tx, ctx: RequestContext, id: string): Promise<Row> {
@@ -198,7 +212,10 @@ async function readableApplication(tx: Tx, ctx: RequestContext, id: string): Pro
 
 function assertOpen(app: Row): void {
   if (TERMINAL_STATUSES.includes(app.status as never)) {
-    throw AppError.of('INVALID_STATE', `The application is ${String(app.status)}: insurance can no longer be changed.`);
+    throw AppError.of(
+      'INVALID_STATE',
+      `The application is ${String(app.status)}: insurance can no longer be changed.`,
+    );
   }
 }
 
@@ -208,8 +225,10 @@ export function registerVariantRoutes(router: Router, deps: ApiDeps): void {
     deps.authz.requirePermission(ctx, 'application.read');
     const data = await deps.txRunner.withTenantTx(ctx, async (tx) => {
       // The customer is looked up through the party port (MOD-CUST owns the table); unknown or another tenant's is 404.
-      if (!deps.partyPort) throw AppError.of('DEPENDENCY_UNAVAILABLE', 'The customer directory is not available.');
-      if (!(await deps.partyPort.getParty(tx, req.params.id))) throw AppError.of('NOT_FOUND', 'Customer not found.');
+      if (!deps.partyPort)
+        throw AppError.of('DEPENDENCY_UNAVAILABLE', 'The customer directory is not available.');
+      if (!(await deps.partyPort.getParty(tx, req.params.id)))
+        throw AppError.of('NOT_FOUND', 'Customer not found.');
       // The caller's own scope applies to the candidates too: a top-up can only point at a file they may see.
       const r = await sql<Row>`
         select id, product_category, requested_amount, currency, status, created_at from loan_application
@@ -217,15 +236,13 @@ export function registerVariantRoutes(router: Router, deps: ApiDeps): void {
            and status = any(${[...TOP_UP_PARENT_STATUSES]}::text[]) and ${applicationScope(ctx, 'application.read')}
          order by created_at desc, id desc
          limit 50`.execute(tx);
-      return r.rows.map(
-        (row): TopUpCandidate => ({
-          id: String(row.id),
-          productCategory: String(row.product_category),
-          requestedAmount: { amount: Number(row.requested_amount).toFixed(2), currency: String(row.currency) },
-          status: row.status as TopUpCandidate['status'],
-          createdAt: iso(row.created_at),
-        }),
-      );
+      return r.rows.map((row): TopUpCandidate => ({
+        id: String(row.id),
+        productCategory: String(row.product_category),
+        requestedAmount: { amount: Number(row.requested_amount).toFixed(2), currency: String(row.currency) },
+        status: row.status as TopUpCandidate['status'],
+        createdAt: iso(row.created_at),
+      }));
     });
     res.json({ data, meta: { nextCursor: null, limit: 50 } });
   });
@@ -254,9 +271,11 @@ export function registerVariantRoutes(router: Router, deps: ApiDeps): void {
           const app = await loadScopedForUpdate(tx, ctx, 'application.update', req.params.id);
           assertOpen(app);
           if ((await listInsuranceLines(tx, String(app.id))).length >= MAX_INSURANCE_LINES) {
-            throw AppError.of('VALIDATION_ERROR', `An application can hold at most ${MAX_INSURANCE_LINES} insurance lines.`, [
-              { field: 'insuranceType', issue: 'LIMIT_REACHED' },
-            ]);
+            throw AppError.of(
+              'VALIDATION_ERROR',
+              `An application can hold at most ${MAX_INSURANCE_LINES} insurance lines.`,
+              [{ field: 'insuranceType', issue: 'LIMIT_REACHED' }],
+            );
           }
           const id = deps.ids.next('ins');
           const r = await sql<Row>`
@@ -294,9 +313,13 @@ export function registerVariantRoutes(router: Router, deps: ApiDeps): void {
       assertOpen(app);
       const r = await sql`
         update application_insurance_line set removed_at = ${ctx.now}, removed_by = ${ctx.principal.id}
-         where id = ${req.params.lineId} and application_id = ${String(app.id)} and removed_at is null`.execute(tx);
+         where id = ${req.params.lineId} and application_id = ${String(app.id)} and removed_at is null`.execute(
+        tx,
+      );
       if (Number(r.numAffectedRows ?? 0) === 0) throw AppError.of('NOT_FOUND', 'Insurance line not found.');
-      await emit(deps, tx, ctx, 'application.insurance_removed', String(app.id), { insuranceLineId: req.params.lineId });
+      await emit(deps, tx, ctx, 'application.insurance_removed', String(app.id), {
+        insuranceLineId: req.params.lineId,
+      });
       await deps.audit.record(tx, ctx, {
         action: 'application.insurance_removed',
         entityType: 'LOAN_APPLICATION',
@@ -308,4 +331,3 @@ export function registerVariantRoutes(router: Router, deps: ApiDeps): void {
     res.status(204).end();
   });
 }
-

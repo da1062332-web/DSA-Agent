@@ -12,7 +12,12 @@ const TEMPLATE = path.join(path.dirname(fileURLToPath(import.meta.url)), 'servic
 /** The files worth caching for the shell: scripts, styles, fonts and images. Source maps and anything large are left out. */
 export function precacheList(files: { fileName: string; size: number }[]): string[] {
   return files
-    .filter((f) => /\.(js|css|woff2?|png|svg|ico|webp)$/.test(f.fileName) && f.fileName !== 'sw.js' && f.size <= 3_000_000)
+    .filter(
+      (f) =>
+        /\.(js|css|woff2?|png|svg|ico|webp)$/.test(f.fileName) &&
+        f.fileName !== 'sw.js' &&
+        f.size <= 3_000_000,
+    )
     .map((f) => `/${f.fileName}`)
     .sort();
 }
@@ -20,7 +25,9 @@ export function precacheList(files: { fileName: string; size: number }[]): strin
 /** The worker source for a build: its id is a hash of the file list, so a new build installs a new worker. */
 export function renderServiceWorker(template: string, precache: string[]): string {
   const build = createHash('sha256').update(precache.join('\n')).digest('hex').slice(0, 12);
-  return template.replace("'__PWA_BUILD__'", JSON.stringify(build)).replace('__PWA_PRECACHE__;', `${JSON.stringify(precache)};`);
+  return template
+    .replace("'__PWA_BUILD__'", JSON.stringify(build))
+    .replace('__PWA_PRECACHE__;', `${JSON.stringify(precache)};`);
 }
 
 export function pwaServiceWorker(): Plugin {
@@ -30,7 +37,12 @@ export function pwaServiceWorker(): Plugin {
     generateBundle(_options, bundle) {
       const files = Object.values(bundle).map((f) => ({
         fileName: f.fileName,
-        size: f.type === 'chunk' ? f.code.length : typeof f.source === 'string' ? f.source.length : f.source.byteLength,
+        size:
+          f.type === 'chunk'
+            ? f.code.length
+            : typeof f.source === 'string'
+              ? f.source.length
+              : f.source.byteLength,
       }));
       this.emitFile({
         type: 'asset',

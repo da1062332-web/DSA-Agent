@@ -112,11 +112,7 @@ export function BranchesPage() {
         filters={
           <FormControl size="small" sx={{ minWidth: 140 }}>
             <InputLabel>Status</InputLabel>
-            <Select
-              value={status}
-              label="Status"
-              onChange={(e) => setStatus(e.target.value)}
-            >
+            <Select value={status} label="Status" onChange={(e) => setStatus(e.target.value)}>
               <MenuItem value="">All</MenuItem>
               <MenuItem value="ACTIVE">Active</MenuItem>
               <MenuItem value="INACTIVE">Inactive</MenuItem>

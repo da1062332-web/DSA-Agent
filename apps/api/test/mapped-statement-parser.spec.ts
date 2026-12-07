@@ -13,10 +13,10 @@ import {
 const mapping = (over: Partial<StatementMappingForParse> = {}): StatementMappingForParse => ({
   columnMap: {
     'Loan A/c': 'loanAccount',
-    'Borrower': 'customerName',
+    Borrower: 'customerName',
     'Disbursed Amt': 'disbursedAmount',
-    'Payout': 'commissionAmount',
-    'TDS': 'taxDeducted',
+    Payout: 'commissionAmount',
+    TDS: 'taxDeducted',
     'Paid On': 'paidOn',
   },
   dateFormat: 'DD-MM-YYYY',
@@ -50,7 +50,10 @@ describe('P2-02 mapping-driven statement parsing', () => {
   });
 
   it('TEST-REC-202 matches a header whatever its case or spacing, because a bank file is not consistent', () => {
-    const shouted = FILE.replace('Loan A/c,Borrower,Disbursed Amt,Payout,TDS,Paid On', '  LOAN A/C , borrower ,Disbursed   Amt,PAYOUT,tds,Paid On');
+    const shouted = FILE.replace(
+      'Loan A/c,Borrower,Disbursed Amt,Payout,TDS,Paid On',
+      '  LOAN A/C , borrower ,Disbursed   Amt,PAYOUT,tds,Paid On',
+    );
     expect(parseMappedCsvFeed(shouted, mapping()).lines[0]!.loanAccount).toBe('LN-001');
   });
 
@@ -103,14 +106,23 @@ describe('P2-02 mapping-driven statement parsing', () => {
     const headless = ['LN-001,Ravi Kumar,1000000.00,12500.00,250.00,30-11-2026'].join('\n');
     const byNumber = mapping({
       hasHeaderRow: false,
-      columnMap: { '1': 'loanAccount', '2': 'customerName', '3': 'disbursedAmount', '4': 'commissionAmount', '5': 'taxDeducted', '6': 'paidOn' },
+      columnMap: {
+        '1': 'loanAccount',
+        '2': 'customerName',
+        '3': 'disbursedAmount',
+        '4': 'commissionAmount',
+        '5': 'taxDeducted',
+        '6': 'paidOn',
+      },
     });
     expect(parseMappedCsvFeed(headless, byNumber).lines[0]!.commissionAmount).toBe(12500);
   });
 
   it('TEST-REC-212 refuses a headerless mapping keyed by a name rather than a column number', () => {
     const headless = ['LN-001,Ravi,1000000.00,12500.00,250.00,30-11-2026'].join('\n');
-    expect(() => parseMappedCsvFeed(headless, mapping({ hasHeaderRow: false }))).toThrowError(/column number/i);
+    expect(() => parseMappedCsvFeed(headless, mapping({ hasHeaderRow: false }))).toThrowError(
+      /column number/i,
+    );
   });
 
   it('TEST-REC-213 keeps a quoted field that holds a comma whole', () => {
@@ -120,9 +132,18 @@ describe('P2-02 mapping-driven statement parsing', () => {
 
   it('TEST-REC-214 tax is optional, because not every lender deducts it on the statement', () => {
     const noTax = mapping({
-      columnMap: { 'Loan A/c': 'loanAccount', 'Borrower': 'customerName', 'Disbursed Amt': 'disbursedAmount', 'Payout': 'commissionAmount', 'Paid On': 'paidOn' },
+      columnMap: {
+        'Loan A/c': 'loanAccount',
+        Borrower: 'customerName',
+        'Disbursed Amt': 'disbursedAmount',
+        Payout: 'commissionAmount',
+        'Paid On': 'paidOn',
+      },
     });
-    const file = ['Loan A/c,Borrower,Disbursed Amt,Payout,Paid On', 'LN-001,Ravi,1000000.00,12500.00,30-11-2026'].join('\n');
+    const file = [
+      'Loan A/c,Borrower,Disbursed Amt,Payout,Paid On',
+      'LN-001,Ravi,1000000.00,12500.00,30-11-2026',
+    ].join('\n');
     const result = parseMappedCsvFeed(file, noTax);
     expect(result.lines[0]!.taxDeducted).toBe(0);
     expect(result.netCommission).toBe(12500);

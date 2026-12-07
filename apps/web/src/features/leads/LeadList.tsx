@@ -1,29 +1,14 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link as RouterLink } from 'react-router-dom';
-import {
-  Box,
-  Button,
-  Chip,
-  Container,
-  FormControl,
-  InputLabel,
-  MenuItem,
-  Select,
-} from '@mui/material';
+import { Box, Button, Chip, Container, FormControl, InputLabel, MenuItem, Select } from '@mui/material';
 import { UserPicker } from '../admin/components';
 import { Can } from '../../shell/Can';
 import { fetchLeads } from './api';
 import { LeadScoreBadge } from './LeadScoreBadge';
 import { duplicateFlagLabel, moneyLabel, productLabel, sentenceCase } from './lead-labels';
 import type { LeadResource } from './types';
-import {
-  PageHeader,
-  FilterToolbar,
-  DataTable,
-  StatusBadge,
-  type ColumnDef,
-} from '../../ui';
+import { PageHeader, FilterToolbar, DataTable, StatusBadge, type ColumnDef } from '../../ui';
 import { NotSet } from '../../ui/NotSet';
 import { UserName, displayMobile } from '../../shell/display';
 
@@ -125,8 +110,7 @@ export function LeadList() {
     {
       id: 'indicativeAmount',
       header: 'Indicative Amount',
-      accessor: (lead) =>
-        moneyLabel(lead.indicativeAmount) ?? <NotSet />,
+      accessor: (lead) => moneyLabel(lead.indicativeAmount) ?? <NotSet />,
     },
     {
       id: 'state',
@@ -140,13 +124,7 @@ export function LeadList() {
       header: 'Priority',
       accessor: (lead) => (
         <StatusBadge
-          status={
-            lead.priority === 'HIGH'
-              ? 'error'
-              : lead.priority === 'LOW'
-                ? 'neutral'
-                : 'warning'
-          }
+          status={lead.priority === 'HIGH' ? 'error' : lead.priority === 'LOW' ? 'neutral' : 'warning'}
           label={sentenceCase(lead.priority)}
           variant="outlined"
         />
@@ -156,7 +134,9 @@ export function LeadList() {
       // TC-LEAD-WF2-012: the owner is shown in the list, not only through the filter.
       id: 'owner',
       header: 'Owner',
-      accessor: (lead) => <UserName id={lead.ownerUserId} fallback={lead.ownerQueueId ? 'Team queue' : 'Unassigned'} />,
+      accessor: (lead) => (
+        <UserName id={lead.ownerUserId} fallback={lead.ownerQueueId ? 'Team queue' : 'Unassigned'} />
+      ),
     },
     {
       id: 'actions',

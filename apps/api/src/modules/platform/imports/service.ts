@@ -300,9 +300,11 @@ export class ImportService {
     } else if (isMigrationImportTarget(batch.target_entity)) {
       const missing = missingRequiredColumns(batch.target_entity, mapping);
       if (missing.length > 0) {
-        throw AppError.of('VALIDATION_ERROR', `The mapping leaves out required columns: ${missing.join(', ')}.`, [
-          { field: 'columnMapping', issue: 'MISSING_REQUIRED_MAPPING', meta: { missing } },
-        ]);
+        throw AppError.of(
+          'VALIDATION_ERROR',
+          `The mapping leaves out required columns: ${missing.join(', ')}.`,
+          [{ field: 'columnMapping', issue: 'MISSING_REQUIRED_MAPPING', meta: { missing } }],
+        );
       }
     } else if (batch.target_entity === 'CUSTOMER') {
       if (!targetFields.includes('fullName') || !targetFields.includes('mobile')) {
@@ -325,12 +327,15 @@ export class ImportService {
     return toImportBatchDto(updated);
   }
 
-
   /**
    * The lender's saved mapping, as the editor sees it. Needs import.run: whoever configures how a bank's sheet is
    * read decides which of our statuses its words become, which is the same authority as running the import.
    */
-  async getMisMapping(tx: Tx, ctx: RequestContext, lenderId: string): Promise<LenderMisMappingResponse | null> {
+  async getMisMapping(
+    tx: Tx,
+    ctx: RequestContext,
+    lenderId: string,
+  ): Promise<LenderMisMappingResponse | null> {
     this.requireMappingPermission(ctx);
     const row = await this.misMappings.findByLender(tx, lenderId);
     return row ? toMisMappingResponse(row) : null;
@@ -355,11 +360,9 @@ export class ImportService {
     const fields = new Set(Object.values(input.columnMap ?? {}));
     for (const required of ['lenderReference', 'status'] as const) {
       if (!fields.has(required)) {
-        throw AppError.of(
-          'VALIDATION_ERROR',
-          `The column map must name which column holds ${required}.`,
-          [{ field: 'columnMap', issue: 'MISSING_FIELD', meta: { required } }],
-        );
+        throw AppError.of('VALIDATION_ERROR', `The column map must name which column holds ${required}.`, [
+          { field: 'columnMap', issue: 'MISSING_FIELD', meta: { required } },
+        ]);
       }
     }
     if (Object.keys(input.statusMap ?? {}).length === 0) {
@@ -401,7 +404,11 @@ export class ImportService {
    * The lender's saved mapping for this batch. Read once, before the loop: a 2,000-row sheet belongs to one lender,
    * and re-reading per row would be 2,000 queries for one answer.
    */
-  private async loadMisContext(tx: Tx, ctx: RequestContext, batch: ImportBatchRow): Promise<MisImportContext> {
+  private async loadMisContext(
+    tx: Tx,
+    ctx: RequestContext,
+    batch: ImportBatchRow,
+  ): Promise<MisImportContext> {
     const options =
       typeof batch.import_options === 'string' ? JSON.parse(batch.import_options) : batch.import_options;
     const lenderId = typeof options?.lenderId === 'string' ? options.lenderId : null;
@@ -449,12 +456,22 @@ export class ImportService {
     const exception = (issue: string, message: string, field?: string, rawValue?: string): RowOutcome => ({
       valid: false,
       imported: false,
-      error: { rowNumber: rowNum, ...(field ? { field } : {}), issue, message, ...(rawValue !== undefined ? { rawValue } : {}) },
+      error: {
+        rowNumber: rowNum,
+        ...(field ? { field } : {}),
+        issue,
+        message,
+        ...(rawValue !== undefined ? { rawValue } : {}),
+      },
     });
 
     const reference = (mappedRow['lenderReference'] ?? '').trim();
     if (!reference) {
-      return exception('MISSING_REFERENCE', 'The row has no lender reference, so no case can be matched.', 'lenderReference');
+      return exception(
+        'MISSING_REFERENCE',
+        'The row has no lender reference, so no case can be matched.',
+        'lenderReference',
+      );
     }
 
     const statusWord = (mappedRow['status'] ?? '').trim();
@@ -524,7 +541,12 @@ export class ImportService {
 
     const amount = parseMisAmount(rawAmount);
     if (amount === null) {
-      return exception('INVALID_AMOUNT', 'The disbursed amount is not a positive number.', 'disbursedAmount', rawAmount);
+      return exception(
+        'INVALID_AMOUNT',
+        'The disbursed amount is not a positive number.',
+        'disbursedAmount',
+        rawAmount,
+      );
     }
 
     const rawDate = (mappedRow['disbursedOn'] ?? '').trim();
@@ -579,20 +601,23 @@ export class ImportService {
     rowNum: number,
     branchId: string,
   ): Promise<RowOutcome> {
-
     // Business Rule Validations
     const fullName = (mappedRow['fullName'] ?? '').trim();
     const rawMobile = (mappedRow['mobile'] ?? '').trim();
     let mobileE164 = rawMobile;
 
     if (!fullName || fullName.length < 2 || fullName.length > 200) {
-      return { valid: false, imported: false, error: {
-        rowNumber: rowNum,
-        field: 'fullName',
-        issue: 'INVALID_LENGTH',
-        message: 'Full name must be between 2 and 200 characters.',
-        rawValue: fullName,
-      } };
+      return {
+        valid: false,
+        imported: false,
+        error: {
+          rowNumber: rowNum,
+          field: 'fullName',
+          issue: 'INVALID_LENGTH',
+          message: 'Full name must be between 2 and 200 characters.',
+          rawValue: fullName,
+        },
+      };
     }
 
     // Normalize mobile to E.164 format (+91...)
@@ -604,25 +629,33 @@ export class ImportService {
     }
 
     if (!/^\+[1-9][0-9]{7,14}$/.test(mobileE164)) {
-      return { valid: false, imported: false, error: {
-        rowNumber: rowNum,
-        field: 'mobile',
-        issue: 'INVALID_MOBILE',
-        message: 'Mobile number must be a valid 10-digit Indian number or E.164 phone.',
-        rawValue: rawMobile,
-      } };
+      return {
+        valid: false,
+        imported: false,
+        error: {
+          rowNumber: rowNum,
+          field: 'mobile',
+          issue: 'INVALID_MOBILE',
+          message: 'Mobile number must be a valid 10-digit Indian number or E.164 phone.',
+          rawValue: rawMobile,
+        },
+      };
     }
 
     // Email validation if present
     const email = mappedRow['email'] ? mappedRow['email'].trim().toLowerCase() : null;
     if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
-      return { valid: false, imported: false, error: {
-        rowNumber: rowNum,
-        field: 'email',
-        issue: 'INVALID_EMAIL',
-        message: 'Email format is invalid.',
-        rawValue: email,
-      } };
+      return {
+        valid: false,
+        imported: false,
+        error: {
+          rowNumber: rowNum,
+          field: 'email',
+          issue: 'INVALID_EMAIL',
+          message: 'Email format is invalid.',
+          rawValue: email,
+        },
+      };
     }
 
     let imported = false;
@@ -679,15 +712,18 @@ export class ImportService {
         imported = true;
       }
     } catch (insertErr: unknown) {
-      return { valid: true, imported: false, error: {
-        rowNumber: rowNum,
-        issue: 'DATABASE_INSERT_ERROR',
-        message: insertErr instanceof Error ? insertErr.message : 'Database insertion error',
-      } };
+      return {
+        valid: true,
+        imported: false,
+        error: {
+          rowNumber: rowNum,
+          issue: 'DATABASE_INSERT_ERROR',
+          message: insertErr instanceof Error ? insertErr.message : 'Database insertion error',
+        },
+      };
     }
 
     return { valid: true, imported };
-
   }
 
   async commitImport(tx: Tx, ctx: RequestContext, id: string, _dto?: CommitImportDto): Promise<ImportBatch> {
@@ -804,7 +840,10 @@ export class ImportService {
       // Top 50 errors in jsonb, returned with the batch. The raw value is masked here too (TEST-SECRETS-04).
       error_summary: errors
         .slice(0, 50)
-        .map((e) => ({ ...e, rawValue: e.rawValue === undefined ? undefined : redactSecrets(String(e.rawValue)) })),
+        .map((e) => ({
+          ...e,
+          rawValue: e.rawValue === undefined ? undefined : redactSecrets(String(e.rawValue)),
+        })),
       committed_at: new Date(),
     });
 
@@ -862,7 +901,10 @@ export class ImportService {
     if (isMigrationImportTarget(batch.target_entity)) {
       // F-02: undo is the DSA owner's decision (import.undo, M-149), on top of the target's own permission.
       if (!ctx.principal.grants.some((g) => g.code === 'import.undo')) {
-        throw AppError.of('FORBIDDEN', 'Only the DSA owner (import.undo) can undo an import of existing data.');
+        throw AppError.of(
+          'FORBIDDEN',
+          'Only the DSA owner (import.undo) can undo an import of existing data.',
+        );
       }
       const undo = await undoMigrationBatch(tx, ctx, id);
       const undone = await this.repo.updateRollback(tx, ctx.principal.tenantId, id);
@@ -919,13 +961,16 @@ export class ImportService {
     const rawBuffer = await this.storage.get(ctx.principal.tenantId, batch.source_file_key);
     if (!rawBuffer) throw AppError.of('NOT_FOUND', 'Source file could not be retrieved from storage.');
     const parsed = parseCsvBuffer(rawBuffer);
-    const stored = typeof batch.column_mapping === 'string' ? JSON.parse(batch.column_mapping) : batch.column_mapping;
+    const stored =
+      typeof batch.column_mapping === 'string' ? JSON.parse(batch.column_mapping) : batch.column_mapping;
     const mapping = effectiveMapping(target, stored, parsed.headers);
     const missing = missingRequiredColumns(target, mapping);
     if (missing.length > 0) {
-      throw AppError.of('VALIDATION_ERROR', `The file has no column for: ${missing.join(', ')}. Use the template or map the columns.`, [
-        { field: 'columnMapping', issue: 'MISSING_REQUIRED_MAPPING', meta: { missing } },
-      ]);
+      throw AppError.of(
+        'VALIDATION_ERROR',
+        `The file has no column for: ${missing.join(', ')}. Use the template or map the columns.`,
+        [{ field: 'columnMapping', issue: 'MISSING_REQUIRED_MAPPING', meta: { missing } }],
+      );
     }
     const outcome = await runMigrationRows(tx, ctx, this.deps, batch, parsed.allRows, mapping, 'preview');
     const reportKey = await this.saveErrorReport(ctx, batch.id, outcome);
@@ -941,13 +986,21 @@ export class ImportService {
       action: 'import.previewed',
       entityType: 'IMPORT_BATCH',
       entityId: id,
-      after: { totalRows: outcome.totalRows, validRows: outcome.validRows, invalidRows: outcome.errors.length },
+      after: {
+        totalRows: outcome.totalRows,
+        validRows: outcome.validRows,
+        invalidRows: outcome.errors.length,
+      },
       permissionUsed: 'import.run',
     });
     return toPreviewResponse(id, target, outcome, Date.now() - started);
   }
 
-  private async saveErrorReport(ctx: RequestContext, batchId: string, outcome: MigrationRunOutcome): Promise<string | null> {
+  private async saveErrorReport(
+    ctx: RequestContext,
+    batchId: string,
+    outcome: MigrationRunOutcome,
+  ): Promise<string | null> {
     if (outcome.errors.length === 0) return null;
     const rows = outcome.errors.map((e) => ({
       RowNumber: e.rowNumber,
@@ -975,13 +1028,16 @@ export class ImportService {
     stored: Record<string, string> | null,
   ): Promise<ImportBatch> {
     const target = batch.target_entity;
-    if (!isMigrationImportTarget(target)) throw AppError.of('VALIDATION_ERROR', 'Not an import of existing data.');
+    if (!isMigrationImportTarget(target))
+      throw AppError.of('VALIDATION_ERROR', 'Not an import of existing data.');
     const mapping = effectiveMapping(target, stored, parsed.headers);
     const missing = missingRequiredColumns(target, mapping);
     if (missing.length > 0) {
-      throw AppError.of('VALIDATION_ERROR', `The file has no column for: ${missing.join(', ')}. Use the template or map the columns.`, [
-        { field: 'columnMapping', issue: 'MISSING_REQUIRED_MAPPING', meta: { missing } },
-      ]);
+      throw AppError.of(
+        'VALIDATION_ERROR',
+        `The file has no column for: ${missing.join(', ')}. Use the template or map the columns.`,
+        [{ field: 'columnMapping', issue: 'MISSING_REQUIRED_MAPPING', meta: { missing } }],
+      );
     }
     const outcome = await runMigrationRows(tx, ctx, this.deps, batch, parsed.allRows, mapping, 'commit');
     const reportKey = await this.saveErrorReport(ctx, batch.id, outcome);

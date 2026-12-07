@@ -39,7 +39,7 @@ export interface CanProps {
  * Hides children (or displays fallback) if the user lacks the required permission.
  */
 export function Can({ action, permission, when = true, fallback = null, children }: CanProps) {
-  const target = (action || permission) as (ActionId | string);
+  const target = (action || permission) as ActionId | string;
   const allowed = useCan(target, { when });
   if (!allowed) {
     return <>{fallback}</>;

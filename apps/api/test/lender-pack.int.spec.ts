@@ -391,7 +391,8 @@ describe('P3-02 push from the real lender-case API', () => {
         return 'SENT';
       },
     });
-    const drain = () => new OutboxRelay({ txRunner: env.deps.txRunner, subscribers: [subscriber] }).drain(200);
+    const drain = () =>
+      new OutboxRelay({ txRunner: env.deps.txRunner, subscribers: [subscriber] }).drain(200);
     await drain(); // whatever the earlier tests queued
     const subscribed = await request(env.appAs(env.A))
       .post('/v1/me/push-subscriptions')
@@ -407,7 +408,8 @@ describe('P3-02 push from the real lender-case API', () => {
     sent.length = 0;
 
     const version = async () =>
-      (await env.admin.query(`select lock_version from app.lender_case where id = $1`, [S.caseId])).rows[0].lock_version;
+      (await env.admin.query(`select lock_version from app.lender_case where id = $1`, [S.caseId])).rows[0]
+        .lock_version;
     const submitted = await request(ops())
       .post(`/v1/lender-cases/${S.caseId}/submission`)
       .set('Idempotency-Key', 'idem-pack-submit-1')
@@ -415,7 +417,9 @@ describe('P3-02 push from the real lender-case API', () => {
       .send({ channel: 'PORTAL', lenderReference: 'REF-SYNTHETIC-1' });
     expect(submitted.status, JSON.stringify(submitted.body)).toBe(200);
     await drain();
-    expect(sent.map((p) => [p.deepLink, p.body])).toEqual([[`/applications/${S.appId}`, 'A lender case moved to submitted.']]);
+    expect(sent.map((p) => [p.deepLink, p.body])).toEqual([
+      [`/applications/${S.appId}`, 'A lender case moved to submitted.'],
+    ]);
 
     sent.length = 0;
     const moved = await request(env.appAs(env.A, ['lender_case.update_status', 'application.read']))

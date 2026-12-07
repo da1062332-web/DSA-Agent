@@ -134,11 +134,7 @@ export class InMemoryFinanceRepository implements FinanceRepository {
     return this.slabs.find((sl) => sl.tenant_id === tenantId && sl.id === id) ?? null;
   }
 
-  async listCommissionPlanSlabs(
-    _tx: Tx,
-    tenantId: string,
-    planId: string,
-  ): Promise<CommissionPlanSlabRow[]> {
+  async listCommissionPlanSlabs(_tx: Tx, tenantId: string, planId: string): Promise<CommissionPlanSlabRow[]> {
     return this.slabs.filter((sl) => sl.tenant_id === tenantId && sl.plan_id === planId);
   }
 

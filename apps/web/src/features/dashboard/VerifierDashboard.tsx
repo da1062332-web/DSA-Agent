@@ -51,8 +51,20 @@ export function VerifierDashboard() {
   // Funnel breakdown of verification pipeline
   const verificationStages = [
     { key: 'pending', label: 'Pending Review', count: pendingCount, color: '#f59e0b', to: '/verifications' },
-    { key: 'verified', label: 'Verified & Attested', count: verifiedCount, color: '#16A34A', to: '/verifications' },
-    { key: 'rejected', label: 'Rejected / Discrepancy', count: rejectedCount, color: '#DC2626', to: '/verifications' },
+    {
+      key: 'verified',
+      label: 'Verified & Attested',
+      count: verifiedCount,
+      color: '#16A34A',
+      to: '/verifications',
+    },
+    {
+      key: 'rejected',
+      label: 'Rejected / Discrepancy',
+      count: rejectedCount,
+      color: '#DC2626',
+      to: '/verifications',
+    },
   ];
 
   // Map verification requests to TaskWorkQueueItem contract
@@ -116,7 +128,13 @@ export function VerifierDashboard() {
         </Box>
         <Stack direction="row" spacing={1.5} alignItems="center" flexWrap="wrap">
           <DashboardDateFilter value={dateScope} onChange={setDateScope} />
-          <Button variant="contained" color="primary" component={RouterLink} to="/verifications" sx={{ fontWeight: 700 }}>
+          <Button
+            variant="contained"
+            color="primary"
+            component={RouterLink}
+            to="/verifications"
+            sx={{ fontWeight: 700 }}
+          >
             Verification Queue
           </Button>
           <Button variant="outlined" component={RouterLink} to="/verifications/workbench">
@@ -242,11 +260,21 @@ export function VerifierDashboard() {
             <Table size="small">
               <TableHead>
                 <TableRow>
-                  <TableCell sx={{ fontWeight: 700, fontSize: 11, textTransform: 'uppercase' }}>Case ID</TableCell>
-                  <TableCell sx={{ fontWeight: 700, fontSize: 11, textTransform: 'uppercase' }}>Check Type</TableCell>
-                  <TableCell sx={{ fontWeight: 700, fontSize: 11, textTransform: 'uppercase' }}>Priority</TableCell>
-                  <TableCell sx={{ fontWeight: 700, fontSize: 11, textTransform: 'uppercase' }}>Status</TableCell>
-                  <TableCell align="right" sx={{ fontWeight: 700, fontSize: 11, textTransform: 'uppercase' }}>Action</TableCell>
+                  <TableCell sx={{ fontWeight: 700, fontSize: 11, textTransform: 'uppercase' }}>
+                    Case ID
+                  </TableCell>
+                  <TableCell sx={{ fontWeight: 700, fontSize: 11, textTransform: 'uppercase' }}>
+                    Check Type
+                  </TableCell>
+                  <TableCell sx={{ fontWeight: 700, fontSize: 11, textTransform: 'uppercase' }}>
+                    Priority
+                  </TableCell>
+                  <TableCell sx={{ fontWeight: 700, fontSize: 11, textTransform: 'uppercase' }}>
+                    Status
+                  </TableCell>
+                  <TableCell align="right" sx={{ fontWeight: 700, fontSize: 11, textTransform: 'uppercase' }}>
+                    Action
+                  </TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -266,7 +294,9 @@ export function VerifierDashboard() {
                       <Chip
                         label={v.status}
                         size="small"
-                        color={v.status === 'VERIFIED' ? 'success' : v.status === 'REJECTED' ? 'error' : 'warning'}
+                        color={
+                          v.status === 'VERIFIED' ? 'success' : v.status === 'REJECTED' ? 'error' : 'warning'
+                        }
                         sx={{ height: 22, fontSize: 11, fontWeight: 700 }}
                       />
                     </TableCell>

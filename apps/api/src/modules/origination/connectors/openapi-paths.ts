@@ -7,6 +7,11 @@ import {
   ApproveConnectorBankAccountSchema,
   ConnectorActivityQuerySchema,
   ConnectorKycConsentSchema,
+  ConnectorComplianceRecordSchema,
+  ConnectorComplianceSummarySchema,
+  DsaListItemSchema,
+  DsaListQuerySchema,
+  listResponse,
   ConnectorPortalAccessSchema,
   ConnectorPortalRevocationSchema,
   ConnectorSummaryQuerySchema,
@@ -17,6 +22,7 @@ import {
   InviteConnectorUserSchema,
   ListConnectorsQuerySchema,
   RecordConnectorKycConsentSchema,
+  RecordConnectorComplianceSchema,
   ResolveAttributionDisputeSchema,
   UpdateConnectorSchema,
   UpdateConnectorStatusSchema,
@@ -164,6 +170,37 @@ export function registerPaths(registry: OpenAPIRegistry): void {
     summary:
       'GET /v1/connectors/:id/kyc-checks (the KYC checks recorded about this connector; connector.manage)',
     tag,
+  });
+  // Connector compliance: undertaking, certification, training (RBI 101F, 101D, 101B) and the DSA list (101C); migration 0173.
+  registerOperation(registry, {
+    method: 'post',
+    path: '/v1/connectors/:id/compliance-records',
+    operationId: 'CON-POST-CONNECTORS-BY-ID-COMPLIANCE-RECORDS',
+    summary:
+      'POST /v1/connectors/:id/compliance-records (record the signed undertaking, a certification or a training)',
+    tag,
+    body: RecordConnectorComplianceSchema,
+    response: ConnectorComplianceRecordSchema,
+    status: 201,
+    idempotent: true,
+  });
+  registerOperation(registry, {
+    method: 'get',
+    path: '/v1/connectors/:id/compliance',
+    operationId: 'CON-GET-CONNECTORS-BY-ID-COMPLIANCE',
+    summary: "GET /v1/connectors/:id/compliance (the connector's compliance records and what it still lacks)",
+    tag,
+    response: ConnectorComplianceSummarySchema,
+  });
+  registerOperation(registry, {
+    method: 'get',
+    path: '/v1/connectors/dsa-list',
+    operationId: 'CON-GET-CONNECTORS-DSA-LIST',
+    summary:
+      'GET /v1/connectors/dsa-list (the DSA list for lenders: agreement, undertaking, certification, training)',
+    tag,
+    query: DsaListQuerySchema,
+    response: listResponse(DsaListItemSchema),
   });
   registerOperation(registry, {
     method: 'post',

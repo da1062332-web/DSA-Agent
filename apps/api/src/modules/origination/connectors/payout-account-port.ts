@@ -21,10 +21,9 @@ function decryptAccountNumber(stored: Buffer): string {
   const key = createHash('sha256').update(secretFromEnv('ENCRYPTION_KEY')).digest();
   const decipher = createDecipheriv('aes-256-gcm', key, stored.subarray(0, IV_BYTES));
   decipher.setAuthTag(stored.subarray(IV_BYTES, IV_BYTES + TAG_BYTES));
-  return Buffer.concat([
-    decipher.update(stored.subarray(IV_BYTES + TAG_BYTES)),
-    decipher.final(),
-  ]).toString('utf8');
+  return Buffer.concat([decipher.update(stored.subarray(IV_BYTES + TAG_BYTES)), decipher.final()]).toString(
+    'utf8',
+  );
 }
 
 export function createConnectorPayoutAccountPort(): ConnectorPayoutAccountPort {

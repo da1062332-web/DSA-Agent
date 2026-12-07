@@ -40,7 +40,8 @@ export function registerLenderPackOpenApi(registry: OpenAPIRegistry): void {
     request: { params: z.object({ id: z.string() }) },
     responses: {
       200: {
-        description: 'The ZIP or the merged PDF. X-Package-Id and X-Manifest-Sha256 name the frozen package it was built from.',
+        description:
+          'The ZIP or the merged PDF. X-Package-Id and X-Manifest-Sha256 name the frozen package it was built from.',
         content: {
           'application/zip': { schema: { type: 'string', format: 'binary' } },
           'application/pdf': { schema: { type: 'string', format: 'binary' } },

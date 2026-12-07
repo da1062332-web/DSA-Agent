@@ -33,7 +33,13 @@ export function AsyncContainer({
   dataTestId,
 }: AsyncContainerProps) {
   if (isError) {
-    return <ErrorState error={error} onRetry={onRetry} dataTestId={dataTestId ? `${dataTestId}.error` : undefined} />;
+    return (
+      <ErrorState
+        error={error}
+        onRetry={onRetry}
+        dataTestId={dataTestId ? `${dataTestId}.error` : undefined}
+      />
+    );
   }
 
   if (isLoading) {

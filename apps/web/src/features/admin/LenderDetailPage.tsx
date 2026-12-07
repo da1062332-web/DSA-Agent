@@ -313,16 +313,25 @@ function EmpanelmentsCard({
             keyExtractor={(e) => e.id}
             emptyMessage="No empanelments yet."
             columns={[
-              { id: 'code', header: 'DSA code', render: (e) => <Box sx={{ fontFamily: 'monospace' }}>{e.dsaCode}</Box> },
+              {
+                id: 'code',
+                header: 'DSA code',
+                render: (e) => <Box sx={{ fontFamily: 'monospace' }}>{e.dsaCode}</Box>,
+              },
               { id: 'from', header: 'Valid from', render: (e) => e.validFrom },
               { id: 'to', header: 'Valid to', render: (e) => e.validTo ?? 'open-ended' },
               {
                 id: 'categories',
                 header: 'Categories',
-                render: (e) => e.permittedCategories.map((c) => <Chip key={c} label={c} size="small" sx={{ mr: 0.5 }} />),
+                render: (e) =>
+                  e.permittedCategories.map((c) => <Chip key={c} label={c} size="small" sx={{ mr: 0.5 }} />),
               },
               { id: 'geos', header: 'Geographies', render: (e) => e.permittedGeos.join(', ') || <NotSet /> },
-              { id: 'status', header: 'Status', render: (e) => <StatusChip active={e.status === 'ACTIVE'} label={e.status} /> },
+              {
+                id: 'status',
+                header: 'Status',
+                render: (e) => <StatusChip active={e.status === 'ACTIVE'} label={e.status} />,
+              },
               ...(canEdit
                 ? [
                     {
@@ -337,17 +346,28 @@ function EmpanelmentsCard({
                             </Button>
                           </RowAction>
                           <RowAction allowed={e.status === 'ACTIVE'}>
-                            <Button size="small" color="warning" onClick={() => setActing({ empanelment: e, action: 'deactivate' })}>
+                            <Button
+                              size="small"
+                              color="warning"
+                              onClick={() => setActing({ empanelment: e, action: 'deactivate' })}
+                            >
                               Deactivate
                             </Button>
                           </RowAction>
                           <RowAction allowed={e.status === 'SUSPENDED'}>
-                            <Button size="small" onClick={() => setActing({ empanelment: e, action: 'reactivate' })}>
+                            <Button
+                              size="small"
+                              onClick={() => setActing({ empanelment: e, action: 'reactivate' })}
+                            >
                               Reactivate
                             </Button>
                           </RowAction>
                           <RowAction allowed={e.status !== 'EXPIRED'}>
-                            <Button size="small" color="error" onClick={() => setActing({ empanelment: e, action: 'terminate' })}>
+                            <Button
+                              size="small"
+                              color="error"
+                              onClick={() => setActing({ empanelment: e, action: 'terminate' })}
+                            >
                               Terminate
                             </Button>
                           </RowAction>
@@ -666,7 +686,12 @@ function ContactsCard({
                         header: 'Actions',
                         align: 'right' as const,
                         render: (c: (typeof rows)[number]) => (
-                          <Button size="small" color="error" onClick={() => setRemoving(c)} data-testid="admin.contact.remove">
+                          <Button
+                            size="small"
+                            color="error"
+                            onClick={() => setRemoving(c)}
+                            data-testid="admin.contact.remove"
+                          >
                             Remove
                           </Button>
                         ),
@@ -680,7 +705,12 @@ function ContactsCard({
           <Stack spacing={2}>
             <ErrorAlert error={save.error} />
             {draft.map((c, i) => (
-              <Stack key={`draft-contact-${i}-${c.name || i}`} direction={{ xs: 'column', md: 'row' }} spacing={1} alignItems="center">
+              <Stack
+                key={`draft-contact-${i}-${c.name || i}`}
+                direction={{ xs: 'column', md: 'row' }}
+                spacing={1}
+                alignItems="center"
+              >
                 <TextField
                   size="small"
                   label="Name"

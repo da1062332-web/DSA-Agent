@@ -134,7 +134,12 @@ describe('createTokenVerifier', () => {
   });
 
   it('TEST-KRN-102-12 the test bypass secret is honoured only against the local stack', async () => {
-    const token = await mintBypassToken({ supabaseUrl: SUPABASE_URL, secret: BYPASS, sub: SUB, tenantId: TENANT });
+    const token = await mintBypassToken({
+      supabaseUrl: SUPABASE_URL,
+      secret: BYPASS,
+      sub: SUB,
+      tenantId: TENANT,
+    });
     const local = createTokenVerifier({ supabaseUrl: SUPABASE_URL, bypassSecret: BYPASS, jwks: noJwks });
     expect((await local.verify(token)).aal).toBe('aal2');
 
@@ -144,7 +149,12 @@ describe('createTokenVerifier', () => {
   });
 
   it('TEST-KRN-102-13 without a bypass secret the local stack refuses test-login tokens', async () => {
-    const token = await mintBypassToken({ supabaseUrl: SUPABASE_URL, secret: BYPASS, sub: SUB, tenantId: TENANT });
+    const token = await mintBypassToken({
+      supabaseUrl: SUPABASE_URL,
+      secret: BYPASS,
+      sub: SUB,
+      tenantId: TENANT,
+    });
     const noBypass = createTokenVerifier({ supabaseUrl: SUPABASE_URL, jwks: noJwks });
     expect(await errorCode(noBypass.verify(token))).toBe('UNAUTHENTICATED');
   });
@@ -167,7 +177,11 @@ describe('createTokenVerifier', () => {
 
   it('TEST-KRN-102-17 reads the session id (session_id claim), so a signed-out session can be refused; absent, there is none (DEF-23)', async () => {
     const SESSION = '0b7d4c1e-5a3f-4e2b-9c8d-7f6e5d4c3b2a';
-    const withSession = await new SignJWT({ role: 'authenticated', session_id: SESSION, app_metadata: { tenant_id: TENANT } })
+    const withSession = await new SignJWT({
+      role: 'authenticated',
+      session_id: SESSION,
+      app_metadata: { tenant_id: TENANT },
+    })
       .setProtectedHeader({ alg: 'HS256' })
       .setIssuer(`${SUPABASE_URL}/auth/v1`)
       .setAudience('authenticated')

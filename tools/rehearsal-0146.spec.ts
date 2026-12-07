@@ -80,9 +80,7 @@ describe('Rehearsal for migration 0146: per-lender statement mapping', () => {
   it('TEST-MIG-0146-05 allows one mapping per lender per tenant', () => {
     expect(migrationSql).toContain('UNIQUE (tenant_id, lender_id)');
     expect(migrationSql).toContain('UNIQUE (tenant_id, id)');
-    expect(migrationSql).toContain(
-      'FOREIGN KEY (tenant_id, lender_id) REFERENCES lender (tenant_id, id)',
-    );
+    expect(migrationSql).toContain('FOREIGN KEY (tenant_id, lender_id) REFERENCES lender (tenant_id, id)');
   });
 
   it('TEST-MIG-0146-06 guards enable_tenant_rls on pg_policies, so the apply can be retried', () => {

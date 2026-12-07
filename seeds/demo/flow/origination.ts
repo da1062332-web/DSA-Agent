@@ -2,8 +2,7 @@
 // Flow per cohort: lead → qualification → customer → loan application → documents and checklist → verification
 // → lender case → submission → query → sanction → disbursement tranches. Ten leads and ten applications per tenant
 // are shaped so every status the CHECK constraints allow is reached by at least one row.
-import type {
-  Tables} from './types';
+import type { Tables } from './types';
 import {
   FIRMS,
   FIRST_NAMES,

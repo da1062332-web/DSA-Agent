@@ -3,12 +3,13 @@ import { PERSONAS } from './helpers/mock-session';
 import { AuthPage, LeadPage } from './pages';
 
 test.describe('Persona 07: Sales Executive (ROLE-SALES-EXEC)', () => {
-
   // =========================================================================
   // TC-SE-01: Field Outreach Lead Intake with proactive client-side field validation
   // (Notion QA Plan Module 07 Steps 1-2, SUB-LEAD.01, CMP-LEAD.01.1)
   // =========================================================================
-  test('TC-SE-01: Field Outreach Lead Intake with proactive client-side field validation', async ({ page }) => {
+  test('TC-SE-01: Field Outreach Lead Intake with proactive client-side field validation', async ({
+    page,
+  }) => {
     const authPage = new AuthPage(page);
     const leadPage = new LeadPage(page);
 
@@ -68,7 +69,10 @@ test.describe('Persona 07: Sales Executive (ROLE-SALES-EXEC)', () => {
     });
 
     await authPage.loginAs(PERSONAS.salesExec, '/leads/new');
-    await leadPage.showBanner('Capturing Field Lead Intake', 'To capture prospective borrower details during field outreach');
+    await leadPage.showBanner(
+      'Capturing Field Lead Intake',
+      'To capture prospective borrower details during field outreach',
+    );
     await leadPage.pause(1500);
 
     // 1. Verify header
@@ -85,9 +89,7 @@ test.describe('Persona 07: Sales Executive (ROLE-SALES-EXEC)', () => {
     await leadPage.showBanner('Mobile Number Validation', 'Entering invalid mobile "55555"');
     await leadPage.type(leadPage.mobileInput, '55555');
     await leadPage.click(leadPage.submitLeadBtn);
-    await expect(
-      page.getByText('Enter a 10-digit mobile number starting with 6, 7, 8 or 9.'),
-    ).toBeVisible();
+    await expect(page.getByText('Enter a 10-digit mobile number starting with 6, 7, 8 or 9.')).toBeVisible();
     await leadPage.pause(1500);
 
     // 4. Validate invalid pincode
@@ -229,7 +231,10 @@ test.describe('Persona 07: Sales Executive (ROLE-SALES-EXEC)', () => {
     });
 
     await authPage.loginAs(PERSONAS.salesExec, `/leads/${leadId}`);
-    await leadPage.showBanner('Logging Field Follow-up & Tasks', 'To record call outcomes and schedule document collection tasks');
+    await leadPage.showBanner(
+      'Logging Field Follow-up & Tasks',
+      'To record call outcomes and schedule document collection tasks',
+    );
     await leadPage.pause(1500);
 
     // 1. Verify Follow-ups card loaded
@@ -294,15 +299,24 @@ test.describe('Persona 07: Sales Executive (ROLE-SALES-EXEC)', () => {
     });
 
     await authPage.loginAs(PERSONAS.salesExec, `/leads/${leadId}`);
-    await leadPage.showBanner('Enforcing Role Boundaries & SoD', 'To confirm Sales Executives cannot reassign leads, convert applications, or view audits');
+    await leadPage.showBanner(
+      'Enforcing Role Boundaries & SoD',
+      'To confirm Sales Executives cannot reassign leads, convert applications, or view audits',
+    );
     await leadPage.pause(1500);
 
     // 1. SoD Boundary Verification: Sales Executive lacks `lead.assign`
-    await leadPage.showBanner('Lead Reassignment Restricted', 'Verifying lead reassign action is restricted to managers');
+    await leadPage.showBanner(
+      'Lead Reassignment Restricted',
+      'Verifying lead reassign action is restricted to managers',
+    );
     await expect(leadPage.assignBtn).not.toBeVisible();
 
     // 2. SoD Boundary Verification: Sales Executive lacks `application.create`
-    await leadPage.showBanner('Application Conversion Restricted', 'Verifying loan application conversion requires RM role');
+    await leadPage.showBanner(
+      'Application Conversion Restricted',
+      'Verifying loan application conversion requires RM role',
+    );
     await expect(leadPage.convertBtn).not.toBeVisible();
     await leadPage.pause(1500);
 
@@ -320,7 +334,10 @@ test.describe('Persona 07: Sales Executive (ROLE-SALES-EXEC)', () => {
       await leadPage.goto(path);
       await expect(page.getByText('You do not have permission to access this page.')).toBeVisible();
     }
-    await leadPage.showBanner('Role Boundaries Enforced', 'All operational and route boundaries strictly verified');
+    await leadPage.showBanner(
+      'Role Boundaries Enforced',
+      'All operational and route boundaries strictly verified',
+    );
     await leadPage.pause(2000);
     await authPage.logout();
   });

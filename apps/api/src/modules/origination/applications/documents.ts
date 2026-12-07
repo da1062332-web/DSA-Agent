@@ -264,7 +264,11 @@ export async function issueUploadIntent(
     ]);
   }
   // An Aadhaar card is covered by painting over a picture. A PDF cannot be covered that way (the text stays under the box), so it is not taken.
-  if (type.code === AADHAAR_DOCUMENT_TYPE && input.mimeType !== 'image/jpeg' && input.mimeType !== 'image/png') {
+  if (
+    type.code === AADHAAR_DOCUMENT_TYPE &&
+    input.mimeType !== 'image/jpeg' &&
+    input.mimeType !== 'image/png'
+  ) {
     throw AppError.of(
       'VALIDATION_ERROR',
       'An Aadhaar card is accepted only as a JPEG or PNG photo; its first 8 digits are covered automatically. A PDF cannot be covered, so it is not taken.',
@@ -409,7 +413,9 @@ export async function registerVersion(
 ): Promise<{ documentId: string; versionId: string; versionNo: number }> {
   // One document per checklist item; a new upload becomes its next version and supersedes the previous one.
   let doc = (
-    await sql<Row>`select * from document where checklist_item_id = ${v.checklistItemId} for update`.execute(tx)
+    await sql<Row>`select * from document where checklist_item_id = ${v.checklistItemId} for update`.execute(
+      tx,
+    )
   ).rows[0];
   if (!doc) {
     const item = (
@@ -1048,7 +1054,9 @@ export function createPublicDocumentRouter(deps: ApiDeps): Router {
           const objectKey = await docs.quarantine.put(found.tenant_id, `${intent.id}-${storedSha}`, stored);
           // What the intent now declares is what was stored (the covered picture, for an Aadhaar card), so completion checks the stored file.
           await sql`update upload_intent set status = 'UPLOADED', object_key = ${objectKey}, sha256 = ${storedSha},
-                            size_bytes = ${stored.length}, updated_at = now() where id = ${intent.id}`.execute(tx);
+                            size_bytes = ${stored.length}, updated_at = now() where id = ${intent.id}`.execute(
+            tx,
+          );
         });
         res.status(204).end();
       } catch (err) {

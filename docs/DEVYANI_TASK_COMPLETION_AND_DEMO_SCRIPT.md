@@ -99,12 +99,12 @@ prepares, the owner approves.
 
 **Two capabilities, one task.**
 
-*Field attendance.* `attendance_record` gained `latitude`, `longitude`, `accuracy_m` and
+_Field attendance._ `attendance_record` gained `latitude`, `longitude`, `accuracy_m` and
 `location_consent_at`. Coordinates are stored **only** when the staff member has consented, and
 the consent timestamp is stored beside them so the basis is auditable. Managers see their own
 team's rows and nobody else's. The Workforce page was split into **My attendance** and **Team**.
 
-*NEFT bulk payout file.* This one found a live defect. The existing `generateBankFileCsv` wrote
+_NEFT bulk payout file._ This one found a live defect. The existing `generateBankFileCsv` wrote
 `rec.accountNumber || 'NOT_CONFIGURED'` and `rec.ifscCode || 'HDFC0000001'` — and because
 `createPayoutBatch` never populated either field, **every row of every file carried both**.
 `HDFC0000001` is a syntactically valid IFSC, so a corporate banking portal can accept that file
@@ -147,11 +147,11 @@ free-text `conditions` still render, so old sanctions are unchanged.
 
 ### P2-02 · Payout statement reconciliation and clawbacks — migration 0146
 
-*(This task was swapped in from Prathamesh in exchange for P4-11; the Notion page is stale.)*
+_(This task was swapped in from Prathamesh in exchange for P4-11; the Notion page is stale.)_
 
 **Three problems, one task.**
 
-*1. A bug that meant matching had never matched.* `findCalculationsForMatching` filtered
+_1. A bug that meant matching had never matched._ `findCalculationsForMatching` filtered
 `c.status = 'ACTIVE'`. ACTIVE is a `commission_plan` status; it has never been legal on
 `commission_calculation`, whose CHECK allows PROJECTED, ACCRUED, EARNED, RECEIVED,
 PARTIALLY_RECEIVED, REVERSED, SUPERSEDED, CLOSED and DISPUTED. **The query returned zero rows
@@ -160,7 +160,7 @@ perfectly looked like a lender that had paid nothing recognisable. Replaced with
 in contracts, and a test that reads migration 0040's CHECK and asserts every named status is
 legal — the test that would have caught it.
 
-*2. Statements were read by guessing.* The parser decided a file was a statement if its header
+_2. Statements were read by guessing._ The parser decided a file was a statement if its header
 row happened to contain "loan", "account", "customer", "commission" or "disburs", then inferred
 the columns. A bank wording its header differently was parsed wrongly **in silence**, and the
 number that came out was what the DSA believed it had been paid. `lender_statement_mapping`
@@ -172,7 +172,7 @@ bracketed reversal as a payment turns money taken back into money received. A br
 from a lender that says it writes MINUS is a hard error, not a guess. **Opt-in:** a lender with no
 mapping keeps the old behaviour, so nothing that reconciles today changed when this shipped.
 
-*3. Commission the lender never paid was invisible.* Matching walks the statement's lines, so it
+_3. Commission the lender never paid was invisible._ Matching walks the statement's lines, so it
 can find a payment that is short and one nobody expected — but not money that never arrived,
 because there is no line to walk. Silence was indistinguishable from "not yet". A sweep now walks
 the other way, over the calculations: after matching, every calculation for that lender and month
@@ -180,7 +180,7 @@ with no active match becomes a MISSING_REMITTANCE exception. Scoped to the state
 so the lender defines the scope; one exception per calculation ever, so re-matching raises
 nothing twice.
 
-*Plus automatic clawbacks.* A cancelled sanction inside the lender's clawback window now proposes
+_Plus automatic clawbacks._ A cancelled sanction inside the lender's clawback window now proposes
 a CLAWBACK adjustment per affected calculation. **It proposes; it never approves.** The service
 identity is minted with `adjustment.create` and deliberately without `adjustment.approve`,
 because SOD-07 exists so money going back out needs a second pair of eyes. Only
@@ -247,7 +247,7 @@ actually arrived, and paying partners — is mine. Seven tasks, six migrations."
 
 **1 — Start with the bug, not the feature.** "The clearest thing I can show you is something that
 was already broken. Commission matching filtered on status ACTIVE. That's a status that belongs to
-commission *plans*, not to calculations — it was never legal on that column. So the query returned
+commission _plans_, not to calculations — it was never legal on that column. So the query returned
 nothing, always. Every lender statement line came back unmatched. Matching had never once matched.
 I replaced it with three named status sets and wrote a test that reads the migration's own CHECK
 constraint and asserts each one is legal, so it can't drift again."

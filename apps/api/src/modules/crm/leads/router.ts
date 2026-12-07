@@ -218,9 +218,7 @@ export function createRouter(
   router.get('/leads/:id/assignments', async (req: Request, res: Response) => {
     const ctx = getRequestContext(req);
     const id = extractParamId(req);
-    const data = await deps.txRunner.withTenantTx(ctx, async (tx) =>
-      service.listAssignments(tx, ctx, id),
-    );
+    const data = await deps.txRunner.withTenantTx(ctx, async (tx) => service.listAssignments(tx, ctx, id));
     res.json({ data });
   });
 

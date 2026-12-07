@@ -57,46 +57,49 @@ flowchart TD
 ## 2. Test Environment, Seed Configuration & Demo Accounts
 
 ### 2.1 Runtime Environment
-| Environment Component | URL / Port | Startup Script / Command |
-|---|---|---|
-| **Web Application (Vite + React 18)** | `http://localhost:5173` | `npm run dev -w @dsa/web` |
-| **Modular Monolith API (Express 5)** | `http://localhost:3000` | `npm run dev -w @dsa/api` |
-| **Local Database (PostgreSQL 16 / Supabase)** | `localhost:54322` | `npm run db:start && npm run db:reset` |
-| **E2E Playwright Suite (Mocked)** | Headless / Headed | `npm run test:e2e` or `npx playwright test --headed` |
-| **Live Playwright Flow** | Headed real API | `npx playwright test -c playwright.live.config.ts --headed` |
+
+| Environment Component                         | URL / Port              | Startup Script / Command                                    |
+| --------------------------------------------- | ----------------------- | ----------------------------------------------------------- |
+| **Web Application (Vite + React 18)**         | `http://localhost:5173` | `npm run dev -w @dsa/web`                                   |
+| **Modular Monolith API (Express 5)**          | `http://localhost:3000` | `npm run dev -w @dsa/api`                                   |
+| **Local Database (PostgreSQL 16 / Supabase)** | `localhost:54322`       | `npm run db:start && npm run db:reset`                      |
+| **E2E Playwright Suite (Mocked)**             | Headless / Headed       | `npm run test:e2e` or `npx playwright test --headed`        |
+| **Live Playwright Flow**                      | Headed real API         | `npx playwright test -c playwright.live.config.ts --headed` |
 
 ### 2.2 Master Demo Accounts Directory (`vaibhav-finserv` & `demo-alpha`)
 
 #### A. Platform Super Admin (System Operator Realm)
+
 - **Account Email:** `vaibhav.qloax@gmail.com`
 - **Password:** not kept in the repository (DEF-12); ask the platform owner.
 - **Role Assignment:** `ROLE-PLATFORM-SUPERADMIN` (Platform Tenant `ten_01M4ZG67WTS51Q0XN7F1Y9CCYG`)
 - **Scope:** Global platform console, all tenants, feature flags, system orchestration.
 
 #### B. Active Organization: `vaibhav-finserv` (Vaibhav Finserv Private Limited)
+
 - **Tenant ID:** `ten_01M5V9DW51908MVT3D6P4M7NDA`
 - **Password (all roles):** not kept in the repository (DEF-12); ask the platform owner.
 - **Branches:** `MUM01` (Mumbai Central - 400008), `PUN01` (Pune Camp - 411001)
 
-| # | Role Persona | Full Name | Active Login Email | Password | Primary Branch | Data Scope Boundary | Mandatory MFA |
-|---|---|---|---|---|---|---|---|
-| **01** | **Platform Super Admin** | Vaibhav Superadmin | `vaibhav.qloax@gmail.com` | not in the repo | Platform Realm | Global platform (tenants, flags, master data) | Required |
-| **02** | **Tenant Admin** | Vaibhav Admin | `vaibhav+admin@qloax.com` | not in the repo | `MUM01` | Entire Tenant (`vaibhav-finserv`) organization | Required |
-| **03** | **Organisation Owner** | Vaibhav Owner | `vaibhav+owner@qloax.com` | not in the repo | `MUM01` | Entire Tenant portfolio, pipeline, finance, dual-control | Required |
-| **04** | **Branch Manager** | Vaibhav Branch Mgr | `vaibhav+branchmgr@qloax.com`| not in the repo | `MUM01` | `MUM01` Mumbai Central records exclusively | Discretionary |
-| **05** | **Team Manager** | Vaibhav Team Mgr | `vaibhav+teammgr@qloax.com` | not in the repo | `MUM01` | "MUM01 Sales Team" members (RM1, RM2, Sales) | Discretionary |
-| **06A**| **Relationship Manager 1**| Vaibhav RM 1 | `vaibhav+rm1@qloax.com` | not in the repo | `MUM01` | Personally assigned leads & applications (Mumbai) | Standard |
-| **06B**| **Relationship Manager 2**| Vaibhav RM 2 | `vaibhav+rm2@qloax.com` | not in the repo | `MUM01` | Personally assigned leads & applications (Mumbai) | Standard |
-| **06C**| **Relationship Manager (Pune)**| Vaibhav RM Pune | `vaibhav+rmpune@qloax.com` | not in the repo | `PUN01` | Personally assigned leads & applications (Pune) | Standard |
-| **07** | **Sales Executive** | Vaibhav Sales | `vaibhav+sales@qloax.com` | not in the repo | `MUM01` | Personally created/assigned intake leads only | Standard |
-| **08** | **Loan Operations** | Vaibhav Loan Ops | `vaibhav+loanops@qloax.com` | not in the repo | `MUM01` + `PUN01`| Multi-branch loan files, lender cases, disbursements | Required |
-| **09** | **Document Verifier** | Vaibhav Verifier | `vaibhav+verifier@qloax.com`| not in the repo | `MUM01` | Verification queue & checklist attestation | Standard |
-| **10** | **Compliance Officer** | Vaibhav Compliance | `vaibhav+compliance@qloax.com`| not in the repo | `MUM01` | Read-only tenant audit, privacy, incident logs | Required |
-| **11** | **Rule Author** | Vaibhav Rule Author | `vaibhav+ruleauthor@qloax.com`| not in the repo | `MUM01` | BRE Rule Sets draft, authoring & simulation | Required |
-| **12** | **Rule Approver** | Vaibhav Rule Approver| `vaibhav+ruleapprover@qloax.com`| not in the repo| `MUM01` | BRE Rule Sets approval, publishing & suspension | Required |
-| **13A**| **Finance Executive** | Vaibhav Finance | `vaibhav+finance@qloax.com` | not in the repo | `MUM01` | Commission calculation, invoice & payout preparation | Required |
-| **13B**| **Commission Approver**| Vaibhav Commission | `vaibhav+commission@qloax.com`| not in the repo| `MUM01` | Dual-control payout approval & UTR recording | Required |
-| **14** | **Customer (External)** | Kavya Deshmukh | External Borrower Link | 6-Digit OTP | N/A | Public one-time token upload link with 2FA OTP gate | 6-Digit OTP |
+| #       | Role Persona                    | Full Name             | Active Login Email               | Password        | Primary Branch    | Data Scope Boundary                                      | Mandatory MFA |
+| ------- | ------------------------------- | --------------------- | -------------------------------- | --------------- | ----------------- | -------------------------------------------------------- | ------------- |
+| **01**  | **Platform Super Admin**        | Vaibhav Superadmin    | `vaibhav.qloax@gmail.com`        | not in the repo | Platform Realm    | Global platform (tenants, flags, master data)            | Required      |
+| **02**  | **Tenant Admin**                | Vaibhav Admin         | `vaibhav+admin@qloax.com`        | not in the repo | `MUM01`           | Entire Tenant (`vaibhav-finserv`) organization           | Required      |
+| **03**  | **Organisation Owner**          | Vaibhav Owner         | `vaibhav+owner@qloax.com`        | not in the repo | `MUM01`           | Entire Tenant portfolio, pipeline, finance, dual-control | Required      |
+| **04**  | **Branch Manager**              | Vaibhav Branch Mgr    | `vaibhav+branchmgr@qloax.com`    | not in the repo | `MUM01`           | `MUM01` Mumbai Central records exclusively               | Discretionary |
+| **05**  | **Team Manager**                | Vaibhav Team Mgr      | `vaibhav+teammgr@qloax.com`      | not in the repo | `MUM01`           | "MUM01 Sales Team" members (RM1, RM2, Sales)             | Discretionary |
+| **06A** | **Relationship Manager 1**      | Vaibhav RM 1          | `vaibhav+rm1@qloax.com`          | not in the repo | `MUM01`           | Personally assigned leads & applications (Mumbai)        | Standard      |
+| **06B** | **Relationship Manager 2**      | Vaibhav RM 2          | `vaibhav+rm2@qloax.com`          | not in the repo | `MUM01`           | Personally assigned leads & applications (Mumbai)        | Standard      |
+| **06C** | **Relationship Manager (Pune)** | Vaibhav RM Pune       | `vaibhav+rmpune@qloax.com`       | not in the repo | `PUN01`           | Personally assigned leads & applications (Pune)          | Standard      |
+| **07**  | **Sales Executive**             | Vaibhav Sales         | `vaibhav+sales@qloax.com`        | not in the repo | `MUM01`           | Personally created/assigned intake leads only            | Standard      |
+| **08**  | **Loan Operations**             | Vaibhav Loan Ops      | `vaibhav+loanops@qloax.com`      | not in the repo | `MUM01` + `PUN01` | Multi-branch loan files, lender cases, disbursements     | Required      |
+| **09**  | **Document Verifier**           | Vaibhav Verifier      | `vaibhav+verifier@qloax.com`     | not in the repo | `MUM01`           | Verification queue & checklist attestation               | Standard      |
+| **10**  | **Compliance Officer**          | Vaibhav Compliance    | `vaibhav+compliance@qloax.com`   | not in the repo | `MUM01`           | Read-only tenant audit, privacy, incident logs           | Required      |
+| **11**  | **Rule Author**                 | Vaibhav Rule Author   | `vaibhav+ruleauthor@qloax.com`   | not in the repo | `MUM01`           | BRE Rule Sets draft, authoring & simulation              | Required      |
+| **12**  | **Rule Approver**               | Vaibhav Rule Approver | `vaibhav+ruleapprover@qloax.com` | not in the repo | `MUM01`           | BRE Rule Sets approval, publishing & suspension          | Required      |
+| **13A** | **Finance Executive**           | Vaibhav Finance       | `vaibhav+finance@qloax.com`      | not in the repo | `MUM01`           | Commission calculation, invoice & payout preparation     | Required      |
+| **13B** | **Commission Approver**         | Vaibhav Commission    | `vaibhav+commission@qloax.com`   | not in the repo | `MUM01`           | Dual-control payout approval & UTR recording             | Required      |
+| **14**  | **Customer (External)**         | Kavya Deshmukh        | External Borrower Link           | 6-Digit OTP     | N/A               | Public one-time token upload link with 2FA OTP gate      | 6-Digit OTP   |
 
 > **Note on Legacy Synthetic Demo Seed (`demo-alpha`):**  
 > For legacy scripts configured with `@alpha.com` (`admin@alpha.com`, `owner@alpha.com`, `rm1@alpha.com`, etc.), those accounts remain active in tenant `demo-alpha` as a secondary testing baseline.
@@ -108,15 +111,17 @@ flowchart TD
 To ensure end-to-end traceability across all 14 personas, the test suite utilizes pre-defined, standardized synthetic entities.
 
 ### 3.1 Standard Leads Register
-| Lead Identifier | Applicant Name | Mobile (Masked in UI) | Email Address | Pincode | Branch | Product Category | Indicative Amount | Ingestion Channel | Purpose in Test Suite |
-|---|---|---|---|---|---|---|---|---|---|
-| **Lead A** | **Kavya Deshmukh** | `9876501234` (`••••••1234`) | `kavya.deshmukh@example.com` | `400008` | `MUM01` | Personal Loan (`PL`) | ₹3,00,000 | Walk-in ("Branch booth") | **Primary Golden Path Lifecycle Candidate** |
-| **Lead B** | Kavya D | `9876501234` (`••••••1234`) | `kavya.d@example.com` | `400008` | `MUM01` | Personal Loan (`PL`) | ₹2,50,000 | Phone Inbound | **Duplicate Detection Test (Same Mobile)** |
-| **Lead C** | (Blank) | `12345` | `not-an-email` | `01234` | `MUM01` | Personal Loan (`PL`) | -₹50,000 | Phone Inbound | **Form Validation & Negative Edge Cases** |
-| **Lead D** | Arjun Mehta | `9876509876` (`••••••9876`) | `arjun.mehta@example.com` | `411001` | `PUN01` | Business Loan (`BL`) | ₹12,00,000 | Referral Connector | **Cross-Branch Data Isolation (Pune Branch)** |
-| **Lead E** | Neha Iyer | `9876511111` (`••••••1111`) | `neha.iyer@example.com` | `400008` | `MUM01` | Home Loan (`HL`) | ₹45,00,000 | Digital Web Ingestion | **Batch CSV Import & Disqualification Flow** |
+
+| Lead Identifier | Applicant Name     | Mobile (Masked in UI)       | Email Address                | Pincode  | Branch  | Product Category     | Indicative Amount | Ingestion Channel        | Purpose in Test Suite                         |
+| --------------- | ------------------ | --------------------------- | ---------------------------- | -------- | ------- | -------------------- | ----------------- | ------------------------ | --------------------------------------------- |
+| **Lead A**      | **Kavya Deshmukh** | `9876501234` (`••••••1234`) | `kavya.deshmukh@example.com` | `400008` | `MUM01` | Personal Loan (`PL`) | ₹3,00,000         | Walk-in ("Branch booth") | **Primary Golden Path Lifecycle Candidate**   |
+| **Lead B**      | Kavya D            | `9876501234` (`••••••1234`) | `kavya.d@example.com`        | `400008` | `MUM01` | Personal Loan (`PL`) | ₹2,50,000         | Phone Inbound            | **Duplicate Detection Test (Same Mobile)**    |
+| **Lead C**      | (Blank)            | `12345`                     | `not-an-email`               | `01234`  | `MUM01` | Personal Loan (`PL`) | -₹50,000          | Phone Inbound            | **Form Validation & Negative Edge Cases**     |
+| **Lead D**      | Arjun Mehta        | `9876509876` (`••••••9876`) | `arjun.mehta@example.com`    | `411001` | `PUN01` | Business Loan (`BL`) | ₹12,00,000        | Referral Connector       | **Cross-Branch Data Isolation (Pune Branch)** |
+| **Lead E**      | Neha Iyer          | `9876511111` (`••••••1111`) | `neha.iyer@example.com`      | `400008` | `MUM01` | Home Loan (`HL`)     | ₹45,00,000        | Digital Web Ingestion    | **Batch CSV Import & Disqualification Flow**  |
 
 ### 3.2 Lead A Downstream Financial Terms
+
 - **Applicant Profile:** Salaried, Monthly Income: ₹75,000, Employer: Standard Corp.
 - **Approved Lender:** `Demo Bank` (Type: Commercial Scheduled Bank).
 - **Lender Submission Channel:** Lender Partner Portal (`DEMO-REF-0001`).
@@ -160,20 +165,20 @@ sequenceDiagram
 
 ### Detailed Golden Path Execution Protocol
 
-| Step | Persona | Screen / URL | Exact Action & Input Data | Expected Verification Result |
-|---|---|---|---|---|
-| **01** | **Tenant Admin** | `/admin/branches` & `/users` | Verify branch `MUM01` exists; verify active status of `sales1`, `rm1`, `branchmgr`, `loanops`. | Environment confirmed ready for lifecycle test. |
-| **02** | **Rule Author → Approver** | `/rules` | **Rekha:** Create rule set `TST Demo lead routing`, simulate with (PL, ₹3,00,000, 400008), submit. **Ravi:** Review, approve, publish to production. | Version status shows `ACTIVE`. Approver differs from author (`SOD-01` verified). |
-| **03** | **Sales Executive** | `/leads/new` | Fill Kavya Deshmukh, `9876501234`, `kavya.deshmukh@example.com`, `400008`, PL, ₹3,00,000. Consent: Loan Processing + Contact, In Person, `v1.0`. Click **Attempt Contact** → **Mark In Progress**. | Lead state moves from `NEW` → `CONTACT_ATTEMPTED` → `IN_PROGRESS`. Activity logged. |
-| **04** | **Branch Manager** | `/leads` → Detail | Open Kavya's lead. Click **Assign**. Target: `Riya RM (rm1@alpha.com)`, Reason: `Workload Balancing`. | Assigned owner updates to Riya. Audit captures reassignment with rationale. |
-| **05** | **Relationship Manager** | `/leads` → Detail | Open assigned lead. Click **Qualify Lead** (Salaried, Income: ₹75,000, Requested: ₹3,00,000). Click **Convert to Loan Application**. | Lead state: `CONVERTED`. Application `app_kavya_001` created atomically. |
-| **06** | **Loan Operations** | `/document-sharing` | Click **New Customer Upload Link**. Select Kavya's application, ID-proof checklist item, expiry: 7 days. Copy secure token URL. | One-time secure URL generated. Link status: `ACTIVE`. |
-| **07** | **Public Customer** | `/upload/<token>` (Incognito) | Open link in private window. Enter 6-digit OTP sent to masked contact. Upload `kavya-id-proof.pdf` (Synthetic PDF, 120 KB). | Upload banner shows success. Portal state: `1 of 1 Uploaded`. |
-| **08** | **Document Verifier** | `/verifications/workbench` | Select Kavya's ID document. Tick **Attest Checklist Document**. Select Verdict: `Positive`. Click **Complete Verification Assessment**. | Document status transitions to `VERIFIED`. Verifier identity and timestamp attested. |
-| **09** | **Loan Operations** | `/lender-cases` & `/sanctions` | 1. Create Lender Attempt: Lender `Demo Bank`, Ref `DEMO-REF-0001`.<br/>2. Transition status: `SANCTIONED` (₹2,80,000, 11.5%, 36 mos).<br/>3. Record Tranche #1: ₹1,40,000, Account `LA000000123`, UTR `UTR0000000001`. | Sanction recorded. Tranche logged with status `PENDING_VERIFICATION`. |
-| **10** | **Branch Manager / Owner** | `/sanctions/<caseId>` | Log in as Bhavna Branch (or Omkar Owner). Open Tranche #1. Click **VERIFY Tranche**. (Lata is blocked from verifying own entry). | Tranche status: `VERIFIED`. Dual-control maker-checker enforced (`SOD-04`). |
-| **11** | **Organisation Owner** | `/commission` & `/payouts` | 1. `/commission`: Verify 1% statement generated (₹1,400.00).<br/>2. `/invoices`: Pick the accounting month and click **Accounting export**; confirm the CSV carries the invoice with its taxable value, GST and TDS.<br/>3. `/payouts`: Prepare payout batch and approve. | Commission recognized. Accounting export reconciles to the invoice. Payout approved. |
-| **12** | **Compliance Officer** | `/audit` & `/privacy` | 1. `/audit`: Click **Verify Chain Integrity**.<br/>2. `/privacy`: Inspect Kavya's active consent & open **Data Sharing Manifest** for Demo Bank. | Cryptographic hash chain passes with zero tampering. Manifest shows exact sharing metadata. |
+| Step   | Persona                    | Screen / URL                   | Exact Action & Input Data                                                                                                                                                                                                                                                 | Expected Verification Result                                                                |
+| ------ | -------------------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| **01** | **Tenant Admin**           | `/admin/branches` & `/users`   | Verify branch `MUM01` exists; verify active status of `sales1`, `rm1`, `branchmgr`, `loanops`.                                                                                                                                                                            | Environment confirmed ready for lifecycle test.                                             |
+| **02** | **Rule Author → Approver** | `/rules`                       | **Rekha:** Create rule set `TST Demo lead routing`, simulate with (PL, ₹3,00,000, 400008), submit. **Ravi:** Review, approve, publish to production.                                                                                                                      | Version status shows `ACTIVE`. Approver differs from author (`SOD-01` verified).            |
+| **03** | **Sales Executive**        | `/leads/new`                   | Fill Kavya Deshmukh, `9876501234`, `kavya.deshmukh@example.com`, `400008`, PL, ₹3,00,000. Consent: Loan Processing + Contact, In Person, `v1.0`. Click **Attempt Contact** → **Mark In Progress**.                                                                        | Lead state moves from `NEW` → `CONTACT_ATTEMPTED` → `IN_PROGRESS`. Activity logged.         |
+| **04** | **Branch Manager**         | `/leads` → Detail              | Open Kavya's lead. Click **Assign**. Target: `Riya RM (rm1@alpha.com)`, Reason: `Workload Balancing`.                                                                                                                                                                     | Assigned owner updates to Riya. Audit captures reassignment with rationale.                 |
+| **05** | **Relationship Manager**   | `/leads` → Detail              | Open assigned lead. Click **Qualify Lead** (Salaried, Income: ₹75,000, Requested: ₹3,00,000). Click **Convert to Loan Application**.                                                                                                                                      | Lead state: `CONVERTED`. Application `app_kavya_001` created atomically.                    |
+| **06** | **Loan Operations**        | `/document-sharing`            | Click **New Customer Upload Link**. Select Kavya's application, ID-proof checklist item, expiry: 7 days. Copy secure token URL.                                                                                                                                           | One-time secure URL generated. Link status: `ACTIVE`.                                       |
+| **07** | **Public Customer**        | `/upload/<token>` (Incognito)  | Open link in private window. Enter 6-digit OTP sent to masked contact. Upload `kavya-id-proof.pdf` (Synthetic PDF, 120 KB).                                                                                                                                               | Upload banner shows success. Portal state: `1 of 1 Uploaded`.                               |
+| **08** | **Document Verifier**      | `/verifications/workbench`     | Select Kavya's ID document. Tick **Attest Checklist Document**. Select Verdict: `Positive`. Click **Complete Verification Assessment**.                                                                                                                                   | Document status transitions to `VERIFIED`. Verifier identity and timestamp attested.        |
+| **09** | **Loan Operations**        | `/lender-cases` & `/sanctions` | 1. Create Lender Attempt: Lender `Demo Bank`, Ref `DEMO-REF-0001`.<br/>2. Transition status: `SANCTIONED` (₹2,80,000, 11.5%, 36 mos).<br/>3. Record Tranche #1: ₹1,40,000, Account `LA000000123`, UTR `UTR0000000001`.                                                    | Sanction recorded. Tranche logged with status `PENDING_VERIFICATION`.                       |
+| **10** | **Branch Manager / Owner** | `/sanctions/<caseId>`          | Log in as Bhavna Branch (or Omkar Owner). Open Tranche #1. Click **VERIFY Tranche**. (Lata is blocked from verifying own entry).                                                                                                                                          | Tranche status: `VERIFIED`. Dual-control maker-checker enforced (`SOD-04`).                 |
+| **11** | **Organisation Owner**     | `/commission` & `/payouts`     | 1. `/commission`: Verify 1% statement generated (₹1,400.00).<br/>2. `/invoices`: Pick the accounting month and click **Accounting export**; confirm the CSV carries the invoice with its taxable value, GST and TDS.<br/>3. `/payouts`: Prepare payout batch and approve. | Commission recognized. Accounting export reconciles to the invoice. Payout approved.        |
+| **12** | **Compliance Officer**     | `/audit` & `/privacy`          | 1. `/audit`: Click **Verify Chain Integrity**.<br/>2. `/privacy`: Inspect Kavya's active consent & open **Data Sharing Manifest** for Demo Bank.                                                                                                                          | Cryptographic hash chain passes with zero tampering. Manifest shows exact sharing metadata. |
 
 ---
 
@@ -184,6 +189,7 @@ sequenceDiagram
 ### Persona 01: Platform Super Admin (`ROLE-PLATFORM-SUPER-ADMIN`)
 
 #### 1. Persona Profile & Access Boundary
+
 - **Login:** Platform Operator (`platform.admin@qloax.com`)
 - **Realm:** Platform Operator Realm (External to customer tenant workspaces)
 - **Data Scope:** Global tenants directory, feature flag management, background system jobs, release orchestration, and tenant support access requests.
@@ -193,6 +199,7 @@ sequenceDiagram
 #### 2. Screen-by-Screen E2E Test Cases / Demo Scripts
 
 ##### TC-PSA-01: Tenant Directory Management & Organization Provisioning
+
 - **Screen:** `/platform-admin` (Tab: Tenants Directory)
 - **Objective:** Verify multi-tenant isolation, directory listing, and new tenant onboarding.
 - **Demo Script & Steps:**
@@ -204,6 +211,7 @@ sequenceDiagram
 - **Why You Do This:** Real-world NBFC SaaS platforms host multiple competing financial entities. Multi-tenancy must be strictly bounded at the data layer so Tenant A can never leak records to Tenant B.
 
 ##### TC-PSA-02: Tenant Feature Flags Orchestration & Circuit Breakers
+
 - **Screen:** `/platform-admin` (Tab: Feature Flags)
 - **Objective:** Dynamically toggle experimental capabilities (e.g. Eligibility Engine, Supabase Document Storage) per tenant.
 - **Demo Script & Steps:**
@@ -215,6 +223,7 @@ sequenceDiagram
 - **Why You Do This:** Allows controlled beta rollouts, emergency feature disabling during outages, and tier-based feature gating.
 
 ##### TC-PSA-03: Timed Support Access Request & Boundary Enforcement
+
 - **Screen:** `/platform-admin` (Tab: Support Access)
 - **Objective:** Verify platform support cannot access tenant data without formal tenant admin authorization.
 - **Demo Script & Steps:**
@@ -231,6 +240,7 @@ sequenceDiagram
 ### Persona 02: Tenant Admin (`ROLE-TENANT-ADMIN`)
 
 #### 1. Persona Profile & Access Boundary
+
 - **Login:** Asha Admin (`admin@alpha.com`)
 - **Data Scope:** Full organization governance across all branches, queues, users, roles, and system configuration.
 - **Allowed Sidebar Routes:** Workspace (`/`, `/tasks`, `/activity`, `/messaging`, `/notifications`, `/grievances`), Sales & CRM (`/leads`, `/customers`), Loan Origination (`/applications`, `/eligibility`, `/lender-cases`, `/sanctions`, `/documents`, `/document-sharing`, `/verifications`), Partners & Operations (`/workforce`, `/connectors`, `/connector-portal`), Analytics & Performance (`/performance`, `/targets`, `/leaderboard`, `/reports`), Governance & Administration (`/admin/organisation`, `/admin/branches`, `/admin/teams`, `/admin/queues`, `/users`, `/roles`, `/config`, `/admin/import-export`, `/audit`, `/privacy`, `/approvals`, `/incidents`, `/security`).
@@ -239,6 +249,7 @@ sequenceDiagram
 #### 2. Screen-by-Screen E2E Test Cases / Demo Scripts
 
 ##### TC-TA-01: Branch & Operational Queue Provisioning
+
 - **Screen:** `/admin/branches` & `/admin/queues`
 - **Objective:** Create a new branch office and establish automated intake work queues.
 - **Demo Script & Steps:**
@@ -250,6 +261,7 @@ sequenceDiagram
 - **Why You Do This:** Branch codes form the core data partition boundary. Duplicate branches would cause lead misrouting and reporting distortion.
 
 ##### TC-TA-02: Staff User Onboarding & Mobile E.164 Strict Validation
+
 - **Screen:** `/users` → **Create User**
 - **Objective:** Provision a new staff member with branch assignment and validate phone number standards.
 - **Demo Script & Steps:**
@@ -262,6 +274,7 @@ sequenceDiagram
 - **Why You Do This:** Standardized phone numbers are critical for SMS OTP delivery and duplicate phone number hashing algorithms.
 
 ##### TC-TA-03: Custom Role Creation & Privilege Escalation Guard
+
 - **Screen:** `/roles` → **Create Custom Role**
 - **Objective:** Create granular role permissions while verifying the system blocks privilege escalation.
 - **Demo Script & Steps:**
@@ -273,6 +286,7 @@ sequenceDiagram
 - **Why You Do This:** Prevents rogue administrators from elevating their own accounts into superuser or financial execution roles.
 
 ##### TC-TA-04: Batch Lead CSV Ingestion with Synthetic Row Validation
+
 - **Screen:** `/admin/import-export`
 - **Objective:** Test bulk lead ingestion, header validation, and inline syntax error checking.
 - **Demo Script & Steps:**
@@ -288,6 +302,7 @@ sequenceDiagram
 ### Persona 03: Organisation Owner (`ROLE-ORGANISATION-OWNER`)
 
 #### 1. Persona Profile & Access Boundary
+
 - **Login:** Omkar Owner (`owner@alpha.com`)
 - **Data Scope:** Full executive visibility across all branches, commission statements, invoices, and audit trails.
 - **Allowed Sidebar Routes:** All workspace, sales, loan origination, analytics, performance, and finance screens (`/commission`, `/payouts`, `/invoices`, `/reconciliation`, `/performance`, `/targets`, `/reports`, `/audit`). `/ledger` was removed by P0-06.
@@ -296,6 +311,7 @@ sequenceDiagram
 #### 2. Screen-by-Screen E2E Test Cases / Demo Scripts
 
 ##### TC-OWN-01: Executive Portfolio Analytics & Sourcing Funnel
+
 - **Screen:** `/reports` & `/performance`
 - **Objective:** Evaluate business pipeline health, conversion rates, and branch velocity.
 - **Demo Script & Steps:**
@@ -307,6 +323,7 @@ sequenceDiagram
 - **Why You Do This:** Executive leadership relies on accurate portfolio velocity to allocate lending capital and branch resources.
 
 ##### TC-OWN-02: Target Setting & Sourcing Quota Allocation
+
 - **Screen:** `/targets`
 - **Objective:** Configure monthly conversion quotas for teams and relationship managers.
 - **Demo Script & Steps:**
@@ -317,6 +334,7 @@ sequenceDiagram
 - **Why You Do This:** Drives sales performance tracking against NBFC disbursement goals.
 
 ##### TC-OWN-03: Dual-Control Payout Release & Financial Maker-Checker
+
 - **Screen:** `/payouts`
 - **Objective:** Ensure dual-control financial authorization on partner referral payouts.
 - **Demo Script & Steps:**
@@ -333,6 +351,7 @@ sequenceDiagram
 ### Persona 04: Branch Manager (`ROLE-BRANCH-MANAGER`)
 
 #### 1. Persona Profile & Access Boundary
+
 - **Login:** Bhavna Branch (`branchmgr@alpha.com`)
 - **Data Scope:** Strictly limited to `MUM01` (Mumbai Central) branch records.
 - **Allowed Sidebar Routes:** `/leads`, `/customers`, `/tasks`, `/activity`, `/messaging`, `/applications`, `/lender-cases`, `/sanctions`, `/documents`, `/document-sharing`, `/verifications`, `/connectors`, `/privacy`, `/approvals`.
@@ -342,6 +361,7 @@ sequenceDiagram
 #### 2. Screen-by-Screen E2E Test Cases / Demo Scripts
 
 ##### TC-BM-01: Branch Pipeline Triage & Geographic Isolation Check
+
 - **Screen:** `/leads`
 - **Objective:** Verify branch manager sees Mumbai records while Pune records are completely masked.
 - **Demo Script & Steps:**
@@ -353,6 +373,7 @@ sequenceDiagram
 - **Why You Do This:** In retail financial sourcing, cross-branch data poaching creates internal conflict and violates customer branch jurisdiction.
 
 ##### TC-BM-02: Lead Reassignment with Mandatory Audit Reason Code
+
 - **Screen:** `/leads/<leadId>` → **Assign**
 - **Objective:** Reassign lead between branch staff members with mandatory justification.
 - **Demo Script & Steps:**
@@ -366,6 +387,7 @@ sequenceDiagram
 - **Why You Do This:** Fair distribution of business leads prevents favoritism and ensures SLA adherence.
 
 ##### TC-BM-03: Disbursement Tranche Verification (Maker-Checker Oversight)
+
 - **Screen:** `/sanctions/<caseId>`
 - **Objective:** Execute secondary verification on disbursement tranches entered by Loan Operations.
 - **Demo Script & Steps:**
@@ -382,6 +404,7 @@ sequenceDiagram
 ### Persona 05: Team Manager (`ROLE-TEAM-MANAGER`)
 
 #### 1. Persona Profile & Access Boundary
+
 - **Login:** Tarun Team (`teammgr@alpha.com`)
 - **Data Scope:** Team "MUM01 Sales" members only (Riya RM, Rohan RM, Sameer Sales).
 - **Allowed Sidebar Routes:** `/leads`, `/customers`, `/tasks`, `/activity`, `/messaging`, `/applications`, `/eligibility`, `/lender-cases`, `/documents`, `/workforce`, `/privacy`.
@@ -390,6 +413,7 @@ sequenceDiagram
 #### 2. Screen-by-Screen E2E Test Cases / Demo Scripts
 
 ##### TC-TM-01: Team Lead Balancing & Internal Reassignment
+
 - **Screen:** `/leads`
 - **Objective:** Monitor sales team queue and redistribute workloads.
 - **Demo Script & Steps:**
@@ -401,6 +425,7 @@ sequenceDiagram
 - **Why You Do This:** Prevents lead aging and SLA breaches when individual sales reps are overwhelmed.
 
 ##### TC-TM-02: Workforce Capacity & Real-Time Availability Roster
+
 - **Screen:** `/workforce`
 - **Objective:** Manage operational availability of sales reps to control automated BRE lead routing.
 - **Demo Script & Steps:**
@@ -413,6 +438,7 @@ sequenceDiagram
 - **Why You Do This:** High-velocity lead desks cannot afford leads being assigned to staff on emergency leave.
 
 ##### TC-TM-03: Team Task & SLA Supervision
+
 - **Screen:** `/tasks`
 - **Objective:** Delegate critical customer follow-ups and monitor task completion.
 - **Demo Script & Steps:**
@@ -427,6 +453,7 @@ sequenceDiagram
 ### Persona 06: Relationship Manager (`ROLE-RELATIONSHIP-MANAGER`)
 
 #### 1. Persona Profile & Access Boundary
+
 - **Login:** Riya RM (`rm1@alpha.com`)
 - **Data Scope:** Strictly limited to personally assigned leads, customers, and applications.
 - **Allowed Sidebar Routes:** `/leads`, `/customers`, `/tasks`, `/activity`, `/messaging`, `/applications`, `/eligibility`, `/lender-cases`, `/documents`, `/verifications`, `/privacy`, `/security`.
@@ -435,6 +462,7 @@ sequenceDiagram
 #### 2. Screen-by-Screen E2E Test Cases / Demo Scripts
 
 ##### TC-RM-01: Proactive Lead Intake Validation & Phone Validation
+
 - **Screen:** `/leads/new`
 - **Objective:** Capture direct customer intake while testing client-side validation barriers.
 - **Demo Script & Steps:**
@@ -451,6 +479,7 @@ sequenceDiagram
 - **Why You Do This:** Invalid borrower contact information completely wastes outbound calling efforts.
 
 ##### TC-RM-02: Real-Time Mobile Duplicate Detection & Banner Surfacing
+
 - **Screen:** `/leads/new`
 - **Objective:** Verify system detects existing mobile numbers and flags duplicate leads.
 - **Demo Script & Steps:**
@@ -463,6 +492,7 @@ sequenceDiagram
 - **Why You Do This:** Multiple sourcing agents frequently enter the same borrower. De-duplication prevents customer harassment and commission fraud.
 
 ##### TC-RM-03: Multi-Purpose DPDP Consent Recording & Verification
+
 - **Screen:** `/leads/new` & `/privacy`
 - **Objective:** Enforce explicit consent collection under Digital Personal Data Protection (DPDP) Act standards.
 - **Demo Script & Steps:**
@@ -474,6 +504,7 @@ sequenceDiagram
 - **Why You Do This:** Regulatory mandate: Indian DPDP Act mandates explicit, purpose-limited consent prior to processing financial data.
 
 ##### TC-RM-04: Customer Qualification & Financial Viability Assessment
+
 - **Screen:** `/leads/<id>` → **Qualify Lead**
 - **Objective:** Evaluate applicant income against loan ticket size.
 - **Demo Script & Steps:**
@@ -487,6 +518,7 @@ sequenceDiagram
 - **Why You Do This:** Sifting non-viable applicants early preserves back-office underwriting capacity.
 
 ##### TC-RM-05: Atomic Conversion from Lead to Customer & Loan Application
+
 - **Screen:** `/leads/<id>` → **Convert**
 - **Objective:** Perform transactional conversion of lead into customer entity and loan application.
 - **Demo Script & Steps:**
@@ -499,6 +531,7 @@ sequenceDiagram
 - **Why You Do This:** Prevents duplicate application generation and maintains strict entity lineage.
 
 ##### TC-RM-06: Read & Assessment Eligibility Engine Execution
+
 - **Screen:** `/eligibility`
 - **Objective:** Run automated credit and policy evaluation on the new loan application.
 - **Demo Script & Steps:**
@@ -515,6 +548,7 @@ sequenceDiagram
 ### Persona 07: Sales Executive (`ROLE-SALES-EXECUTIVE`)
 
 #### 1. Persona Profile & Access Boundary
+
 - **Login:** Sameer Sales (`sales1@alpha.com`)
 - **Data Scope:** Intake leads created by or assigned to Sameer.
 - **Allowed Sidebar Routes:** `/leads`, `/customers`, `/tasks`, `/activity`, `/messaging`, `/notifications`, `/privacy`, `/security`.
@@ -524,6 +558,7 @@ sequenceDiagram
 #### 2. Screen-by-Screen E2E Test Cases / Demo Scripts
 
 ##### TC-SE-01: Walk-In Lead Capture & Field Sanitation
+
 - **Screen:** `/leads/new`
 - **Objective:** Capture borrower walk-in details at branch booth.
 - **Demo Script & Steps:**
@@ -535,6 +570,7 @@ sequenceDiagram
 - **Why You Do This:** Frontline sales reps need quick, responsive forms that enforce data hygiene on the fly.
 
 ##### TC-SE-02: Contact Attempt Logging & State Progression
+
 - **Screen:** `/leads/<id>`
 - **Objective:** Progress lead from `NEW` to `IN_PROGRESS` through recorded outreach.
 - **Demo Script & Steps:**
@@ -547,6 +583,7 @@ sequenceDiagram
 - **Why You Do This:** Ensures management can distinguish fresh unworked leads from active conversations.
 
 ##### TC-SE-03: Access Boundary Enforcement (Negative Test)
+
 - **Screen:** Direct URL Navigation
 - **Objective:** Confirm sales reps cannot access underwriting, applications, or finance screens.
 - **Demo Script & Steps:**
@@ -562,6 +599,7 @@ sequenceDiagram
 ### Persona 08: Loan Operations (`ROLE-LOAN-OPERATIONS`)
 
 #### 1. Persona Profile & Access Boundary
+
 - **Login:** Lata Loan Ops (`loanops@alpha.com`)
 - **Data Scope:** Multi-branch (`MUM01` + `PUN01`) loan processing back office.
 - **Allowed Sidebar Routes:** `/tasks`, `/activity`, `/messaging`, `/applications`, `/eligibility`, `/lender-cases`, `/sanctions`, `/documents`, `/document-sharing`, `/verifications`, `/verifications/workbench`, `/connectors`, `/connector-portal`, `/approvals`.
@@ -570,6 +608,7 @@ sequenceDiagram
 #### 2. Screen-by-Screen E2E Test Cases / Demo Scripts
 
 ##### TC-LO-01: Time-Limited Secure Upload Link Generation
+
 - **Screen:** `/document-sharing` → **Customer Upload Links**
 - **Objective:** Create a secure, time-bounded document submission link for the borrower.
 - **Demo Script & Steps:**
@@ -584,6 +623,7 @@ sequenceDiagram
 - **Why You Do This:** Borrowers should never email sensitive identity documents over unencrypted channels.
 
 ##### TC-LO-02: Document Checklist Management & Staff Upload
+
 - **Screen:** `/documents`
 - **Objective:** Manage required file checklists, view customer uploads, and perform staff uploads.
 - **Demo Script & Steps:**
@@ -597,6 +637,7 @@ sequenceDiagram
 - **Why You Do This:** Lenders reject incomplete files. The checklist guarantees 100% document completeness before package submission.
 
 ##### TC-LO-03: Lender Package Submission & Reference Tracking
+
 - **Screen:** `/lender-cases` → **New Lender Attempt**
 - **Objective:** Package application documents and submit file to partner lending institution.
 - **Demo Script & Steps:**
@@ -610,6 +651,7 @@ sequenceDiagram
 - **Why You Do This:** Maintains exact audit trail of when and where borrower documents were distributed.
 
 ##### TC-LO-04: Lender Query Resolution Workflow
+
 - **Screen:** `/lender-cases/<caseId>`
 - **Objective:** Log underwriting queries raised by the bank and record responses.
 - **Demo Script & Steps:**
@@ -622,6 +664,7 @@ sequenceDiagram
 - **Why You Do This:** Faster query turnaround directly shortens loan sanction turn-around time (TAT).
 
 ##### TC-LO-05: Sanction Terms Recording & Boundary Validation
+
 - **Screen:** `/lender-cases/<caseId>` → **Update Status** → `SANCTIONED`
 - **Objective:** Record bank sanction letter terms and validate loan parameters.
 - **Demo Script & Steps:**
@@ -634,6 +677,7 @@ sequenceDiagram
 - **Why You Do This:** Sanction terms form the legal basis for disbursement and commission calculations.
 
 ##### TC-LO-06: Disbursement Tranche Entry & Tranche Boundary Checks
+
 - **Screen:** `/sanctions/<caseId>` → **Record Disbursement Tranche**
 - **Objective:** Log bank loan payout with UTR and account reference.
 - **Demo Script & Steps:**
@@ -650,6 +694,7 @@ sequenceDiagram
 ### Persona 09: Document Verifier (`ROLE-DOCUMENT-VERIFIER`)
 
 #### 1. Persona Profile & Access Boundary
+
 - **Login:** Vikram Verifier (`verifier@alpha.com` or `tst.trainee`)
 - **Data Scope:** Document review queue across all loan applications.
 - **Allowed Sidebar Routes:** `/applications`, `/eligibility`, `/lender-cases`, `/documents`, `/verifications`, `/verifications/workbench`, `/activity`.
@@ -659,6 +704,7 @@ sequenceDiagram
 #### 2. Screen-by-Screen E2E Test Cases / Demo Scripts
 
 ##### TC-DV-01: Document Review Queue & Read-Only Inspection
+
 - **Screen:** `/documents`
 - **Objective:** Verify verifier can inspect uploaded files but cannot upload or waive items.
 - **Demo Script & Steps:**
@@ -670,6 +716,7 @@ sequenceDiagram
 - **Why You Do This:** A verifier should objectively inspect evidence, not upload documents on behalf of applicants.
 
 ##### TC-DV-02: Verification Workbench Attestation (Positive Verdict)
+
 - **Screen:** `/verifications/workbench`
 - **Objective:** Perform legal attestation of document authenticity.
 - **Demo Script & Steps:**
@@ -683,6 +730,7 @@ sequenceDiagram
 - **Why You Do This:** Underwriting fraud defense: institutions must prove who verified every identity document.
 
 ##### TC-DV-03: Negative Verdict & Defect Reason Logging
+
 - **Screen:** `/verifications/workbench`
 - **Objective:** Reject substandard or unreadable documents with actionable reasons.
 - **Demo Script & Steps:**
@@ -700,6 +748,7 @@ sequenceDiagram
 ### Persona 10: Compliance Officer (`ROLE-COMPLIANCE-OFFICER`)
 
 #### 1. Persona Profile & Access Boundary
+
 - **Login:** Chetan Compliance (`compliance@alpha.com`)
 - **Data Scope:** Organization-wide read-only access to audit logs, consent registers, and security events.
 - **Allowed Sidebar Routes:** `/leads`, `/customers`, `/applications`, `/eligibility`, `/lender-cases`, `/documents`, `/verifications`, `/audit`, `/privacy`, `/incidents`, `/security`.
@@ -709,6 +758,7 @@ sequenceDiagram
 #### 2. Screen-by-Screen E2E Test Cases / Demo Scripts
 
 ##### TC-CO-01: Cryptographic Hash Chain Audit Trail Verification
+
 - **Screen:** `/audit` (Audit Trail & Cryptographic Verification)
 - **Objective:** Mathematically verify that system audit records have not been altered or tampered with.
 - **Demo Script & Steps:**
@@ -721,6 +771,7 @@ sequenceDiagram
 - **Why You Do This:** Regulatory compliance: RBI and DPDP auditors require cryptographic proof that audit records are tamper-evident.
 
 ##### TC-CO-02: Data Sharing Manifest & DPDP Purpose Audit
+
 - **Screen:** `/privacy`
 - **Objective:** Inspect exact borrower data shared with third-party lending partners.
 - **Demo Script & Steps:**
@@ -736,6 +787,7 @@ sequenceDiagram
 - **Why You Do This:** Under privacy laws, borrowers have the legal right to know exactly what personal data was shared with which lenders.
 
 ##### TC-CO-03: Security Incident Monitoring & Read-Only Barrier Check
+
 - **Screen:** `/incidents` & `/leads`
 - **Objective:** Monitor security events and verify compliance officer cannot modify operational data.
 - **Demo Script & Steps:**
@@ -751,6 +803,7 @@ sequenceDiagram
 ### Persona 11: Rule Author (`ROLE-RULE-AUTHOR`)
 
 #### 1. Persona Profile & Access Boundary
+
 - **Login:** Rekha Author (`ruleauthor@alpha.com`)
 - **Data Scope:** Business Rules Engine (BRE) rule sets authoring and simulation environment.
 - **Allowed Sidebar Routes:** `/rules`, `/decisions`, `/notifications`, `/security`.
@@ -760,6 +813,7 @@ sequenceDiagram
 #### 2. Screen-by-Screen E2E Test Cases / Demo Scripts
 
 ##### TC-BRE-01: Rule Set Draft Creation & Duplicate Name Barrier
+
 - **Screen:** `/rules` → **Create New Rule Set**
 - **Objective:** Author automated lead routing logic as a draft version.
 - **Demo Script & Steps:**
@@ -771,6 +825,7 @@ sequenceDiagram
 - **Why You Do This:** Rule logic controls millions of rupees in loan flow. Draft isolation prevents syntax bugs from affecting live business.
 
 ##### TC-BRE-02: Isolated Sandbox Rule Simulation
+
 - **Screen:** `/rules/<id>` → **Safe Rule Simulation Environment**
 - **Objective:** Test rule evaluation against synthetic payloads without persisting state changes.
 - **Demo Script & Steps:**
@@ -791,6 +846,7 @@ sequenceDiagram
 - **Why You Do This:** Simulating complex decision trees catches routing bugs before applicants are misrouted.
 
 ##### TC-BRE-03: Rule Submission & Maker-Checker Self-Approval Block
+
 - **Screen:** `/rules/<id>`
 - **Objective:** Submit rule version for review and verify maker cannot approve own work.
 - **Demo Script & Steps:**
@@ -807,6 +863,7 @@ sequenceDiagram
 ### Persona 12: Rule Approver (`ROLE-RULE-APPROVER`)
 
 #### 1. Persona Profile & Access Boundary
+
 - **Login:** Ravi Approver (`ruleapprover@alpha.com`)
 - **Data Scope:** Rule review, approval, production publishing, and emergency suspension.
 - **Allowed Sidebar Routes:** `/rules`, `/decisions`, `/notifications`, `/security`.
@@ -816,6 +873,7 @@ sequenceDiagram
 #### 2. Screen-by-Screen E2E Test Cases / Demo Scripts
 
 ##### TC-BRE-04: Rule Review, Rejection Loop & Eventual Approval
+
 - **Screen:** `/rules/<id>` (Approval Seat)
 - **Objective:** Review submitted rule, test author revision cycle, and grant approval.
 - **Demo Script & Steps:**
@@ -830,6 +888,7 @@ sequenceDiagram
 - **Why You Do This:** Ensures policy revisions are reviewed collaboratively before going live.
 
 ##### TC-BRE-05: Production Publishing & Decision Verification
+
 - **Screen:** `/rules/<id>` → **Publish to Production**
 - **Objective:** Promote approved rule version to live evaluation status.
 - **Demo Script & Steps:**
@@ -842,6 +901,7 @@ sequenceDiagram
 - **Why You Do This:** Every automated decision made by the system must be traceable to the exact approved rule version for compliance audits.
 
 ##### TC-BRE-06: Emergency Suspension & Production Reinstatement
+
 - **Screen:** `/rules/<id>`
 - **Objective:** Test rapid circuit breaker suspension of misbehaving live rules.
 - **Demo Script & Steps:**
@@ -857,6 +917,7 @@ sequenceDiagram
 ### Persona 13: Finance (Owner / Finance Exec & Commission Approver)
 
 #### 1. Persona Profile & Access Boundary
+
 - **Login:** Omkar Owner (`owner@alpha.com`), Farhan Finance (`finance@alpha.com`), Charu Commission (`commission@alpha.com`)
 - **Data Scope:** Organization-wide commission receivables, partner payables, general ledger, and invoices.
 - **Allowed Sidebar Routes:** `/commission`, `/payouts`, `/ledger`, `/invoices`, `/reconciliation`.
@@ -865,6 +926,7 @@ sequenceDiagram
 #### 2. Screen-by-Screen E2E Test Cases / Demo Scripts
 
 ##### TC-FIN-01: Commission Statement Generation on Disbursement
+
 - **Screen:** `/commission`
 - **Objective:** Verify automated commission calculation against verified disbursement tranches.
 - **Demo Script & Steps:**
@@ -878,7 +940,8 @@ sequenceDiagram
 - **Expected Result:** Commission computed accurately based on disbursed capital.
 - **Why You Do This:** Revenue assurance: DSAs derive revenue from bank payouts. Under-billing or missed disbursements cause immediate financial loss.
 
-##### TC-FIN-02: *(withdrawn — the general ledger was removed by P0-06)*
+##### TC-FIN-02: _(withdrawn — the general ledger was removed by P0-06)_
+
 - **Status:** Withdrawn. Do not run. This case tested `/ledger`, `ledger_account`, `ledger_journal` and the
   double-entry postings. P0-06 removed the ledger module, feature, routes and the `SettlementJournalPort`:
   no DSA keeps its books in the CRM, so it was a second set of books nobody reconciled.
@@ -888,6 +951,7 @@ sequenceDiagram
   is reserved for dropping them if and when the owner approves. Their presence is not a reason to run this case.
 
 ##### TC-FIN-03: Payout Preparation & Dual-Control Maker-Checker Approval
+
 - **Screen:** `/payouts`
 - **Objective:** Execute partner commission disbursement under two-person dual control.
 - **Demo Script & Steps:**
@@ -903,6 +967,7 @@ sequenceDiagram
 - **Why You Do This:** Prevents internal fraud and unauthorized partner payouts.
 
 ##### TC-FIN-04: Bank Statement Reconciliation
+
 - **Screen:** `/reconciliation`
 - **Objective:** Match incoming bank credit advice against expected commission receivable.
 - **Demo Script & Steps:**
@@ -919,6 +984,7 @@ sequenceDiagram
 ### Persona 14: Customer (Secure Public Link)
 
 #### 1. Persona Profile & Access Boundary
+
 - **Login:** Public borrower (Zero credentials / No internal account)
 - **Interface:** Secure tokenized web portal (`/upload/<token>`)
 - **Access Boundary:** Can only see requested checklist items for their specific application.
@@ -927,6 +993,7 @@ sequenceDiagram
 #### 2. Screen-by-Screen E2E Test Cases / Demo Scripts
 
 ##### TC-CUST-01: Two-Step Identity Verification Gate (OTP Challenge)
+
 - **Screen:** `/upload/<token>` (Incognito Browser)
 - **Objective:** Ensure unauthenticated web users cannot access upload forms without proving phone/email possession.
 - **Demo Script & Steps:**
@@ -940,6 +1007,7 @@ sequenceDiagram
 - **Why You Do This:** Prevents forwarded or scraped upload links from leaking checklist context.
 
 ##### TC-CUST-02: Document Upload, Format Sanitation & 15 MB Size Limit
+
 - **Screen:** `/upload/<token>` (Document Portal)
 - **Objective:** Test successful upload and validation barriers for unauthorized file types and sizes.
 - **Demo Script & Steps:**
@@ -956,6 +1024,7 @@ sequenceDiagram
 - **Why You Do This:** Public upload endpoints are primary attack vectors. Enforcing strict MIME-type checks and size limits defends against malware and DoS attacks.
 
 ##### TC-CUST-03: Token Tampering, Revocation & Expiry Hard Rejection
+
 - **Screen:** `/upload/<token>`
 - **Objective:** Verify portal rejects tampered, expired, or revoked link tokens.
 - **Demo Script & Steps:**
@@ -972,59 +1041,59 @@ sequenceDiagram
 
 The table below details permissions across all 47 routes in the platform according to `apps/web/src/shell/access.ts`:
 
-| Section | Route Path | Screen Name | Super Admin | Tenant Admin | Owner | Branch Mgr | Team Mgr | RM | Sales Exec | Loan Ops | Doc Verifier | Compliance | Rule Author | Rule Approver |
-|---|---|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
-| **Workspace** | `/` | Home / Dashboard | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| | `/tasks` | Tasks Management | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |
-| | `/approvals` | Approvals Inbox | ❌ | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ |
-| | `/activity` | Activity Feed | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ |
-| | `/messaging` | Customer Messaging | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |
-| | `/notifications` | Notifications | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| | `/grievances` | Grievances Desk | ❌ | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| **Sales & CRM** | `/leads` | Leads Registry | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ | ✅ (RO) | ❌ | ❌ |
-| | `/customers` | Customers Directory | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ | ✅ (RO) | ❌ | ❌ |
-| **Loan Origination** | `/applications` | Applications List | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ (RO) | ✅ (RO) | ❌ | ❌ |
-| | `/eligibility` | Credit & Eligibility | ❌ | ✅ | ✅ | ❌ | ✅ | ✅ | ❌ | ✅ | ✅ (RO) | ✅ (RO) | ❌ | ❌ |
-| | `/lender-cases` | Lender Cases | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ (RO) | ✅ (RO) | ❌ | ❌ |
-| | `/sanctions` | Sanction & Disbursement| ❌ | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ |
-| | `/documents` | Documents Checklist | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ (RO) | ✅ (RO) | ❌ | ❌ |
-| | `/document-sharing`| Document Sharing Links | ❌ | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ |
-| | `/verifications` | Verifications | ❌ | ✅ | ✅ | ✅ | ❌ | ✅ | ❌ | ✅ | ✅ | ✅ (RO) | ❌ | ❌ |
-| | `/verifications/workbench`| Verification Workbench| ❌ | ✅ | ✅ | ❌ | ❌ | ✅ | ❌ | ✅ | ✅ | ✅ (RO) | ❌ | ❌ |
-| | `/lenders` | Lenders Catalogue | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| | `/products` | Products Catalogue | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| **Finance & Settlement**| `/commission` | Commission Engine | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| | `/payouts` | Payout Batches | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| | `/ledger` | General Ledger | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| | `/invoices` | Invoices Desk | ❌ | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| | `/reconciliation`| Reconciliation | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| **Partners & Ops** | `/connectors` | Connectors Directory | ❌ | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ |
-| | `/connector-portal`| Connector Portal | ❌ | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ |
-| | `/workforce` | Workforce Roster | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| **Analytics & Perf** | `/performance` | Performance Dashboard | ❌ | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| | `/targets` | Target Management | ❌ | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| | `/performance/leaderboard`| Leaderboard | ❌ | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| | `/reports` | Reports & Catalogue | ❌ | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| **Governance & Admin** | `/rules` | Rule Sets Studio | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ |
-| | `/decisions` | Decisions Log | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ |
-| | `/admin/automation-rules`| Automation Rules | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| | `/admin/organisation`| Organisation Settings| ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| | `/admin/branches`| Branches Management | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| | `/admin/teams` | Teams Management | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| | `/admin/queues` | Work Queues | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| | `/users` | User Directory | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| | `/roles` | Access Control Roles | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| | `/config` | System Configuration | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| | `/admin/import-export`| Bulk Import & Export | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| | `/audit` | Audit & Verification | ❌ | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ |
-| | `/privacy` | Privacy & Consent | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ | ✅ | ❌ | ❌ |
-| | `/incidents` | Security Incidents | ❌ | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ |
-| | `/admin/integrations`| Integrations Hub | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| | `/admin/api-management`| API Key Management | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| | `/platform-admin`| Platform Console | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| | `/account/security`| Account Security (MFA)| ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Section                  | Route Path                 | Screen Name             | Super Admin | Tenant Admin | Owner | Branch Mgr | Team Mgr | RM  | Sales Exec | Loan Ops | Doc Verifier | Compliance | Rule Author | Rule Approver |
+| ------------------------ | -------------------------- | ----------------------- | :---------: | :----------: | :---: | :--------: | :------: | :-: | :--------: | :------: | :----------: | :--------: | :---------: | :-----------: |
+| **Workspace**            | `/`                        | Home / Dashboard        |     ✅      |      ✅      |  ✅   |     ✅     |    ✅    | ✅  |     ✅     |    ✅    |      ✅      |     ✅     |     ✅      |      ✅       |
+|                          | `/tasks`                   | Tasks Management        |     ❌      |      ✅      |  ✅   |     ✅     |    ✅    | ✅  |     ✅     |    ✅    |      ❌      |     ❌     |     ❌      |      ❌       |
+|                          | `/approvals`               | Approvals Inbox         |     ❌      |      ✅      |  ✅   |     ✅     |    ❌    | ❌  |     ❌     |    ✅    |      ❌      |     ❌     |     ❌      |      ❌       |
+|                          | `/activity`                | Activity Feed           |     ❌      |      ✅      |  ✅   |     ✅     |    ✅    | ✅  |     ✅     |    ✅    |      ✅      |     ❌     |     ❌      |      ❌       |
+|                          | `/messaging`               | Customer Messaging      |     ❌      |      ✅      |  ✅   |     ✅     |    ✅    | ✅  |     ✅     |    ✅    |      ❌      |     ❌     |     ❌      |      ❌       |
+|                          | `/notifications`           | Notifications           |     ✅      |      ✅      |  ✅   |     ✅     |    ✅    | ✅  |     ✅     |    ✅    |      ✅      |     ✅     |     ✅      |      ✅       |
+|                          | `/grievances`              | Grievances Desk         |     ❌      |      ✅      |  ✅   |     ❌     |    ❌    | ❌  |     ❌     |    ❌    |      ❌      |     ❌     |     ❌      |      ❌       |
+| **Sales & CRM**          | `/leads`                   | Leads Registry          |     ❌      |      ✅      |  ✅   |     ✅     |    ✅    | ✅  |     ✅     |    ❌    |      ❌      |  ✅ (RO)   |     ❌      |      ❌       |
+|                          | `/customers`               | Customers Directory     |     ❌      |      ✅      |  ✅   |     ✅     |    ✅    | ✅  |     ✅     |    ❌    |      ❌      |  ✅ (RO)   |     ❌      |      ❌       |
+| **Loan Origination**     | `/applications`            | Applications List       |     ❌      |      ✅      |  ✅   |     ✅     |    ✅    | ✅  |     ❌     |    ✅    |   ✅ (RO)    |  ✅ (RO)   |     ❌      |      ❌       |
+|                          | `/eligibility`             | Credit & Eligibility    |     ❌      |      ✅      |  ✅   |     ❌     |    ✅    | ✅  |     ❌     |    ✅    |   ✅ (RO)    |  ✅ (RO)   |     ❌      |      ❌       |
+|                          | `/lender-cases`            | Lender Cases            |     ❌      |      ✅      |  ✅   |     ✅     |    ✅    | ✅  |     ❌     |    ✅    |   ✅ (RO)    |  ✅ (RO)   |     ❌      |      ❌       |
+|                          | `/sanctions`               | Sanction & Disbursement |     ❌      |      ✅      |  ✅   |     ✅     |    ❌    | ❌  |     ❌     |    ✅    |      ❌      |     ❌     |     ❌      |      ❌       |
+|                          | `/documents`               | Documents Checklist     |     ❌      |      ✅      |  ✅   |     ✅     |    ✅    | ✅  |     ❌     |    ✅    |   ✅ (RO)    |  ✅ (RO)   |     ❌      |      ❌       |
+|                          | `/document-sharing`        | Document Sharing Links  |     ❌      |      ✅      |  ✅   |     ✅     |    ❌    | ❌  |     ❌     |    ✅    |      ❌      |     ❌     |     ❌      |      ❌       |
+|                          | `/verifications`           | Verifications           |     ❌      |      ✅      |  ✅   |     ✅     |    ❌    | ✅  |     ❌     |    ✅    |      ✅      |  ✅ (RO)   |     ❌      |      ❌       |
+|                          | `/verifications/workbench` | Verification Workbench  |     ❌      |      ✅      |  ✅   |     ❌     |    ❌    | ✅  |     ❌     |    ✅    |      ✅      |  ✅ (RO)   |     ❌      |      ❌       |
+|                          | `/lenders`                 | Lenders Catalogue       |     ❌      |      ✅      |  ✅   |     ✅     |    ✅    | ✅  |     ✅     |    ✅    |      ✅      |     ✅     |     ✅      |      ✅       |
+|                          | `/products`                | Products Catalogue      |     ❌      |      ✅      |  ✅   |     ✅     |    ✅    | ✅  |     ✅     |    ✅    |      ✅      |     ✅     |     ✅      |      ✅       |
+| **Finance & Settlement** | `/commission`              | Commission Engine       |     ❌      |      ❌      |  ✅   |     ❌     |    ❌    | ❌  |     ❌     |    ❌    |      ❌      |     ❌     |     ❌      |      ❌       |
+|                          | `/payouts`                 | Payout Batches          |     ❌      |      ❌      |  ✅   |     ❌     |    ❌    | ❌  |     ❌     |    ❌    |      ❌      |     ❌     |     ❌      |      ❌       |
+|                          | `/ledger`                  | General Ledger          |     ❌      |      ❌      |  ✅   |     ❌     |    ❌    | ❌  |     ❌     |    ❌    |      ❌      |     ❌     |     ❌      |      ❌       |
+|                          | `/invoices`                | Invoices Desk           |     ❌      |      ✅      |  ✅   |     ❌     |    ❌    | ❌  |     ❌     |    ❌    |      ❌      |     ❌     |     ❌      |      ❌       |
+|                          | `/reconciliation`          | Reconciliation          |     ❌      |      ❌      |  ✅   |     ❌     |    ❌    | ❌  |     ❌     |    ❌    |      ❌      |     ❌     |     ❌      |      ❌       |
+| **Partners & Ops**       | `/connectors`              | Connectors Directory    |     ❌      |      ✅      |  ✅   |     ✅     |    ❌    | ❌  |     ❌     |    ✅    |      ❌      |     ❌     |     ❌      |      ❌       |
+|                          | `/connector-portal`        | Connector Portal        |     ❌      |      ✅      |  ✅   |     ❌     |    ❌    | ❌  |     ❌     |    ✅    |      ❌      |     ❌     |     ❌      |      ❌       |
+|                          | `/workforce`               | Workforce Roster        |     ❌      |      ✅      |  ✅   |     ✅     |    ✅    | ✅  |     ✅     |    ✅    |      ✅      |     ✅     |     ✅      |      ✅       |
+| **Analytics & Perf**     | `/performance`             | Performance Dashboard   |     ❌      |      ✅      |  ✅   |     ❌     |    ❌    | ❌  |     ❌     |    ❌    |      ❌      |     ❌     |     ❌      |      ❌       |
+|                          | `/targets`                 | Target Management       |     ❌      |      ✅      |  ✅   |     ❌     |    ❌    | ❌  |     ❌     |    ❌    |      ❌      |     ❌     |     ❌      |      ❌       |
+|                          | `/performance/leaderboard` | Leaderboard             |     ❌      |      ✅      |  ✅   |     ❌     |    ❌    | ❌  |     ❌     |    ❌    |      ❌      |     ❌     |     ❌      |      ❌       |
+|                          | `/reports`                 | Reports & Catalogue     |     ❌      |      ✅      |  ✅   |     ❌     |    ❌    | ❌  |     ❌     |    ❌    |      ❌      |     ❌     |     ❌      |      ❌       |
+| **Governance & Admin**   | `/rules`                   | Rule Sets Studio        |     ❌      |      ❌      |  ❌   |     ❌     |    ❌    | ❌  |     ❌     |    ❌    |      ❌      |     ❌     |     ✅      |      ✅       |
+|                          | `/decisions`               | Decisions Log           |     ❌      |      ❌      |  ❌   |     ❌     |    ❌    | ❌  |     ❌     |    ❌    |      ❌      |     ❌     |     ✅      |      ✅       |
+|                          | `/admin/automation-rules`  | Automation Rules        |     ❌      |      ✅      |  ❌   |     ❌     |    ❌    | ❌  |     ❌     |    ❌    |      ❌      |     ❌     |     ❌      |      ❌       |
+|                          | `/admin/organisation`      | Organisation Settings   |     ❌      |      ✅      |  ❌   |     ❌     |    ❌    | ❌  |     ❌     |    ❌    |      ❌      |     ❌     |     ❌      |      ❌       |
+|                          | `/admin/branches`          | Branches Management     |     ❌      |      ✅      |  ❌   |     ❌     |    ❌    | ❌  |     ❌     |    ❌    |      ❌      |     ❌     |     ❌      |      ❌       |
+|                          | `/admin/teams`             | Teams Management        |     ❌      |      ✅      |  ❌   |     ❌     |    ❌    | ❌  |     ❌     |    ❌    |      ❌      |     ❌     |     ❌      |      ❌       |
+|                          | `/admin/queues`            | Work Queues             |     ❌      |      ✅      |  ❌   |     ❌     |    ❌    | ❌  |     ❌     |    ❌    |      ❌      |     ❌     |     ❌      |      ❌       |
+|                          | `/users`                   | User Directory          |     ❌      |      ✅      |  ❌   |     ❌     |    ❌    | ❌  |     ❌     |    ❌    |      ❌      |     ❌     |     ❌      |      ❌       |
+|                          | `/roles`                   | Access Control Roles    |     ❌      |      ✅      |  ❌   |     ❌     |    ❌    | ❌  |     ❌     |    ❌    |      ❌      |     ❌     |     ❌      |      ❌       |
+|                          | `/config`                  | System Configuration    |     ❌      |      ✅      |  ❌   |     ❌     |    ❌    | ❌  |     ❌     |    ❌    |      ❌      |     ❌     |     ❌      |      ❌       |
+|                          | `/admin/import-export`     | Bulk Import & Export    |     ❌      |      ✅      |  ❌   |     ❌     |    ❌    | ❌  |     ❌     |    ❌    |      ❌      |     ❌     |     ❌      |      ❌       |
+|                          | `/audit`                   | Audit & Verification    |     ❌      |      ✅      |  ✅   |     ❌     |    ❌    | ❌  |     ❌     |    ❌    |      ❌      |     ✅     |     ❌      |      ❌       |
+|                          | `/privacy`                 | Privacy & Consent       |     ❌      |      ✅      |  ✅   |     ✅     |    ✅    | ✅  |     ✅     |    ❌    |      ❌      |     ✅     |     ❌      |      ❌       |
+|                          | `/incidents`               | Security Incidents      |     ❌      |      ✅      |  ✅   |     ❌     |    ❌    | ❌  |     ❌     |    ❌    |      ❌      |     ✅     |     ❌      |      ❌       |
+|                          | `/admin/integrations`      | Integrations Hub        |     ❌      |      ✅      |  ❌   |     ❌     |    ❌    | ❌  |     ❌     |    ❌    |      ❌      |     ❌     |     ❌      |      ❌       |
+|                          | `/admin/api-management`    | API Key Management      |     ❌      |      ✅      |  ❌   |     ❌     |    ❌    | ❌  |     ❌     |    ❌    |      ❌      |     ❌     |     ❌      |      ❌       |
+|                          | `/platform-admin`          | Platform Console        |     ✅      |      ❌      |  ❌   |     ❌     |    ❌    | ❌  |     ❌     |    ❌    |      ❌      |     ❌     |     ❌      |      ❌       |
+|                          | `/account/security`        | Account Security (MFA)  |     ✅      |      ✅      |  ✅   |     ✅     |    ✅    | ✅  |     ✅     |    ✅    |      ✅      |     ✅     |     ✅      |      ✅       |
 
-*(Key: ✅ Full Access, ✅ (RO) Read-Only Access, ❌ Forbidden 403 / Hidden)*
+_(Key: ✅ Full Access, ✅ (RO) Read-Only Access, ❌ Forbidden 403 / Hidden)_
 
 ---
 
@@ -1061,4 +1130,5 @@ Testers and demo presenters can use this checklist to record pass/fail execution
 ```
 
 ---
-*End of DSA CRM End-to-End Test Cases & Demo Execution Manual.*
+
+_End of DSA CRM End-to-End Test Cases & Demo Execution Manual._

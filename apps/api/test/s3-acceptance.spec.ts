@@ -47,7 +47,10 @@ describe('TEST-SECRETS-07 the S3 guard and the log mask, end to end', () => {
     });
     try {
       const txRunner = { withTenantTx: () => Promise.reject(new Error(`lookup failed for ${PAN}`)) };
-      const res = await request(as(txRunner, 'complaint.create')).post('/v1/complaints').set(IDEM).send(complaint);
+      const res = await request(as(txRunner, 'complaint.create'))
+        .post('/v1/complaints')
+        .set(IDEM)
+        .send(complaint);
 
       expect(res.status).toBe(500);
       const log = logged.join('\n');

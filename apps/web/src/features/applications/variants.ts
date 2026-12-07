@@ -73,9 +73,13 @@ export function variantProblems(f: VariantForm): VariantProblem[] {
   const out: VariantProblem[] = [];
   if (f.productVariant === 'BALANCE_TRANSFER') {
     const name = f.existingLenderName.trim();
-    if (name.length < 2) out.push({ field: 'existingLenderName', message: 'Enter the lender the loan is with now.' });
+    if (name.length < 2)
+      out.push({ field: 'existingLenderName', message: 'Enter the lender the loan is with now.' });
     else if (freeTextNoS3(name))
-      out.push({ field: 'existingLenderName', message: 'Only the lender name: no account or identity numbers.' });
+      out.push({
+        field: 'existingLenderName',
+        message: 'Only the lender name: no account or identity numbers.',
+      });
     if (!rupees(f.outstandingPrincipal))
       out.push({ field: 'outstandingPrincipal', message: 'Enter the outstanding principal in rupees.' });
     if (!rupees(f.currentEmi)) out.push({ field: 'currentEmi', message: 'Enter the current EMI in rupees.' });

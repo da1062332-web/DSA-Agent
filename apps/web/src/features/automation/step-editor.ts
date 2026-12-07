@@ -4,9 +4,21 @@
 export type EditableStepType = 'NOTIFY' | 'CREATE_TASK' | 'END';
 
 export const EDITABLE_STEP_TYPES: { value: EditableStepType; label: string; help: string }[] = [
-  { value: 'NOTIFY', label: 'Notify a person', help: 'Sends an in-app notification to the lead owner (or the person who triggered the rule).' },
-  { value: 'CREATE_TASK', label: 'Create a follow-up task', help: 'Creates a task on the lead for its owner.' },
-  { value: 'END', label: 'End the run', help: 'Stops the rule here. Every rule should finish with this step.' },
+  {
+    value: 'NOTIFY',
+    label: 'Notify a person',
+    help: 'Sends an in-app notification to the lead owner (or the person who triggered the rule).',
+  },
+  {
+    value: 'CREATE_TASK',
+    label: 'Create a follow-up task',
+    help: 'Creates a task on the lead for its owner.',
+  },
+  {
+    value: 'END',
+    label: 'End the run',
+    help: 'Stops the rule here. Every rule should finish with this step.',
+  },
 ];
 
 export interface EditableStep {
@@ -60,9 +72,21 @@ export function newStep(type: EditableStepType, existing: EditableStep[]): Edita
 }
 
 /** Converts an editable step into the shape the API stores. END carries its outcome; the others carry their config. */
-export function toApiStep(step: EditableStep): { id: string; name: string; type: EditableStepType; isSkippable: boolean; config: Record<string, unknown> } {
+export function toApiStep(step: EditableStep): {
+  id: string;
+  name: string;
+  type: EditableStepType;
+  isSkippable: boolean;
+  config: Record<string, unknown>;
+} {
   if (step.type === 'END') {
-    return { id: step.id, name: step.name, type: 'END', isSkippable: false, config: { outcomeStatus: 'SUCCEEDED' } };
+    return {
+      id: step.id,
+      name: step.name,
+      type: 'END',
+      isSkippable: false,
+      config: { outcomeStatus: 'SUCCEEDED' },
+    };
   }
   if (step.type === 'CREATE_TASK') {
     return {
@@ -78,7 +102,11 @@ export function toApiStep(step: EditableStep): { id: string; name: string; type:
     name: step.name,
     type: 'NOTIFY',
     isSkippable: false,
-    config: { title: step.title.trim(), category: step.category, deepLink: step.deepLink.trim() || undefined },
+    config: {
+      title: step.title.trim(),
+      category: step.category,
+      deepLink: step.deepLink.trim() || undefined,
+    },
   };
 }
 
@@ -98,7 +126,11 @@ export function validateSteps(steps: EditableStep[]): Record<string, string> {
       if (title.length < 3) errors[step.id] = 'Write a title of at least 3 characters.';
       else if (title.length > 200) errors[step.id] = 'The title can be at most 200 characters.';
     }
-    if (step.type === 'NOTIFY' && step.deepLink.trim() && !/^\/[a-zA-Z0-9_.-]+(\/[a-zA-Z0-9_.-]+)*$/.test(step.deepLink.trim())) {
+    if (
+      step.type === 'NOTIFY' &&
+      step.deepLink.trim() &&
+      !/^\/[a-zA-Z0-9_.-]+(\/[a-zA-Z0-9_.-]+)*$/.test(step.deepLink.trim())
+    ) {
       errors[step.id] = 'The link must be a page in this app, such as /leads.';
     }
   }

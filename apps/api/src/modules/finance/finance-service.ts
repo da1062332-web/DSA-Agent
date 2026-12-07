@@ -1131,7 +1131,13 @@ export class FinanceService {
 
     // AUD-P1-02: the account may have been disabled since the request was made. Only an approval needs one; a rejection needs none.
     if (input.decision === 'APPROVED') {
-      await assertPayeeHasBankAccount(this.deps.connectorPayoutAccount, tx, ctx, payout.connector_id, 'APPROVER');
+      await assertPayeeHasBankAccount(
+        this.deps.connectorPayoutAccount,
+        tx,
+        ctx,
+        payout.connector_id,
+        'APPROVER',
+      );
     }
 
     const now = new Date();

@@ -4,16 +4,7 @@
 // must have given bank-statement analysis consent, which the API checks. Results arrive in the background, so the card refreshes
 // while an analysis is in progress.
 import { useState } from 'react';
-import {
-  Box,
-  Button,
-  Checkbox,
-  Chip,
-  FormControlLabel,
-  Link,
-  Stack,
-  Typography,
-} from '@mui/material';
+import { Box, Button, Checkbox, Chip, FormControlLabel, Link, Stack, Typography } from '@mui/material';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link as RouterLink } from 'react-router-dom';
 import { errorText, newIdempotencyKey } from '../../api/client';
@@ -79,17 +70,43 @@ export function BankingSummary({ analysis }: { analysis: BankAnalysis }) {
           <Typography variant="subtitle2" data-testid="application.banking.headline">
             {headline(analysis)}
           </Typography>
-          <Box component="dl" sx={{ m: 0, display: 'grid', gridTemplateColumns: 'auto 1fr', columnGap: 2, rowGap: 0.5 }}>
-            <Typography component="dt" variant="body2" color="text.secondary">Period</Typography>
-            <Typography component="dd" variant="body2" sx={{ m: 0 }}>{s.periodFrom} to {s.periodTo}</Typography>
-            <Typography component="dt" variant="body2" color="text.secondary">Average salary</Typography>
-            <Typography component="dd" variant="body2" sx={{ m: 0 }}>{rupees(s.averageSalary) ?? 'Not detected'}</Typography>
-            <Typography component="dt" variant="body2" color="text.secondary">EMI debits</Typography>
-            <Typography component="dd" variant="body2" sx={{ m: 0 }}>{rupees(s.emiDebits)}</Typography>
-            <Typography component="dt" variant="body2" color="text.secondary">Cash deposits</Typography>
-            <Typography component="dd" variant="body2" sx={{ m: 0 }}>{s.cashDepositShare}%</Typography>
-            <Typography component="dt" variant="body2" color="text.secondary">Account</Typography>
-            <Typography component="dd" variant="body2" sx={{ m: 0 }} data-testid="application.banking.account">
+          <Box
+            component="dl"
+            sx={{ m: 0, display: 'grid', gridTemplateColumns: 'auto 1fr', columnGap: 2, rowGap: 0.5 }}
+          >
+            <Typography component="dt" variant="body2" color="text.secondary">
+              Period
+            </Typography>
+            <Typography component="dd" variant="body2" sx={{ m: 0 }}>
+              {s.periodFrom} to {s.periodTo}
+            </Typography>
+            <Typography component="dt" variant="body2" color="text.secondary">
+              Average salary
+            </Typography>
+            <Typography component="dd" variant="body2" sx={{ m: 0 }}>
+              {rupees(s.averageSalary) ?? 'Not detected'}
+            </Typography>
+            <Typography component="dt" variant="body2" color="text.secondary">
+              EMI debits
+            </Typography>
+            <Typography component="dd" variant="body2" sx={{ m: 0 }}>
+              {rupees(s.emiDebits)}
+            </Typography>
+            <Typography component="dt" variant="body2" color="text.secondary">
+              Cash deposits
+            </Typography>
+            <Typography component="dd" variant="body2" sx={{ m: 0 }}>
+              {s.cashDepositShare}%
+            </Typography>
+            <Typography component="dt" variant="body2" color="text.secondary">
+              Account
+            </Typography>
+            <Typography
+              component="dd"
+              variant="body2"
+              sx={{ m: 0 }}
+              data-testid="application.banking.account"
+            >
               ending {s.accountLast4}
             </Typography>
           </Box>
@@ -179,7 +196,12 @@ export function BankingCard({ applicationId }: { applicationId: string }) {
               </Button>
             )}
             {canRun && !choosing && consentState !== 'missing' && (
-              <Button size="small" variant="outlined" onClick={() => setChoosing(true)} data-testid="application.banking.choose">
+              <Button
+                size="small"
+                variant="outlined"
+                onClick={() => setChoosing(true)}
+                data-testid="application.banking.choose"
+              >
                 Analyse statements
               </Button>
             )}
@@ -188,7 +210,14 @@ export function BankingCard({ applicationId }: { applicationId: string }) {
       }
     >
       {consentState === 'present' && (
-        <Chip size="small" color="success" variant="outlined" label="Consent on file" sx={{ mb: 1.5 }} data-testid="application.banking.consent" />
+        <Chip
+          size="small"
+          color="success"
+          variant="outlined"
+          label="Consent on file"
+          sx={{ mb: 1.5 }}
+          data-testid="application.banking.consent"
+        />
       )}
       {choosing && (
         <Stack spacing={1} sx={{ mb: 2 }} data-testid="application.banking.picker">

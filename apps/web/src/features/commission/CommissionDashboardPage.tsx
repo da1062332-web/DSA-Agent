@@ -32,14 +32,7 @@ import { Can } from '../../shell/Can';
 import { ConnectorName, LenderName } from '../../shell/display';
 import { fetchLenders } from '../lenders/api';
 import type { Lender } from '../lenders/types';
-import {
-  DataTable,
-  PageHeader,
-  StatCard,
-  StatCardGrid,
-  StatusBadge,
-  type ColumnDef,
-} from '../../ui';
+import { DataTable, PageHeader, StatCard, StatCardGrid, StatusBadge, type ColumnDef } from '../../ui';
 import {
   approveCommissionPlan,
   approveRecalculationProposal,
@@ -222,9 +215,7 @@ export function CommissionDashboardPage() {
         lenderId: calcLenderId,
         trancheId: calcTrancheId.trim(),
         basisAmount: calcBasisAmount.trim(),
-        ...(calcPricing === 'CUSTOM'
-          ? { customRate: calcRate }
-          : { productCategory: calcProductCategory }),
+        ...(calcPricing === 'CUSTOM' ? { customRate: calcRate } : { productCategory: calcProductCategory }),
         connectorId: calcConnectorId.trim() || undefined,
         // Only a share typed on purpose is sent; empty means "use the connector's own share".
         ...connectorShareFields(calcConnectorId, calcConnectorShare),
@@ -547,11 +538,7 @@ export function CommissionDashboardPage() {
 
       {/* KPI Stat Cards */}
       <StatCardGrid columns={{ xs: 1, sm: 2, md: 4 }} sx={{ mb: 3 }}>
-        <StatCard
-          title="Commission Plans"
-          value={plans.length}
-          subtext="Active & draft lender agreements"
-        />
+        <StatCard title="Commission Plans" value={plans.length} subtext="Active & draft lender agreements" />
         <StatCard
           title="Calculations"
           value={calculations.length}
@@ -627,7 +614,7 @@ export function CommissionDashboardPage() {
                 <DataTable<CommissionCalculation>
                   columns={calcColumns}
                   data={calculations}
-                  emptyTitle="No calculations generated yet. Click &quot;Calculate Commission&quot; above."
+                  emptyTitle='No calculations generated yet. Click "Calculate Commission" above.'
                 />
               </Card>
 
@@ -693,9 +680,7 @@ export function CommissionDashboardPage() {
               {slabPlanId ? (
                 (() => {
                   const selected = plans.find((p) => p.id === slabPlanId);
-                  return selected ? (
-                    <CommissionSlabEditor plan={selected} canEdit={canEditPlan} />
-                  ) : null;
+                  return selected ? <CommissionSlabEditor plan={selected} canEdit={canEditPlan} /> : null;
                 })()
               ) : (
                 <Alert severity="info">Select a commission plan above to see or edit its payout grid.</Alert>
@@ -769,7 +754,9 @@ export function CommissionDashboardPage() {
                 value={planClawbackDays}
                 onChange={(e) => setPlanClawbackDays(Math.max(0, Number(e.target.value)))}
                 inputProps={{ min: 0 }}
-                onKeyDown={(e) => { if (e.key === '-' || e.key === 'e' || e.key === 'E') e.preventDefault(); }}
+                onKeyDown={(e) => {
+                  if (e.key === '-' || e.key === 'e' || e.key === 'E') e.preventDefault();
+                }}
               />
               <TextField
                 fullWidth
@@ -863,7 +850,9 @@ export function CommissionDashboardPage() {
                   helperText="Recorded as a custom rate, with no band behind it"
                   value={calcRate}
                   onChange={(e) => setCalcRate(Math.max(0, Number(e.target.value)))}
-                  onKeyDown={(e) => { if (e.key === '-' || e.key === 'e' || e.key === 'E') e.preventDefault(); }}
+                  onKeyDown={(e) => {
+                    if (e.key === '-' || e.key === 'e' || e.key === 'E') e.preventDefault();
+                  }}
                 />
               )}
               <ConnectorSelect
@@ -882,7 +871,9 @@ export function CommissionDashboardPage() {
                 disabled={!calcConnectorId}
                 value={calcConnectorShare}
                 onChange={(e) => setCalcConnectorShare(e.target.value)}
-                onKeyDown={(e) => { if (e.key === '-' || e.key === 'e' || e.key === 'E') e.preventDefault(); }}
+                onKeyDown={(e) => {
+                  if (e.key === '-' || e.key === 'e' || e.key === 'E') e.preventDefault();
+                }}
               />
             </Stack>
           </DialogContent>

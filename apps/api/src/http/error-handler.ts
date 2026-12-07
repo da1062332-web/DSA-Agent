@@ -52,7 +52,10 @@ export function toAppError(err: unknown): AppError {
     rawMsg.includes('connection reset')
   ) {
     // The code says what kind of failure it was. The driver's text can name hosts and connection details, so it never goes in the response.
-    return AppError.of('DEPENDENCY_UNAVAILABLE', `Database connection unavailable (${rawCode || 'network error'}).`);
+    return AppError.of(
+      'DEPENDENCY_UNAVAILABLE',
+      `Database connection unavailable (${rawCode || 'network error'}).`,
+    );
   }
 
   // Never the driver's text, in any environment: it can carry a connection string. Developers read the detail in the server log.
@@ -109,15 +112,22 @@ export function errorHandler(logger?: Logger): ErrorRequestHandler {
       const e = err as { name?: string; code?: string; stack?: string; message?: unknown };
       const stack = redactSecrets(e.stack ?? '');
       if (process.env.NODE_ENV !== 'production') {
-        console.error(`[API ERROR ${appError.httpStatus}] ${req.method} ${redactRequestPath(req.originalUrl || req.url || '')}:`, {
-          name: e.name,
-          code: e.code,
-          message: redactSecrets(String(e.message ?? '')),
-          stack,
-        });
+        console.error(
+          `[API ERROR ${appError.httpStatus}] ${req.method} ${redactRequestPath(req.originalUrl || req.url || '')}:`,
+          {
+            name: e.name,
+            code: e.code,
+            message: redactSecrets(String(e.message ?? '')),
+            stack,
+          },
+        );
       }
       logger?.error(
-        { correlationId: req.correlationId, errorCode: appError.code, err: { name: e.name, code: e.code, stack } },
+        {
+          correlationId: req.correlationId,
+          errorCode: appError.code,
+          err: { name: e.name, code: e.code, stack },
+        },
         'request failed',
       );
     }

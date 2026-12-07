@@ -3,12 +3,26 @@ import { describe, expect, it } from 'vitest';
 import { ApiError } from '../../api/client';
 import { progressSteps, STATUS_ERROR_COPY, statusErrorKind, updatedLine } from './status-view';
 
-const STEPS = ['Application started', 'Under processing', 'Under review', 'Submitted to lender', 'Approved', 'Disbursed'];
+const STEPS = [
+  'Application started',
+  'Under processing',
+  'Under review',
+  'Submitted to lender',
+  'Approved',
+  'Disbursed',
+];
 
 describe('TEST-STATUS-UI-01 progress shows only what the API has reached', () => {
   it('TEST-STATUS-UI-01 steps before the current one are completed, the current one is marked, the rest are upcoming', () => {
     const steps = progressSteps({ steps: STEPS, currentIndex: 2, closed: false });
-    expect(steps.map((s) => s.state)).toEqual(['completed', 'completed', 'current', 'upcoming', 'upcoming', 'upcoming']);
+    expect(steps.map((s) => s.state)).toEqual([
+      'completed',
+      'completed',
+      'current',
+      'upcoming',
+      'upcoming',
+      'upcoming',
+    ]);
     expect(steps[2]?.label).toBe('Under review');
   });
 
@@ -49,8 +63,12 @@ describe('TEST-STATUS-UI-01 failure kinds and copy', () => {
 
   it('TEST-STATUS-UI-01 a dropped connection or any other failure is a failure to load, with the retry copy', () => {
     expect(statusErrorKind(new TypeError('Failed to fetch'))).toBe('network');
-    expect(statusErrorKind(new ApiError('INTERNAL_ERROR', 500, 'An unexpected error occurred.'))).toBe('network');
-    expect(STATUS_ERROR_COPY.network.title).toBe("We couldn't load your application status. Please try again.");
+    expect(statusErrorKind(new ApiError('INTERNAL_ERROR', 500, 'An unexpected error occurred.'))).toBe(
+      'network',
+    );
+    expect(STATUS_ERROR_COPY.network.title).toBe(
+      "We couldn't load your application status. Please try again.",
+    );
   });
 
   it('TEST-STATUS-UI-01 no copy shows a technical code, status number or server message', () => {

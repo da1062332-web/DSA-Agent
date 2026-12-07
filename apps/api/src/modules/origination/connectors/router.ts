@@ -19,6 +19,8 @@ import {
   InviteConnectorUserSchema,
   ListConnectorsQuerySchema,
   RecordConnectorKycConsentSchema,
+  RecordConnectorComplianceSchema,
+  DsaListQuerySchema,
   ResolveAttributionDisputeSchema,
   UpdateConnectorSchema,
   UpdateConnectorStatusSchema,
@@ -98,6 +100,19 @@ export function createRouter(deps: ApiDeps, serviceOverride?: ConnectorService):
       const query = ConnectorLookupQuerySchema.parse(req.query);
       const result = await service.lookupConnectors(ctx, query);
       res.status(200).json(result);
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // ==========================================
+  // GET /v1/connectors/dsa-list: the DSA list for lenders (RBI 101C; migration 0173). Declared before /connectors/:id.
+  // ==========================================
+  router.get('/connectors/dsa-list', async (req: Request, res: Response, next) => {
+    try {
+      const ctx = requireContext(req);
+      const query = DsaListQuerySchema.parse(req.query);
+      res.status(200).json(await service.dsaList(ctx, query));
     } catch (err) {
       next(err);
     }
@@ -370,6 +385,33 @@ export function createRouter(deps: ApiDeps, serviceOverride?: ConnectorService):
   });
 
   // GET /v1/connectors/:id/kyc-checks: the KYC checks recorded about this connector, for whoever may activate it (connector.manage)
+  // ==========================================
+  // POST /v1/connectors/:id/compliance-records and GET /v1/connectors/:id/compliance: undertaking, certification, training
+  // (RBI 101F, 101D, 101B; migration 0173)
+  // ==========================================
+  router.post('/connectors/:id/compliance-records', async (req: Request, res: Response, next) => {
+    try {
+      const ctx = requireContext(req);
+      const id = String(req.params.id);
+      const idemKey = requireIdempotencyKey(req);
+      const input = RecordConnectorComplianceSchema.parse(req.body);
+      const { record, isReplayed } = await service.recordComplianceRecord(ctx, id, input, idemKey);
+      if (isReplayed) res.setHeader('Idempotent-Replayed', 'true');
+      res.status(isReplayed ? 200 : 201).json(record);
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.get('/connectors/:id/compliance', async (req: Request, res: Response, next) => {
+    try {
+      const ctx = requireContext(req);
+      res.status(200).json(await service.getCompliance(ctx, String(req.params.id)));
+    } catch (err) {
+      next(err);
+    }
+  });
+
   router.get('/connectors/:id/kyc-checks', async (req: Request, res: Response, next) => {
     try {
       const ctx = requireContext(req);

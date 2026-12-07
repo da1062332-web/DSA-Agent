@@ -17,18 +17,17 @@ import {
 
 /**
  * Spec 17: Official Notion Manual Testing Suite — End-to-End Golden Path (All Roles)
- * 
+ *
  * Based directly on:
  * - Notion Page: "End-to-end golden path (all roles) (1)"
  * - Notion Page: "00 — Setup, accounts and shared demo data (1)"
  * - Notion Page: "Roles, Workflows & Permissions Architecture"
- * 
+ *
  * Target Tenant: demo-alpha (Alpha Demo Finserv)
  * Primary Case: Lead A (Kavya Deshmukh) - Personal Loan ₹3,00,000
  * Passing through all 12 operational steps from intake to audit verification.
  */
 test.describe('Spec 17: Notion Master End-to-End Golden Path (All Roles)', () => {
-
   const TENANT_ID = 'ten_01M4SXZ9E66W8T6DNJYBVNS3FA'; // demo-alpha
   const BRANCH_ID = 'MUM01';
   const LEAD_ID = 'lead_demo_kavya_deshmukh_01';
@@ -415,9 +414,7 @@ test.describe('Spec 17: Notion Master End-to-End Golden Path (All Roles)', () =>
             contactMasked: '+91 ••••• ••234',
             status: 'ACTIVE',
             expiresAt: new Date(Date.now() + 7 * 86400 * 1000).toISOString(),
-            requestedItems: [
-              { id: 'chk_id_proof_01', name: 'Government Photo ID Proof', mandatory: true },
-            ],
+            requestedItems: [{ id: 'chk_id_proof_01', name: 'Government Photo ID Proof', mandatory: true }],
           }),
         });
       });

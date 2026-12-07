@@ -298,9 +298,10 @@ describe('P4-12 support desk against PostgreSQL', () => {
        values ('usr_sup_owner', $1, 'sub-sup-owner', 'sup-owner@iso-a.example.com', 'Synthetic Owner', 'br_sup_ho', 'iso', 'iso')`,
       [t.tenantId],
     );
-    await q(`insert into app.role (id, tenant_id, code, name, created_by) values ('role_sup_owner', $1, 'ROLE-ORG-OWNER', 'DSA owner', 'iso')`, [
-      t.tenantId,
-    ]);
+    await q(
+      `insert into app.role (id, tenant_id, code, name, created_by) values ('role_sup_owner', $1, 'ROLE-ORG-OWNER', 'DSA owner', 'iso')`,
+      [t.tenantId],
+    );
     await q(
       `insert into app.user_role_assignment (id, tenant_id, user_id, role_id, scope_type, scope_branch_ids, created_by)
        values ('ura_sup_owner', $1, 'usr_sup_owner', 'role_sup_owner', 'TENANT', '{}', 'iso')`,
@@ -312,7 +313,9 @@ describe('P4-12 support desk against PostgreSQL', () => {
       [onApp.body.id, general.body.id],
     ]);
     const runner = createTxRunner(env.db);
-    await runner.withTenantTx(slaContext(t.tenantId, new Date()), (tx) => sweepSupportBreaches(tx, t.tenantId, env.deps));
+    await runner.withTenantTx(slaContext(t.tenantId, new Date()), (tx) =>
+      sweepSupportBreaches(tx, t.tenantId, env.deps),
+    );
 
     const raised = await q(
       `select subject_id, payload from app.outbox_event where event_type = 'support_ticket.sla_breached' and subject_id = any($1)`,
@@ -321,7 +324,9 @@ describe('P4-12 support desk against PostgreSQL', () => {
     const via = new Map(raised.rows.map((r) => [r.subject_id, r.payload]));
     expect(via.get(onApp.body.id)).toMatchObject({ via: 'TASK' });
     expect(via.get(general.body.id)).toMatchObject({ via: 'ALERT', alertUserId: 'usr_sup_owner' });
-    const task = await q(`select owner_user_id from app.task where idempotency_key = $1`, [`stk_breach_${onApp.body.id}`]);
+    const task = await q(`select owner_user_id from app.task where idempotency_key = $1`, [
+      `stk_breach_${onApp.body.id}`,
+    ]);
     expect(task.rows).toEqual([{ owner_user_id: 'usr_sup_owner' }]);
   });
 });

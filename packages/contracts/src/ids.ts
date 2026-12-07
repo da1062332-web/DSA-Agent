@@ -62,6 +62,7 @@ export const ID_PREFIXES = [
   'ver',
   'con',
   'cag',
+  'ccr', // connector_compliance_record (M-173, RBI 101F/101D/101B)
   'cba',
   'cdp',
   'car',

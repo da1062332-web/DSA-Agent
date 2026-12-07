@@ -30,13 +30,17 @@ describe('resolveSafeRedirect', () => {
 
   it('redirects non-platform users away from /platform-admin to "/"', () => {
     expect(resolveSafeRedirect('/platform-admin', customerJwt)).toBe('/');
-    expect(resolveSafeRedirect('/platform-admin/tenants/ten_1', { app_metadata: { tenant_id: customerTenantId } })).toBe('/');
+    expect(
+      resolveSafeRedirect('/platform-admin/tenants/ten_1', { app_metadata: { tenant_id: customerTenantId } }),
+    ).toBe('/');
     expect(resolveSafeRedirect('/platform-console', null)).toBe('/');
   });
 
   it('permits platform operator into /platform-admin', () => {
     expect(resolveSafeRedirect('/platform-admin', platformJwt)).toBe('/platform-admin');
-    expect(resolveSafeRedirect('/platform-admin', { user: { app_metadata: { tenant_id: PLATFORM_TENANT_ID } } })).toBe('/platform-admin');
+    expect(
+      resolveSafeRedirect('/platform-admin', { user: { app_metadata: { tenant_id: PLATFORM_TENANT_ID } } }),
+    ).toBe('/platform-admin');
   });
 
   it('correctly extracts tenant id from various session structures', () => {

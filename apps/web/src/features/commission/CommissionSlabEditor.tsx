@@ -48,13 +48,7 @@ function formatBand(slab: CommissionPlanSlab): string {
   return `₹${from} – ₹${Number(slab.volumeTo).toLocaleString('en-IN')}`;
 }
 
-export function CommissionSlabEditor({
-  plan,
-  canEdit,
-}: {
-  plan: CommissionPlan;
-  canEdit: boolean;
-}) {
+export function CommissionSlabEditor({ plan, canEdit }: { plan: CommissionPlan; canEdit: boolean }) {
   // An ACTIVE plan's grid is frozen: past calculations were priced on these bands, so changing one would make an
   // invoice disagree with the calculation behind it. Retire a band with an end date and add its replacement instead.
   const editable = canEdit && plan.status === 'DRAFT';
@@ -395,8 +389,8 @@ export function CommissionSlabEditor({
                 </Typography>
               ) : (
                 <Alert severity="warning">
-                  No band covers ₹{Number(previewVolume).toLocaleString('en-IN')} in {previewCategory} today. A
-                  calculation at this volume would be refused rather than priced at a default rate.
+                  No band covers ₹{Number(previewVolume).toLocaleString('en-IN')} in {previewCategory} today.
+                  A calculation at this volume would be refused rather than priced at a default rate.
                 </Alert>
               )}
             </Box>

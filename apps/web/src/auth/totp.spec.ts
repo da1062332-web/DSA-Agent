@@ -51,7 +51,9 @@ describe('TOTP in a production build', () => {
 
   it('TEST-WEB-09 an invalid session is an error, not a stand-in authenticator', async () => {
     supabaseWith({ mfa: { listFactors: vi.fn().mockResolvedValue({ data: null, error: invalidJwt }) } });
-    await expect(verifiedTotpFactors()).rejects.toMatchObject({ message: expect.stringMatching(/invalid JWT/) });
+    await expect(verifiedTotpFactors()).rejects.toMatchObject({
+      message: expect.stringMatching(/invalid JWT/),
+    });
   });
 
   it('TEST-WEB-10 enrolment with an invalid session fails rather than showing a stand-in secret', async () => {
@@ -90,7 +92,12 @@ describe('TOTP in a test build', () => {
         listFactors: vi.fn().mockResolvedValue({
           data: {
             all: [
-              { id: 'factor-1', factor_type: 'totp', status: 'verified', friendly_name: 'Authenticator 2026-11-24' },
+              {
+                id: 'factor-1',
+                factor_type: 'totp',
+                status: 'verified',
+                friendly_name: 'Authenticator 2026-11-24',
+              },
             ],
           },
           error: null,

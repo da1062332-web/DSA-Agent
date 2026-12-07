@@ -24,7 +24,10 @@ const API_PORT = 3100;
 function readLocalValue(key: string): string | undefined {
   const file = path.resolve(ROOT, API_ENV_FILE);
   if (!fs.existsSync(file)) return undefined;
-  const line = fs.readFileSync(file, 'utf8').split(/\r?\n/).find((l) => l.startsWith(`${key}=`));
+  const line = fs
+    .readFileSync(file, 'utf8')
+    .split(/\r?\n/)
+    .find((l) => l.startsWith(`${key}=`));
   return line?.slice(key.length + 1);
 }
 if (!process.env.SALES_PASSWORD) process.env.SALES_PASSWORD = readLocalValue('DEMO_USER_PASSWORD') ?? '';
@@ -71,5 +74,10 @@ export default defineConfig({
       timeout: 90_000,
     },
   ],
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'], channel: 'chrome', viewport: { width: 1536, height: 864 } } }],
+  projects: [
+    {
+      name: 'chromium',
+      use: { ...devices['Desktop Chrome'], channel: 'chrome', viewport: { width: 1536, height: 864 } },
+    },
+  ],
 });

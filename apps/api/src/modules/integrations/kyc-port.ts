@@ -12,6 +12,8 @@ import {
   type KycCheckPort,
   type KycCheckResult,
   type KycRunnableCheck,
+  maskAccountNumber,
+  VERIFICATION_RESULTS,
 } from '@dsa/contracts';
 import { sql } from 'kysely';
 import type { IntegrationRegistry } from './integration-registry';
@@ -36,8 +38,26 @@ function adapterFailure(error: { code: string; message: string; details?: unknow
   return AppError.of(code, error?.message ?? 'The verification provider did not return a result.', details);
 }
 
+/**
+ * True when a successful adapter answer carries a decision the verification record can store: an outcome other than ERROR, one of the
+ * four stored results and a minimal result with its description. DEF-28: an answer without a result (a simulated provider's bare
+ * acknowledgement, or a vendor answer the adapter did not fill in) used to slip past a strict `=== null` test and was refused by the
+ * database only after the vendor call, which for a penny drop meant Rs 1 sent and nothing stored.
+ */
+export function hasDecision(output: KycCheckOutput | undefined): boolean {
+  return (
+    output !== undefined &&
+    output !== null &&
+    output.outcome !== undefined &&
+    output.outcome !== 'ERROR' &&
+    typeof output.verificationResult === 'string' &&
+    (VERIFICATION_RESULTS as readonly string[]).includes(output.verificationResult) &&
+    typeof output.minimalResult?.statusDescription === 'string'
+  );
+}
+
 function toResult(provider: string, output: KycCheckOutput): KycCheckResult {
-  if (output.outcome === 'ERROR' || output.verificationResult === null) {
+  if (!hasDecision(output) || output.outcome === 'ERROR' || output.verificationResult === null) {
     throw AppError.of('INTERNAL_ERROR', 'The verification provider returned no decision.');
   }
   return {
@@ -83,7 +103,10 @@ const UNKNOWN_BANK_OUTCOME_TEXT =
   'Bank account check inconclusive: the Rs 1 transfer may or may not have been sent. Confirm with the provider (the case id is in the evidence reference) before starting a new check.';
 
 /** What a penny drop of unknown outcome is stored as: INCONCLUSIVE, with the masked account only. */
-function unknownBankOutcome(provider: string, data: KycCheckOutput): KycCheckResult {
+function unknownBankOutcome(
+  provider: string,
+  data: Pick<KycCheckOutput, 'identifierMasked' | 'referenceId'>,
+): KycCheckResult {
   return {
     provider,
     outcome: 'FAILED',
@@ -147,6 +170,20 @@ export function createKycCheckPort(options: KycCheckPortOptions): KycCheckPort {
           return unknownBankOutcome(connection.provider, result.data);
         }
         throw adapterFailure(result.error);
+      }
+      // DEF-28: a successful call whose answer holds no decision. A PAN or GST lookup only reads, so it fails and can be retried. A penny
+      // drop may already have moved Rs 1, so by the money rule it is stored as an unknown outcome (masked account only) instead of failing,
+      // which would leave the Idempotency-Key unused and let a retry send Rs 1 again.
+      if (!hasDecision(result.data)) {
+        if (request.check === 'BANK_ACCOUNT') {
+          const vendorRef: unknown = (result.data as { referenceId?: unknown }).referenceId;
+          const referenceId = typeof vendorRef === 'string' ? vendorRef : null;
+          return unknownBankOutcome(connection.provider, {
+            identifierMasked: maskAccountNumber(request.accountNumber),
+            referenceId,
+          });
+        }
+        throw AppError.of('INTERNAL_ERROR', 'The verification provider returned no decision.');
       }
       return toResult(connection.provider, result.data);
     },

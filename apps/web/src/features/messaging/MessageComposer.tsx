@@ -18,6 +18,7 @@ import {
   Typography,
 } from '@mui/material';
 import { ApiError, apiFetch } from '../../api/client';
+import { SENDER_IDENTITY_VARIABLES } from '@dsa/contracts';
 import { Can } from '../../shell/Can';
 import { isSimulatedProvider } from './simulated';
 import { ApplicationSelect, CustomerSelect, LeadSelect } from '../../shell/selectors';
@@ -50,6 +51,14 @@ export function MessageComposer({ templates, onMessageSent }: MessageComposerPro
   } | null>(null);
 
   const activeTemplate = templates.find((t) => t.code === selectedTemplateCode && t.channel === channel);
+  // RBI 101O: the server fills the DSA's name and the application's lender, so nobody types them.
+  const systemFilled = new Set<string>(SENDER_IDENTITY_VARIABLES);
+  const typedVariables = activeTemplate
+    ? activeTemplate.variables.filter((v) => !systemFilled.has(v.name))
+    : [];
+  const filledVariables = activeTemplate
+    ? activeTemplate.variables.filter((v) => systemFilled.has(v.name))
+    : [];
 
   const handleTemplateChange = (code: string) => {
     setSelectedTemplateCode(code);
@@ -57,7 +66,7 @@ export function MessageComposer({ templates, onMessageSent }: MessageComposerPro
     if (tmpl) {
       const initialVars: Record<string, string> = {};
       for (const v of tmpl.variables) {
-        initialVars[v.name] = '';
+        if (!(SENDER_IDENTITY_VARIABLES as readonly string[]).includes(v.name)) initialVars[v.name] = '';
       }
       setVariables(initialVars);
     }
@@ -113,7 +122,7 @@ export function MessageComposer({ templates, onMessageSent }: MessageComposerPro
           Message Dispatch & Send-Eligibility Guard
         </Typography>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-          Every outbound send is guarded against consent revocation, quiet hours (21:00-09:00), suppression
+          Every outbound send is guarded against consent revocation, quiet hours (19:00-09:00), suppression
           preferences, and tenant isolation policies.
         </Typography>
 
@@ -241,8 +250,24 @@ export function MessageComposer({ templates, onMessageSent }: MessageComposerPro
                 <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1 }}>
                   Template Variables:
                 </Typography>
+                {filledVariables.length > 0 && (
+                  <Typography
+                    variant="body2"
+                    color="text.secondary"
+                    sx={{ mb: 1 }}
+                    data-testid="messaging.composer-filled"
+                  >
+                    Filled in automatically:{' '}
+                    {filledVariables
+                      .map((v) =>
+                        v.name === 'companyName' ? 'your business name' : "the application's lender",
+                      )
+                      .join(' and ')}
+                    .
+                  </Typography>
+                )}
                 <Grid container spacing={1.5}>
-                  {activeTemplate.variables.map((v) => (
+                  {typedVariables.map((v) => (
                     <Grid item xs={12} sm={6} key={v.name}>
                       <TextField
                         size="small"
@@ -278,7 +303,10 @@ export function MessageComposer({ templates, onMessageSent }: MessageComposerPro
         {sendResult && (
           <Box sx={{ mt: 3 }}>
             <Divider sx={{ mb: 2 }} />
-            {sendResult.success && sendResult.data && sendResult.data.status !== 'BLOCKED' && sendResult.data.status !== 'FAILED' ? (
+            {sendResult.success &&
+            sendResult.data &&
+            sendResult.data.status !== 'BLOCKED' &&
+            sendResult.data.status !== 'FAILED' ? (
               <Alert severity={isSimulatedProvider(sendResult.data.provider) ? 'info' : 'success'}>
                 <AlertTitle sx={{ fontWeight: 700 }}>
                   {isSimulatedProvider(sendResult.data.provider)
@@ -286,18 +314,17 @@ export function MessageComposer({ templates, onMessageSent }: MessageComposerPro
                     : 'Message Successfully Sent!'}
                 </AlertTitle>
                 <Typography variant="body2">
-                  Status:{' '}
-                  <Chip size="small" label={sendResult.data.status} color="success" />
+                  Status: <Chip size="small" label={sendResult.data.status} color="success" />
                 </Typography>
                 <Typography variant="body2" sx={{ mt: 0.5 }}>
-                  Recipient Masked: <code>{displayContact(sendResult.data.recipientMasked)}</code> &bull; Provider:{' '}
-                  <code>{sendResult.data.provider}</code>
+                  Recipient Masked: <code>{displayContact(sendResult.data.recipientMasked)}</code> &bull;
+                  Provider: <code>{sendResult.data.provider}</code>
                 </Typography>
               </Alert>
             ) : (
               <Alert severity="error">
                 <AlertTitle sx={{ fontWeight: 700 }}>
-                  {(sendResult.data?.status === 'BLOCKED' || sendResult.error?.code === 'SEND_BLOCKED')
+                  {sendResult.data?.status === 'BLOCKED' || sendResult.error?.code === 'SEND_BLOCKED'
                     ? '422 SEND_BLOCKED: Send-Eligibility Guard Blocked This Dispatch'
                     : `Dispatch Failed: ${sendResult.error?.code || 'ERROR'}`}
                 </AlertTitle>

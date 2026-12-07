@@ -6,7 +6,10 @@ import { QLOAX_ROLE_GRANTS_PRE_M098 as QLOAX_ROLE_GRANTS } from '../apps/web/src
 
 describe('Rehearsal for Migration 0085: Permission Realignment & Period Close', () => {
   const root = path.resolve(import.meta.dirname, '..');
-  const migrationPath = path.join(root, 'supabase/migrations/20261001000085_permission_realignment_and_period_close.sql');
+  const migrationPath = path.join(
+    root,
+    'supabase/migrations/20261001000085_permission_realignment_and_period_close.sql',
+  );
   const verifyPath = path.join(root, 'tools/sql/0085/verify.sql');
   const rollbackPath = path.join(root, 'tools/sql/0085/rollback.sql');
 

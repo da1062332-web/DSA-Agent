@@ -6,13 +6,7 @@ import { renderToString } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { LenderFeesCard } from './LenderFeesCard';
 import type { LenderFee } from './fees-api';
-import {
-  feeNeedsDate,
-  feeStatusColour,
-  feeWhenLabel,
-  formatFeeAmount,
-  overdueFeeCount,
-} from './fees-view';
+import { feeNeedsDate, feeStatusColour, feeWhenLabel, formatFeeAmount, overdueFeeCount } from './fees-view';
 
 const fee = (over: Partial<LenderFee> = {}): LenderFee => ({
   id: 'lfee_1',

@@ -8,7 +8,12 @@ export type PushSupport = 'SUPPORTED' | 'NEEDS_INSTALL' | 'UNSUPPORTED';
 
 /** What this browser can do. iOS Safari outside an installed home-screen app has no PushManager. */
 export function pushSupport(
-  w: { navigator?: Navigator; PushManager?: unknown; Notification?: unknown; matchMedia?: (q: string) => MediaQueryList } = window,
+  w: {
+    navigator?: Navigator;
+    PushManager?: unknown;
+    Notification?: unknown;
+    matchMedia?: (q: string) => MediaQueryList;
+  } = window,
 ): PushSupport {
   const nav = w.navigator;
   if (nav && 'serviceWorker' in nav && w.PushManager && w.Notification) return 'SUPPORTED';
@@ -64,7 +69,10 @@ export async function disablePush(): Promise<void> {
   } catch {
     id = null;
   }
-  if (id) await apiFetch(`/v1/me/push-subscriptions/${encodeURIComponent(id)}`, { method: 'DELETE' }).catch(() => undefined);
+  if (id)
+    await apiFetch(`/v1/me/push-subscriptions/${encodeURIComponent(id)}`, { method: 'DELETE' }).catch(
+      () => undefined,
+    );
 }
 
 export async function isPushOn(): Promise<boolean> {

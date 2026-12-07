@@ -10,14 +10,14 @@ Owner decisions of 2026-11-30:
 
 ## What exists
 
-| Piece | Where |
-|---|---|
+| Piece                                                                                                                              | Where                                                                                                                                   |
+| ---------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
 | Table `bank_statement_analysis`, consent purpose `BANK_STATEMENT_ANALYSIS`, permissions `bank_analysis.run` / `bank_analysis.read` | `supabase/migrations/20261001000106_bank_statement_analysis.sql` (verify `tools/sql/batch/106.verify.sql`, rollback `106.rollback.sql`) |
-| Simulated provider `MOCK_BANKING`, capability `BANKING.ANALYSE` | `apps/api/src/modules/integrations/providers/mock-banking-adapter.ts` |
-| Provider port (connection lookup, submit, poll, webhook mapping) | `apps/api/src/modules/integrations/bank-analysis-port.ts` |
-| API, webhook subscriber, poll job `BANK_ANALYSIS_POLL` | `apps/api/src/modules/origination/applications/bank-analyses.ts` |
-| Banking card (application and lender case pages) | `apps/web/src/features/applications/BankingCard.tsx` |
-| `uploaded_via` PROVIDER, consent order repair, read grant for the run holders | `supabase/migrations/20261001000133_bank_analysis_report_and_read.sql` (verify `133.verify.sql`, rollback `133.rollback.sql`) |
+| Simulated provider `MOCK_BANKING`, capability `BANKING.ANALYSE`                                                                    | `apps/api/src/modules/integrations/providers/mock-banking-adapter.ts`                                                                   |
+| Provider port (connection lookup, submit, poll, webhook mapping)                                                                   | `apps/api/src/modules/integrations/bank-analysis-port.ts`                                                                               |
+| API, webhook subscriber, poll job `BANK_ANALYSIS_POLL`                                                                             | `apps/api/src/modules/origination/applications/bank-analyses.ts`                                                                        |
+| Banking card (application and lender case pages)                                                                                   | `apps/web/src/features/applications/BankingCard.tsx`                                                                                    |
+| `uploaded_via` PROVIDER, consent order repair, read grant for the run holders                                                      | `supabase/migrations/20261001000133_bank_analysis_report_and_read.sql` (verify `133.verify.sql`, rollback `133.rollback.sql`)           |
 
 ## Set up a tenant in a local or sandbox database
 

@@ -47,10 +47,13 @@ export function ApplicationSelect(props: {
       {rows.map((a) => (
         <MenuItem key={a.id} value={a.id}>
           {/* DEF-R11-12: the application number first, so two files of the same product and amount can be told apart. */}
-          <strong>{applicationNumber(a.id)}</strong>
-          {' '}·{' '}
-          <CustomerName id={a.customerId} fallback="Borrower" typographyProps={{ component: 'span', fontWeight: 600 }} />
-          {' '}· {a.productCategory} · {formatInr(a.requestedAmount)} · {STATUS_LABELS[a.status] ?? a.status}
+          <strong>{applicationNumber(a.id)}</strong> ·{' '}
+          <CustomerName
+            id={a.customerId}
+            fallback="Borrower"
+            typographyProps={{ component: 'span', fontWeight: 600 }}
+          />{' '}
+          · {a.productCategory} · {formatInr(a.requestedAmount)} · {STATUS_LABELS[a.status] ?? a.status}
         </MenuItem>
       ))}
     </TextField>

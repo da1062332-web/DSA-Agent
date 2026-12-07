@@ -27,7 +27,11 @@ const toSub = (r: Row): StoredSubscription => ({
   lastUsedAt: iso(r.last_used_at),
 });
 
-export async function listUserSubscriptions(tx: Tx, ctx: RequestContext, userId: string): Promise<StoredSubscription[]> {
+export async function listUserSubscriptions(
+  tx: Tx,
+  ctx: RequestContext,
+  userId: string,
+): Promise<StoredSubscription[]> {
   const r = await sql<Row>`
     select * from push_subscription
      where tenant_id = ${ctx.principal.tenantId} and user_id = ${userId}
@@ -35,7 +39,11 @@ export async function listUserSubscriptions(tx: Tx, ctx: RequestContext, userId:
   return r.rows.map(toSub);
 }
 
-export async function findByEndpoint(tx: Tx, ctx: RequestContext, endpoint: string): Promise<StoredSubscription | null> {
+export async function findByEndpoint(
+  tx: Tx,
+  ctx: RequestContext,
+  endpoint: string,
+): Promise<StoredSubscription | null> {
   const r = await sql<Row>`
     select * from push_subscription
      where tenant_id = ${ctx.principal.tenantId} and endpoint = ${endpoint}
@@ -45,7 +53,9 @@ export async function findByEndpoint(tx: Tx, ctx: RequestContext, endpoint: stri
 
 export async function countTenantSubscriptions(tx: Tx, ctx: RequestContext): Promise<number> {
   const r = await sql<{ n: string }>`
-    select count(*)::text as n from push_subscription where tenant_id = ${ctx.principal.tenantId}`.execute(tx);
+    select count(*)::text as n from push_subscription where tenant_id = ${ctx.principal.tenantId}`.execute(
+    tx,
+  );
   return Number(r.rows[0]?.n ?? 0);
 }
 
@@ -77,7 +87,12 @@ export async function replaceSubscription(
 }
 
 /** Deletes the user's subscriptions beyond the newest `keep`; returns the ids removed. */
-export async function trimUserSubscriptions(tx: Tx, ctx: RequestContext, userId: string, keep: number): Promise<string[]> {
+export async function trimUserSubscriptions(
+  tx: Tx,
+  ctx: RequestContext,
+  userId: string,
+  keep: number,
+): Promise<string[]> {
   const r = await sql<{ id: string }>`
     delete from push_subscription
      where tenant_id = ${ctx.principal.tenantId} and id in (
@@ -90,7 +105,12 @@ export async function trimUserSubscriptions(tx: Tx, ctx: RequestContext, userId:
 }
 
 /** Deletes one of the user's subscriptions; false when it is not theirs (or not in the tenant). */
-export async function deleteUserSubscription(tx: Tx, ctx: RequestContext, userId: string, id: string): Promise<boolean> {
+export async function deleteUserSubscription(
+  tx: Tx,
+  ctx: RequestContext,
+  userId: string,
+  id: string,
+): Promise<boolean> {
   const r = await sql`
     delete from push_subscription
      where tenant_id = ${ctx.principal.tenantId} and user_id = ${userId} and id = ${id}`.execute(tx);
@@ -98,7 +118,9 @@ export async function deleteUserSubscription(tx: Tx, ctx: RequestContext, userId
 }
 
 export async function deleteSubscriptionById(tx: Tx, ctx: RequestContext, id: string): Promise<void> {
-  await sql`delete from push_subscription where tenant_id = ${ctx.principal.tenantId} and id = ${id}`.execute(tx);
+  await sql`delete from push_subscription where tenant_id = ${ctx.principal.tenantId} and id = ${id}`.execute(
+    tx,
+  );
 }
 
 /** Pushes logged (sent or tried) in the hour before `now`, for one user and for the tenant. THROTTLED rows do not count. */
@@ -111,7 +133,9 @@ export async function recentDeliveryCounts(
   const r = await sql<{ user_n: string; tenant_n: string }>`
     select count(*) filter (where user_id = ${userId})::text as user_n, count(*)::text as tenant_n
       from push_delivery
-     where tenant_id = ${ctx.principal.tenantId} and created_at > ${since} and status <> 'THROTTLED'`.execute(tx);
+     where tenant_id = ${ctx.principal.tenantId} and created_at > ${since} and status <> 'THROTTLED'`.execute(
+    tx,
+  );
   return { user: Number(r.rows[0]?.user_n ?? 0), tenant: Number(r.rows[0]?.tenant_n ?? 0) };
 }
 

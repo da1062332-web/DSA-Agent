@@ -156,11 +156,7 @@ function formatFieldValue(val: unknown): React.ReactNode {
 
   // Date strings
   if (typeof val === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/.test(val)) {
-    return (
-      <Typography variant="body2">
-        {new Date(val).toLocaleString()}
-      </Typography>
-    );
+    return <Typography variant="body2">{new Date(val).toLocaleString()}</Typography>;
   }
 
   return (
@@ -269,11 +265,7 @@ function PayloadViewer({ data, title, isBefore = false, onCopy }: PayloadViewerP
           {viewMode === 'structured' && (
             <FormControlLabel
               control={
-                <Switch
-                  size="small"
-                  checked={hideNulls}
-                  onChange={(e) => setHideNulls(e.target.checked)}
-                />
+                <Switch size="small" checked={hideNulls} onChange={(e) => setHideNulls(e.target.checked)} />
               }
               label={
                 <Typography variant="caption" color="text.secondary">
@@ -330,9 +322,7 @@ function PayloadViewer({ data, title, isBefore = false, onCopy }: PayloadViewerP
                 <TableCell sx={{ fontWeight: 700, width: '42%', fontSize: '0.75rem', py: 0.75 }}>
                   Property
                 </TableCell>
-                <TableCell sx={{ fontWeight: 700, fontSize: '0.75rem', py: 0.75 }}>
-                  Value
-                </TableCell>
+                <TableCell sx={{ fontWeight: 700, fontSize: '0.75rem', py: 0.75 }}>Value</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -346,9 +336,7 @@ function PayloadViewer({ data, title, isBefore = false, onCopy }: PayloadViewerP
                       {k}
                     </Typography>
                   </TableCell>
-                  <TableCell sx={{ py: 0.75, verticalAlign: 'top' }}>
-                    {formatFieldValue(v)}
-                  </TableCell>
+                  <TableCell sx={{ py: 0.75, verticalAlign: 'top' }}>{formatFieldValue(v)}</TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -561,7 +549,12 @@ export function AuditSearchPage() {
         actions={
           <Stack direction="row" spacing={1.5} flexWrap="wrap">
             <Can action="audit.seal">
-              <Button variant="outlined" startIcon={<LockIcon />} onClick={handleSealChain} disabled={loading}>
+              <Button
+                variant="outlined"
+                startIcon={<LockIcon />}
+                onClick={handleSealChain}
+                disabled={loading}
+              >
                 Seal Chain
               </Button>
             </Can>
@@ -575,7 +568,11 @@ export function AuditSearchPage() {
               {verifyingChain ? 'Verifying...' : 'Verify Chain Integrity'}
             </Button>
             <Can action="audit.export_evidence">
-              <Button variant="contained" startIcon={<DownloadIcon />} onClick={() => setEvidenceModalOpen(true)}>
+              <Button
+                variant="contained"
+                startIcon={<DownloadIcon />}
+                onClick={() => setEvidenceModalOpen(true)}
+              >
                 Export Evidence Pack
               </Button>
             </Can>
@@ -761,7 +758,13 @@ export function AuditSearchPage() {
                       </Typography>
                     </TableCell>
                     <TableCell>
-                      <Chip size="small" label={ev.action} color="primary" variant="outlined" sx={{ fontWeight: 600 }} />
+                      <Chip
+                        size="small"
+                        label={ev.action}
+                        color="primary"
+                        variant="outlined"
+                        sx={{ fontWeight: 600 }}
+                      />
                     </TableCell>
                     <TableCell>
                       <Typography variant="body2" fontWeight={600}>
@@ -910,7 +913,10 @@ export function AuditSearchPage() {
                         sx={{ height: 20, fontSize: '0.68rem', fontWeight: 700 }}
                       />
                       {selectedEvent.actorType === 'USER' ? (
-                        <UserName id={selectedEvent.actorId} typographyProps={{ fontWeight: 600, variant: 'body2' }} />
+                        <UserName
+                          id={selectedEvent.actorId}
+                          typographyProps={{ fontWeight: 600, variant: 'body2' }}
+                        />
                       ) : (
                         <Typography
                           variant="body2"
@@ -1043,14 +1049,27 @@ export function AuditSearchPage() {
                       <Stack direction="row" spacing={1} alignItems="center">
                         <Paper
                           variant="outlined"
-                          sx={{ p: 0.85, flexGrow: 1, backgroundColor: 'background.paper', overflow: 'hidden' }}
+                          sx={{
+                            p: 0.85,
+                            flexGrow: 1,
+                            backgroundColor: 'background.paper',
+                            overflow: 'hidden',
+                          }}
                         >
-                          <Typography variant="caption" fontFamily="monospace" sx={{ wordBreak: 'break-all' }}>
+                          <Typography
+                            variant="caption"
+                            fontFamily="monospace"
+                            sx={{ wordBreak: 'break-all' }}
+                          >
                             {selectedEvent.hash}
                           </Typography>
                         </Paper>
                         <Tooltip title="Copy Current Hash">
-                          <IconButton size="small" aria-label="Copy Current Hash" onClick={() => handleCopy(selectedEvent.hash!, 'Current Hash')}>
+                          <IconButton
+                            size="small"
+                            aria-label="Copy Current Hash"
+                            onClick={() => handleCopy(selectedEvent.hash!, 'Current Hash')}
+                          >
                             <ContentCopyIcon fontSize="small" />
                           </IconButton>
                         </Tooltip>
@@ -1064,7 +1083,12 @@ export function AuditSearchPage() {
                       <Stack direction="row" spacing={1} alignItems="center">
                         <Paper
                           variant="outlined"
-                          sx={{ p: 0.85, flexGrow: 1, backgroundColor: 'background.paper', overflow: 'hidden' }}
+                          sx={{
+                            p: 0.85,
+                            flexGrow: 1,
+                            backgroundColor: 'background.paper',
+                            overflow: 'hidden',
+                          }}
                         >
                           <Typography
                             variant="caption"
@@ -1079,7 +1103,9 @@ export function AuditSearchPage() {
                           <IconButton
                             size="small"
                             aria-label="Copy Previous Hash"
-                            onClick={() => handleCopy(selectedEvent.prevHash || '0'.repeat(64), 'Previous Hash')}
+                            onClick={() =>
+                              handleCopy(selectedEvent.prevHash || '0'.repeat(64), 'Previous Hash')
+                            }
                           >
                             <ContentCopyIcon fontSize="small" />
                           </IconButton>
@@ -1093,7 +1119,9 @@ export function AuditSearchPage() {
           )}
         </DialogContent>
 
-        <DialogActions sx={{ px: 3, py: 1.5, borderTop: 1, borderColor: 'divider', justifyContent: 'space-between' }}>
+        <DialogActions
+          sx={{ px: 3, py: 1.5, borderTop: 1, borderColor: 'divider', justifyContent: 'space-between' }}
+        >
           <Button
             size="small"
             startIcon={<ContentCopyIcon />}

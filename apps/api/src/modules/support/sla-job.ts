@@ -20,7 +20,10 @@ export const BREACH_FALLBACK_ROLES = ['ROLE-ORG-OWNER', 'ROLE-TENANT-ADMIN'] as 
 type Row = Record<string, unknown>;
 // A timestamptz arrives as a Date; String(date) would drop the milliseconds, so never round-trip through it.
 const toDate = (v: unknown): Date => (v instanceof Date ? v : new Date(String(v)));
-type SlaDeps = Pick<ApiDeps, 'ids' | 'audit' | 'taskPort' | 'userDirectoryPort' | 'userDirectory' | 'enqueueJob'>;
+type SlaDeps = Pick<
+  ApiDeps,
+  'ids' | 'audit' | 'taskPort' | 'userDirectoryPort' | 'userDirectory' | 'enqueueJob'
+>;
 
 /** The job runs with no user behind it: a service principal with no grants, as the lender-case staleness job does. */
 export function slaContext(tenantId: string, now: Date): RequestContext {

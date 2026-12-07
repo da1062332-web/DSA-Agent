@@ -171,17 +171,8 @@ export function RolesListPage() {
       id: 'permissions',
       header: 'Permissions Count',
       accessor: (role) => (
-        <Tooltip
-          title={
-            role.permissions.length > 0 ? role.permissions.join(', ') : 'No permissions granted'
-          }
-        >
-          <Chip
-            label={`${role.permissions.length} grants`}
-            size="small"
-            variant="outlined"
-            clickable
-          />
+        <Tooltip title={role.permissions.length > 0 ? role.permissions.join(', ') : 'No permissions granted'}>
+          <Chip label={`${role.permissions.length} grants`} size="small" variant="outlined" clickable />
         </Tooltip>
       ),
     },
@@ -189,12 +180,7 @@ export function RolesListPage() {
       id: 'version',
       header: 'Version',
       accessor: (role) => (
-        <Chip
-          label={`v${role.version}`}
-          size="small"
-          variant="filled"
-          sx={{ fontSize: '0.75rem' }}
-        />
+        <Chip label={`v${role.version}`} size="small" variant="filled" sx={{ fontSize: '0.75rem' }} />
       ),
     },
     {
@@ -203,23 +189,13 @@ export function RolesListPage() {
       align: 'right',
       accessor: (role) => (
         <Stack direction="row" spacing={1} justifyContent="flex-end">
-          <Button
-            variant="outlined"
-            size="small"
-            component={RouterLink}
-            to={`/roles/${role.id}`}
-          >
+          <Button variant="outlined" size="small" component={RouterLink} to={`/roles/${role.id}`}>
             Configure
           </Button>
           <RowAction allowed={!role.isTemplate} action="role.manage">
-              <Button
-                variant="outlined"
-                size="small"
-                color="error"
-                onClick={() => setDeleteRoleTarget(role)}
-              >
-                Delete
-              </Button>
+            <Button variant="outlined" size="small" color="error" onClick={() => setDeleteRoleTarget(role)}>
+              Delete
+            </Button>
           </RowAction>
         </Stack>
       ),
@@ -246,11 +222,7 @@ export function RolesListPage() {
       />
 
       <StatCardGrid columns={{ xs: 1, sm: 3, md: 3 }} sx={{ mb: 3 }}>
-        <StatCard
-          title="Total Defined Roles"
-          value={roles.length}
-          subtext="Configured access profiles"
-        />
+        <StatCard title="Total Defined Roles" value={roles.length} subtext="Configured access profiles" />
         <StatCard
           title="System Templates"
           value={roles.filter((r) => r.isTemplate).length}

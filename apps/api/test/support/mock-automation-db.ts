@@ -329,7 +329,8 @@ export function createMockAutomationStore() {
         const expected = params[7] as number | null;
         const found = definitions.find((d) => d.id === defId && d.tenant_id === tenantId);
         if (!found) return { rows: [] };
-        if (expected !== null && expected !== undefined && found.lock_version !== Number(expected)) return { rows: [] };
+        if (expected !== null && expected !== undefined && found.lock_version !== Number(expected))
+          return { rows: [] };
         if (params[0] !== null) found.name = String(params[0]);
         if (params[1] !== null) found.description = (params[1] as string) ?? null;
         if (params[2] !== null) found.status = String(params[2]);

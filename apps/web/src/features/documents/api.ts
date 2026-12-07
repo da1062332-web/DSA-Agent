@@ -75,7 +75,9 @@ export async function uploadChecklistDocument(
 ): Promise<CompleteUploadResponse> {
   const bytes = await file.arrayBuffer();
   const mimeType = normalizeDocumentMimeType(file);
-  const cleanFileName = file.name.replace(/^.*[\\/]/, '') || `document.${mimeType === 'application/pdf' ? 'pdf' : mimeType === 'image/png' ? 'png' : 'jpg'}`;
+  const cleanFileName =
+    file.name.replace(/^.*[\\/]/, '') ||
+    `document.${mimeType === 'application/pdf' ? 'pdf' : mimeType === 'image/png' ? 'png' : 'jpg'}`;
 
   // The file goes only to the API: it is scanned, encrypted at rest, permission-checked and audited there (TEST-SECRETS-08).
   const intent = await apiFetch<UploadIntentResponse>('/v1/documents/upload-intents', {

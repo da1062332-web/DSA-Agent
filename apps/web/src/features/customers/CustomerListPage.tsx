@@ -164,12 +164,7 @@ export function CustomerListPage() {
           subtitle="Registered borrower parties"
           status="primary"
         />
-        <StatCard
-          title="Individuals"
-          value={stats.individuals}
-          subtitle="Retail borrowers"
-          status="info"
-        />
+        <StatCard title="Individuals" value={stats.individuals} subtitle="Retail borrowers" status="info" />
         <StatCard
           title="Entities"
           value={stats.entities}

@@ -7,14 +7,68 @@
 //   3. With the second factor on and a recent step-up, the gate lets the call through.
 // The refusals are decided before any handler or service runs, so the response itself shows that no financial work happened.
 import type { PermissionCode, RequestContext, Tx, TxRunner } from '@dsa/contracts';
+import {
+  Kysely,
+  PostgresAdapter,
+  PostgresIntrospector,
+  PostgresQueryCompiler,
+  type CompiledQuery,
+  type DatabaseConnection,
+  type Driver,
+  type QueryResult,
+} from 'kysely';
 import request from 'supertest';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PROJECT_SECOND_FACTOR_OFF, requireFinancialStepUp } from '../src/http/financial-step-up';
 import { createTestApp, fakeAuth, testPrincipal } from './support/fake-auth';
 
+// The /portal/v1 gate (task F-09) reads the owner's partner portal switch before the route runs. This fake answers only that read, with the
+// portal on and every section on, so the containment tests still reach the gates they are about. Every other query returns no rows.
+const PORTAL_ON = {
+  entitlements: {},
+  enabled: true,
+  sections: {
+    submitLeads: true,
+    trackCases: true,
+    earnings: true,
+    rateCard: true,
+    disputes: true,
+    payoutRequests: true,
+    documentUpload: true,
+    selfSignUp: false,
+  },
+  lock_version: 0,
+};
+const fakeDb = new Kysely<unknown>({
+  dialect: {
+    createAdapter: () => new PostgresAdapter(),
+    createQueryCompiler: () => new PostgresQueryCompiler(),
+    createIntrospector: (db) => new PostgresIntrospector(db),
+    createDriver: (): Driver => ({
+      async init() {},
+      async acquireConnection(): Promise<DatabaseConnection> {
+        return {
+          async executeQuery<R>(q: CompiledQuery): Promise<QueryResult<R>> {
+            const rows = q.sql.includes('partner_portal_setting') ? [PORTAL_ON] : [];
+            return { rows: rows as R[] };
+          },
+          // eslint-disable-next-line require-yield
+          async *streamQuery() {
+            throw new Error('not used');
+          },
+        };
+      },
+      async beginTransaction() {},
+      async commitTransaction() {},
+      async rollbackTransaction() {},
+      async releaseConnection() {},
+      async destroy() {},
+    }),
+  },
+});
 const stubTx: TxRunner = {
   async withTenantTx<T>(_ctx: RequestContext, fn: (tx: Tx) => Promise<T>): Promise<T> {
-    return fn({} as Tx);
+    return fn(fakeDb as unknown as Tx);
   },
 };
 

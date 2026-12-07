@@ -90,7 +90,10 @@ test.describe('Persona 03: Organisation Owner (ROLE-ORG-OWNER)', () => {
     await authPage.loginAs(PERSONAS.orgOwner, '/connectors');
 
     // 2. Verify Connectors Directory
-    await orgOwnerPage.showBanner('Connector Directory', 'Inspecting channel partners, commission tiers and bank accounts');
+    await orgOwnerPage.showBanner(
+      'Connector Directory',
+      'Inspecting channel partners, commission tiers and bank accounts',
+    );
     await expect(page.getByText('Apex Advisory Partners')).toBeVisible();
     await expect(page.getByText('BlueStar Wealth Management')).toBeVisible();
     await expect(page.getByText('INDIVIDUAL')).toBeVisible();
@@ -113,7 +116,10 @@ test.describe('Persona 03: Organisation Owner (ROLE-ORG-OWNER)', () => {
 
     // 2. QA plan Module 10C step 3: the Owner sees financial views, but payout.approve belongs to ROLE-COMMISSION-APPROVER
     // only (Notion Roles §7, SOD-03), so the approval queue offers no approve action
-    await orgOwnerPage.showBanner('Dual-Control Enforcement', 'Verifying maker-checker segregation on financial authorizations');
+    await orgOwnerPage.showBanner(
+      'Dual-Control Enforcement',
+      'Verifying maker-checker segregation on financial authorizations',
+    );
     await page.route('**/v1/payout-requests**', async (route) => {
       await route.fulfill({
         status: 200,

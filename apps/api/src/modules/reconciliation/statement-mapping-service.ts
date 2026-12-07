@@ -64,7 +64,10 @@ export interface StatementMappingRepository {
     tenantId: string,
     lenderId: string,
     expectedLockVersion: number,
-    patch: Omit<LenderStatementMappingRow, 'id' | 'tenant_id' | 'lender_id' | 'version' | 'last_import_at' | 'lock_version'>,
+    patch: Omit<
+      LenderStatementMappingRow,
+      'id' | 'tenant_id' | 'lender_id' | 'version' | 'last_import_at' | 'lock_version'
+    >,
     actor: string,
   ): Promise<LenderStatementMappingRow | null>;
 }
@@ -105,7 +108,10 @@ export class SqlStatementMappingRepository implements StatementMappingRepository
     tenantId: string,
     lenderId: string,
     expectedLockVersion: number,
-    patch: Omit<LenderStatementMappingRow, 'id' | 'tenant_id' | 'lender_id' | 'version' | 'last_import_at' | 'lock_version'>,
+    patch: Omit<
+      LenderStatementMappingRow,
+      'id' | 'tenant_id' | 'lender_id' | 'version' | 'last_import_at' | 'lock_version'
+    >,
     actor: string,
   ): Promise<LenderStatementMappingRow | null> {
     // version climbs with every save so an imported statement can record which reading of the file produced it;
@@ -158,7 +164,10 @@ export class InMemoryStatementMappingRepository implements StatementMappingRepos
     tenantId: string,
     lenderId: string,
     expectedLockVersion: number,
-    patch: Omit<LenderStatementMappingRow, 'id' | 'tenant_id' | 'lender_id' | 'version' | 'last_import_at' | 'lock_version'>,
+    patch: Omit<
+      LenderStatementMappingRow,
+      'id' | 'tenant_id' | 'lender_id' | 'version' | 'last_import_at' | 'lock_version'
+    >,
   ) {
     const current = this.rows.get(this.key(tenantId, lenderId));
     if (!current || current.lock_version !== expectedLockVersion) return null;
@@ -248,12 +257,21 @@ export class StatementMappingService {
       if (ifMatch === null) {
         // Same code and shape as ifMatchVersion in http/request.ts, so a missing If-Match reads identically
         // wherever a caller meets one.
-        throw AppError.of('MALFORMED_REQUEST', 'This lender already has a mapping; If-Match with its ETag is required to replace it.', [
-          { field: 'If-Match', issue: 'REQUIRED' },
-        ]);
+        throw AppError.of(
+          'MALFORMED_REQUEST',
+          'This lender already has a mapping; If-Match with its ETag is required to replace it.',
+          [{ field: 'If-Match', issue: 'REQUIRED' }],
+        );
       }
 
-      const saved = await this.deps.repository.update(tx, tenantId, lenderId, ifMatch, patch, ctx.principal.id);
+      const saved = await this.deps.repository.update(
+        tx,
+        tenantId,
+        lenderId,
+        ifMatch,
+        patch,
+        ctx.principal.id,
+      );
       if (!saved) throw AppError.of('VERSION_CONFLICT', `The mapping for lender ${lenderId} has changed.`);
       await this.audit(tx, ctx, 'statement_mapping.updated', saved.id, input, {
         dateFormat: current.date_format,

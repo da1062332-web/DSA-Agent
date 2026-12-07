@@ -175,9 +175,7 @@ describe('TEST-PROV provisioning a platform operator', () => {
     expect(principal.grants.every((g) => g.scope === 'TENANT')).toBe(true);
     expect(requiresMfa(principal)).toBe(true); // the API refuses every call (except GET /v1/me) until TOTP is enrolled
     // No tenant permission comes with it.
-    expect(
-      principal.grants.some((g) => g.code === 'config.manage'),
-    ).toBe(false);
+    expect(principal.grants.some((g) => g.code === 'config.manage')).toBe(false);
   });
 
   it('TEST-PROV-04 the support role gets only metadata and support-access permissions', async () => {

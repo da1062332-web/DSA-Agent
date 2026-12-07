@@ -232,9 +232,7 @@ describe('roles after the role matrix is applied (Notion Roles §6)', () => {
       'customer.read',
       'complaint.read',
     ]);
-    expect(shown).toEqual(
-      expect.arrayContaining(['Audit', 'Privacy and consent', 'Grievances']),
-    );
+    expect(shown).toEqual(expect.arrayContaining(['Audit', 'Privacy and consent', 'Grievances']));
     for (const hidden of ['Lender cases', 'Commission', 'Documents', 'Applications'])
       expect(shown, hidden).not.toContain(hidden);
   });

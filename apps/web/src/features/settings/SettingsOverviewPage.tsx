@@ -20,11 +20,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { PLATFORM_TENANT_ID } from '@dsa/contracts';
 import { hasPermission, useMe } from '../../api/useMe';
-import {
-  type SettingsCategory,
-  type SettingsItem,
-  visibleSettings,
-} from '../../shell/access';
+import { type SettingsCategory, type SettingsItem, visibleSettings } from '../../shell/access';
 import {
   AdminPanelSettingsIcon,
   AssignmentIcon,
@@ -80,8 +76,7 @@ export function SettingsOverviewPage() {
   const me = useMe();
   const [filterQuery, setFilterQuery] = useState('');
 
-  const isAdmin =
-    hasPermission(me.data, 'config.manage') || hasPermission(me.data, 'user.manage');
+  const isAdmin = hasPermission(me.data, 'config.manage') || hasPermission(me.data, 'user.manage');
   const can = (code: string) => hasPermission(me.data, code);
   const isPlatformRealm = me.data?.tenantId === PLATFORM_TENANT_ID;
 
@@ -166,7 +161,8 @@ export function SettingsOverviewPage() {
             />
           </Box>
           <Typography variant="body2" sx={{ color: '#64748b', ml: { md: 6 } }}>
-            Configure organization settings, access control, system parameters, compliance audit trails, and personal security.
+            Configure organization settings, access control, system parameters, compliance audit trails, and
+            personal security.
           </Typography>
         </Box>
 

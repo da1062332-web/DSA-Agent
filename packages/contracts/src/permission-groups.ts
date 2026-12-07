@@ -322,6 +322,11 @@ export const PERMISSION_GROUPS: readonly PermissionModuleGroup[] = [
           'connector.dispute_resolve',
         ],
       },
+      {
+        id: 'partner-portal',
+        label: 'Partner portal',
+        codes: ['partner_portal.manage', 'partner_signup.approve'],
+      },
       { id: 'partner-api', label: 'Partner API', codes: ['partner.lead_ingest', 'partner.application_read'] },
     ],
   },
@@ -387,7 +392,11 @@ export const PERMISSION_GROUPS: readonly PermissionModuleGroup[] = [
       },
       { id: 'roles', label: 'Roles', codes: ['role.read', 'role.manage'] },
       // P4-12 (Dipanshu): staff report problems; admins and owners work them.
-      { id: 'support-desk', label: 'Support desk', codes: ['support_ticket.create', 'support_ticket.manage'] },
+      {
+        id: 'support-desk',
+        label: 'Support desk',
+        codes: ['support_ticket.create', 'support_ticket.manage'],
+      },
     ],
   },
   {
@@ -400,7 +409,11 @@ export const PERMISSION_GROUPS: readonly PermissionModuleGroup[] = [
         codes: ['integration.read', 'integration.manage', 'integration.dlq_manage'],
       },
       { id: 'api', label: 'API and webhooks', codes: ['api.read', 'api.manage', 'webhook.manage'] },
-      { id: 'import-export', label: 'Import and export', codes: ['import.read', 'import.run', 'import.undo', 'export.run'] },
+      {
+        id: 'import-export',
+        label: 'Import and export',
+        codes: ['import.read', 'import.run', 'import.undo', 'export.run'],
+      },
     ],
   },
   {

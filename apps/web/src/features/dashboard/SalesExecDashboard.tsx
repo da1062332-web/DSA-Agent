@@ -36,12 +36,20 @@ import { displayMobile } from '../../shell/display';
 export function SalesExecDashboard() {
   const [dateScope, setDateScope] = useState<DateRangeScope>('month');
 
-  const { data: leadsData, isLoading: leadsLoading, isError: leadsError } = useQuery({
+  const {
+    data: leadsData,
+    isLoading: leadsLoading,
+    isError: leadsError,
+  } = useQuery({
     queryKey: ['sales-dashboard-leads', dateScope],
     queryFn: () => fetchLeads({ limit: 50 }),
   });
 
-  const { data: tasksData, isLoading: tasksLoading, isError: tasksError } = useQuery({
+  const {
+    data: tasksData,
+    isLoading: tasksLoading,
+    isError: tasksError,
+  } = useQuery({
     queryKey: ['sales-dashboard-tasks', dateScope],
     queryFn: () => listTasks({ view: 'MINE', limit: 10 }),
   });
@@ -75,7 +83,13 @@ export function SalesExecDashboard() {
   }));
 
   const funnelStages = [
-    { key: 'new', label: 'New Leads', count: newLeadsCount, to: '/leads?filter[state]=NEW', color: '#215988' },
+    {
+      key: 'new',
+      label: 'New Leads',
+      count: newLeadsCount,
+      to: '/leads?filter[state]=NEW',
+      color: '#215988',
+    },
     {
       key: 'in_progress',
       label: 'In Follow-up',
@@ -116,12 +130,7 @@ export function SalesExecDashboard() {
             <Typography variant="h5" fontWeight={700} sx={{ letterSpacing: '-0.02em' }}>
               Sales Executive Workspace
             </Typography>
-            <Chip
-              label="Field Sales"
-              color="primary"
-              size="small"
-              sx={{ fontWeight: 700, fontSize: 11 }}
-            />
+            <Chip label="Field Sales" color="primary" size="small" sx={{ fontWeight: 700, fontSize: 11 }} />
             <Chip
               label="● Pipeline Active"
               color="success"
@@ -280,11 +289,21 @@ export function SalesExecDashboard() {
             <Table size="small">
               <TableHead>
                 <TableRow>
-                  <TableCell sx={{ fontWeight: 700, fontSize: 11, textTransform: 'uppercase' }}>Borrower</TableCell>
-                  <TableCell sx={{ fontWeight: 700, fontSize: 11, textTransform: 'uppercase' }}>Product</TableCell>
-                  <TableCell sx={{ fontWeight: 700, fontSize: 11, textTransform: 'uppercase' }}>Mobile</TableCell>
-                  <TableCell sx={{ fontWeight: 700, fontSize: 11, textTransform: 'uppercase' }}>State</TableCell>
-                  <TableCell align="right" sx={{ fontWeight: 700, fontSize: 11, textTransform: 'uppercase' }}>Action</TableCell>
+                  <TableCell sx={{ fontWeight: 700, fontSize: 11, textTransform: 'uppercase' }}>
+                    Borrower
+                  </TableCell>
+                  <TableCell sx={{ fontWeight: 700, fontSize: 11, textTransform: 'uppercase' }}>
+                    Product
+                  </TableCell>
+                  <TableCell sx={{ fontWeight: 700, fontSize: 11, textTransform: 'uppercase' }}>
+                    Mobile
+                  </TableCell>
+                  <TableCell sx={{ fontWeight: 700, fontSize: 11, textTransform: 'uppercase' }}>
+                    State
+                  </TableCell>
+                  <TableCell align="right" sx={{ fontWeight: 700, fontSize: 11, textTransform: 'uppercase' }}>
+                    Action
+                  </TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -297,7 +316,9 @@ export function SalesExecDashboard() {
                       <Chip
                         label={l.state}
                         size="small"
-                        color={l.state === 'QUALIFIED' ? 'success' : l.state === 'NEW' ? 'primary' : 'default'}
+                        color={
+                          l.state === 'QUALIFIED' ? 'success' : l.state === 'NEW' ? 'primary' : 'default'
+                        }
                         sx={{ height: 22, fontSize: 11, fontWeight: 700 }}
                       />
                     </TableCell>

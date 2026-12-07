@@ -86,7 +86,11 @@ export function CustomerConsents({ inline = false }: { inline?: boolean } = {}):
     enabled: Boolean(customerId),
   });
 
-  const { data: consents = [], isLoading: isConsentsLoading, error: consentsError } = useQuery({
+  const {
+    data: consents = [],
+    isLoading: isConsentsLoading,
+    error: consentsError,
+  } = useQuery({
     queryKey: ['customer-consents', customerId],
     queryFn: () => getCustomerConsents(customerId),
     enabled: Boolean(customerId),
@@ -174,7 +178,9 @@ export function CustomerConsents({ inline = false }: { inline?: boolean } = {}):
           </Typography>
         </Box>
 
-        {consentsError && <Alert severity="error">Failed to load consents: {(consentsError as Error).message}</Alert>}
+        {consentsError && (
+          <Alert severity="error">Failed to load consents: {(consentsError as Error).message}</Alert>
+        )}
         {actionError && <Alert severity="error">{actionError}</Alert>}
 
         {/* Structured Customer Profile Card */}
@@ -216,7 +222,6 @@ export function CustomerConsents({ inline = false }: { inline?: boolean } = {}):
 
               {/* Clean structured key-value grid */}
               <Grid container spacing={2}>
-
                 <Grid item xs={12} sm={6} md={3}>
                   <Box
                     sx={{
@@ -322,7 +327,13 @@ export function CustomerConsents({ inline = false }: { inline?: boolean } = {}):
                   id: 'purpose',
                   header: 'Purpose',
                   render: (c) => (
-                    <Chip label={c.purpose} size="small" color="info" variant="outlined" sx={{ fontWeight: 600 }} />
+                    <Chip
+                      label={c.purpose}
+                      size="small"
+                      color="info"
+                      variant="outlined"
+                      sx={{ fontWeight: 600 }}
+                    />
                   ),
                 },
                 {
@@ -337,7 +348,9 @@ export function CustomerConsents({ inline = false }: { inline?: boolean } = {}):
                 {
                   id: 'channel',
                   header: 'Channel',
-                  render: (c) => <Chip label={c.channel} size="small" variant="filled" sx={{ fontSize: '0.75rem' }} />,
+                  render: (c) => (
+                    <Chip label={c.channel} size="small" variant="filled" sx={{ fontSize: '0.75rem' }} />
+                  ),
                 },
                 {
                   id: 'scope',
@@ -367,7 +380,12 @@ export function CustomerConsents({ inline = false }: { inline?: boolean } = {}):
                   id: 'status',
                   header: 'Status',
                   render: (c) => (
-                    <Chip label={c.status} color={c.status === 'ACTIVE' ? 'success' : 'error'} size="small" sx={{ fontWeight: 600 }} />
+                    <Chip
+                      label={c.status}
+                      color={c.status === 'ACTIVE' ? 'success' : 'error'}
+                      size="small"
+                      sx={{ fontWeight: 600 }}
+                    />
                   ),
                 },
                 {
@@ -387,7 +405,11 @@ export function CustomerConsents({ inline = false }: { inline?: boolean } = {}):
                           variant="outlined"
                           onClick={() => {
                             // CONS-02 (manual test report 2026-12-02): a withdrawal stops every use of the consent at once, so it is confirmed.
-                            if (window.confirm(`Withdraw the ${c.purpose.replace(/_/g, ' ').toLowerCase()} consent? It cannot be undone; a new consent would have to be recorded.`)) {
+                            if (
+                              window.confirm(
+                                `Withdraw the ${c.purpose.replace(/_/g, ' ').toLowerCase()} consent? It cannot be undone; a new consent would have to be recorded.`,
+                              )
+                            ) {
                               withdrawMutation.mutate(c.id);
                             }
                           }}
@@ -405,7 +427,13 @@ export function CustomerConsents({ inline = false }: { inline?: boolean } = {}):
       </Stack>
 
       {/* Record Consent Dialog */}
-      <Dialog open={openDialog} onClose={() => setOpenDialog(false)} maxWidth="sm" fullWidth disablePortal={inline}>
+      <Dialog
+        open={openDialog}
+        onClose={() => setOpenDialog(false)}
+        maxWidth="sm"
+        fullWidth
+        disablePortal={inline}
+      >
         <DialogTitle sx={{ fontWeight: 700 }}>Record Customer Consent (DPDP Act)</DialogTitle>
         <DialogContent dividers>
           {actionError && (
@@ -459,7 +487,9 @@ export function CustomerConsents({ inline = false }: { inline?: boolean } = {}):
                     </MenuItem>
                   ))}
                 </Select>
-                <FormHelperText>The bureau this consent allows a credit report to be pulled from</FormHelperText>
+                <FormHelperText>
+                  The bureau this consent allows a credit report to be pulled from
+                </FormHelperText>
               </FormControl>
             )}
 
@@ -550,7 +580,13 @@ export function CustomerConsents({ inline = false }: { inline?: boolean } = {}):
             data-testid="consent.submit"
             onClick={() => {
               // The target is sent only for a purpose that takes one (a bureau must be one of the four): consent-form.ts.
-              const built = buildConsentPayload({ purpose, purposeTarget, noticeVersion, channel, evidenceRef });
+              const built = buildConsentPayload({
+                purpose,
+                purposeTarget,
+                noticeVersion,
+                channel,
+                evidenceRef,
+              });
               if (!built.ok) {
                 setActionError(built.error);
                 return;

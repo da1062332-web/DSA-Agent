@@ -43,7 +43,13 @@ async function application(t: IsolationEnv['A'], appId: string, customerId: stri
   );
 }
 
-async function version(t: IsolationEnv['A'], id: string, appId: string, type = 'BANK_STATEMENT', scan = 'CLEAN') {
+async function version(
+  t: IsolationEnv['A'],
+  id: string,
+  appId: string,
+  type = 'BANK_STATEMENT',
+  scan = 'CLEAN',
+) {
   await q(
     `insert into app.document (id, tenant_id, owner_type, owner_id, application_id, document_type_code, created_by, updated_by)
      values ($1, $2, 'APPLICATION', $3, $3, $4, $5, $5)`,
@@ -53,7 +59,15 @@ async function version(t: IsolationEnv['A'], id: string, appId: string, type = '
     `insert into app.document_version (id, tenant_id, document_id, version_no, object_key, file_name, sha256, size_bytes,
                                        detected_mime, scan_status, uploaded_by, uploaded_via)
      values ($1, $2, $3, 1, $4, 'statement.pdf', $5, 1024, 'application/pdf', $6, $7, 'STAFF')`,
-    [id, t.tenantId, `doc_${id}`, `k/${id}`, crypto.createHash('sha256').update(id).digest('hex'), scan, t.userIds[0]],
+    [
+      id,
+      t.tenantId,
+      `doc_${id}`,
+      `k/${id}`,
+      crypto.createHash('sha256').update(id).digest('hex'),
+      scan,
+      t.userIds[0],
+    ],
   );
 }
 
@@ -65,13 +79,16 @@ const consent = (t: IsolationEnv['A'], id: string, customerId: string) =>
   );
 
 const setProvider = (config: Record<string, unknown>) =>
-  q(`update app.integration_connection set config = $2::jsonb where tenant_id = $1 and provider = 'MOCK_BANKING'`, [
-    A,
-    JSON.stringify(config),
-  ]);
+  q(
+    `update app.integration_connection set config = $2::jsonb where tenant_id = $1 and provider = 'MOCK_BANKING'`,
+    [A, JSON.stringify(config)],
+  );
 
 const post = (app: ReturnType<IsolationEnv['appAs']>, appId: string, ids: string[], k = key('post')) =>
-  request(app).post(`/v1/applications/${appId}/bank-analyses`).set('Idempotency-Key', k).send({ documentVersionIds: ids });
+  request(app)
+    .post(`/v1/applications/${appId}/bank-analyses`)
+    .set('Idempotency-Key', k)
+    .send({ documentVersionIds: ids });
 
 const serviceCtx = (tenantId: string): RequestContext => ({
   principal: {
@@ -93,12 +110,16 @@ const runPoll = (analysisId: string, round = 1) =>
     createBankAnalysisPollHandler(env.deps)(tx, A, { analysisId, round }),
   );
 
-const row = async (id: string) => (await q(`select * from app.bank_statement_analysis where id = $1`, [id])).rows[0];
+const row = async (id: string) =>
+  (await q(`select * from app.bank_statement_analysis where id = $1`, [id])).rows[0];
 
 function webhook(report: unknown, opts: { ts?: number; id?: string; secret?: string } = {}) {
   const raw = JSON.stringify(report);
   const ts = opts.ts ?? Math.floor(Date.now() / 1000);
-  const sig = `v1=${crypto.createHmac('sha256', opts.secret ?? SIGNING).update(`${ts}.${raw}`).digest('hex')}`;
+  const sig = `v1=${crypto
+    .createHmac('sha256', opts.secret ?? SIGNING)
+    .update(`${ts}.${raw}`)
+    .digest('hex')}`;
   return request(env.anonymousApp())
     .post('/public/v1/webhooks/mock_banking/cpi_bsa_1')
     .set('Content-Type', 'application/json')
@@ -110,7 +131,10 @@ function webhook(report: unknown, opts: { ts?: number; id?: string; secret?: str
 
 /** Publishes the waiting outbox events of tenant A to the bank-analysis subscriber only, as the relay does. */
 async function relay() {
-  const r = new OutboxRelay({ txRunner: env.deps.txRunner, subscribers: [createBankAnalysisWebhookSubscriber(env.deps)] });
+  const r = new OutboxRelay({
+    txRunner: env.deps.txRunner,
+    subscribers: [createBankAnalysisWebhookSubscriber(env.deps)],
+  });
   const waiting = await q(
     `select id from app.outbox_event where tenant_id = $1 and event_type = 'integration.webhook_received' and published_at is null`,
     [A],
@@ -175,7 +199,9 @@ describe('P4-15 TEST-BANK-INT bank-statement analysis API', () => {
     expect((await request(other).get(`/v1/applications/${APP_A}/bank-analyses/latest`)).status).toBe(403);
     // read alone cannot run; run alone cannot read
     expect((await post(env.appAs(env.A, READ), APP_A, ['dvr_bsaok1'])).status).toBe(403);
-    expect((await request(env.appAs(env.A, RUN)).get(`/v1/applications/${APP_A}/bank-analyses/latest`)).status).toBe(403);
+    expect(
+      (await request(env.appAs(env.A, RUN)).get(`/v1/applications/${APP_A}/bank-analyses/latest`)).status,
+    ).toBe(403);
   });
 
   it('TEST-BANK-INT-02 Idempotency-Key is required', async () => {
@@ -232,7 +258,13 @@ describe('P4-15 TEST-BANK-INT bank-statement analysis API', () => {
 
   it('TEST-BANK-INT-07 the submitted analysis is stored with its vendor reference, audit, outbox event and poll job in one go', async () => {
     const r = await row(analysisId);
-    expect(r).toMatchObject({ tenant_id: A, application_id: APP_A, status: 'SUBMITTED', vendor: 'MOCK_BANKING', consent_record_id: 'cns_bsa_a' });
+    expect(r).toMatchObject({
+      tenant_id: A,
+      application_id: APP_A,
+      status: 'SUBMITTED',
+      vendor: 'MOCK_BANKING',
+      consent_record_id: 'cns_bsa_a',
+    });
     expect(r.document_version_ids).toEqual(['dvr_bsaok1', 'dvr_bsaok2']);
     expect(r.vendor_reference).toMatch(/^mbk_/);
     vendorReference = r.vendor_reference;
@@ -254,14 +286,19 @@ describe('P4-15 TEST-BANK-INT bank-statement analysis API', () => {
     expect(replay.status).toBe(201);
     expect(replay.body.id).toBe(first.body.id);
     expect(replay.headers['idempotent-replayed']).toBe('true');
-    expect((await q(`select count(*)::int as n from app.bank_statement_analysis where id = $1`, [first.body.id])).rows[0].n).toBe(1);
+    expect(
+      (await q(`select count(*)::int as n from app.bank_statement_analysis where id = $1`, [first.body.id]))
+        .rows[0].n,
+    ).toBe(1);
     // The same key with a different body is refused.
     expect((await post(app, APP_A, ['dvr_bsaok2'], k)).status).toBe(422);
   });
 
   it('TEST-BANK-INT-09 another tenant gets 404 for the application on POST and GET', async () => {
     expect((await post(env.appAs(env.B, RUN), APP_A, ['dvr_bsab'])).status).toBe(404);
-    expect((await request(env.appAs(env.B, READ)).get(`/v1/applications/${APP_A}/bank-analyses/latest`)).status).toBe(404);
+    expect(
+      (await request(env.appAs(env.B, READ)).get(`/v1/applications/${APP_A}/bank-analyses/latest`)).status,
+    ).toBe(404);
   });
 
   it('TEST-BANK-INT-10 a webhook with a bad signature, an unknown secret, or a stale timestamp is 401 and changes nothing', async () => {
@@ -278,7 +315,13 @@ describe('P4-15 TEST-BANK-INT bank-statement analysis API', () => {
     expect((await webhook({ reference: vendorReference, state: 'DONE' })).status).toBe(200);
     await relay();
     expect((await row(analysisId)).status).toBe('SUBMITTED');
-    expect((await q(`select count(*)::int as n from app.audit_event where action = 'bank_analysis.webhook_rejected'`)).rows[0].n).toBe(1);
+    expect(
+      (
+        await q(
+          `select count(*)::int as n from app.audit_event where action = 'bank_analysis.webhook_rejected'`,
+        )
+      ).rows[0].n,
+    ).toBe(1);
   });
 
   it('TEST-BANK-INT-12 a retryable poll error re-queues the next round and never completes the analysis', async () => {
@@ -289,8 +332,12 @@ describe('P4-15 TEST-BANK-INT bank-statement analysis API', () => {
     await runPoll(analysisId);
     expect((await row(analysisId)).status).toBe('SUBMITTED');
     expect(
-      (await q(`select count(*)::int as n from app.job_queue where job_type = $1 and payload->>'analysisId' = $2`, [BANK_ANALYSIS_POLL_JOB, analysisId]))
-        .rows[0].n,
+      (
+        await q(
+          `select count(*)::int as n from app.job_queue where job_type = $1 and payload->>'analysisId' = $2`,
+          [BANK_ANALYSIS_POLL_JOB, analysisId],
+        )
+      ).rows[0].n,
     ).toBe(3);
     await setProvider({});
   });
@@ -310,7 +357,14 @@ describe('P4-15 TEST-BANK-INT bank-statement analysis API', () => {
     expect(res.body).toEqual({ received: true, duplicate: false });
     await relay();
     const r = await row(analysisId);
-    expect(r).toMatchObject({ status: 'COMPLETED', avg_balance_paise: '4230000', avg_salary_paise: '8500000', emi_debits_paise: '1250000', bounce_count: 3, account_last4: '6543' });
+    expect(r).toMatchObject({
+      status: 'COMPLETED',
+      avg_balance_paise: '4230000',
+      avg_salary_paise: '8500000',
+      emi_debits_paise: '1250000',
+      bounce_count: 3,
+      account_last4: '6543',
+    });
     expect(JSON.stringify(r)).not.toContain(FULL_ACCOUNT);
     const leaks = await q(
       `select (select count(*)::int from app.audit_event where after::text like '%' || $1 || '%') as audit,
@@ -326,7 +380,13 @@ describe('P4-15 TEST-BANK-INT bank-statement analysis API', () => {
     await relay();
     expect((await row(analysisId)).lock_version).toBe(lockBefore);
     expect((await row(analysisId)).account_last4).toBe('6543');
-    expect((await q(`select count(*)::int as n from app.outbox_event where event_type = 'bank_analysis.completed'`)).rows[0].n).toBe(1);
+    expect(
+      (
+        await q(
+          `select count(*)::int as n from app.outbox_event where event_type = 'bank_analysis.completed'`,
+        )
+      ).rows[0].n,
+    ).toBe(1);
   });
 
   it('TEST-BANK-INT-14 GET latest returns the summary as money with the last four digits, and no reference, consent or raw data', async () => {
@@ -334,7 +394,20 @@ describe('P4-15 TEST-BANK-INT bank-statement analysis API', () => {
     expect(res.status).toBe(200);
     // The latest is the newest analysis on the application (the one from TEST-BANK-INT-08); its shape is the same for every status.
     expect(Object.keys(res.body).sort()).toEqual(
-      ['applicationId', 'completedAt', 'createdAt', 'documentVersionIds', 'failureCode', 'id', 'reportDocumentId', 'lockVersion', 'status', 'submittedAt', 'summary', 'vendor'].sort(),
+      [
+        'applicationId',
+        'completedAt',
+        'createdAt',
+        'documentVersionIds',
+        'failureCode',
+        'id',
+        'reportDocumentId',
+        'lockVersion',
+        'status',
+        'submittedAt',
+        'summary',
+        'vendor',
+      ].sort(),
     );
     expect(JSON.stringify(res.body)).not.toMatch(/mbk_|cns_|501009876543|vendorReference|consent/);
   });
@@ -344,7 +417,11 @@ describe('P4-15 TEST-BANK-INT bank-statement analysis API', () => {
     const one = (await post(app, APP_A, ['dvr_bsaok2'])).body.id as string;
     await setProvider({ pollResult: 'FAILED' });
     await runPoll(one);
-    expect(await row(one)).toMatchObject({ status: 'FAILED', failure_code: 'PASSWORD_PROTECTED', avg_balance_paise: null });
+    expect(await row(one)).toMatchObject({
+      status: 'FAILED',
+      failure_code: 'PASSWORD_PROTECTED',
+      avg_balance_paise: null,
+    });
 
     await setProvider({});
     const two = (await post(app, APP_A, ['dvr_bsaok1', 'dvr_bsaok2'])).body.id as string;
@@ -357,14 +434,23 @@ describe('P4-15 TEST-BANK-INT bank-statement analysis API', () => {
     await runPoll(two);
     expect((await row(two)).status).toBe('FAILED');
 
-    const latest = await request(env.appAs(env.A, READ)).get(`/v1/applications/${APP_A}/bank-analyses/latest`);
-    expect(latest.body).toMatchObject({ id: two, status: 'FAILED', failureCode: 'PROVIDER_ERROR', summary: null });
+    const latest = await request(env.appAs(env.A, READ)).get(
+      `/v1/applications/${APP_A}/bank-analyses/latest`,
+    );
+    expect(latest.body).toMatchObject({
+      id: two,
+      status: 'FAILED',
+      failureCode: 'PROVIDER_ERROR',
+      summary: null,
+    });
   });
 
   it('TEST-BANK-INT-16 the poll job completes an analysis when the provider has finished', async () => {
     const id = (await post(env.appAs(env.A, RUN), APP_A, ['dvr_bsaok1'])).body.id as string;
     await runPoll(id);
-    const latest = await request(env.appAs(env.A, READ)).get(`/v1/applications/${APP_A}/bank-analyses/latest`);
+    const latest = await request(env.appAs(env.A, READ)).get(
+      `/v1/applications/${APP_A}/bank-analyses/latest`,
+    );
     expect(latest.status).toBe(200);
     expect(latest.body).toMatchObject({
       id,
@@ -396,9 +482,16 @@ describe('P4-15 TEST-BANK-INT bank-statement analysis API', () => {
            from app.document d join app.document_version v on v.id = d.current_version_id where d.id = $1`,
         [r.report_document_id],
       );
-      expect(doc.rows[0]).toEqual({ document_type_code: 'BANK_ANALYSIS_REPORT', application_id: APP_A, uploaded_via: 'PROVIDER',
-        scan_status: 'CLEAN', detected_mime: 'application/pdf' });
-      const latest = await request(env.appAs(env.A, READ)).get(`/v1/applications/${APP_A}/bank-analyses/latest`);
+      expect(doc.rows[0]).toEqual({
+        document_type_code: 'BANK_ANALYSIS_REPORT',
+        application_id: APP_A,
+        uploaded_via: 'PROVIDER',
+        scan_status: 'CLEAN',
+        detected_mime: 'application/pdf',
+      });
+      const latest = await request(env.appAs(env.A, READ)).get(
+        `/v1/applications/${APP_A}/bank-analyses/latest`,
+      );
       expect(latest.body).toMatchObject({ id, reportDocumentId: r.report_document_id });
     } finally {
       env.deps.documentScanner = saved;
@@ -428,7 +521,9 @@ describe('P4-15 TEST-BANK-INT bank-statement analysis API', () => {
   });
 
   it('TEST-BANK-INT-17 row-level security: tenant B sees no analysis of tenant A through the API role', async () => {
-    expect((await request(env.appAs(env.B, READ)).get(`/v1/applications/${APP_B}/bank-analyses/latest`)).status).toBe(404);
+    expect(
+      (await request(env.appAs(env.B, READ)).get(`/v1/applications/${APP_B}/bank-analyses/latest`)).status,
+    ).toBe(404);
     const ids = await env.deps.txRunner.withTenantTx(serviceCtx(B), async (tx) => {
       const { sql } = await import('kysely');
       return (await sql<{ id: string }>`select id from app.bank_statement_analysis`.execute(tx)).rows;

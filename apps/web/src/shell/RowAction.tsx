@@ -23,10 +23,17 @@ export function RowAction({ action, allowed = true, reason: customReason, childr
   if (hasPermission && allowed) return children;
 
   const reason =
-    customReason ?? (!hasPermission ? "You don't have permission for this action" : 'Not available for this record right now');
+    customReason ??
+    (!hasPermission
+      ? "You don't have permission for this action"
+      : 'Not available for this record right now');
   const props = children.props as { to?: string };
   // Drop the link target so a blurred control cannot still navigate.
-  const blurred = cloneElement(children, { disabled: true, to: undefined, ...(props.to ? { component: 'button' } : {}) });
+  const blurred = cloneElement(children, {
+    disabled: true,
+    to: undefined,
+    ...(props.to ? { component: 'button' } : {}),
+  });
   return (
     <Tooltip title={reason} arrow>
       <span style={{ display: 'inline-flex' }}>{blurred}</span>

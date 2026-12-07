@@ -33,7 +33,8 @@ const UPLOAD_STAGE_LABEL: Record<PartnerUploadStage, string> = {
   FAILED: 'Failed',
 };
 
-export function PartnerReferralDetail({ leadId }: { leadId: string }) {
+/** `documentsOn` is the DSA owner's "document upload" switch (F-09): when it is off the documents are neither asked for nor shown. */
+export function PartnerReferralDetail({ leadId, documentsOn = true }: { leadId: string; documentsOn?: boolean }) {
   const queryClient = useQueryClient();
   const [uploads, setUploads] = useState<Record<string, { stage: PartnerUploadStage; message?: string }>>({});
 
@@ -44,6 +45,7 @@ export function PartnerReferralDetail({ leadId }: { leadId: string }) {
   const documents = useQuery<PortalDocumentList>({
     queryKey: ['/portal/v1/referrals', leadId, 'documents'],
     queryFn: () => apiFetch<PortalDocumentList>(`/portal/v1/referrals/${leadId}/documents`),
+    enabled: documentsOn,
   });
 
   const send = async (doc: PortalDocumentItem, file: File) => {
@@ -74,8 +76,8 @@ export function PartnerReferralDetail({ leadId }: { leadId: string }) {
         <Stack direction="row" spacing={2} alignItems="center" sx={{ mt: 0.5 }}>
           <Chip size="small" label={r.productCategory} variant="outlined" />
           <Typography variant="body2" color="text.secondary">
-            {displayMobile(r.mobileMasked)} · Submitted {new Date(r.submittedAt).toLocaleDateString('en-IN')} · Last updated{' '}
-            {new Date(r.lastUpdatedAt).toLocaleDateString('en-IN')}
+            {displayMobile(r.mobileMasked)} · Submitted {new Date(r.submittedAt).toLocaleDateString('en-IN')}{' '}
+            · Last updated {new Date(r.lastUpdatedAt).toLocaleDateString('en-IN')}
           </Typography>
         </Stack>
       </Box>
@@ -93,6 +95,7 @@ export function PartnerReferralDetail({ leadId }: { leadId: string }) {
         </Stepper>
       </Box>
 
+      {documentsOn && (
       <Box>
         <Typography variant="subtitle2" fontWeight={700} gutterBottom>
           Documents requested
@@ -182,6 +185,7 @@ export function PartnerReferralDetail({ leadId }: { leadId: string }) {
           })}
         </Stack>
       </Box>
+      )}
     </Stack>
   );
 }

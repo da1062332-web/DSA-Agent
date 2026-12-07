@@ -65,7 +65,9 @@ describe('P2-04 Lender pack profile card', () => {
 
   it('TEST-PACK-WEB-008 says whether the pack downloads as a ZIP or one merged PDF', () => {
     expect(render(<LenderPackProfileCard lenderId={LENDER} />)).toContain('ZIP of separate files');
-    expect(render(<LenderPackProfileCard lenderId={LENDER} />, { ...saved, mergePdf: true })).toContain('One merged PDF');
+    expect(render(<LenderPackProfileCard lenderId={LENDER} />, { ...saved, mergePdf: true })).toContain(
+      'One merged PDF',
+    );
   });
 
   it('TEST-PACK-WEB-005 a lender on the default says so', () => {

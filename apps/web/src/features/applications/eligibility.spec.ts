@@ -171,7 +171,12 @@ describe('eligibility overrides and input rules (TEST-ELG-WEB-003)', () => {
 
 describe('needsAutoCheck', () => {
   const latest = { ...assessment([result('PASS', {}, 'prv_a_1')]), id: 'elg_1' }; // assessed 2026-10-15T00:00:00Z
-  const base = { hasProduct: true, productVersionId: 'prv_a_1', updatedAt: '2026-10-14T12:00:00.000Z', latest };
+  const base = {
+    hasProduct: true,
+    productVersionId: 'prv_a_1',
+    updatedAt: '2026-10-14T12:00:00.000Z',
+    latest,
+  };
 
   it('TEST-ELG-AUTO-001 runs when there is a product and no check yet', () => {
     expect(needsAutoCheck({ ...base, latest: undefined })).toBe(true);

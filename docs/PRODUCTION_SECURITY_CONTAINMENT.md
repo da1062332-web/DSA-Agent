@@ -22,31 +22,31 @@
 
 ## 3. Changed files
 
-| File | Change |
-|---|---|
-| `apps/api/src/http/financial-step-up.ts` | New. The gate `requireFinancialStepUp(authz, ctx)` and the issue code `PROJECT_SECOND_FACTOR_OFF`. |
-| `apps/api/src/modules/origination/document-sharing/router.ts` | `router.use('/upload', …)` at line 171, before the three public handlers. The handlers and the internal router are unchanged. |
-| `apps/api/src/modules/finance/router.ts` | Imports the gate. Replaces the five existing step-up calls with the gate. Adds the gate to the six routes that had none (lines 162, 269, 285, 351, 572, 617). Each new gate sits after its permission check. |
-| `apps/api/src/modules/finance/connector-portal.ts` | Imports the gate. Replaces the partner payout step-up call (line 355). |
-| `apps/api/src/modules/reconciliation/router.ts` | Imports the gate. Adds the gate to adjustment approval (line 240) and payout bank reconciliation (line 360). Adds it to a write-off only (line 204) and to a dispute that releases held payables only (line 316). |
-| `apps/api/src/modules/origination/connectors/router.ts` | Imports the gate. Adds the gate to bank-account approval (line 270), attribution change approval (line 441) and attribution dispute resolution (line 475). |
-| `apps/api/test/public-upload-containment.spec.ts` | New. Seven regression tests for the public route, and one control test for the internal workflow. |
-| `apps/api/test/financial-containment.spec.ts` | New. Helper tests, plus a table of the 19 gated routes and 8 ungated controls. |
-| `apps/api/test/sub-permission-gates.spec.ts` | Adds a `freshStepUp` flag, set on the payout batch entry, so its "opens" assertion really passes the gate. Removes the `appFor` helper, which was no longer used. |
-| `apps/api/test/reconciliation.spec.ts` | `appWithAuth` builds fixtures with an explicit `authTime`. The separation-of-duties and bank-settlement fixtures now carry a recent step-up, because those operations now require one. |
-| `apps/api/test/document-sharing.spec.ts` | API-DSH-003 now asserts the containment (503). The old assertion accepted 200 or 404 and would have failed. |
-| `docs/PRODUCTION_SECURITY_CONTAINMENT.md` | New. This document. |
+| File                                                          | Change                                                                                                                                                                                                            |
+| ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `apps/api/src/http/financial-step-up.ts`                      | New. The gate `requireFinancialStepUp(authz, ctx)` and the issue code `PROJECT_SECOND_FACTOR_OFF`.                                                                                                                |
+| `apps/api/src/modules/origination/document-sharing/router.ts` | `router.use('/upload', …)` at line 171, before the three public handlers. The handlers and the internal router are unchanged.                                                                                     |
+| `apps/api/src/modules/finance/router.ts`                      | Imports the gate. Replaces the five existing step-up calls with the gate. Adds the gate to the six routes that had none (lines 162, 269, 285, 351, 572, 617). Each new gate sits after its permission check.      |
+| `apps/api/src/modules/finance/connector-portal.ts`            | Imports the gate. Replaces the partner payout step-up call (line 355).                                                                                                                                            |
+| `apps/api/src/modules/reconciliation/router.ts`               | Imports the gate. Adds the gate to adjustment approval (line 240) and payout bank reconciliation (line 360). Adds it to a write-off only (line 204) and to a dispute that releases held payables only (line 316). |
+| `apps/api/src/modules/origination/connectors/router.ts`       | Imports the gate. Adds the gate to bank-account approval (line 270), attribution change approval (line 441) and attribution dispute resolution (line 475).                                                        |
+| `apps/api/test/public-upload-containment.spec.ts`             | New. Seven regression tests for the public route, and one control test for the internal workflow.                                                                                                                 |
+| `apps/api/test/financial-containment.spec.ts`                 | New. Helper tests, plus a table of the 19 gated routes and 8 ungated controls.                                                                                                                                    |
+| `apps/api/test/sub-permission-gates.spec.ts`                  | Adds a `freshStepUp` flag, set on the payout batch entry, so its "opens" assertion really passes the gate. Removes the `appFor` helper, which was no longer used.                                                 |
+| `apps/api/test/reconciliation.spec.ts`                        | `appWithAuth` builds fixtures with an explicit `authTime`. The separation-of-duties and bank-settlement fixtures now carry a recent step-up, because those operations now require one.                            |
+| `apps/api/test/document-sharing.spec.ts`                      | API-DSH-003 now asserts the containment (503). The old assertion accepted 200 or 404 and would have failed.                                                                                                       |
+| `docs/PRODUCTION_SECURITY_CONTAINMENT.md`                     | New. This document.                                                                                                                                                                                               |
 
 Files the work did not touch: the migrations, `packages/`, `apps/web/`, `render.yaml`, `vercel.json`, the environment files, and `docs/HOSTED_DEPLOYMENT_COMPLETION_REPORT.md` (its earlier uncommitted edit is preserved as it was).
 
 ## 4. Public upload route
 
-| Request | Before | After |
-|---|---|---|
-| `GET /public/v1/upload/:token` | Link status | 503 `DEPENDENCY_UNAVAILABLE` |
-| `POST /public/v1/upload/:token/otp-verification` | Checks the OTP and issues a session | 503 `DEPENDENCY_UNAVAILABLE` |
-| `POST /public/v1/upload/:token/files` | Accepts a file, stores it, records it | 503 `DEPENDENCY_UNAVAILABLE` |
-| Any other method or path under `/upload` | Not routed | 503 `DEPENDENCY_UNAVAILABLE` |
+| Request                                          | Before                                | After                        |
+| ------------------------------------------------ | ------------------------------------- | ---------------------------- |
+| `GET /public/v1/upload/:token`                   | Link status                           | 503 `DEPENDENCY_UNAVAILABLE` |
+| `POST /public/v1/upload/:token/otp-verification` | Checks the OTP and issues a session   | 503 `DEPENDENCY_UNAVAILABLE` |
+| `POST /public/v1/upload/:token/files`            | Accepts a file, stores it, records it | 503 `DEPENDENCY_UNAVAILABLE` |
+| Any other method or path under `/upload`         | Not routed                            | 503 `DEPENDENCY_UNAVAILABLE` |
 
 The refusal is a router-level middleware. It runs before validation, token lookup, OTP verification and the service, so no request can reach storage or the database through this route.
 
@@ -64,27 +64,27 @@ Every payout and approval operation was listed from the routers in `finance/rout
 
 State "before" is what the code did on `beta` at `55d87d5`, with the second factor on or off.
 
-| # | Route | Permission | Step-up before | Money effect | Gate |
-|---|---|---|---|---|---|
-| 1 | `POST /v1/commission-plans/:id/approval` | `commission.plan.approve` | None | Changes commission rates | Always |
-| 2 | `POST /v1/clawbacks/:id/approval` | `adjustment.approve` | None | Approves a recovery from a payee | Always |
-| 3 | `POST /v1/clawbacks/:id/rejection` | `adjustment.approve` | None | Decides a recovery | Always |
-| 4 | `POST /v1/recalculation-proposals/:id/approval` | `adjustment.approve` | None | Approves a recalculation | Always |
-| 5 | `POST /v1/payout-requests/:id/approval` | `payout.approve` | **Yes** | Approves a payout | Always |
-| 6 | `POST /v1/payout-requests/:id/payment` | `payout.record_payment` | **Yes** | Records a payment | Always |
-| 7 | `POST /v1/payout-requests/:id/payment-failure` | `payout.record_payment` | None | Records a failed payout and its retry | Always |
-| 8 | `POST /v1/payout-batches` | `payout.disburse` | None | Builds the batch behind a bank file | Always |
-| 9 | `GET /v1/payout-batches/:id/bank-file` | `payout.disburse` | **Yes** | Exports payment instructions | Always |
-| 10 | `POST /v1/payout-requests/:id/disburse-gateway` | `payout.disburse` | **Yes** | Would disburse; refused by the gateway until a rail is approved (AUD-P0-02) | Always |
-| 11 | `POST /v1/payout-batches/:id/dispatch-gateway` | `payout.disburse` | **Yes** | Dispatches a batch | Always |
-| 12 | `POST /v1/adjustments/:id/approval` | `adjustment.approve` | None | Approves a financial adjustment | Always |
-| 13 | `POST /v1/reconciliation/payouts/:id/bank-reconcile` | `finance.reconcile` | None | Settles a payout against a bank reference | Always |
-| 14 | `POST /v1/reconciliation-exceptions/:id/resolution`, when `status` is `WRITTEN_OFF` | `finance.reconcile` | None | Accepts a loss | Write-off only |
-| 15 | `PATCH /v1/disputes/:id`, when `releaseHolds` is true | `finance.reconcile` | None | Releases held payables | Release only |
-| 16 | `POST /v1/connectors/:id/bank-accounts/:accountId/approval` | `connector.bank_change_approve` | None | Approves where a connector is paid | Always |
-| 17 | `POST /v1/attribution-change-requests/:id/approval` | `connector.attribution_change` | None | Moves a lead's commission to another connector | Always |
-| 18 | `POST /v1/attribution-disputes/:id/resolution` | `connector.dispute_resolve` | None | Sets the connector a disputed lead is credited to | Always |
-| 19 | `POST /portal/v1/payout-requests` (partner) | Partner payout | **Yes** | Requests a payout to the partner | Always |
+| #   | Route                                                                               | Permission                      | Step-up before | Money effect                                                                | Gate           |
+| --- | ----------------------------------------------------------------------------------- | ------------------------------- | -------------- | --------------------------------------------------------------------------- | -------------- |
+| 1   | `POST /v1/commission-plans/:id/approval`                                            | `commission.plan.approve`       | None           | Changes commission rates                                                    | Always         |
+| 2   | `POST /v1/clawbacks/:id/approval`                                                   | `adjustment.approve`            | None           | Approves a recovery from a payee                                            | Always         |
+| 3   | `POST /v1/clawbacks/:id/rejection`                                                  | `adjustment.approve`            | None           | Decides a recovery                                                          | Always         |
+| 4   | `POST /v1/recalculation-proposals/:id/approval`                                     | `adjustment.approve`            | None           | Approves a recalculation                                                    | Always         |
+| 5   | `POST /v1/payout-requests/:id/approval`                                             | `payout.approve`                | **Yes**        | Approves a payout                                                           | Always         |
+| 6   | `POST /v1/payout-requests/:id/payment`                                              | `payout.record_payment`         | **Yes**        | Records a payment                                                           | Always         |
+| 7   | `POST /v1/payout-requests/:id/payment-failure`                                      | `payout.record_payment`         | None           | Records a failed payout and its retry                                       | Always         |
+| 8   | `POST /v1/payout-batches`                                                           | `payout.disburse`               | None           | Builds the batch behind a bank file                                         | Always         |
+| 9   | `GET /v1/payout-batches/:id/bank-file`                                              | `payout.disburse`               | **Yes**        | Exports payment instructions                                                | Always         |
+| 10  | `POST /v1/payout-requests/:id/disburse-gateway`                                     | `payout.disburse`               | **Yes**        | Would disburse; refused by the gateway until a rail is approved (AUD-P0-02) | Always         |
+| 11  | `POST /v1/payout-batches/:id/dispatch-gateway`                                      | `payout.disburse`               | **Yes**        | Dispatches a batch                                                          | Always         |
+| 12  | `POST /v1/adjustments/:id/approval`                                                 | `adjustment.approve`            | None           | Approves a financial adjustment                                             | Always         |
+| 13  | `POST /v1/reconciliation/payouts/:id/bank-reconcile`                                | `finance.reconcile`             | None           | Settles a payout against a bank reference                                   | Always         |
+| 14  | `POST /v1/reconciliation-exceptions/:id/resolution`, when `status` is `WRITTEN_OFF` | `finance.reconcile`             | None           | Accepts a loss                                                              | Write-off only |
+| 15  | `PATCH /v1/disputes/:id`, when `releaseHolds` is true                               | `finance.reconcile`             | None           | Releases held payables                                                      | Release only   |
+| 16  | `POST /v1/connectors/:id/bank-accounts/:accountId/approval`                         | `connector.bank_change_approve` | None           | Approves where a connector is paid                                          | Always         |
+| 17  | `POST /v1/attribution-change-requests/:id/approval`                                 | `connector.attribution_change`  | None           | Moves a lead's commission to another connector                              | Always         |
+| 18  | `POST /v1/attribution-disputes/:id/resolution`                                      | `connector.dispute_resolve`     | None           | Sets the connector a disputed lead is credited to                           | Always         |
+| 19  | `POST /portal/v1/payout-requests` (partner)                                         | Partner payout                  | **Yes**        | Requests a payout to the partner                                            | Always         |
 
 Summary: 6 of the 19 had a step-up before. 13 had none. Entries 14 and 15 are gated only in the case that moves money. Every other route in the list is gated in every case.
 
@@ -92,18 +92,18 @@ Summary: 6 of the 19 had a step-up before. 13 had none. Entries 14 and 15 are ga
 
 These operations are payout- or approval-adjacent. They were reviewed and left open, for the reasons given.
 
-| Route | Reason |
-|---|---|
-| `POST /v1/payout-requests` (create) | The maker step. Nothing is paid until approval (gated) and payment (gated). |
-| `POST /v1/payout-requests/:id/cancel` | Reduces exposure. |
-| `GET /v1/payout-requests`, and every other read | Views only. |
-| `POST /v1/clawbacks` and `POST /v1/recalculation-proposals` | Create a proposal. Approval (gated) decides it. |
-| `POST /v1/adjustments` | Proposes an adjustment. Approval (gated) decides it. |
-| `POST /v1/reconciliation-exceptions/:id/resolution` for statuses other than `WRITTEN_OFF` | Classification only. |
-| `PATCH /v1/disputes/:id` without `releaseHolds` | Status change only. |
-| `POST /v1/connectors/:id/bank-accounts` (create) | Creates a pending account. The approval (gated) is what makes it payable. |
-| `POST /v1/attribution-change-requests` and `POST /v1/attribution-disputes` | Create requests. Approval or resolution (gated) decides them. |
-| `POST /v1/connectors/:id/users/:userId/access` and the portal invitation routes | Access, not money. |
+| Route                                                                                     | Reason                                                                      |
+| ----------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `POST /v1/payout-requests` (create)                                                       | The maker step. Nothing is paid until approval (gated) and payment (gated). |
+| `POST /v1/payout-requests/:id/cancel`                                                     | Reduces exposure.                                                           |
+| `GET /v1/payout-requests`, and every other read                                           | Views only.                                                                 |
+| `POST /v1/clawbacks` and `POST /v1/recalculation-proposals`                               | Create a proposal. Approval (gated) decides it.                             |
+| `POST /v1/adjustments`                                                                    | Proposes an adjustment. Approval (gated) decides it.                        |
+| `POST /v1/reconciliation-exceptions/:id/resolution` for statuses other than `WRITTEN_OFF` | Classification only.                                                        |
+| `PATCH /v1/disputes/:id` without `releaseHolds`                                           | Status change only.                                                         |
+| `POST /v1/connectors/:id/bank-accounts` (create)                                          | Creates a pending account. The approval (gated) is what makes it payable.   |
+| `POST /v1/attribution-change-requests` and `POST /v1/attribution-disputes`                | Create requests. Approval or resolution (gated) decides them.               |
+| `POST /v1/connectors/:id/users/:userId/access` and the portal invitation routes           | Access, not money.                                                          |
 
 ### 5.4 Financial but not payout or approval: outside this containment
 
@@ -116,11 +116,11 @@ These operations move or record money, but they are not payouts or approvals. Th
 
 ### 5.5 Behaviour after the change
 
-| Project state | Gated operations, before | Gated operations, after |
-|---|---|---|
+| Project state                                    | Gated operations, before                               | Gated operations, after                                     |
+| ------------------------------------------------ | ------------------------------------------------------ | ----------------------------------------------------------- |
 | Second factor off (`SUPABASE_MFA_ENABLED=false`) | Ran on a password alone. The step-up check was a no-op | Refused, 403 `FORBIDDEN`, issue `PROJECT_SECOND_FACTOR_OFF` |
-| Second factor on, no recent step-up | 6 refused (`STEP_UP_REQUIRED`), 13 ran with no check | Refused, 401 `STEP_UP_REQUIRED` |
-| Second factor on, recent step-up | Ran | Ran |
+| Second factor on, no recent step-up              | 6 refused (`STEP_UP_REQUIRED`), 13 ran with no check   | Refused, 401 `STEP_UP_REQUIRED`                             |
+| Second factor on, recent step-up                 | Ran                                                    | Ran                                                         |
 
 The developer switch `DISABLE_MFA` does not lift the containment, because the gate does not read it (test TEST-FSU-03). Setting `SUPABASE_MFA_ENABLED` to `true` lifts it. This change does not set that value.
 
@@ -134,21 +134,21 @@ This is a behaviour change, and it needs the security owner to confirm it. The e
 
 These had no step-up before this change. Each one is marked "None" in the table in section 5.2. With the second factor on, each now needs a step-up within 900 seconds. With it off, each is refused.
 
-| # | Route | Permission | Why it is gated |
-|---|---|---|---|
-| 1 | `POST /v1/commission-plans/:id/approval` | `commission.plan.approve` | Approves commission rates |
-| 2 | `POST /v1/clawbacks/:id/approval` | `adjustment.approve` | Approves a recovery |
-| 3 | `POST /v1/clawbacks/:id/rejection` | `adjustment.approve` | Decides a recovery |
-| 4 | `POST /v1/recalculation-proposals/:id/approval` | `adjustment.approve` | Approves a recalculation |
-| 5 | `POST /v1/payout-requests/:id/payment-failure` | `payout.record_payment` | Records a failed payout and its retry |
-| 6 | `POST /v1/payout-batches` | `payout.disburse` | Builds the batch behind a bank file |
-| 7 | `POST /v1/adjustments/:id/approval` | `adjustment.approve` | Approves a financial adjustment |
-| 8 | `POST /v1/reconciliation/payouts/:id/bank-reconcile` | `finance.reconcile` | Settles a payout |
-| 9 | `POST /v1/reconciliation-exceptions/:id/resolution` (`WRITTEN_OFF`) | `finance.reconcile` | Accepts a loss |
-| 10 | `PATCH /v1/disputes/:id` (`releaseHolds: true`) | `finance.reconcile` | Releases held payables |
-| 11 | `POST /v1/connectors/:id/bank-accounts/:accountId/approval` | `connector.bank_change_approve` | Approves where a connector is paid |
-| 12 | `POST /v1/attribution-change-requests/:id/approval` | `connector.attribution_change` | Moves a commission to another connector |
-| 13 | `POST /v1/attribution-disputes/:id/resolution` | `connector.dispute_resolve` | Sets the connector a lead is credited to |
+| #   | Route                                                               | Permission                      | Why it is gated                          |
+| --- | ------------------------------------------------------------------- | ------------------------------- | ---------------------------------------- |
+| 1   | `POST /v1/commission-plans/:id/approval`                            | `commission.plan.approve`       | Approves commission rates                |
+| 2   | `POST /v1/clawbacks/:id/approval`                                   | `adjustment.approve`            | Approves a recovery                      |
+| 3   | `POST /v1/clawbacks/:id/rejection`                                  | `adjustment.approve`            | Decides a recovery                       |
+| 4   | `POST /v1/recalculation-proposals/:id/approval`                     | `adjustment.approve`            | Approves a recalculation                 |
+| 5   | `POST /v1/payout-requests/:id/payment-failure`                      | `payout.record_payment`         | Records a failed payout and its retry    |
+| 6   | `POST /v1/payout-batches`                                           | `payout.disburse`               | Builds the batch behind a bank file      |
+| 7   | `POST /v1/adjustments/:id/approval`                                 | `adjustment.approve`            | Approves a financial adjustment          |
+| 8   | `POST /v1/reconciliation/payouts/:id/bank-reconcile`                | `finance.reconcile`             | Settles a payout                         |
+| 9   | `POST /v1/reconciliation-exceptions/:id/resolution` (`WRITTEN_OFF`) | `finance.reconcile`             | Accepts a loss                           |
+| 10  | `PATCH /v1/disputes/:id` (`releaseHolds: true`)                     | `finance.reconcile`             | Releases held payables                   |
+| 11  | `POST /v1/connectors/:id/bank-accounts/:accountId/approval`         | `connector.bank_change_approve` | Approves where a connector is paid       |
+| 12  | `POST /v1/attribution-change-requests/:id/approval`                 | `connector.attribution_change`  | Moves a commission to another connector  |
+| 13  | `POST /v1/attribution-disputes/:id/resolution`                      | `connector.dispute_resolve`     | Sets the connector a lead is credited to |
 
 Tests: `financial-containment.spec.ts`, TEST-FSU-10 (refused when the second factor is off), TEST-FSU-20 (refused without a recent step-up), and TEST-FSU-21 (passes with one). The 15-minute window is `STEP_UP_MAX_AGE_SECONDS = 900` (`packages/kernel/src/authz/authz.ts:16`). All 19 gates use that default.
 
@@ -156,22 +156,22 @@ Tests: `financial-containment.spec.ts`, TEST-FSU-10 (refused when the second fac
 
 Scope: ledger, period close, invoices, commission and connector operations that move or decide money and have no step-up. Each route's permission was taken from the route or its service method. Nothing in this section was changed in this round. The controls below are recommendations, in priority order.
 
-| Priority | Route | Permission | Finding | Recommended control |
-|---|---|---|---|---|
-| **P0** | `PATCH /v1/commission-plans/:id`, field `status` | `commission.plan.edit` | The edit schema accepts `status` (`packages/contracts/src/commission.ts:61`) and the service writes it with no check (`finance-service.ts:222-245`, `repository.ts:346`). A holder of the edit permission can set a plan to `ACTIVE` with no approval, no approval permission and no step-up. The approval itself also sets `ACTIVE` unconditionally (`repository.ts:366`) | Remove `status` from the edit schema, or accept only `DRAFT` and `RETIRED`. Make `ACTIVE` reachable only through the approval route. Add a regression test that a PATCH to `ACTIVE` is refused |
-| **P0** | `PATCH /v1/commission-plans/:id`, `basis`, `qualifyingEvent`, `clawbackWindowDays` | `commission.plan.edit` | An `ACTIVE` plan's basis can be changed with no status check and no re-approval (`finance-service.ts:222`) | Editing a plan that is not `DRAFT` returns it to `DRAFT` and needs approval again, or is refused |
-| P1 | `POST /v1/commission/calculate` | `commission.calculate` **or** `finance.view` (`finance-service.ts:284`) | A read-only role can create commission calculations and payables, which feed payouts | Remove `finance.view` from the check |
-| P1 | `POST /v1/ledger/accounts` | `finance.view` (`ledger-service.ts:114`) | A read permission creates ledger accounts (the chart of accounts) | A dedicated permission, step-up for creation, and separation of duties on activation |
-| P1 | `POST /v1/ledger/periods/:period/close` | `finance.period_close` (`ledger-service.ts:416`) | One holder closes a period. The trial-balance check (zero variance) is the only control. No step-up, no second approver | Step-up, a second approver, a required reason, and audit |
-| P1 | `POST /v1/invoices/:id/status` (pay, void) | `invoice.manage` (`invoices/service.ts:140`) | Pay and void change money state with no step-up and no separation of duties | Step-up for pay and void; separation of duties for void |
-| P1 | `POST /v1/connectors/:id/activation` | `connector.manage` (`connector-service.ts:654`) | Requires a `VERIFIED` verification about this connector (`assertConnectorVerification`). No step-up. The check does not compare the activator with the verifier | Step-up, and refuse when the activator recorded the verification |
-| P1 | `POST /v1/connectors/:id/status` (suspend, terminate) | `connector.manage` (`connector-service.ts:733`) | Stops referrals and earnings with no step-up | Step-up for suspend and terminate; a reason is required |
-| P2 | `POST /v1/recalculation-proposals` | `commission.plan.edit` (`finance-service.ts:521`) | Proposes recalculated payables. Its approval is gated; the proposing permission belongs to the plan editor | Propose with `adjustment.create`. Keep the approval gate |
-| P2 | `POST /v1/clawbacks` | `adjustment.create` | Creates a request. Its approval is gated. Separation of duties at clawback approval is not verified in this audit | Verify; no other change |
-| P2 | `POST /v1/ledger/exports` | `export.run` | Record-level export, audited, no step-up | Step-up, as the reporting export check already requires (`reporting/service.ts:965`) |
-| P2 | `POST /v1/connectors/:id/agreements` | `connector.agreement_manage` | Agreements carry validity, products, share-rule scope and evidence, not rates (`packages/contracts/src/connector.ts:189`). They decide which referrals a connector may send | Step-up and separation of duties for scope changes |
-| P2 | `POST /v1/connectors/:id/users`, `POST /v1/connectors/:id/users/:userId/access` | `connector.portal_user_manage` | Grants a partner user access to a connector's data. Not money | Step-up for granting access |
-| P2 | `POST /v1/lender-statements/:id/match` | `finance.reconcile` | Matches statement lines to calculations. Whether it settles payables was not verified | Verify. Step-up if it settles |
+| Priority | Route                                                                              | Permission                                                              | Finding                                                                                                                                                                                                                                                                                                                                                                    | Recommended control                                                                                                                                                                            |
+| -------- | ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **P0**   | `PATCH /v1/commission-plans/:id`, field `status`                                   | `commission.plan.edit`                                                  | The edit schema accepts `status` (`packages/contracts/src/commission.ts:61`) and the service writes it with no check (`finance-service.ts:222-245`, `repository.ts:346`). A holder of the edit permission can set a plan to `ACTIVE` with no approval, no approval permission and no step-up. The approval itself also sets `ACTIVE` unconditionally (`repository.ts:366`) | Remove `status` from the edit schema, or accept only `DRAFT` and `RETIRED`. Make `ACTIVE` reachable only through the approval route. Add a regression test that a PATCH to `ACTIVE` is refused |
+| **P0**   | `PATCH /v1/commission-plans/:id`, `basis`, `qualifyingEvent`, `clawbackWindowDays` | `commission.plan.edit`                                                  | An `ACTIVE` plan's basis can be changed with no status check and no re-approval (`finance-service.ts:222`)                                                                                                                                                                                                                                                                 | Editing a plan that is not `DRAFT` returns it to `DRAFT` and needs approval again, or is refused                                                                                               |
+| P1       | `POST /v1/commission/calculate`                                                    | `commission.calculate` **or** `finance.view` (`finance-service.ts:284`) | A read-only role can create commission calculations and payables, which feed payouts                                                                                                                                                                                                                                                                                       | Remove `finance.view` from the check                                                                                                                                                           |
+| P1       | `POST /v1/ledger/accounts`                                                         | `finance.view` (`ledger-service.ts:114`)                                | A read permission creates ledger accounts (the chart of accounts)                                                                                                                                                                                                                                                                                                          | A dedicated permission, step-up for creation, and separation of duties on activation                                                                                                           |
+| P1       | `POST /v1/ledger/periods/:period/close`                                            | `finance.period_close` (`ledger-service.ts:416`)                        | One holder closes a period. The trial-balance check (zero variance) is the only control. No step-up, no second approver                                                                                                                                                                                                                                                    | Step-up, a second approver, a required reason, and audit                                                                                                                                       |
+| P1       | `POST /v1/invoices/:id/status` (pay, void)                                         | `invoice.manage` (`invoices/service.ts:140`)                            | Pay and void change money state with no step-up and no separation of duties                                                                                                                                                                                                                                                                                                | Step-up for pay and void; separation of duties for void                                                                                                                                        |
+| P1       | `POST /v1/connectors/:id/activation`                                               | `connector.manage` (`connector-service.ts:654`)                         | Requires a `VERIFIED` verification about this connector (`assertConnectorVerification`). No step-up. The check does not compare the activator with the verifier                                                                                                                                                                                                            | Step-up, and refuse when the activator recorded the verification                                                                                                                               |
+| P1       | `POST /v1/connectors/:id/status` (suspend, terminate)                              | `connector.manage` (`connector-service.ts:733`)                         | Stops referrals and earnings with no step-up                                                                                                                                                                                                                                                                                                                               | Step-up for suspend and terminate; a reason is required                                                                                                                                        |
+| P2       | `POST /v1/recalculation-proposals`                                                 | `commission.plan.edit` (`finance-service.ts:521`)                       | Proposes recalculated payables. Its approval is gated; the proposing permission belongs to the plan editor                                                                                                                                                                                                                                                                 | Propose with `adjustment.create`. Keep the approval gate                                                                                                                                       |
+| P2       | `POST /v1/clawbacks`                                                               | `adjustment.create`                                                     | Creates a request. Its approval is gated. Separation of duties at clawback approval is not verified in this audit                                                                                                                                                                                                                                                          | Verify; no other change                                                                                                                                                                        |
+| P2       | `POST /v1/ledger/exports`                                                          | `export.run`                                                            | Record-level export, audited, no step-up                                                                                                                                                                                                                                                                                                                                   | Step-up, as the reporting export check already requires (`reporting/service.ts:965`)                                                                                                           |
+| P2       | `POST /v1/connectors/:id/agreements`                                               | `connector.agreement_manage`                                            | Agreements carry validity, products, share-rule scope and evidence, not rates (`packages/contracts/src/connector.ts:189`). They decide which referrals a connector may send                                                                                                                                                                                                | Step-up and separation of duties for scope changes                                                                                                                                             |
+| P2       | `POST /v1/connectors/:id/users`, `POST /v1/connectors/:id/users/:userId/access`    | `connector.portal_user_manage`                                          | Grants a partner user access to a connector's data. Not money                                                                                                                                                                                                                                                                                                              | Step-up for granting access                                                                                                                                                                    |
+| P2       | `POST /v1/lender-statements/:id/match`                                             | `finance.reconcile`                                                     | Matches statement lines to calculations. Whether it settles payables was not verified                                                                                                                                                                                                                                                                                      | Verify. Step-up if it settles                                                                                                                                                                  |
 
 **Confirmed sound.** The manual journal (`POST /v1/ledger/journals`) is refused for every human session and accepts only system identities (`ledger-service.ts:71-82`). Keep it. Its permission decision (D-03 in that comment) is still open. Proposals (adjustments, clawbacks, recalculations) are separate from their approvals, and every approval is gated. Connector bank accounts can be created without a gate, but where a payout goes is decided at the approval, which is gated (item 11 in section 5.6).
 
@@ -183,30 +183,30 @@ Results are recorded in section 7.1. Every command was run in the `apps/api` or 
 
 ### 7.1 Results
 
-| Check | Command | Result |
-|---|---|---|
-| Typecheck, all workspaces | `npm run typecheck` | Pass (exit 0). The API tsconfig includes `test/`, so the new specs are type-checked |
-| Focused unit: new and changed specs | `npx vitest run` on the six changed spec files (`public-upload-containment`, `financial-containment`, `sub-permission-gates`, `reconciliation`, `document-sharing`, `finance`) | 6 files, 335 tests passed |
-| Full API unit suite | `npx vitest run` in `apps/api` | 100 files, 1,486 tests passed (exit 0) |
-| Focused integration (local Testcontainers, guarded config) | `npx vitest run --config vitest.int.config.ts` with the payout, reconciliation, connector, sharing, document and MFA files | 14 files, 101 tests passed (exit 0). Docker was available |
-| Lint, changed files | `npx eslint` on the 11 changed or new files | 0 errors, 22 warnings across the 11 files. The repository total below is the check that matters: it did not rise. The two `any` uses this change added were removed |
-| Lint, repository | `npm run lint` | 958 problems: 1 error, 957 warnings. The same total as before this change. The error is `no-empty` in `e2e/helpers/mock-session.ts`, which predates this work |
-| API build | `npm run build -w @dsa/api` | Pass (exit 0) |
-| Web build | `npm run build:web` | Pass (exit 0) |
-| Formatting, changed files | `npx prettier --check` | All matched files use Prettier code style |
+| Check                                                      | Command                                                                                                                                                                        | Result                                                                                                                                                              |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Typecheck, all workspaces                                  | `npm run typecheck`                                                                                                                                                            | Pass (exit 0). The API tsconfig includes `test/`, so the new specs are type-checked                                                                                 |
+| Focused unit: new and changed specs                        | `npx vitest run` on the six changed spec files (`public-upload-containment`, `financial-containment`, `sub-permission-gates`, `reconciliation`, `document-sharing`, `finance`) | 6 files, 335 tests passed                                                                                                                                           |
+| Full API unit suite                                        | `npx vitest run` in `apps/api`                                                                                                                                                 | 100 files, 1,486 tests passed (exit 0)                                                                                                                              |
+| Focused integration (local Testcontainers, guarded config) | `npx vitest run --config vitest.int.config.ts` with the payout, reconciliation, connector, sharing, document and MFA files                                                     | 14 files, 101 tests passed (exit 0). Docker was available                                                                                                           |
+| Lint, changed files                                        | `npx eslint` on the 11 changed or new files                                                                                                                                    | 0 errors, 22 warnings across the 11 files. The repository total below is the check that matters: it did not rise. The two `any` uses this change added were removed |
+| Lint, repository                                           | `npm run lint`                                                                                                                                                                 | 958 problems: 1 error, 957 warnings. The same total as before this change. The error is `no-empty` in `e2e/helpers/mock-session.ts`, which predates this work       |
+| API build                                                  | `npm run build -w @dsa/api`                                                                                                                                                    | Pass (exit 0)                                                                                                                                                       |
+| Web build                                                  | `npm run build:web`                                                                                                                                                            | Pass (exit 0)                                                                                                                                                       |
+| Formatting, changed files                                  | `npx prettier --check`                                                                                                                                                         | All matched files use Prettier code style                                                                                                                           |
 
 Two formatting-only edits (Prettier, and typed fixtures) were made after the focused runs. The full unit suite was run after them, and the integration run was not repeated. The change was made in the working tree on `beta`. Nothing was committed.
 
 ### 7.2 Second round (document upload controls and ungated audit)
 
-| Check | Result |
-|---|---|
-| Typecheck, all workspaces | Pass (exit 0) |
-| Focused integration (15 files, including the new upload lifecycle spec) | 15 files, 115 tests passed |
-| Full API unit suite | 101 files, 1,488 tests passed |
-| Isolation sweep | 18 files, 549 tests passed |
-| API build and web build | Pass |
-| Lint, repository | 958 problems: 1 error, 957 warnings. The same total as before this round |
+| Check                                                                   | Result                                                                   |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| Typecheck, all workspaces                                               | Pass (exit 0)                                                            |
+| Focused integration (15 files, including the new upload lifecycle spec) | 15 files, 115 tests passed                                               |
+| Full API unit suite                                                     | 101 files, 1,488 tests passed                                            |
+| Isolation sweep                                                         | 18 files, 549 tests passed                                               |
+| API build and web build                                                 | Pass                                                                     |
+| Lint, repository                                                        | 958 problems: 1 error, 957 warnings. The same total as before this round |
 
 Details of the upload work are in `docs/DOCUMENT_UPLOAD_CONTROLS.md`, section 7.
 
@@ -307,12 +307,12 @@ This is a blocker for the partner API. Details in `docs/DOCUMENT_UPLOAD_CONTROLS
 
 ## 10. Approvals needed
 
-| Approval | Owner |
-|---|---|
-| Section 2, item 1: the second public upload path | Security owner |
-| Section 2, item 2: partner upload URLs | Product owner and security owner |
-| Section 6: step-up on the 13 operations that had none | Security owner |
-| Section 8.1: session secret and gateway key rotation | Security owner |
-| Section 8.2: storage provider and migration | Operations and the developer owner |
-| Section 8.3: ClamAV service and scan timing | Operations and the security owner |
-| Section 8.5: when the financial containment lifts | Finance owner and security owner |
+| Approval                                              | Owner                              |
+| ----------------------------------------------------- | ---------------------------------- |
+| Section 2, item 1: the second public upload path      | Security owner                     |
+| Section 2, item 2: partner upload URLs                | Product owner and security owner   |
+| Section 6: step-up on the 13 operations that had none | Security owner                     |
+| Section 8.1: session secret and gateway key rotation  | Security owner                     |
+| Section 8.2: storage provider and migration           | Operations and the developer owner |
+| Section 8.3: ClamAV service and scan timing           | Operations and the security owner  |
+| Section 8.5: when the financial containment lifts     | Finance owner and security owner   |

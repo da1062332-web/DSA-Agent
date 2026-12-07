@@ -28,36 +28,27 @@ describe('TEST-PRV-INT retention and data-principal requests', () => {
     const loan = list.body.data.find((p: { dataClass: string }) => p.dataClass === 'R-LOAN');
     expect(loan).toMatchObject({ isDefault: true, version: 0, retentionMonths: 60 });
 
-    const below = await request(app())
-      .put('/v1/retention-policies/R-LOAN')
-      .set('If-Match', '"0"')
-      .send({
-        retentionMonths: 12,
-        triggerEvent: 'RELATIONSHIP_ENDED',
-        action: 'ANONYMISE',
-        reason: 'Shorter please',
-      });
+    const below = await request(app()).put('/v1/retention-policies/R-LOAN').set('If-Match', '"0"').send({
+      retentionMonths: 12,
+      triggerEvent: 'RELATIONSHIP_ENDED',
+      action: 'ANONYMISE',
+      reason: 'Shorter please',
+    });
     expect(below.status).toBe(422);
-    const ok = await request(app())
-      .put('/v1/retention-policies/R-LOAN')
-      .set('If-Match', '"0"')
-      .send({
-        retentionMonths: 96,
-        triggerEvent: 'RELATIONSHIP_ENDED',
-        action: 'ANONYMISE',
-        reason: 'Lender agreements need eight years',
-      });
+    const ok = await request(app()).put('/v1/retention-policies/R-LOAN').set('If-Match', '"0"').send({
+      retentionMonths: 96,
+      triggerEvent: 'RELATIONSHIP_ENDED',
+      action: 'ANONYMISE',
+      reason: 'Lender agreements need eight years',
+    });
     expect(ok.status, JSON.stringify(ok.body)).toBe(200);
     expect(ok.body).toMatchObject({ retentionMonths: 96, isDefault: false, approvedBy: env.A.userIds[0] });
-    const stale = await request(app())
-      .put('/v1/retention-policies/R-LOAN')
-      .set('If-Match', '"0"')
-      .send({
-        retentionMonths: 100,
-        triggerEvent: 'RELATIONSHIP_ENDED',
-        action: 'ANONYMISE',
-        reason: 'Again',
-      });
+    const stale = await request(app()).put('/v1/retention-policies/R-LOAN').set('If-Match', '"0"').send({
+      retentionMonths: 100,
+      triggerEvent: 'RELATIONSHIP_ENDED',
+      action: 'ANONYMISE',
+      reason: 'Again',
+    });
     expect(stale.status).toBe(409);
     expect(
       (await request(app()).put('/v1/retention-policies/R-NOPE').set('If-Match', '"0"').send({})).status,

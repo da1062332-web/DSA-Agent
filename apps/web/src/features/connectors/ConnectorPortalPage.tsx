@@ -42,9 +42,13 @@ import {
   portalDataOpen,
   portalNotice,
   portalNoticeSeverity,
+  portalOffMessage,
   portalTableText,
+  sectionOn,
+  visiblePortalTabs,
   type PortalEligibility,
 } from './portal-eligibility';
+import type { PartnerPortalSections } from '@dsa/contracts';
 
 const STATEMENT_TONE: Record<string, 'success' | 'info' | 'neutral'> = {
   PAID: 'success',
@@ -105,6 +109,24 @@ export function ConnectorPortalPage() {
     retry: false,
   });
   const portalOpen = portalDataOpen(eligibilityQuery.data);
+  // F-09: the sections the DSA owner has switched on. Asked for once the login is eligible; a switched-off section is neither shown nor requested.
+  const sectionsQuery = useQuery<{ sections: PartnerPortalSections }>({
+    queryKey: ['/portal/v1/sections'],
+    queryFn: () => apiFetch<{ sections: PartnerPortalSections }>('/portal/v1/sections'),
+    enabled: portalOpen,
+    retry: false,
+  });
+  const sections = sectionsQuery.data?.sections ?? null;
+  // A section's data is asked for only once the list has come back (or failed, when every section reads as on): never before, so a
+  // switched-off section is not requested and refused.
+  const sectionsSettled = portalOpen && (sectionsQuery.isSuccess || sectionsQuery.isError);
+  const canRefer = sectionOn(sections, 'submitLeads');
+  const canSeeEarnings = sectionOn(sections, 'earnings');
+  const canRequestPayout = sectionOn(sections, 'payoutRequests') && canSeeEarnings;
+  const canDispute = sectionOn(sections, 'disputes');
+  const canUploadDocuments = sectionOn(sections, 'documentUpload');
+  const tabs = visiblePortalTabs(sections);
+  const shownTab = tabs.some((t) => t.value === activeTab) ? activeTab : (tabs[0]?.value ?? false);
   const notice = portalNotice(eligibilityQuery.data, eligibilityQuery.error);
   // An empty table says why it is empty: still checking, closed for this login, loading, or nothing yet (see portalTableText).
   const tableText = (dataLoading: boolean, loadingText: string, emptyText: string) =>
@@ -113,19 +135,19 @@ export function ConnectorPortalPage() {
   const referralsQuery = useQuery<{ data: PortalReferral[] }>({
     queryKey: ['/portal/v1/referrals'],
     queryFn: () => apiFetch<{ data: PortalReferral[] }>('/portal/v1/referrals'),
-    enabled: portalOpen,
+    enabled: sectionsSettled && sectionOn(sections, 'trackCases'),
   });
 
   const statementsQuery = useQuery<PortalStatements>({
     queryKey: ['/portal/v1/statements'],
     queryFn: () => apiFetch<PortalStatements>('/portal/v1/statements'),
-    enabled: portalOpen,
+    enabled: sectionsSettled && canSeeEarnings,
   });
 
   const disputesQuery = useQuery<{ data: PortalDispute[] }>({
     queryKey: ['/portal/v1/disputes'],
     queryFn: () => apiFetch<{ data: PortalDispute[] }>('/portal/v1/disputes'),
-    enabled: portalOpen,
+    enabled: sectionsSettled && canDispute,
   });
 
   const referrals = referralsQuery.data?.data ?? [];
@@ -345,7 +367,7 @@ export function ConnectorPortalPage() {
       header: '',
       align: 'right',
       render: (s) =>
-        s.disputed ? null : (
+        s.disputed || !canDispute ? null : (
           <Button size="small" onClick={() => openDispute(s)} data-testid={`cpt.dispute.${s.id}`}>
             Dispute
           </Button>
@@ -369,12 +391,24 @@ export function ConnectorPortalPage() {
     { id: 'reason', header: 'Your description', render: (d) => d.reason },
   ];
 
-  const tabTitle = ['My Referrals', 'Commission Statements', 'Disputes'][activeTab];
+  const tabTitle = shownTab === false ? '' : ['My Referrals', 'Commission Statements', 'Disputes'][shownTab];
   const tabSubtitle = [
     'Leads you have referred, with their consent-verified status.',
     'Payable commission statements and their state.',
     'Disputes you have raised on statement lines.',
-  ][activeTab];
+  ][shownTab === false ? 0 : shownTab];
+
+  // F-09: the DSA owner switched the portal off (or the platform took it out of the plan). The partner sees that, and nothing else.
+  if (isConnector && portalOffMessage(eligibilityQuery.error) !== null) {
+    return (
+      <Box sx={{ p: 3 }} data-testid="cpt.closed">
+        <PageHeader title="Connector Partner Portal" />
+        <Alert severity="warning" data-testid="cpt.notice">
+          {notice}
+        </Alert>
+      </Box>
+    );
+  }
 
   return (
     <Box sx={{ p: 3 }}>
@@ -383,22 +417,26 @@ export function ConnectorPortalPage() {
         subtitle="Manage referred leads, monitor commission payouts, and raise disputes on statements."
         actions={
           <Stack direction="row" spacing={2}>
-            <Button
-              variant="outlined"
-              onClick={openPayout}
-              disabled={!portalOpen}
-              data-testid="cpt.request-payout"
-            >
-              Request Payout
-            </Button>
-            <Button
-              variant="contained"
-              onClick={() => setNewReferralOpen(true)}
-              disabled={!portalOpen}
-              data-testid="cpt.submit-referral"
-            >
-              Submit Referral
-            </Button>
+            {canRequestPayout && (
+              <Button
+                variant="outlined"
+                onClick={openPayout}
+                disabled={!portalOpen}
+                data-testid="cpt.request-payout"
+              >
+                Request Payout
+              </Button>
+            )}
+            {canRefer && (
+              <Button
+                variant="contained"
+                onClick={() => setNewReferralOpen(true)}
+                disabled={!portalOpen}
+                data-testid="cpt.submit-referral"
+              >
+                Submit Referral
+              </Button>
+            )}
           </Stack>
         }
       />
@@ -454,13 +492,20 @@ export function ConnectorPortalPage() {
       </StatCardGrid>
 
       <DetailCard title={tabTitle} subtitle={tabSubtitle}>
-        <Tabs value={activeTab} onChange={(_, val) => setActiveTab(val)} sx={{ mb: 2 }}>
-          <Tab label="My Referrals" />
-          <Tab label="Commission Statements" />
-          <Tab label="Disputes" />
-        </Tabs>
+        {tabs.length === 0 && portalOpen && (
+          <Alert severity="info" data-testid="cpt.no-sections">
+            Your DSA has not switched on any part of the partner portal yet.
+          </Alert>
+        )}
+        {tabs.length > 0 && (
+          <Tabs value={shownTab} onChange={(_, val) => setActiveTab(val)} sx={{ mb: 2 }}>
+            {tabs.map((t) => (
+              <Tab key={t.value} value={t.value} label={t.label} data-testid={`cpt.tab.${t.section}`} />
+            ))}
+          </Tabs>
+        )}
 
-        {activeTab === 0 && (
+        {shownTab === 0 && (
           <DataTable<PortalReferral>
             dataTestId="cpt.table.referrals"
             onRowClick={(ref) => setDetailLeadId(ref.id)}
@@ -475,7 +520,7 @@ export function ConnectorPortalPage() {
           />
         )}
 
-        {activeTab === 1 && (
+        {shownTab === 1 && (
           <DataTable<PortalStatementLine>
             dataTestId="cpt.table.statements"
             data={statementLines}
@@ -489,7 +534,7 @@ export function ConnectorPortalPage() {
           />
         )}
 
-        {activeTab === 2 && (
+        {shownTab === 2 && (
           <DataTable<PortalDispute>
             dataTestId="cpt.table.disputes"
             data={disputes}
@@ -649,7 +694,7 @@ export function ConnectorPortalPage() {
       {/* Referral detail: the progress on approved steps and the documents requested */}
       <Dialog open={detailLeadId !== null} onClose={() => setDetailLeadId(null)} maxWidth="md" fullWidth>
         <DialogContent sx={{ pt: 3 }}>
-          {detailLeadId && <PartnerReferralDetail leadId={detailLeadId} />}
+          {detailLeadId && <PartnerReferralDetail leadId={detailLeadId} documentsOn={canUploadDocuments} />}
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2.5 }}>
           <Button onClick={() => setDetailLeadId(null)}>Close</Button>

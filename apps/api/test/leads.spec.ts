@@ -1,6 +1,11 @@
 // apps/api/test/leads.spec.ts — owner: Dev 5 (MOD-04 Leads test suite)
 import type { RequestContext, Tx, TxRunner } from '@dsa/contracts';
-import { FakeApplicationPort, FakeDecisionPort, FakeTaskPort, FakeUserDirectoryPort } from '@dsa/contracts/fakes';
+import {
+  FakeApplicationPort,
+  FakeDecisionPort,
+  FakeTaskPort,
+  FakeUserDirectoryPort,
+} from '@dsa/contracts/fakes';
 import request from 'supertest';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { InMemoryLeadRepository } from '../src/modules/crm/leads/repository';
@@ -896,7 +901,10 @@ describe('Module 7 — Leads (MOD-LEAD)', () => {
         strategy: 'SPECIFIC_USER',
         reasonText: 'Rule picked the PL specialist',
       };
-      const res = await request(getApp()).post('/v1/leads').set('Idempotency-Key', 'route_01').send(validLeadPayload);
+      const res = await request(getApp())
+        .post('/v1/leads')
+        .set('Idempotency-Key', 'route_01')
+        .send(validLeadPayload);
       expect(res.status).toBe(201);
       expect(decisionPort.decisions.map((d) => d.decisionKey)).toContain('DK-lead.assignment');
       const saved = await repository.findLeadById({} as Tx, tenantA, res.body.id);
@@ -917,12 +925,21 @@ describe('Module 7 — Leads (MOD-LEAD)', () => {
         .set('Idempotency-Key', 'route_tc_01')
         .send({ ...validLeadPayload, preferredLanguage: 'MR' });
       expect(res.status, JSON.stringify(res.body)).toBe(201);
-      expect(res.body).toMatchObject({ ownerUserId: 'usr_new_owner_01', ownerQueueId: null, preferredLanguage: 'MR' });
+      expect(res.body).toMatchObject({
+        ownerUserId: 'usr_new_owner_01',
+        ownerQueueId: null,
+        preferredLanguage: 'MR',
+      });
       expect(decisionPort.decisions.map((d) => d.decisionKey)).not.toContain('DK-lead.assignment');
     });
 
     it('TEST-LEAD-P301-R02 with no telecaller queue for the language, routing falls back to DK-lead.assignment', async () => {
-      directory.telecallerQueues.push({ queueId: 'wq_tc_mr', branchId: null, languages: ['MR'], pincodePrefixes: [] });
+      directory.telecallerQueues.push({
+        queueId: 'wq_tc_mr',
+        branchId: null,
+        languages: ['MR'],
+        pincodePrefixes: [],
+      });
       directory.roundRobinMembers.set('wq_tc_mr', ['usr_new_owner_01']);
       decisionPort.defaultOutputs['DK-lead.assignment'] = {
         pool: { userId: 'usr_01JROUTEDUSER000000000001' },
@@ -947,7 +964,10 @@ describe('Module 7 — Leads (MOD-LEAD)', () => {
     });
 
     it('TEST-LEAD-AUD-02 creates the first-contact task in the same request, owned by the lead owner', async () => {
-      const res = await request(getApp()).post('/v1/leads').set('Idempotency-Key', 'first_task_01').send(validLeadPayload);
+      const res = await request(getApp())
+        .post('/v1/leads')
+        .set('Idempotency-Key', 'first_task_01')
+        .send(validLeadPayload);
       expect(res.status).toBe(201);
       expect(taskPort.commands).toHaveLength(1);
       expect(taskPort.commands[0]).toMatchObject({

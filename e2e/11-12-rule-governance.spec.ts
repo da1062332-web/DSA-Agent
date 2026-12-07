@@ -38,7 +38,10 @@ test.describe('Personas 11 & 12: Rule Governance (ROLE-RULE-AUTHOR & ROLE-RULE-A
     const authPage = new AuthPage(page);
     const rulePage = new RuleEditorPage(page);
 
-    await rulePage.showBanner('Drafting Business Decision Rule', 'To create policy rules, test syntax, and safely simulate test cases in sandbox');
+    await rulePage.showBanner(
+      'Drafting Business Decision Rule',
+      'To create policy rules, test syntax, and safely simulate test cases in sandbox',
+    );
 
     let currentVersion = { ...mockRuleSetVersion };
 
@@ -164,12 +167,18 @@ test.describe('Personas 11 & 12: Rule Governance (ROLE-RULE-AUTHOR & ROLE-RULE-A
     await rulePage.pause(1200);
 
     // 8. Submit draft for independent review
-    await rulePage.showBanner('Submit for Review', 'Freezing draft into IN_REVIEW state for maker-checker review');
+    await rulePage.showBanner(
+      'Submit for Review',
+      'Freezing draft into IN_REVIEW state for maker-checker review',
+    );
     await expect(rulePage.submitForReviewBtn).toBeVisible();
     await expect(rulePage.submitForReviewBtn).toBeEnabled();
     await rulePage.submitForReview('Policy v1 draft validated with positive simulation outcome.');
 
-    await rulePage.showBanner('Submitted for Review', 'Version successfully submitted for independent review');
+    await rulePage.showBanner(
+      'Submitted for Review',
+      'Version successfully submitted for independent review',
+    );
     await expect(page.getByText(/Version successfully submitted for review/i)).toBeVisible();
     await rulePage.pause(2500);
     await authPage.logout();
@@ -179,11 +188,16 @@ test.describe('Personas 11 & 12: Rule Governance (ROLE-RULE-AUTHOR & ROLE-RULE-A
   // TC-BRE-02 QA-RAP: independent approver approves with fresh step-up
   // (QA plan Module 12 step 4; rule.approve is elevated, Notion Roles §5)
   // =========================================================================
-  test('TC-BRE-02: Rule Approver reviews & approves with SOD-01 dual-control check and step-up', async ({ page }) => {
+  test('TC-BRE-02: Rule Approver reviews & approves with SOD-01 dual-control check and step-up', async ({
+    page,
+  }) => {
     const authPage = new AuthPage(page);
     const rulePage = new RuleEditorPage(page);
 
-    await rulePage.showBanner('Independent Rule Checker Review', 'To ensure an independent approver validates business rules prior to production release');
+    await rulePage.showBanner(
+      'Independent Rule Checker Review',
+      'To ensure an independent approver validates business rules prior to production release',
+    );
 
     const inReviewVersion = {
       ...mockRuleSetVersion,
@@ -231,7 +245,10 @@ test.describe('Personas 11 & 12: Rule Governance (ROLE-RULE-AUTHOR & ROLE-RULE-A
     await rulePage.pause(1500);
 
     // 1. Approver sees review action
-    await rulePage.showBanner('Opening Checker Review', 'Approver opening independent maker-checker review dialog');
+    await rulePage.showBanner(
+      'Opening Checker Review',
+      'Approver opening independent maker-checker review dialog',
+    );
     await expect(rulePage.reviewApproveBtn).toBeVisible();
 
     // 2. Maker-checker modal opened and approved; the API demands a fresh step-up first
@@ -241,7 +258,10 @@ test.describe('Personas 11 & 12: Rule Governance (ROLE-RULE-AUTHOR & ROLE-RULE-A
     await authPage.completeStepUp();
 
     // 3. Verify review success notification and status change
-    await rulePage.showBanner('Rule Version Approved', 'Review completed successfully by independent checker');
+    await rulePage.showBanner(
+      'Rule Version Approved',
+      'Review completed successfully by independent checker',
+    );
     await expect(page.getByText(/Version review completed: APPROVE/i)).toBeVisible();
     expect(reviewCalls).toBe(2);
     // The approver holds rule.publish, so the approved version offers publication
@@ -256,11 +276,16 @@ test.describe('Personas 11 & 12: Rule Governance (ROLE-RULE-AUTHOR & ROLE-RULE-A
   // ROLE-TENANT-ADMIN holds rule.author and rule.approve (Notion Roles §7), so the approve action is offered to it and only
   // the maker-checker rule can stop it.
   // =========================================================================
-  test('TC-BRE-03 QA-RAP-001: SOD-01 editor holding rule.approve cannot approve own rule version', async ({ page }) => {
+  test('TC-BRE-03 QA-RAP-001: SOD-01 editor holding rule.approve cannot approve own rule version', async ({
+    page,
+  }) => {
     const authPage = new AuthPage(page);
     const rulePage = new RuleEditorPage(page);
 
-    await rulePage.showBanner('Enforcing Rule Maker Lockout', 'The Tenant Admin edited this version and also holds rule.approve');
+    await rulePage.showBanner(
+      'Enforcing Rule Maker Lockout',
+      'The Tenant Admin edited this version and also holds rule.approve',
+    );
 
     const inReviewVersion = {
       ...mockRuleSetVersion,

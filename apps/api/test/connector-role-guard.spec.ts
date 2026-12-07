@@ -80,7 +80,13 @@ describe('reserved role codes (TEST-CONROLE-RES)', () => {
         issue: 'RESERVED_ROLE_CODE',
       });
     }
-    for (const code of ['ROLE-VERIFIER', 'ROLE-DOC-VERIFIER', 'ROLE-RULE-AUTHOR', 'ROLE-RULE-APPROVER', 'ROLE-COMMISSION-APPROVER']) {
+    for (const code of [
+      'ROLE-VERIFIER',
+      'ROLE-DOC-VERIFIER',
+      'ROLE-RULE-AUTHOR',
+      'ROLE-RULE-APPROVER',
+      'ROLE-COMMISSION-APPROVER',
+    ]) {
       expect(refusalOf(() => assertRoleCodeNotReserved(code))).toEqual({
         code: 'VALIDATION_ERROR',
         issue: 'RETIRED_ROLE_CODE',

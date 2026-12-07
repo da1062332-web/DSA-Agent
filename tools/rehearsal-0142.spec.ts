@@ -79,7 +79,9 @@ describe('Rehearsal for migration 0142: attendance geo check-in', () => {
 
   it('TEST-MIG-0142-07 every new column is nullable, so no existing row is invalidated', () => {
     for (const column of NEW_COLUMNS) {
-      const decl = new RegExp(`ADD COLUMN IF NOT EXISTS ${column}\\s+[a-z]+\\([0-9,]+\\)?;|ADD COLUMN IF NOT EXISTS ${column}[^;]*;`);
+      const decl = new RegExp(
+        `ADD COLUMN IF NOT EXISTS ${column}\\s+[a-z]+\\([0-9,]+\\)?;|ADD COLUMN IF NOT EXISTS ${column}[^;]*;`,
+      );
       const match = migrationSql.match(decl);
       expect(match).not.toBeNull();
       expect(match![0]).not.toMatch(/NOT NULL/);

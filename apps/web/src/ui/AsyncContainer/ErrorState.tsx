@@ -8,12 +8,7 @@ export interface ErrorStateProps {
   dataTestId?: string;
 }
 
-export function ErrorState({
-  error,
-  title = 'Something went wrong',
-  onRetry,
-  dataTestId,
-}: ErrorStateProps) {
+export function ErrorState({ error, title = 'Something went wrong', onRetry, dataTestId }: ErrorStateProps) {
   const errorMessage =
     typeof error === 'string'
       ? error

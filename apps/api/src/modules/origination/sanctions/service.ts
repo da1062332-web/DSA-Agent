@@ -82,7 +82,11 @@ export class SanctionService {
     let productCategory: string | null = null;
     let connectorId: string | null = null;
     if (this.applicationPort) {
-      const application = await this.applicationPort.getApplicationSummary(tx, ctx, lenderCase.application_id);
+      const application = await this.applicationPort.getApplicationSummary(
+        tx,
+        ctx,
+        lenderCase.application_id,
+      );
       productCategory = application?.productCategory ?? null;
       // P2-03: the partner whose lead this is; the commission subscriber splits the commission up that partner's chain.
       connectorId = application?.connectorId ?? null;
@@ -130,7 +134,13 @@ export class SanctionService {
         throw AppError.of('NOT_FOUND', `Lender case ${lenderCaseId} not found`);
       }
 
-      const eligibleStatuses = ['UNDER_PROCESSING', 'SUBMITTED', 'QUERY_RAISED', 'QUERY_RESPONDED', 'SANCTIONED'];
+      const eligibleStatuses = [
+        'UNDER_PROCESSING',
+        'SUBMITTED',
+        'QUERY_RAISED',
+        'QUERY_RESPONDED',
+        'SANCTIONED',
+      ];
       if (!eligibleStatuses.includes(lenderCase.status)) {
         throw AppError.of(
           'INVALID_CASE_STATUS',
@@ -348,7 +358,10 @@ export class SanctionService {
             'This Idempotency-Key was already used for a different tranche request.',
           );
         }
-        const body = stored.responseBody as { tranche: DisbursementTrancheDto; remainingSanctionAmount: number };
+        const body = stored.responseBody as {
+          tranche: DisbursementTrancheDto;
+          remainingSanctionAmount: number;
+        };
         return { ...body, replayed: true };
       }
 
@@ -427,9 +440,16 @@ export class SanctionService {
       // DEF-R11-01 / ADR-4D-10: UTR, loan account and bank details are not stored in the MVP, so a request that
       // carries them is refused rather than kept. The columns stay (migrations are frozen) and are always written null.
       const refusedFields = [
-        ...(req.utr && req.utr.trim() ? [{ field: 'utr', issue: 'UTR is not stored in the MVP (ADR-4D-10).' }] : []),
+        ...(req.utr && req.utr.trim()
+          ? [{ field: 'utr', issue: 'UTR is not stored in the MVP (ADR-4D-10).' }]
+          : []),
         ...(req.loanAccountNumber && req.loanAccountNumber.trim()
-          ? [{ field: 'loanAccountNumber', issue: 'Loan account number is not stored in the MVP (ADR-4D-10).' }]
+          ? [
+              {
+                field: 'loanAccountNumber',
+                issue: 'Loan account number is not stored in the MVP (ADR-4D-10).',
+              },
+            ]
           : []),
       ];
       if (refusedFields.length > 0) {

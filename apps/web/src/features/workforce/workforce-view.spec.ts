@@ -28,7 +28,12 @@ describe('P3-04 attendance location display', () => {
     expect(locationLabel(row({ locationConsentAt: '2026-12-01T04:00:00.000Z' }))).toBe('Shared, no fix');
     expect(
       locationLabel(
-        row({ latitude: 19.07609, longitude: 72.87769, accuracyM: 18.4, locationConsentAt: '2026-12-01T04:00:00.000Z' }),
+        row({
+          latitude: 19.07609,
+          longitude: 72.87769,
+          accuracyM: 18.4,
+          locationConsentAt: '2026-12-01T04:00:00.000Z',
+        }),
       ),
     ).toBe('19.07609, 72.87769 (±18 m)');
   });
@@ -68,7 +73,10 @@ describe('P3-04 asking the browser where we are', () => {
     });
 
     const attempt = await requestLocation();
-    expect(attempt).toEqual({ ok: true, location: { latitude: 19.076, longitude: 72.8777, accuracyM: 18.4 } });
+    expect(attempt).toEqual({
+      ok: true,
+      location: { latitude: 19.076, longitude: 72.8777, accuracyM: 18.4 },
+    });
   });
 
   it('TEST-WRK-VIEW-06 never rejects, so a refused permission cannot stop a check-in', async () => {
@@ -108,6 +116,9 @@ describe('P3-04 asking the browser where we are', () => {
 
     const attempt = await requestLocation();
     // undefined, not NaN: NaN would fail the schema at the API and lose the whole location.
-    expect(attempt).toEqual({ ok: true, location: { latitude: 19.076, longitude: 72.8777, accuracyM: undefined } });
+    expect(attempt).toEqual({
+      ok: true,
+      location: { latitude: 19.076, longitude: 72.8777, accuracyM: undefined },
+    });
   });
 });

@@ -1,6 +1,6 @@
 // Operations flow for the demo seed: tasks, activities follow-up, messages, automations, integrations, webhooks,
 // partner API clients, background jobs, outbox, reports, exports, imports and dedupe keys. Synthetic data only.
-import type { Tables} from './types';
+import type { Tables } from './types';
 import { ANCHOR, at, ix, mobileFor, onDate, pad, sha256Hex } from './types';
 import { type Tenant, idOf } from './tenant-core';
 import { type Origination } from './origination';

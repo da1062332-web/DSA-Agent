@@ -21,7 +21,10 @@ afterAll(async () => {
 describe('TEST-NTF-ASG-INT lead assignment notifications', () => {
   it('TEST-NTF-ASG-INT-01 each Assign to a person notifies that person once; a queue assignment notifies nobody', async () => {
     const app = env.appAs(env.A, STAFF);
-    const relay = new OutboxRelay({ txRunner: createTxRunner(env.db), subscribers: createOutboxSubscribers(env.deps) });
+    const relay = new OutboxRelay({
+      txRunner: createTxRunner(env.db),
+      subscribers: createOutboxSubscribers(env.deps),
+    });
     const publish = async () => {
       const outcomes = await relay.drain(500);
       expect(outcomes.filter((o) => o.outcome !== 'PUBLISHED')).toEqual([]);
@@ -82,6 +85,10 @@ describe('TEST-NTF-ASG-INT lead assignment notifications', () => {
         where subject_id = $1 and payload ?| array['toUserId', 'toQueueId'] order by created_at, id`,
       [leadId],
     );
-    expect(written.rows.map((r) => r.event_type)).toEqual(['lead.reassigned', 'lead.reassigned', 'lead.reassigned']);
+    expect(written.rows.map((r) => r.event_type)).toEqual([
+      'lead.reassigned',
+      'lead.reassigned',
+      'lead.reassigned',
+    ]);
   });
 });

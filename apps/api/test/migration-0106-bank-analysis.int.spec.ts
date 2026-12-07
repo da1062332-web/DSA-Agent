@@ -30,7 +30,11 @@ const failures = (rows: Row[]) => rows.filter((r) => r.result === 'FAIL').map((r
 const apply = () => exec(read(path.join(MIGRATIONS, M106)));
 const grantCount = async () =>
   Number(
-    (await exec(`select count(*)::int as n from app.role_permission where permission_code like 'bank_analysis.%'`)).rows[0]!.n,
+    (
+      await exec(
+        `select count(*)::int as n from app.role_permission where permission_code like 'bank_analysis.%'`,
+      )
+    ).rows[0]!.n,
   );
 
 /** A customer, a draft application and an active consent in tenant `t`, all suffixed with `t`. */
@@ -61,7 +65,9 @@ beforeAll(async () => {
   // Every migration except 0106 and 0133: the hosted history when 0106 was applied (0107 onwards there; 0133 was written later and
   // repairs 0106, so it is rehearsed by its own spec).
   tmp = mkdtempSync(path.join(os.tmpdir(), 'dsa-no0106-'));
-  for (const f of readdirSync(MIGRATIONS).filter((x) => x.endsWith('.sql') && x !== M106 && !x.startsWith('20261001000133_'))) {
+  for (const f of readdirSync(MIGRATIONS).filter(
+    (x) => x.endsWith('.sql') && x !== M106 && !x.startsWith('20261001000133_'),
+  )) {
     copyFileSync(path.join(MIGRATIONS, f), path.join(tmp, f));
   }
   process.env.DSA_MIGRATIONS_DIR = tmp;
@@ -86,7 +92,9 @@ describe('P4-15 TEST-M106 migration 0106 bank-statement analysis', () => {
   it('TEST-M106-01 on the hosted history (0107 onwards applied, 0106 not), the verify script fails before the apply', async () => {
     const failed = failures(await verify());
     expect(failed).toContain('bank_statement_analysis exists');
-    expect(failed).toContain('consent purposes keep the five existing values and add BANK_STATEMENT_ANALYSIS');
+    expect(failed).toContain(
+      'consent purposes keep the five existing values and add BANK_STATEMENT_ANALYSIS',
+    );
   });
 
   it('TEST-M106-02 applies on top of the hosted history, and its verify passes', async () => {
@@ -105,25 +113,53 @@ describe('P4-15 TEST-M106 migration 0106 bank-statement analysis', () => {
   });
 
   it('TEST-M106-04 the five existing purposes still work, the new one is accepted, others are refused, and purpose_target still applies', async () => {
-    for (const [i, p] of ['CONTACT', 'LOAN_PROCESSING', 'MARKETING'].entries()) await exec(consent(A, `cns_m106_old${i}_${A}`, p));
+    for (const [i, p] of ['CONTACT', 'LOAN_PROCESSING', 'MARKETING'].entries())
+      await exec(consent(A, `cns_m106_old${i}_${A}`, p));
     await exec(consent(A, `cns_m106_share_${A}`, 'SHARE_WITH_LENDER', 'lnd_x'));
     await exec(consent(A, `cns_m106_verify_${A}`, 'VERIFICATION_CHECK', 'PAN'));
-    await exec(consent(A, `cns_m106_bank_${A}`, 'BANK_STATEMENT_ANALYSIS') + ';' + consent(B, `cns_m106_bank_${B}`, 'BANK_STATEMENT_ANALYSIS'));
-    await expect(exec(consent(A, `cns_m106_bad_${A}`, 'SOMETHING_ELSE'))).rejects.toThrow(/consent_record_purpose_check/);
-    await expect(exec(consent(A, `cns_m106_share2_${A}`, 'SHARE_WITH_LENDER'))).rejects.toThrow(/check constraint/);
+    await exec(
+      consent(A, `cns_m106_bank_${A}`, 'BANK_STATEMENT_ANALYSIS') +
+        ';' +
+        consent(B, `cns_m106_bank_${B}`, 'BANK_STATEMENT_ANALYSIS'),
+    );
+    await expect(exec(consent(A, `cns_m106_bad_${A}`, 'SOMETHING_ELSE'))).rejects.toThrow(
+      /consent_record_purpose_check/,
+    );
+    await expect(exec(consent(A, `cns_m106_share2_${A}`, 'SHARE_WITH_LENDER'))).rejects.toThrow(
+      /check constraint/,
+    );
   });
 
   it('TEST-M106-05 the table refuses a full account number, a summary before completion, and an unexplained failure', async () => {
     await exec(analysis(A, 'bsa_m106_ok'));
     await expect(
-      exec(analysis(A, 'bsa_m106_acct', { status: `'COMPLETED'`, completed_at: 'now()', account_last4: `'501001234567'` })),
+      exec(
+        analysis(A, 'bsa_m106_acct', {
+          status: `'COMPLETED'`,
+          completed_at: 'now()',
+          account_last4: `'501001234567'`,
+        }),
+      ),
     ).rejects.toThrow(/check constraint/);
-    await exec(analysis(A, 'bsa_m106_done', { status: `'COMPLETED'`, completed_at: 'now()', account_last4: `'4567'`,
-      avg_balance_paise: '4230000', bounce_count: '3' }));
-    await expect(exec(analysis(A, 'bsa_m106_early', { avg_balance_paise: '100' }))).rejects.toThrow(/summary_check/);
-    await expect(exec(analysis(A, 'bsa_m106_nodate', { status: `'COMPLETED'` }))).rejects.toThrow(/completed_check/);
+    await exec(
+      analysis(A, 'bsa_m106_done', {
+        status: `'COMPLETED'`,
+        completed_at: 'now()',
+        account_last4: `'4567'`,
+        avg_balance_paise: '4230000',
+        bounce_count: '3',
+      }),
+    );
+    await expect(exec(analysis(A, 'bsa_m106_early', { avg_balance_paise: '100' }))).rejects.toThrow(
+      /summary_check/,
+    );
+    await expect(exec(analysis(A, 'bsa_m106_nodate', { status: `'COMPLETED'` }))).rejects.toThrow(
+      /completed_check/,
+    );
     await expect(exec(analysis(A, 'bsa_m106_fail', { status: `'FAILED'` }))).rejects.toThrow(/failed_check/);
-    await expect(exec(analysis(A, 'bsa_m106_dupe', { vendor_reference: `'ref_bsa_m106_ok'` }))).rejects.toThrow(/vendor_ref_uq/);
+    await expect(
+      exec(analysis(A, 'bsa_m106_dupe', { vendor_reference: `'ref_bsa_m106_ok'` })),
+    ).rejects.toThrow(/vendor_ref_uq/);
     await expect(
       exec(analysis(A, 'bsa_m106_nodocs').replace(`ARRAY['dver_m106_1']`, `ARRAY[]::text[]`)),
     ).rejects.toThrow(/check constraint/);
@@ -136,14 +172,18 @@ describe('P4-15 TEST-M106 migration 0106 bank-statement analysis', () => {
     try {
       await api.query('BEGIN');
       await api.query(`SELECT set_config('app.tenant_id', $1, true)`, [A]);
-      const seen = await api.query(`SELECT id FROM app.bank_statement_analysis WHERE id IN ('bsa_m106_ok','bsa_m106_b')`);
+      const seen = await api.query(
+        `SELECT id FROM app.bank_statement_analysis WHERE id IN ('bsa_m106_ok','bsa_m106_b')`,
+      );
       expect(seen.rows.map((r) => r.id)).toEqual(['bsa_m106_ok']);
       await expect(api.query(analysis(B, 'bsa_m106_cross'))).rejects.toThrow(/row-level security/);
       await api.query('ROLLBACK');
 
       await api.query('BEGIN');
       await api.query(`SELECT set_config('app.tenant_id', $1, true)`, [A]);
-      await expect(api.query(`DELETE FROM app.bank_statement_analysis WHERE id = 'bsa_m106_ok'`)).rejects.toThrow(/permission denied/);
+      await expect(
+        api.query(`DELETE FROM app.bank_statement_analysis WHERE id = 'bsa_m106_ok'`),
+      ).rejects.toThrow(/permission denied/);
       await api.query('ROLLBACK');
     } finally {
       await api.end();
@@ -151,7 +191,8 @@ describe('P4-15 TEST-M106 migration 0106 bank-statement analysis', () => {
   });
 
   it('TEST-M106-07 only Loan operations and the DSA owner can run, only the RM can read, and the Sales executive gets neither', async () => {
-    const held = await exec(`select r.code, rp.permission_code from app.role_permission rp join app.role r on r.id = rp.role_id
+    const held =
+      await exec(`select r.code, rp.permission_code from app.role_permission rp join app.role r on r.id = rp.role_id
                               where rp.permission_code like 'bank_analysis.%' and r.tenant_id = '${A}' order by 1, 2`);
     expect(held.rows.map((r) => `${r.code} ${r.permission_code}`)).toEqual([
       'ROLE-LOAN-OPS bank_analysis.run',
@@ -174,8 +215,11 @@ describe('P4-15 TEST-M106 migration 0106 bank-statement analysis', () => {
     await exec(read(path.join(BATCH, '106.rollback.sql')));
     const failed = failures(await verify());
     expect(failed).toContain('bank_statement_analysis exists');
-    await expect(exec(consent(A, `cns_m106_after_${A}`, 'BANK_STATEMENT_ANALYSIS'))).rejects.toThrow(/consent_record_purpose_check/);
-    const def = await exec(`select pg_get_constraintdef(oid) as d from pg_constraint where conrelid = 'app.consent_record'::regclass
+    await expect(exec(consent(A, `cns_m106_after_${A}`, 'BANK_STATEMENT_ANALYSIS'))).rejects.toThrow(
+      /consent_record_purpose_check/,
+    );
+    const def =
+      await exec(`select pg_get_constraintdef(oid) as d from pg_constraint where conrelid = 'app.consent_record'::regclass
                              and pg_get_constraintdef(oid) like '%MARKETING%'`);
     for (const p of ['CONTACT', 'LOAN_PROCESSING', 'SHARE_WITH_LENDER', 'VERIFICATION_CHECK', 'MARKETING'])
       expect(String(def.rows[0]!.d)).toContain(`'${p}'`);

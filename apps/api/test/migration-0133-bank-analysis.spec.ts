@@ -16,7 +16,9 @@ const code = (sql: string) =>
     .join('\n');
 const pairsIn = (sql: string, pattern: RegExp) => {
   const rows = pattern.exec(sql)?.[1] ?? '';
-  return [...rows.matchAll(/\(\s*'(ROLE-[A-Z-]+)'\s*,\s*'([a-z_.]+)'\s*\)/g)].map((m) => `${m[1]} ${m[2]}`).sort();
+  return [...rows.matchAll(/\(\s*'(ROLE-[A-Z-]+)'\s*,\s*'([a-z_.]+)'\s*\)/g)]
+    .map((m) => `${m[1]} ${m[2]}`)
+    .sort();
 };
 const seedPairs = Object.entries(ROLE_GRANTS_M133)
   .flatMap(([role, codes]) => codes.map((c) => `${role} ${c}`))
@@ -32,7 +34,10 @@ describe('P4-15 migration 0133 (static)', () => {
     ]);
     expect(seedPairs).toEqual(['ROLE-LOAN-OPS bank_analysis.read', 'ROLE-ORG-OWNER bank_analysis.read']);
     expect(
-      pairsIn(read(path.join(ROOT, 'tools/sql/batch/133.verify.sql')), /grants\(role_code, permission_code\) AS \(VALUES(.*?)\)\s*\n\s*SELECT/is),
+      pairsIn(
+        read(path.join(ROOT, 'tools/sql/batch/133.verify.sql')),
+        /grants\(role_code, permission_code\) AS \(VALUES(.*?)\)\s*\n\s*SELECT/is,
+      ),
     ).toEqual(seedPairs);
     for (const role of ['ROLE-LOAN-OPS', 'ROLE-ORG-OWNER', 'ROLE-RM']) {
       expect(ROLES.find((r) => r.code === role)!.permissions, role).toContain('bank_analysis.read');
@@ -48,9 +53,13 @@ describe('P4-15 migration 0133 (static)', () => {
   });
 
   it('TEST-M133-S3 uploaded_via keeps the four earlier values and adds PROVIDER; the consent repair appends and never retypes', () => {
-    expect(sql).toMatch(/uploaded_via IN \('STAFF', 'CUSTOMER_LINK', 'CONNECTOR', 'PARTNER_API', 'PROVIDER'\)/);
+    expect(sql).toMatch(
+      /uploaded_via IN \('STAFF', 'CUSTOMER_LINK', 'CONNECTOR', 'PARTNER_API', 'PROVIDER'\)/,
+    );
     expect(code(sql)).toMatch(/unnest\(v_values \|\| v_add\)/);
-    expect(code(sql)).toMatch(/to_regclass\('app\.credit_report'\) IS NOT NULL AND NOT \('BUREAU_PULL' = ANY \(v_values\)\)/);
+    expect(code(sql)).toMatch(
+      /to_regclass\('app\.credit_report'\) IS NOT NULL AND NOT \('BUREAU_PULL' = ANY \(v_values\)\)/,
+    );
   });
 
   it('TEST-M133-S4 no retention, expiry or purge rule is set (retention follows the application, owner decision 2026-11-30)', () => {

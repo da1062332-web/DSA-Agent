@@ -104,11 +104,7 @@ export class WorkforceService {
   /**
    * Lists attendance records
    */
-  async listAttendance(
-    tx: Tx,
-    ctx: RequestContext,
-    filter?: AttendanceFilter,
-  ): Promise<AttendanceRecord[]> {
+  async listAttendance(tx: Tx, ctx: RequestContext, filter?: AttendanceFilter): Promise<AttendanceRecord[]> {
     const tenantId = ctx.principal.tenantId;
     const p = ctx.principal;
     const MANAGING_CODES = ['attendance.manage', 'user.manage', 'config.manage'];

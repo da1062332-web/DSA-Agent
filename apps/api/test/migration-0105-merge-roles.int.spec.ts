@@ -123,7 +123,9 @@ describe('TEST-ACL-M105 migration 0105 merges roles and retires redundant roles'
   });
 
   it('TEST-ACL-M105-06 ROLE-SALES-EXEC is renamed Telecaller', async () => {
-    const { rows } = await exec(`select name from app.role where code = 'ROLE-SALES-EXEC' and tenant_id = '${A}'`);
+    const { rows } = await exec(
+      `select name from app.role where code = 'ROLE-SALES-EXEC' and tenant_id = '${A}'`,
+    );
     expect(rows[0]?.name).toBe('Telecaller');
   });
 

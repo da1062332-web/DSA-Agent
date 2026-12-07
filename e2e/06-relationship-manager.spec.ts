@@ -3,7 +3,6 @@ import { PERSONAS, apiErrorBody } from './helpers/mock-session';
 import { AuthPage, LeadPage, CustomerConsentPage, ApplicationPage } from './pages';
 
 test.describe('Persona 06: Relationship Manager (ROLE-RM)', () => {
-
   // =========================================================================
   // TC-RM-01: Lead Intake with proactive client-side field validation & creation
   // (Notion: Module 06 Steps 1-3, SUB-LEAD.01, CMP-LEAD.01.1, ENT-020)
@@ -69,7 +68,10 @@ test.describe('Persona 06: Relationship Manager (ROLE-RM)', () => {
     });
 
     await authPage.loginAs(PERSONAS.rm, '/leads/new');
-    await leadPage.showBanner('Opening Lead Intake Form', 'To capture applicant details with proactive field validation');
+    await leadPage.showBanner(
+      'Opening Lead Intake Form',
+      'To capture applicant details with proactive field validation',
+    );
     await leadPage.pause(1200);
 
     // 1. Check page title and subtitle
@@ -99,7 +101,10 @@ test.describe('Persona 06: Relationship Manager (ROLE-RM)', () => {
     await leadPage.pause(1500);
 
     // 5. Test invalid pincode validation (6 digits, non-zero starting)
-    await leadPage.showBanner('Pincode Validation', 'Entering invalid pincode "012345" (must not start with 0)');
+    await leadPage.showBanner(
+      'Pincode Validation',
+      'Entering invalid pincode "012345" (must not start with 0)',
+    );
     await leadPage.type(leadPage.pincodeInput, '012345');
     await leadPage.click(leadPage.submitLeadBtn);
     await expect(page.getByText('Enter a 6-digit pincode that does not start with 0.')).toBeVisible();
@@ -186,7 +191,10 @@ test.describe('Persona 06: Relationship Manager (ROLE-RM)', () => {
     });
 
     await authPage.loginAs(PERSONAS.rm, '/leads/led_dup_alpha_002');
-    await leadPage.showBanner('Checking for Duplicate Leads', 'To prevent redundant entries and protect CRM data integrity');
+    await leadPage.showBanner(
+      'Checking for Duplicate Leads',
+      'To prevent redundant entries and protect CRM data integrity',
+    );
     await leadPage.pause(1200);
 
     // 1. Verify lead loaded
@@ -200,7 +208,10 @@ test.describe('Persona 06: Relationship Manager (ROLE-RM)', () => {
     await leadPage.pause(1500);
 
     // 3. Verify duplicate candidate link is surfaced for merge review
-    await leadPage.showBanner('Duplicate Candidate Link', 'Candidate led_existing_099 surfaced for merge review');
+    await leadPage.showBanner(
+      'Duplicate Candidate Link',
+      'Candidate led_existing_099 surfaced for merge review',
+    );
     const dupCandidates = page.locator('[data-testid="lead.duplicate-candidates"]');
     await expect(dupCandidates).toBeVisible();
     // The page names the match in words and links to it; internal ids are not shown on screen.
@@ -269,7 +280,10 @@ test.describe('Persona 06: Relationship Manager (ROLE-RM)', () => {
     });
 
     await authPage.loginAs(PERSONAS.rm, '/leads/led_lifecycle_001');
-    await leadPage.showBanner('Advancing Lead Lifecycle State', 'To record applicant communication outcomes and loan qualification');
+    await leadPage.showBanner(
+      'Advancing Lead Lifecycle State',
+      'To record applicant communication outcomes and loan qualification',
+    );
     await leadPage.pause(1200);
 
     // Verify initial lead in state NEW
@@ -278,7 +292,10 @@ test.describe('Persona 06: Relationship Manager (ROLE-RM)', () => {
     await leadPage.pause(1200);
 
     // 1. Trigger T-LEAD-01: Contact Attempted
-    await leadPage.showBanner('Attempting Customer Contact', 'To register outreach attempts towards the borrower');
+    await leadPage.showBanner(
+      'Attempting Customer Contact',
+      'To register outreach attempts towards the borrower',
+    );
     await leadPage.attemptContact();
 
     // Verify state transitioned to CONTACT_ATTEMPTED
@@ -288,7 +305,10 @@ test.describe('Persona 06: Relationship Manager (ROLE-RM)', () => {
     await leadPage.pause(1500);
 
     // 2. Trigger T-LEAD-02: Mark In Progress
-    await leadPage.showBanner('Advancing Lead to In-Progress', 'To indicate borrower interest and begin loan discussions');
+    await leadPage.showBanner(
+      'Advancing Lead to In-Progress',
+      'To indicate borrower interest and begin loan discussions',
+    );
     await leadPage.markInProgress();
 
     // Verify state transitioned to IN_PROGRESS
@@ -363,7 +383,10 @@ test.describe('Persona 06: Relationship Manager (ROLE-RM)', () => {
     });
 
     await authPage.loginAs(PERSONAS.rm, '/leads/led_qual_alpha_001');
-    await leadPage.showBanner('Qualifying & Converting Lead', 'To approve loan terms and generate official customer & application records');
+    await leadPage.showBanner(
+      'Qualifying & Converting Lead',
+      'To approve loan terms and generate official customer & application records',
+    );
     await leadPage.pause(1200);
 
     // 1. Open Qualify Dialog (T-LEAD-04)
@@ -404,7 +427,10 @@ test.describe('Persona 06: Relationship Manager (ROLE-RM)', () => {
       'href',
       '/applications/app_loan_alpha_001',
     );
-    await expect(page.getByRole('link', { name: 'Open customer' })).toHaveAttribute('href', '/customers/cus_alpha_001');
+    await expect(page.getByRole('link', { name: 'Open customer' })).toHaveAttribute(
+      'href',
+      '/customers/cus_alpha_001',
+    );
 
     // Verify navigation link to DPDP Consents is displayed
     const consentsLink = page.getByRole('link', { name: /Manage Customer DPDP Consents/i });
@@ -495,7 +521,10 @@ test.describe('Persona 06: Relationship Manager (ROLE-RM)', () => {
     });
 
     await authPage.loginAs(PERSONAS.rm, `/customers/${customerId}/consents`);
-    await consentPage.showBanner('Managing DPDP Customer Consents', 'To ensure regulatory compliance for data processing under the DPDP Act');
+    await consentPage.showBanner(
+      'Managing DPDP Customer Consents',
+      'To ensure regulatory compliance for data processing under the DPDP Act',
+    );
     await consentPage.pause(1200);
 
     // 1. Verify customer header and profile details
@@ -633,7 +662,10 @@ test.describe('Persona 06: Relationship Manager (ROLE-RM)', () => {
     });
 
     await authPage.loginAs(PERSONAS.rm, `/applications/${applicationId}`);
-    await appPage.showBanner('Enforcing Role Boundaries & SoD', 'To verify Relationship Managers cannot self-approve or sanction loans');
+    await appPage.showBanner(
+      'Enforcing Role Boundaries & SoD',
+      'To verify Relationship Managers cannot self-approve or sanction loans',
+    );
     await appPage.pause(1200);
 
     // 1. Verify RM can view application details header
@@ -647,7 +679,10 @@ test.describe('Persona 06: Relationship Manager (ROLE-RM)', () => {
 
     // 3. SoD Boundary Verification: RM lacks `sanction.record` / `verification.complete`
     await expect(appPage.recordSanctionBtn).not.toBeVisible();
-    await appPage.showBanner('SoD Confirmed', 'Review & Sanction actions are hidden for Relationship Managers');
+    await appPage.showBanner(
+      'SoD Confirmed',
+      'Review & Sanction actions are hidden for Relationship Managers',
+    );
     await appPage.pause(1500);
 
     // 4. Negative test: Cross-Tenant / Unauthorized Branch Lead Access

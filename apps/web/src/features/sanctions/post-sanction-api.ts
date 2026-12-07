@@ -66,7 +66,12 @@ export interface PostSanctionTabData {
   items: OtcPddItem[];
 }
 
-async function call<T>(path: string, method: ApiRequest['method'], body?: unknown, ifMatch?: number): Promise<T> {
+async function call<T>(
+  path: string,
+  method: ApiRequest['method'],
+  body?: unknown,
+  ifMatch?: number,
+): Promise<T> {
   try {
     return await apiFetch<T>(path, {
       method,
@@ -91,8 +96,10 @@ export const postSanctionApi = {
     ifMatch: number,
   ) => call<SanctionCondition>(`/v1/conditions/${conditionId}`, 'PATCH', input, ifMatch),
 
-  addItem: (sanctionId: string, input: { kind: 'OTC' | 'PDD'; description: string; dueDate?: string | null }) =>
-    call<OtcPddItem>(`/v1/sanctions/${sanctionId}/pdd-items`, 'POST', input),
+  addItem: (
+    sanctionId: string,
+    input: { kind: 'OTC' | 'PDD'; description: string; dueDate?: string | null },
+  ) => call<OtcPddItem>(`/v1/sanctions/${sanctionId}/pdd-items`, 'POST', input),
 
   updateItem: (
     itemId: string,

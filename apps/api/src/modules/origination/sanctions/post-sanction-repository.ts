@@ -75,13 +75,20 @@ export interface PostSanctionRepository {
     tenantId: string,
     sanctionId: string,
     expectedLockVersion: number,
-    updates: Pick<SanctionStateRow, 'mandate_status' | 'mandate_reference' | 'esign_status' | 'esign_completed_at'> & {
+    updates: Pick<
+      SanctionStateRow,
+      'mandate_status' | 'mandate_reference' | 'esign_status' | 'esign_completed_at'
+    > & {
       updated_by: string;
     },
   ): Promise<SanctionStateRow | null>;
 
   /** Everything still open and past `today`, across the tenant. `today` is a calendar day, never now(). */
-  listOverdue(tx: Tx, tenantId: string, today: string): Promise<{ conditions: OverdueRow[]; items: OverdueRow[] }>;
+  listOverdue(
+    tx: Tx,
+    tenantId: string,
+    today: string,
+  ): Promise<{ conditions: OverdueRow[]; items: OverdueRow[] }>;
 }
 
 export class SqlPostSanctionRepository implements PostSanctionRepository {
@@ -274,7 +281,10 @@ export class SqlPostSanctionRepository implements PostSanctionRepository {
     tenantId: string,
     sanctionId: string,
     expectedLockVersion: number,
-    updates: Pick<SanctionStateRow, 'mandate_status' | 'mandate_reference' | 'esign_status' | 'esign_completed_at'> & {
+    updates: Pick<
+      SanctionStateRow,
+      'mandate_status' | 'mandate_reference' | 'esign_status' | 'esign_completed_at'
+    > & {
       updated_by: string;
     },
   ): Promise<SanctionStateRow | null> {
@@ -456,7 +466,10 @@ export class InMemoryPostSanctionRepository implements PostSanctionRepository {
     tenantId: string,
     sanctionId: string,
     expectedLockVersion: number,
-    updates: Pick<SanctionStateRow, 'mandate_status' | 'mandate_reference' | 'esign_status' | 'esign_completed_at'> & {
+    updates: Pick<
+      SanctionStateRow,
+      'mandate_status' | 'mandate_reference' | 'esign_status' | 'esign_completed_at'
+    > & {
       updated_by: string;
     },
   ): Promise<SanctionStateRow | null> {

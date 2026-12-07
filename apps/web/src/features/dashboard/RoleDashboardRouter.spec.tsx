@@ -70,8 +70,7 @@ function renderRouter(initialEntries: string[] = ['/']) {
   );
 }
 
-const asGrants = (codes: string[]) =>
-  codes.map((code) => ({ code, scope: 'TENANT', branchIds: [] }));
+const asGrants = (codes: string[]) => codes.map((code) => ({ code, scope: 'TENANT', branchIds: [] }));
 
 describe('RoleDashboardRouter & Persona Dashboards', () => {
   beforeEach(() => {
@@ -351,10 +350,7 @@ describe('RoleDashboardRouter & Persona Dashboards', () => {
         queueIds: [],
         mfaVerifiedAt: null,
         roles: ['ROLE-SALES-EXEC', 'ROLE-RM'],
-        grants: asGrants([
-          ...QLOAX_ROLE_GRANTS['ROLE-SALES-EXEC']!,
-          ...QLOAX_ROLE_GRANTS['ROLE-RM']!,
-        ]),
+        grants: asGrants([...QLOAX_ROLE_GRANTS['ROLE-SALES-EXEC']!, ...QLOAX_ROLE_GRANTS['ROLE-RM']!]),
       },
       isLoading: false,
       isError: false,

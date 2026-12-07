@@ -116,8 +116,7 @@ export async function transitionLead(
   };
 
   if (transition.transitionCode === 'T-LEAD-04') {
-    const applicantType =
-      transition.qualification?.applicantType || transition.qualApplicantType;
+    const applicantType = transition.qualification?.applicantType || transition.qualApplicantType;
     let reqAmount = transition.qualification?.requestedAmount || transition.qualRequestedAmount;
     if (reqAmount && typeof reqAmount.amount === 'string' && reqAmount.amount.trim()) {
       const amt = reqAmount.amount.trim();
@@ -135,7 +134,8 @@ export async function transitionLead(
         ...(transition.qualification?.tenureMonths
           ? { tenureMonths: transition.qualification.tenureMonths }
           : {}),
-        ...(transition.qualification?.monthlyIncome !== undefined && transition.qualification?.monthlyIncome !== null
+        ...(transition.qualification?.monthlyIncome !== undefined &&
+        transition.qualification?.monthlyIncome !== null
           ? { monthlyIncome: transition.qualification.monthlyIncome }
           : {}),
       };
@@ -317,9 +317,9 @@ export async function revealLeadPhone(id: string): Promise<LeadPhone> {
 }
 
 /** P4-01 API-RSN-001: the tenant's reason lists (retired ones too, so old leads still show their reason). */
-export async function fetchReasonMasters(params: { type?: ReasonType; includeRetired?: boolean } = {}): Promise<
-  ReasonMaster[]
-> {
+export async function fetchReasonMasters(
+  params: { type?: ReasonType; includeRetired?: boolean } = {},
+): Promise<ReasonMaster[]> {
   const query = new URLSearchParams();
   if (params.type) query.set('type', params.type);
   if (params.includeRetired) query.set('includeRetired', 'true');
@@ -357,6 +357,7 @@ export async function updateLeadDetails(
 
 /** P4-01 API-LEAD-018: the lead's follow-up thread, newest first (lead.read). */
 export async function fetchEnquiryHistory(id: string): Promise<LeadEnquiryHistoryEntry[]> {
-  return (await request<{ data: LeadEnquiryHistoryEntry[] }>(`/v1/leads/${encodeURIComponent(id)}/enquiry-history`))
-    .data.data;
+  return (
+    await request<{ data: LeadEnquiryHistoryEntry[] }>(`/v1/leads/${encodeURIComponent(id)}/enquiry-history`)
+  ).data.data;
 }

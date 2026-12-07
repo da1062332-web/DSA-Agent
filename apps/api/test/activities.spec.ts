@@ -515,7 +515,13 @@ describe('Module 10: Activity (MOD-ACT) API & Integration Tests', () => {
       const res = await request(createTestApp({ auth: fakeAuth(author) }))
         .post('/v1/activities')
         .set('Idempotency-Key', key)
-        .send({ kind: 'NOTE', subjectType: 'LEAD', subjectId: LEAD_1, occurredAt: '2026-10-12T09:00:00.000Z', note: 'n' });
+        .send({
+          kind: 'NOTE',
+          subjectType: 'LEAD',
+          subjectId: LEAD_1,
+          occurredAt: '2026-10-12T09:00:00.000Z',
+          note: 'n',
+        });
       expect(res.status).toBe(201);
     }
 
@@ -539,8 +545,12 @@ describe('Module 10: Activity (MOD-ACT) API & Integration Tests', () => {
     it('TEST-ACT-AUD-03 a subject the caller cannot read answers 404 on the list and on the timeline', async () => {
       await logNote('idem_aud_read_01');
       const app = createTestApp({ auth: fakeAuth(colleague) });
-      expect((await request(app).get('/v1/activities').query({ subjectType: 'LEAD', subjectId: LEAD_1 })).status).toBe(404);
-      expect((await request(app).get('/v1/timeline').query({ subjectType: 'LEAD', subjectId: LEAD_1 })).status).toBe(404);
+      expect(
+        (await request(app).get('/v1/activities').query({ subjectType: 'LEAD', subjectId: LEAD_1 })).status,
+      ).toBe(404);
+      expect(
+        (await request(app).get('/v1/timeline').query({ subjectType: 'LEAD', subjectId: LEAD_1 })).status,
+      ).toBe(404);
     });
 
     it('TEST-ACT-AUD-04 a non-numeric limit is a 422 and the timeline needs a subject', async () => {

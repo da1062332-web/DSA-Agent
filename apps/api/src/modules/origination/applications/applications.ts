@@ -184,7 +184,8 @@ export function registerApplicationRoutes(router: Router, deps: ApiDeps): void {
         applicant_type: input.applicantType,
       });
       if (await saveVariant(tx, ctx, deps, row, variant, input)) {
-        row = (await sql<Row>`select * from loan_application where id = ${String(row.id)}`.execute(tx)).rows[0]!;
+        row = (await sql<Row>`select * from loan_application where id = ${String(row.id)}`.execute(tx))
+          .rows[0]!;
       }
       await deps.audit.record(tx, ctx, {
         action: 'application.updated',

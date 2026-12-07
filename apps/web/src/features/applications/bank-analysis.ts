@@ -9,14 +9,20 @@ export type { BankAnalysis };
 /** The latest analysis of the application, or null when there is none yet (the API answers 404 for both "none" and "not yours"). */
 export async function fetchLatestBankAnalysis(applicationId: string): Promise<BankAnalysis | null> {
   try {
-    return await apiFetch<BankAnalysis>(`/v1/applications/${encodeURIComponent(applicationId)}/bank-analyses/latest`);
+    return await apiFetch<BankAnalysis>(
+      `/v1/applications/${encodeURIComponent(applicationId)}/bank-analyses/latest`,
+    );
   } catch (err) {
     if (err instanceof ApiError && err.httpStatus === 404) return null;
     throw err;
   }
 }
 
-export const startBankAnalysis = (applicationId: string, documentVersionIds: string[], idempotencyKey: string) =>
+export const startBankAnalysis = (
+  applicationId: string,
+  documentVersionIds: string[],
+  idempotencyKey: string,
+) =>
   apiFetch<BankAnalysis>(`/v1/applications/${encodeURIComponent(applicationId)}/bank-analyses`, {
     method: 'POST',
     body: { documentVersionIds },
@@ -32,13 +38,19 @@ export interface StatementChoice {
 
 /** Bank-statement documents of the checklist, as the current clean version of each. Unscanned or quarantined files are left out. */
 export async function fetchStatementChoices(applicationId: string): Promise<StatementChoice[]> {
-  const checklist = await apiFetch<ChecklistResponse>(`/v1/applications/${encodeURIComponent(applicationId)}/checklist`);
+  const checklist = await apiFetch<ChecklistResponse>(
+    `/v1/applications/${encodeURIComponent(applicationId)}/checklist`,
+  );
   const ids = [
     ...new Set(
-      checklist.data.filter((i) => i.documentTypeCode === 'BANK_STATEMENT' && i.documentId).map((i) => i.documentId!),
+      checklist.data
+        .filter((i) => i.documentTypeCode === 'BANK_STATEMENT' && i.documentId)
+        .map((i) => i.documentId!),
     ),
   ];
-  const docs = await Promise.all(ids.map((id) => apiFetch<DocumentResource>(`/v1/documents/${encodeURIComponent(id)}`)));
+  const docs = await Promise.all(
+    ids.map((id) => apiFetch<DocumentResource>(`/v1/documents/${encodeURIComponent(id)}`)),
+  );
   return statementChoicesOf(docs);
 }
 
@@ -47,7 +59,8 @@ export function statementChoicesOf(docs: DocumentResource[]): StatementChoice[] 
   for (const d of docs) {
     if (d.status !== 'ACTIVE' || d.documentTypeCode !== 'BANK_STATEMENT') continue;
     const v = d.versions.find((x) => x.id === d.currentVersionId);
-    if (v && v.scanStatus === 'CLEAN') out.push({ versionId: v.id, fileName: v.fileName, uploadedAt: v.createdAt });
+    if (v && v.scanStatus === 'CLEAN')
+      out.push({ versionId: v.id, fileName: v.fileName, uploadedAt: v.createdAt });
   }
   return out;
 }
@@ -55,7 +68,9 @@ export function statementChoicesOf(docs: DocumentResource[]): StatementChoice[] 
 /** Whole rupees in the Indian grouping: { amount: '42300.00' } -> '₹42,300'. Null when missing. */
 export function rupees(value: Money | null | undefined): string | null {
   if (!value || !/^\d+(\.\d+)?$/.test(value.amount)) return null;
-  const n = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 }).format(Math.round(Number(value.amount)));
+  const n = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 }).format(
+    Math.round(Number(value.amount)),
+  );
   return value.currency === 'INR' ? `₹${n}` : `${value.currency} ${n}`;
 }
 

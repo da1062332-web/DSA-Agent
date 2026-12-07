@@ -556,13 +556,24 @@ export function ReconciliationDashboardPage() {
                   header: 'Lender',
                   render: (stmt) => (
                     <Box>
-                      <LenderName id={stmt.lenderId} typographyProps={{ fontWeight: 600, variant: 'body2' }} />
+                      <LenderName
+                        id={stmt.lenderId}
+                        typographyProps={{ fontWeight: 600, variant: 'body2' }}
+                      />
                     </Box>
                   ),
                 },
-                { id: 'period', header: 'Period', render: (stmt) => <Chip label={stmt.period} size="small" variant="outlined" /> },
+                {
+                  id: 'period',
+                  header: 'Period',
+                  render: (stmt) => <Chip label={stmt.period} size="small" variant="outlined" />,
+                },
                 { id: 'lines', header: 'Lines', render: (stmt) => stmt.totals?.lineCount ?? 0 },
-                { id: 'disbursed', header: 'Disbursed Total (₹)', render: (stmt) => `₹${stmt.totals?.totalDisbursed?.toLocaleString() ?? 0}` },
+                {
+                  id: 'disbursed',
+                  header: 'Disbursed Total (₹)',
+                  render: (stmt) => `₹${stmt.totals?.totalDisbursed?.toLocaleString() ?? 0}`,
+                },
                 {
                   id: 'net',
                   header: 'Net Commission (₹)',
@@ -579,7 +590,13 @@ export function ReconciliationDashboardPage() {
                     <Chip
                       label={stmt.status}
                       size="small"
-                      color={stmt.status === 'MATCHED' ? 'success' : stmt.status === 'PARTIALLY_MATCHED' ? 'warning' : 'default'}
+                      color={
+                        stmt.status === 'MATCHED'
+                          ? 'success'
+                          : stmt.status === 'PARTIALLY_MATCHED'
+                            ? 'warning'
+                            : 'default'
+                      }
                     />
                   ),
                 },
@@ -622,9 +639,8 @@ export function ReconciliationDashboardPage() {
         {activeTab === 1 && (
           <Box sx={{ p: 3 }}>
             <Alert severity="info" sx={{ mb: 3 }}>
-              <strong>Active Match Protection:</strong> Only one active match is permitted per
-              statement line. Deterministic reconciliation matching runs through rules evaluation with audit
-              trails.
+              <strong>Active Match Protection:</strong> Only one active match is permitted per statement line.
+              Deterministic reconciliation matching runs through rules evaluation with audit trails.
             </Alert>
             <Typography variant="h6" fontWeight={600} sx={{ mb: 2 }}>
               Reconciliation Matches ({matches.length})
@@ -637,10 +653,24 @@ export function ReconciliationDashboardPage() {
                 {
                   id: 'type',
                   header: 'Match Type',
-                  render: (m) => <Chip label={m.matchType} size="small" color={m.matchType === 'EXACT' ? 'success' : 'warning'} />,
+                  render: (m) => (
+                    <Chip
+                      label={m.matchType}
+                      size="small"
+                      color={m.matchType === 'EXACT' ? 'success' : 'warning'}
+                    />
+                  ),
                 },
-                { id: 'amount', header: 'Matched Amount (₹)', render: (m) => <Box sx={{ fontWeight: 600 }}>₹{m.matchedAmount?.toLocaleString()}</Box> },
-                { id: 'status', header: 'Status', render: (m) => <Chip label={m.status} size="small" color="success" /> },
+                {
+                  id: 'amount',
+                  header: 'Matched Amount (₹)',
+                  render: (m) => <Box sx={{ fontWeight: 600 }}>₹{m.matchedAmount?.toLocaleString()}</Box>,
+                },
+                {
+                  id: 'status',
+                  header: 'Status',
+                  render: (m) => <Chip label={m.status} size="small" color="success" />,
+                },
               ]}
             />
           </Box>
@@ -677,43 +707,59 @@ export function ReconciliationDashboardPage() {
                 {
                   id: 'variance',
                   header: 'Variance Amount (₹)',
-                  render: (exc) => <Box sx={{ fontWeight: 600, color: 'error.main' }}>₹{exc.varianceAmount?.toLocaleString()}</Box>,
+                  render: (exc) => (
+                    <Box sx={{ fontWeight: 600, color: 'error.main' }}>
+                      ₹{exc.varianceAmount?.toLocaleString()}
+                    </Box>
+                  ),
                 },
                 {
                   id: 'status',
                   header: 'Status',
                   render: (exc) => (
-                    <Chip label={exc.status} size="small" color={exc.status === 'RESOLVED' ? 'success' : 'default'} />
+                    <Chip
+                      label={exc.status}
+                      size="small"
+                      color={exc.status === 'RESOLVED' ? 'success' : 'default'}
+                    />
                   ),
                 },
                 {
                   id: 'note',
                   header: 'Evidence / Note',
-                  render: (exc) => <Box sx={{ fontSize: 13 }}>{exc.resolutionNote || exc.evidenceRef || 'None'}</Box>,
+                  render: (exc) => (
+                    <Box sx={{ fontSize: 13 }}>{exc.resolutionNote || exc.evidenceRef || 'None'}</Box>
+                  ),
                 },
                 {
                   id: 'created',
                   header: 'Created At',
-                  render: (exc) => <Box sx={{ fontSize: 12 }}>{new Date(exc.createdAt).toLocaleDateString()}</Box>,
+                  render: (exc) => (
+                    <Box sx={{ fontSize: 12 }}>{new Date(exc.createdAt).toLocaleDateString()}</Box>
+                  ),
                 },
                 {
                   id: 'action',
                   header: 'Action',
-                  render: (exc) =>
-                    <RowAction allowed={exc.status !== 'RESOLVED' && exc.status !== 'WRITTEN_OFF'} action="finance.reconcile">
-                        <Button
-                          size="small"
-                          variant="outlined"
-                          color="primary"
-                          onClick={() => {
-                            setSelectedException(exc);
-                            setResolveDialogOpen(true);
-                          }}
-                          data-testid={`rec.btn.resolve-${exc.id}`}
-                        >
-                          Resolve
-                        </Button>
-                    </RowAction>,
+                  render: (exc) => (
+                    <RowAction
+                      allowed={exc.status !== 'RESOLVED' && exc.status !== 'WRITTEN_OFF'}
+                      action="finance.reconcile"
+                    >
+                      <Button
+                        size="small"
+                        variant="outlined"
+                        color="primary"
+                        onClick={() => {
+                          setSelectedException(exc);
+                          setResolveDialogOpen(true);
+                        }}
+                        data-testid={`rec.btn.resolve-${exc.id}`}
+                      >
+                        Resolve
+                      </Button>
+                    </RowAction>
+                  ),
                 },
               ]}
             />
@@ -743,12 +789,22 @@ export function ReconciliationDashboardPage() {
                     <Chip
                       label={adj.type || adj.adjustmentType}
                       size="small"
-                      color={adj.type === 'CLAWBACK' ? 'error' : adj.type === 'WRITE_OFF' ? 'warning' : 'primary'}
+                      color={
+                        adj.type === 'CLAWBACK' ? 'error' : adj.type === 'WRITE_OFF' ? 'warning' : 'primary'
+                      }
                     />
                   ),
                 },
-                { id: 'amount', header: 'Amount (₹)', render: (adj) => <Box sx={{ fontWeight: 600 }}>₹{Number(adj.amount).toLocaleString()}</Box> },
-                { id: 'reason', header: 'Reason', render: (adj) => <Box sx={{ fontSize: 13 }}>{adj.reason}</Box> },
+                {
+                  id: 'amount',
+                  header: 'Amount (₹)',
+                  render: (adj) => <Box sx={{ fontWeight: 600 }}>₹{Number(adj.amount).toLocaleString()}</Box>,
+                },
+                {
+                  id: 'reason',
+                  header: 'Reason',
+                  render: (adj) => <Box sx={{ fontSize: 13 }}>{adj.reason}</Box>,
+                },
                 {
                   id: 'status',
                   header: 'Status',
@@ -756,7 +812,13 @@ export function ReconciliationDashboardPage() {
                     <Chip
                       label={adj.status}
                       size="small"
-                      color={adj.status === 'APPROVED' ? 'success' : adj.status === 'REJECTED' ? 'error' : 'default'}
+                      color={
+                        adj.status === 'APPROVED'
+                          ? 'success'
+                          : adj.status === 'REJECTED'
+                            ? 'error'
+                            : 'default'
+                      }
                     />
                   ),
                 },
@@ -821,8 +883,8 @@ export function ReconciliationDashboardPage() {
         {activeTab === 4 && (
           <Box sx={{ p: 3 }}>
             <Alert severity="info" sx={{ mb: 3 }}>
-              <strong>Dispute Invariant:</strong> An open dispute places associated commission
-              payables atomically on <code>ON_HOLD</code> to prevent premature payment processing.
+              <strong>Dispute Invariant:</strong> An open dispute places associated commission payables
+              atomically on <code>ON_HOLD</code> to prevent premature payment processing.
             </Alert>
             <Typography variant="h6" fontWeight={600} sx={{ mb: 2 }}>
               Lender & Connector Disputes ({disputes.length})
@@ -836,7 +898,11 @@ export function ReconciliationDashboardPage() {
                   id: 'partyType',
                   header: 'Party Type',
                   render: (disp) => (
-                    <Chip label={disp.partyType} size="small" color={disp.partyType === 'LENDER' ? 'secondary' : 'primary'} />
+                    <Chip
+                      label={disp.partyType}
+                      size="small"
+                      color={disp.partyType === 'LENDER' ? 'secondary' : 'primary'}
+                    />
                   ),
                 },
                 {
@@ -845,9 +911,15 @@ export function ReconciliationDashboardPage() {
                   render: (disp) => (
                     <Box>
                       {disp.partyType === 'LENDER' ? (
-                        <LenderName id={disp.partyId} typographyProps={{ fontWeight: 600, variant: 'body2' }} />
+                        <LenderName
+                          id={disp.partyId}
+                          typographyProps={{ fontWeight: 600, variant: 'body2' }}
+                        />
                       ) : disp.partyType === 'CONNECTOR' ? (
-                        <ConnectorName id={disp.partyId} typographyProps={{ fontWeight: 600, variant: 'body2' }} />
+                        <ConnectorName
+                          id={disp.partyId}
+                          typographyProps={{ fontWeight: 600, variant: 'body2' }}
+                        />
                       ) : (
                         <Typography variant="body2" fontWeight={600}>
                           Other party
@@ -867,7 +939,11 @@ export function ReconciliationDashboardPage() {
                     </Box>
                   ),
                 },
-                { id: 'reason', header: 'Reason', render: (disp) => <Box sx={{ fontSize: 13 }}>{disp.reason}</Box> },
+                {
+                  id: 'reason',
+                  header: 'Reason',
+                  render: (disp) => <Box sx={{ fontSize: 13 }}>{disp.reason}</Box>,
+                },
                 {
                   id: 'status',
                   header: 'Status',
@@ -875,7 +951,13 @@ export function ReconciliationDashboardPage() {
                     <Chip
                       label={disp.status}
                       size="small"
-                      color={disp.status === 'RESOLVED' ? 'success' : disp.status === 'OPEN' ? 'warning' : 'default'}
+                      color={
+                        disp.status === 'RESOLVED'
+                          ? 'success'
+                          : disp.status === 'OPEN'
+                            ? 'warning'
+                            : 'default'
+                      }
                     />
                   ),
                 },
@@ -883,7 +965,7 @@ export function ReconciliationDashboardPage() {
                 {
                   id: 'action',
                   header: 'Action',
-                  render: (disp) =>
+                  render: (disp) => (
                     <RowAction allowed={disp.status !== 'RESOLVED'}>
                       <Button
                         size="small"
@@ -896,7 +978,8 @@ export function ReconciliationDashboardPage() {
                       >
                         Resolve Dispute
                       </Button>
-                    </RowAction>,
+                    </RowAction>
+                  ),
                 },
               ]}
             />
@@ -946,7 +1029,9 @@ export function ReconciliationDashboardPage() {
                             if (val === '' || Number(val) >= 0) setBankAmount(val);
                           }}
                           inputProps={{ min: 0, step: 'any' }}
-                          onKeyDown={(e) => { if (e.key === '-' || e.key === 'e' || e.key === 'E') e.preventDefault(); }}
+                          onKeyDown={(e) => {
+                            if (e.key === '-' || e.key === 'e' || e.key === 'E') e.preventDefault();
+                          }}
                           fullWidth
                           required
                           data-testid="rec.input.bank-amount"
@@ -986,9 +1071,7 @@ export function ReconciliationDashboardPage() {
 
       {/* MODAL 1: Ingest Lender Statement */}
       <Dialog open={importDialogOpen} onClose={() => setImportDialogOpen(false)} maxWidth="md" fullWidth>
-        <DialogTitle fontWeight={700}>
-          Automated Bank Statement Ingestion Engine
-        </DialogTitle>
+        <DialogTitle fontWeight={700}>Automated Bank Statement Ingestion Engine</DialogTitle>
         <DialogContent dividers>
           <Stack spacing={2.5}>
             <Alert severity="info">
@@ -1105,8 +1188,7 @@ export function ReconciliationDashboardPage() {
         <DialogContent dividers>
           <Stack spacing={2.5}>
             <Typography variant="body2" color="text.secondary">
-              Variance: ₹
-              {selectedException?.varianceAmount?.toLocaleString()}
+              Variance: ₹{selectedException?.varianceAmount?.toLocaleString()}
             </Typography>
             <FormControl fullWidth>
               <InputLabel>Resolution Status</InputLabel>
@@ -1185,7 +1267,9 @@ export function ReconciliationDashboardPage() {
                 if (val === '' || Number(val) >= 0) setAdjAmount(val);
               }}
               inputProps={{ min: 0, step: 'any' }}
-              onKeyDown={(e) => { if (e.key === '-' || e.key === 'e' || e.key === 'E') e.preventDefault(); }}
+              onKeyDown={(e) => {
+                if (e.key === '-' || e.key === 'e' || e.key === 'E') e.preventDefault();
+              }}
               fullWidth
               required
             />
@@ -1346,8 +1430,7 @@ export function ReconciliationDashboardPage() {
         <DialogContent dividers>
           <Stack spacing={2.5}>
             <Typography variant="body2" color="text.secondary">
-              Concurrency Lock Version:{' '}
-              {selectedDispute?.lockVersion}
+              Concurrency Lock Version: {selectedDispute?.lockVersion}
             </Typography>
             <FormControl fullWidth>
               <InputLabel>New Status</InputLabel>

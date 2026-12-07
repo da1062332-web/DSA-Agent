@@ -2,7 +2,19 @@
 import React, { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Alert, Box, Button, Chip, CircularProgress, Container, Grid, Stack, Tab, Tabs, Typography } from '@mui/material';
+import {
+  Alert,
+  Box,
+  Button,
+  Chip,
+  CircularProgress,
+  Container,
+  Grid,
+  Stack,
+  Tab,
+  Tabs,
+  Typography,
+} from '@mui/material';
 import {
   fetchLenderCase,
   fetchLenderCaseHistory,
@@ -32,7 +44,8 @@ const TAB_LABELS: Record<TabKey, string> = {
 };
 
 /** Shows an enum value readably, e.g. UNDER_PROCESSING → "under processing". */
-const readable = (value: string | null | undefined): string => (value ? value.replace(/_/g, ' ').toLowerCase() : '');
+const readable = (value: string | null | undefined): string =>
+  value ? value.replace(/_/g, ' ').toLowerCase() : '';
 
 const dateTime = (iso: string | null | undefined): React.ReactNode =>
   iso ? new Date(iso).toLocaleString() : <NotSet />;
@@ -117,7 +130,11 @@ export function LenderCaseDetailPage(): React.ReactElement {
           </Stack>
         ),
     },
-    { id: 'due', header: 'Lender due', render: (q) => (q.lenderDueDate ? new Date(q.lenderDueDate).toLocaleDateString() : <NotSet />) },
+    {
+      id: 'due',
+      header: 'Lender due',
+      render: (q) => (q.lenderDueDate ? new Date(q.lenderDueDate).toLocaleDateString() : <NotSet />),
+    },
     {
       id: 'state',
       header: 'Status',
@@ -157,7 +174,11 @@ export function LenderCaseDetailPage(): React.ReactElement {
       header: 'Change',
       render: (h) => (
         <Stack direction="row" spacing={0.5} alignItems="center" sx={{ flexWrap: 'wrap', rowGap: 0.5 }}>
-          <Chip label={h.fromStatus ? readable(h.fromStatus) : 'new attempt'} size="small" variant="outlined" />
+          <Chip
+            label={h.fromStatus ? readable(h.fromStatus) : 'new attempt'}
+            size="small"
+            variant="outlined"
+          />
           <Typography variant="caption">→</Typography>
           <Chip label={readable(h.toStatus)} size="small" color="primary" />
         </Stack>
@@ -168,7 +189,10 @@ export function LenderCaseDetailPage(): React.ReactElement {
     { id: 'by', header: 'By', render: (h) => <UserName id={h.actor} /> },
   ];
 
-  const documents = (packageQuery.data?.manifest.documents ?? []) as { documentTypeCode: string; sha256: string }[];
+  const documents = (packageQuery.data?.manifest.documents ?? []) as {
+    documentTypeCode: string;
+    sha256: string;
+  }[];
   const waiverCount = Array.isArray(packageQuery.data?.manifest.waivers)
     ? (packageQuery.data?.manifest.waivers as unknown[]).length
     : 0;
@@ -196,12 +220,17 @@ export function LenderCaseDetailPage(): React.ReactElement {
         }
         subtitle={
           <Typography variant="body2" color="text.secondary" component="span">
-            Lender: <LenderName id={c.lenderId} /> · Application: <ApplicationName id={c.applicationId} linkToApp />
+            Lender: <LenderName id={c.lenderId} /> · Application:{' '}
+            <ApplicationName id={c.applicationId} linkToApp />
           </Typography>
         }
       />
 
-      <Tabs value={tab} onChange={(_, value: TabKey) => setTab(value)} sx={{ mb: 3, borderBottom: 1, borderColor: 'divider' }}>
+      <Tabs
+        value={tab}
+        onChange={(_, value: TabKey) => setTab(value)}
+        sx={{ mb: 3, borderBottom: 1, borderColor: 'divider' }}
+      >
         {(Object.keys(TAB_LABELS) as TabKey[]).map((key) => (
           <Tab key={key} value={key} label={TAB_LABELS[key]} data-testid={`lender-case.tab.${key}`} />
         ))}
@@ -216,19 +245,30 @@ export function LenderCaseDetailPage(): React.ReactElement {
                   <Field label="Lender">
                     <LenderName id={c.lenderId} typographyProps={{ fontWeight: 500 }} />
                   </Field>
-                  <Field label="Channel">{c.submissionChannel ? readable(c.submissionChannel) : <NotSet />}</Field>
+                  <Field label="Channel">
+                    {c.submissionChannel ? readable(c.submissionChannel) : <NotSet />}
+                  </Field>
                   <Field label="Lender reference">{c.lenderReference || <NotSet />}</Field>
                   <Field label="Submitted">{dateTime(c.submittedAt)}</Field>
-                  {c.declineReasonCode && <Field label="Decline reason">{readable(c.declineReasonCode)}</Field>}
+                  {c.declineReasonCode && (
+                    <Field label="Decline reason">{readable(c.declineReasonCode)}</Field>
+                  )}
                   {/* P4-11: whether the lender's API feeds this case, and when it last synced */}
-                  <LenderApiBadge caseId={c.id} status={c.status} submissionChannel={c.submissionChannel} lenderReference={c.lenderReference} />
+                  <LenderApiBadge
+                    caseId={c.id}
+                    status={c.status}
+                    submissionChannel={c.submissionChannel}
+                    lenderReference={c.lenderReference}
+                  />
                 </Stack>
               </AppCard>
             </Grid>
             <Grid item xs={12} md={6}>
               <AppCard title="Audit" divider>
                 <Stack spacing={1}>
-                  <Field label="Status source">{c.statusSource ? readable(c.statusSource) : <NotSet />}</Field>
+                  <Field label="Status source">
+                    {c.statusSource ? readable(c.statusSource) : <NotSet />}
+                  </Field>
                   <Field label="Package built">{c.packageId ? 'Yes' : 'Not yet'}</Field>
                   <Field label="Created">{dateTime(c.createdAt)}</Field>
                   <Field label="Last status change">{dateTime(c.lastStatusAt)}</Field>
@@ -243,10 +283,7 @@ export function LenderCaseDetailPage(): React.ReactElement {
 
           {/* P4-09: the fees the lender charged on this attempt. Read-only without the status permission, because
               seeing what the bank is waiting for is part of working the case; only writing needs the grant. */}
-          <Can
-            action="lender_case.update_status"
-            fallback={<LenderFeesCard caseId={c.id} canEdit={false} />}
-          >
+          <Can action="lender_case.update_status" fallback={<LenderFeesCard caseId={c.id} canEdit={false} />}>
             <LenderFeesCard caseId={c.id} canEdit />
           </Can>
 
@@ -306,7 +343,10 @@ export function LenderCaseDetailPage(): React.ReactElement {
                     id: 'sha',
                     header: 'SHA-256',
                     render: (d) => (
-                      <Box component="span" sx={{ fontFamily: 'monospace', fontSize: 12, wordBreak: 'break-all' }}>
+                      <Box
+                        component="span"
+                        sx={{ fontFamily: 'monospace', fontSize: 12, wordBreak: 'break-all' }}
+                      >
                         {d.sha256}
                       </Box>
                     ),

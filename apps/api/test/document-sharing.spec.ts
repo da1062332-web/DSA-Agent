@@ -11,8 +11,12 @@ describe('TC-WF3-027 the upload-link OTP is never shown to staff by default', ()
   it('TC-WF3-027 the code is hidden unless UPLOAD_OTP_SHOW_TO_STAFF=true outside production', () => {
     expect(staffOtpDisplay('482910', {})).toBeUndefined();
     expect(staffOtpDisplay('482910', { UPLOAD_OTP_SHOW_TO_STAFF: 'false' })).toBeUndefined();
-    expect(staffOtpDisplay('482910', { UPLOAD_OTP_SHOW_TO_STAFF: 'true', NODE_ENV: 'production' })).toBeUndefined();
-    expect(staffOtpDisplay('482910', { UPLOAD_OTP_SHOW_TO_STAFF: 'true', NODE_ENV: 'development' })).toBe('482910');
+    expect(
+      staffOtpDisplay('482910', { UPLOAD_OTP_SHOW_TO_STAFF: 'true', NODE_ENV: 'production' }),
+    ).toBeUndefined();
+    expect(staffOtpDisplay('482910', { UPLOAD_OTP_SHOW_TO_STAFF: 'true', NODE_ENV: 'development' })).toBe(
+      '482910',
+    );
   });
 });
 

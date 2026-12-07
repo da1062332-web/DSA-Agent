@@ -44,7 +44,9 @@ const FIRST_POLL_MS = 60_000;
 const NEXT_POLL_MS = 5 * 60_000;
 
 const money = (paise: unknown) =>
-  paise === null || paise === undefined ? null : { amount: formatPaiseToMoney(BigInt(String(paise))), currency: 'INR' };
+  paise === null || paise === undefined
+    ? null
+    : { amount: formatPaiseToMoney(BigInt(String(paise))), currency: 'INR' };
 const isoOrNull = (v: unknown) => (v ? iso(v) : null);
 /** A `date` column as YYYY-MM-DD. pg reads it as local midnight, so the local parts are the stored day (toISOString would shift it). */
 const day = (v: unknown) =>
@@ -84,12 +86,22 @@ export function toBankAnalysis(r: Row): BankAnalysis {
 
 function portOf(deps: ApiDeps): BankAnalysisPort {
   if (!deps.bankAnalysisPort) {
-    throw AppError.of('DEPENDENCY_UNAVAILABLE', 'Bank-statement analysis is not available on this deployment.');
+    throw AppError.of(
+      'DEPENDENCY_UNAVAILABLE',
+      'Bank-statement analysis is not available on this deployment.',
+    );
   }
   return deps.bankAnalysisPort;
 }
 
-async function emit(deps: ApiDeps, tx: Tx, ctx: RequestContext, eventType: string, row: Row, extra: Record<string, unknown> = {}) {
+async function emit(
+  deps: ApiDeps,
+  tx: Tx,
+  ctx: RequestContext,
+  eventType: string,
+  row: Row,
+  extra: Record<string, unknown> = {},
+) {
   await sql`
     insert into outbox_event (id, tenant_id, event_type, event_version, subject_type, subject_id, payload,
                               correlation_id, chain_depth, created_at)
@@ -101,7 +113,14 @@ async function emit(deps: ApiDeps, tx: Tx, ctx: RequestContext, eventType: strin
 /** Checks the selected versions: on this application, BANK_STATEMENT, scanned CLEAN, not purged, document ACTIVE. */
 async function assertStatementVersions(tx: Tx, applicationId: string, ids: string[]): Promise<void> {
   const rows = (
-    await sql<{ id: string; application_id: string | null; document_type_code: string; doc_status: string; scan_status: string; purged_at: unknown }>`
+    await sql<{
+      id: string;
+      application_id: string | null;
+      document_type_code: string;
+      doc_status: string;
+      scan_status: string;
+      purged_at: unknown;
+    }>`
       select v.id, d.application_id, d.document_type_code, d.status as doc_status, v.scan_status, v.purged_at
         from document_version v
         join document d on d.tenant_id = v.tenant_id and d.id = v.document_id
@@ -115,10 +134,15 @@ async function assertStatementVersions(tx: Tx, applicationId: string, ids: strin
     // Another tenant's version is invisible (RLS), so it reads exactly like one that is not on this application.
     if (!r || r.application_id !== applicationId) details.push({ field, issue: 'NOT_ON_APPLICATION' });
     else if (r.document_type_code !== 'BANK_STATEMENT') details.push({ field, issue: 'NOT_BANK_STATEMENT' });
-    else if (r.scan_status !== 'CLEAN' || r.purged_at || r.doc_status !== 'ACTIVE') details.push({ field, issue: 'NOT_CLEAN' });
+    else if (r.scan_status !== 'CLEAN' || r.purged_at || r.doc_status !== 'ACTIVE')
+      details.push({ field, issue: 'NOT_CLEAN' });
   });
   if (details.length) {
-    throw AppError.of('VALIDATION_ERROR', 'Every selected file must be a clean bank statement on this application.', details);
+    throw AppError.of(
+      'VALIDATION_ERROR',
+      'Every selected file must be a clean bank statement on this application.',
+      details,
+    );
   }
 }
 
@@ -131,45 +155,65 @@ export function registerBankAnalysisRoutes(router: Router, deps: ApiDeps): void 
     const applicationId = String(req.params.id);
 
     const result = await deps.txRunner.withTenantTx(ctx, (tx) =>
-      withIdempotency(tx, ctx, { key, method: 'POST', path: `/v1/applications/${applicationId}/bank-analyses`, body: input }, async () => {
-        const app = await loadScopedForUpdate(tx, ctx, 'bank_analysis.run', applicationId);
-        await assertStatementVersions(tx, String(app.id), input.documentVersionIds);
-        if (!deps.consentPort) throw AppError.of('DEPENDENCY_UNAVAILABLE', 'Consent checks are not available.');
-        const consent = await deps.consentPort.findActive(tx, {
-          customerId: String(app.customer_id),
-          purpose: 'BANK_STATEMENT_ANALYSIS',
-        });
-        if (!consent) {
-          throw AppError.of('CONSENT_REQUIRED', 'The customer has not given consent for bank-statement analysis.', [
-            { field: 'consent', issue: 'BANK_STATEMENT_ANALYSIS_REQUIRED' },
-          ]);
-        }
+      withIdempotency(
+        tx,
+        ctx,
+        { key, method: 'POST', path: `/v1/applications/${applicationId}/bank-analyses`, body: input },
+        async () => {
+          const app = await loadScopedForUpdate(tx, ctx, 'bank_analysis.run', applicationId);
+          await assertStatementVersions(tx, String(app.id), input.documentVersionIds);
+          if (!deps.consentPort)
+            throw AppError.of('DEPENDENCY_UNAVAILABLE', 'Consent checks are not available.');
+          const consent = await deps.consentPort.findActive(tx, {
+            customerId: String(app.customer_id),
+            purpose: 'BANK_STATEMENT_ANALYSIS',
+          });
+          if (!consent) {
+            throw AppError.of(
+              'CONSENT_REQUIRED',
+              'The customer has not given consent for bank-statement analysis.',
+              [{ field: 'consent', issue: 'BANK_STATEMENT_ANALYSIS_REQUIRED' }],
+            );
+          }
 
-        const id = deps.ids.next('bsa');
-        const sent = await portOf(deps).submit(tx, ctx, { analysisId: id, documentVersionIds: input.documentVersionIds });
-        const r = (
-          await sql<Row>`
+          const id = deps.ids.next('bsa');
+          const sent = await portOf(deps).submit(tx, ctx, {
+            analysisId: id,
+            documentVersionIds: input.documentVersionIds,
+          });
+          const r = (
+            await sql<Row>`
             insert into bank_statement_analysis (id, tenant_id, application_id, document_version_ids, consent_record_id, vendor,
                                                  vendor_reference, status, submitted_at, created_at, created_by, updated_at, updated_by)
             values (${id}, ${ctx.principal.tenantId}, ${String(app.id)}, ${input.documentVersionIds}::text[], ${consent.consentId},
                     ${sent.provider}, ${sent.vendorReference}, 'SUBMITTED', ${ctx.now}, ${ctx.now}, ${ctx.principal.id},
                     ${ctx.now}, ${ctx.principal.id})
             returning *`.execute(tx)
-        ).rows[0]!;
-        if (deps.enqueueJob) {
-          await deps.enqueueJob(tx, ctx.principal.tenantId, BANK_ANALYSIS_POLL_JOB, { analysisId: id, round: 1 },
-            new Date(ctx.now.getTime() + FIRST_POLL_MS));
-        }
-        await emit(deps, tx, ctx, 'bank_analysis.submitted', r);
-        await deps.audit.record(tx, ctx, {
-          action: 'bank_analysis.submitted',
-          entityType: 'LOAN_APPLICATION',
-          entityId: String(app.id),
-          after: { bankAnalysisId: id, vendor: sent.provider, documentCount: input.documentVersionIds.length },
-          permissionUsed: 'bank_analysis.run',
-        });
-        return { status: 201, body: toBankAnalysis(r), resourceRef: id };
-      }),
+          ).rows[0]!;
+          if (deps.enqueueJob) {
+            await deps.enqueueJob(
+              tx,
+              ctx.principal.tenantId,
+              BANK_ANALYSIS_POLL_JOB,
+              { analysisId: id, round: 1 },
+              new Date(ctx.now.getTime() + FIRST_POLL_MS),
+            );
+          }
+          await emit(deps, tx, ctx, 'bank_analysis.submitted', r);
+          await deps.audit.record(tx, ctx, {
+            action: 'bank_analysis.submitted',
+            entityType: 'LOAN_APPLICATION',
+            entityId: String(app.id),
+            after: {
+              bankAnalysisId: id,
+              vendor: sent.provider,
+              documentCount: input.documentVersionIds.length,
+            },
+            permissionUsed: 'bank_analysis.run',
+          });
+          return { status: 201, body: toBankAnalysis(r), resourceRef: id };
+        },
+      ),
     );
     res.set('ETag', `"${result.body.lockVersion}"`);
     if (result.replayed) res.set('Idempotent-Replayed', 'true');
@@ -181,7 +225,9 @@ export function registerBankAnalysisRoutes(router: Router, deps: ApiDeps): void 
     deps.authz.requirePermission(ctx, 'bank_analysis.read');
     const body = await deps.txRunner.withTenantTx(ctx, async (tx) => {
       const app = await sql<Row>`
-        select id from loan_application where id = ${String(req.params.id)} and ${applicationScope(ctx, 'bank_analysis.read')}`.execute(tx);
+        select id from loan_application where id = ${String(req.params.id)} and ${applicationScope(ctx, 'bank_analysis.read')}`.execute(
+        tx,
+      );
       if (!app.rows[0]) throw AppError.of('NOT_FOUND', 'Application not found.');
       const r = await sql<Row>`
         select * from bank_statement_analysis where application_id = ${String(app.rows[0].id)}
@@ -237,7 +283,9 @@ export async function applyBankAnalysisOutcome(
       const docId = await storeProviderReport(deps, tx, ctx, r, outcome.report);
       if (docId) {
         r = (
-          await sql<Row>`update bank_statement_analysis set report_document_id = ${docId} where id = ${String(r.id)} returning *`.execute(tx)
+          await sql<Row>`update bank_statement_analysis set report_document_id = ${docId} where id = ${String(r.id)} returning *`.execute(
+            tx,
+          )
         ).rows[0]!;
       }
     }
@@ -251,12 +299,24 @@ export async function applyBankAnalysisOutcome(
     ).rows[0]!;
   }
   const action = outcome.status === 'COMPLETED' ? 'bank_analysis.completed' : 'bank_analysis.failed';
-  await emit(deps, tx, ctx, action, r, outcome.status === 'FAILED' ? { failureCode: outcome.failureCode } : {});
+  await emit(
+    deps,
+    tx,
+    ctx,
+    action,
+    r,
+    outcome.status === 'FAILED' ? { failureCode: outcome.failureCode } : {},
+  );
   await deps.audit.record(tx, ctx, {
     action,
     entityType: 'LOAN_APPLICATION',
     entityId: String(r.application_id),
-    after: { bankAnalysisId: r.id, status: r.status, source, ...(outcome.status === 'FAILED' ? { failureCode: outcome.failureCode } : {}) },
+    after: {
+      bankAnalysisId: r.id,
+      status: r.status,
+      source,
+      ...(outcome.status === 'FAILED' ? { failureCode: outcome.failureCode } : {}),
+    },
   });
   return 'APPLIED';
 }
@@ -306,7 +366,9 @@ async function storeProviderReport(
                                   scan_status, uploaded_by, uploaded_via)
     values (${versionId}, ${ctx.principal.tenantId}, ${docId}, 1, ${objectKey}, ${report.fileName}, ${sha256}, ${bytes.length},
             'application/pdf', 'CLEAN', ${ctx.principal.id}, 'PROVIDER')`.execute(tx);
-  await sql`update document set current_version_id = ${versionId}, updated_by = ${ctx.principal.id} where id = ${docId}`.execute(tx);
+  await sql`update document set current_version_id = ${versionId}, updated_by = ${ctx.principal.id} where id = ${docId}`.execute(
+    tx,
+  );
   return docId;
 }
 
@@ -331,7 +393,11 @@ export function createBankAnalysisWebhookSubscriber(deps: ApiDeps) {
     if (event.type !== 'integration.webhook_received' || !deps.bankAnalysisPort) return;
     const inboundWebhookId = (event.data as Record<string, unknown>).inboundWebhookId;
     if (typeof inboundWebhookId !== 'string') return;
-    const ctx = serviceCtx(relayCtx.principal.tenantId, relayCtx.correlationId, 'SYSTEM:bank-analysis-webhook');
+    const ctx = serviceCtx(
+      relayCtx.principal.tenantId,
+      relayCtx.correlationId,
+      'SYSTEM:bank-analysis-webhook',
+    );
     await deps.txRunner.withTenantTx(ctx, async (tx) => {
       const found = await deps.bankAnalysisPort!.webhookOutcome(tx, ctx, inboundWebhookId);
       if (!found) return; // not a bank-analysis provider
@@ -361,7 +427,8 @@ export function createBankAnalysisPollHandler(deps: ApiDeps) {
     const analysisId = String(payload.analysisId ?? '');
     const round = Number(payload.round ?? 1);
     const ctx = serviceCtx(tenantId, `bsa_poll_${analysisId}_${round}`, 'SYSTEM:bank-analysis-poll');
-    const cur = (await sql<Row>`select * from bank_statement_analysis where id = ${analysisId}`.execute(tx)).rows[0];
+    const cur = (await sql<Row>`select * from bank_statement_analysis where id = ${analysisId}`.execute(tx))
+      .rows[0];
     if (!cur || cur.status !== 'SUBMITTED' || !cur.vendor_reference) return;
     const provider = String(cur.vendor);
     const vendorReference = String(cur.vendor_reference);
@@ -385,8 +452,13 @@ export function createBankAnalysisPollHandler(deps: ApiDeps) {
         outcome = { status: 'FAILED', vendorReference, failureCode: 'PROVIDER_TIMEOUT' };
       } else {
         if (deps.enqueueJob) {
-          await deps.enqueueJob(tx, tenantId, BANK_ANALYSIS_POLL_JOB, { analysisId, round: round + 1 },
-            new Date(Date.now() + NEXT_POLL_MS));
+          await deps.enqueueJob(
+            tx,
+            tenantId,
+            BANK_ANALYSIS_POLL_JOB,
+            { analysisId, round: round + 1 },
+            new Date(Date.now() + NEXT_POLL_MS),
+          );
         }
         return;
       }

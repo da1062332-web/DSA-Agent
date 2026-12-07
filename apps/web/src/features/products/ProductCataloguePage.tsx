@@ -320,37 +320,56 @@ export function ProductCataloguePage() {
           {
             id: 'name',
             header: 'Product Name',
-            render: (p) => (
-              <Typography sx={{ fontWeight: 600 }}>
-                {p.name}
-              </Typography>
-            ),
+            render: (p) => <Typography sx={{ fontWeight: 600 }}>{p.name}</Typography>,
           },
-          { id: 'lender', header: 'Lender', render: (p) => <LenderName id={p.lenderId} fallback={p.lenderName || undefined} /> },
-          { id: 'category', header: 'Category', render: (p) => <Chip label={categoryLabel(p.category)} size="small" variant="outlined" /> },
+          {
+            id: 'lender',
+            header: 'Lender',
+            render: (p) => <LenderName id={p.lenderId} fallback={p.lenderName || undefined} />,
+          },
+          {
+            id: 'category',
+            header: 'Category',
+            render: (p) => <Chip label={categoryLabel(p.category)} size="small" variant="outlined" />,
+          },
           {
             id: 'security',
             header: 'Security',
-            render: (p) => <Chip label={p.secured ? 'Secured' : 'Unsecured'} size="small" color={p.secured ? 'primary' : 'default'} />,
+            render: (p) => (
+              <Chip
+                label={p.secured ? 'Secured' : 'Unsecured'}
+                size="small"
+                color={p.secured ? 'primary' : 'default'}
+              />
+            ),
           },
           {
             id: 'amount',
             header: 'Amount Range (₹)',
             render: (p) =>
-              p.activeVersion
-                ? `₹${Number(p.activeVersion.amountMin).toLocaleString('en-IN')} – ₹${Number(p.activeVersion.amountMax).toLocaleString('en-IN')}`
-                : <NotSet />,
+              p.activeVersion ? (
+                `₹${Number(p.activeVersion.amountMin).toLocaleString('en-IN')} – ₹${Number(p.activeVersion.amountMax).toLocaleString('en-IN')}`
+              ) : (
+                <NotSet />
+              ),
           },
           {
             id: 'tenure',
             header: 'Tenure (Months)',
-            render: (p) => (p.activeVersion ? `${p.activeVersion.tenureMin} – ${p.activeVersion.tenureMax}` : <NotSet />),
+            render: (p) =>
+              p.activeVersion ? `${p.activeVersion.tenureMin} – ${p.activeVersion.tenureMax}` : <NotSet />,
           },
-          { id: 'version', header: 'Active Ver', render: (p) => <Chip label={`v${p.activeVersionNo ?? 1}`} size="small" /> },
+          {
+            id: 'version',
+            header: 'Active Ver',
+            render: (p) => <Chip label={`v${p.activeVersionNo ?? 1}`} size="small" />,
+          },
           {
             id: 'status',
             header: 'Status',
-            render: (p) => <Chip label={p.status} size="small" color={p.status === 'ACTIVE' ? 'success' : 'default'} />,
+            render: (p) => (
+              <Chip label={p.status} size="small" color={p.status === 'ACTIVE' ? 'success' : 'default'} />
+            ),
           },
           {
             id: 'actions',
@@ -358,11 +377,21 @@ export function ProductCataloguePage() {
             align: 'right',
             render: (p) => (
               <Stack direction="row" spacing={1} justifyContent="flex-end">
-                <Button size="small" component={RouterLink} to={`/products/${p.id}`} variant="outlined" data-testid={`products.view.${p.id}`}>
+                <Button
+                  size="small"
+                  component={RouterLink}
+                  to={`/products/${p.id}`}
+                  variant="outlined"
+                  data-testid={`products.view.${p.id}`}
+                >
                   View
                 </Button>
                 <RowAction allowed={canManage}>
-                  <Button size="small" color={p.status === 'ACTIVE' ? 'warning' : 'success'} onClick={() => handleToggleStatus(p)}>
+                  <Button
+                    size="small"
+                    color={p.status === 'ACTIVE' ? 'warning' : 'success'}
+                    onClick={() => handleToggleStatus(p)}
+                  >
                     {p.status === 'ACTIVE' ? 'Deactivate' : 'Activate'}
                   </Button>
                 </RowAction>
@@ -452,7 +481,9 @@ export function ProductCataloguePage() {
                   value={formAmountMin}
                   onChange={(e) => setFormAmountMin(Math.max(0, Number(e.target.value)))}
                   inputProps={{ min: 0 }}
-                  onKeyDown={(e) => { if (e.key === '-' || e.key === 'e' || e.key === 'E') e.preventDefault(); }}
+                  onKeyDown={(e) => {
+                    if (e.key === '-' || e.key === 'e' || e.key === 'E') e.preventDefault();
+                  }}
                 />
               </Grid>
               <Grid item xs={12} sm={6}>
@@ -464,7 +495,9 @@ export function ProductCataloguePage() {
                   value={formAmountMax}
                   onChange={(e) => setFormAmountMax(Math.max(0, Number(e.target.value)))}
                   inputProps={{ min: 0 }}
-                  onKeyDown={(e) => { if (e.key === '-' || e.key === 'e' || e.key === 'E') e.preventDefault(); }}
+                  onKeyDown={(e) => {
+                    if (e.key === '-' || e.key === 'e' || e.key === 'E') e.preventDefault();
+                  }}
                 />
               </Grid>
               <Grid item xs={12} sm={6}>
@@ -476,7 +509,9 @@ export function ProductCataloguePage() {
                   value={formTenureMin}
                   onChange={(e) => setFormTenureMin(Math.max(1, Number(e.target.value)))}
                   inputProps={{ min: 1 }}
-                  onKeyDown={(e) => { if (e.key === '-' || e.key === 'e' || e.key === 'E') e.preventDefault(); }}
+                  onKeyDown={(e) => {
+                    if (e.key === '-' || e.key === 'e' || e.key === 'E') e.preventDefault();
+                  }}
                 />
               </Grid>
               <Grid item xs={12} sm={6}>
@@ -488,7 +523,9 @@ export function ProductCataloguePage() {
                   value={formTenureMax}
                   onChange={(e) => setFormTenureMax(Math.max(1, Number(e.target.value)))}
                   inputProps={{ min: 1 }}
-                  onKeyDown={(e) => { if (e.key === '-' || e.key === 'e' || e.key === 'E') e.preventDefault(); }}
+                  onKeyDown={(e) => {
+                    if (e.key === '-' || e.key === 'e' || e.key === 'E') e.preventDefault();
+                  }}
                 />
               </Grid>
               <Grid item xs={12} sm={6}>
@@ -545,7 +582,12 @@ export function ProductCataloguePage() {
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setDeactivating(null)}>Cancel</Button>
-          <Button variant="contained" color="warning" onClick={handleConfirmDeactivate} data-testid="products.deactivate.confirm">
+          <Button
+            variant="contained"
+            color="warning"
+            onClick={handleConfirmDeactivate}
+            data-testid="products.deactivate.confirm"
+          >
             Deactivate
           </Button>
         </DialogActions>

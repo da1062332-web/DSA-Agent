@@ -70,9 +70,7 @@ export function DecisionRecordsListPage() {
     {
       id: 'decisionKey',
       header: 'Decision Key',
-      accessor: (r) => (
-        <Chip size="small" label={r.decisionKey} color="primary" variant="outlined" />
-      ),
+      accessor: (r) => <Chip size="small" label={r.decisionKey} color="primary" variant="outlined" />,
     },
     {
       id: 'subject',
@@ -91,9 +89,7 @@ export function DecisionRecordsListPage() {
         return (
           <Box>
             {subjectNode && (
-              <Box sx={{ fontWeight: 600, color: 'text.primary', mb: 0.25 }}>
-                {subjectNode}
-              </Box>
+              <Box sx={{ fontWeight: 600, color: 'text.primary', mb: 0.25 }}>{subjectNode}</Box>
             )}
             <Typography variant="caption" color="text.secondary" sx={{ fontFamily: 'monospace' }}>
               {r.subjectType} • {r.subjectId}
@@ -105,9 +101,7 @@ export function DecisionRecordsListPage() {
     {
       id: 'status',
       header: 'Status',
-      accessor: (r) => (
-        <StatusBadge status={r.status} />
-      ),
+      accessor: (r) => <StatusBadge status={r.status} />,
     },
     {
       id: 'matchedRules',
@@ -166,11 +160,7 @@ export function DecisionRecordsListPage() {
       />
 
       <StatCardGrid columns={{ xs: 1, sm: 3, md: 3 }} sx={{ mb: 3 }}>
-        <StatCard
-          title="Total Evaluated"
-          value={records.length}
-          subtext="Captured decision runs"
-        />
+        <StatCard title="Total Evaluated" value={records.length} subtext="Captured decision runs" />
         <StatCard
           title="Successful Matches"
           value={records.filter((r) => r.status === 'OK').length}

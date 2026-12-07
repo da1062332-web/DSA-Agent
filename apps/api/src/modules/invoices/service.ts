@@ -35,7 +35,6 @@ export interface InvoiceServiceDeps {
   commissionPort?: CommissionPort;
 }
 
-
 /**
  * The Indian financial year a month falls in, as CGST Rule 46(b) numbers them: it begins on 1 April, so '2026-11' is
  * '26-27' and '2026-03' is '25-26'. The label is part of the invoice number, which must be unique within its year.
@@ -150,12 +149,18 @@ export class InvoiceService {
 
     const terms = await commissionPort.getInvoiceTerms(tx, ctx, lenderId);
     if (!terms) {
-      throw AppError.of('INVALID_STATE', `Lender ${lenderId} has no active commission plan, so its tax treatment is unknown.`);
+      throw AppError.of(
+        'INVALID_STATE',
+        `Lender ${lenderId} has no active commission plan, so its tax treatment is unknown.`,
+      );
     }
 
     const currency = lines[0]!.currency;
     if (lines.some((line) => line.currency !== currency)) {
-      throw AppError.of('INVALID_STATE', `Lender ${lenderId} has commission in more than one currency for ${month}.`);
+      throw AppError.of(
+        'INVALID_STATE',
+        `Lender ${lenderId} has commission in more than one currency for ${month}.`,
+      );
     }
 
     // Summed in whole paise with the shared helpers, so this total equals what the commission engine calculated.

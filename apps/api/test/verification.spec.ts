@@ -145,14 +145,19 @@ describe('Module 19: Verification API & Integration Tests', () => {
     const targetId = 'vrf_01JTESTVRF0000000000000001';
 
     // Without If-Match -> 422 VALIDATION_ERROR
-    const failRes = await request(app).patch(`/v1/verification-requests/${targetId}`).send({ priority: 'LOW' });
+    const failRes = await request(app)
+      .patch(`/v1/verification-requests/${targetId}`)
+      .send({ priority: 'LOW' });
     expect(failRes.status).toBe(422);
 
     // With valid If-Match -> 200
-    const successRes = await request(app).patch(`/v1/verification-requests/${targetId}`).set('If-Match', '"0"').send({
-      status: 'IN_PROGRESS',
-      findingsSummary: 'Document analysis started by underwriters',
-    });
+    const successRes = await request(app)
+      .patch(`/v1/verification-requests/${targetId}`)
+      .set('If-Match', '"0"')
+      .send({
+        status: 'IN_PROGRESS',
+        findingsSummary: 'Document analysis started by underwriters',
+      });
     expect(successRes.status).toBe(200);
     expect(successRes.body.status).toBe('IN_PROGRESS');
   });
@@ -172,7 +177,9 @@ describe('Module 19: Verification API & Integration Tests', () => {
       markStatus: 'VERIFIED',
     };
 
-    const res = await request(app).post(`/v1/verification-requests/${targetId}/complete`).send(completePayload);
+    const res = await request(app)
+      .post(`/v1/verification-requests/${targetId}/complete`)
+      .send(completePayload);
 
     expect(res.status).toBe(200);
     expect(res.body.status).toBe('VERIFIED');
@@ -197,7 +204,9 @@ describe('Module 19: Verification API & Integration Tests', () => {
       // rejectionReason missing
     };
 
-    const res = await request(app).post(`/v1/verification-requests/${targetId}/complete`).send(invalidPayload);
+    const res = await request(app)
+      .post(`/v1/verification-requests/${targetId}/complete`)
+      .send(invalidPayload);
 
     expect(res.status).toBe(422);
     expect(res.body.error.code).toBe('VALIDATION_ERROR');
@@ -236,7 +245,9 @@ describe('Module 19: Verification API & Integration Tests', () => {
     });
 
     // Missing applicationId and branchId
-    const res = await request(app).post('/v1/verification-requests').send({ verificationType: 'DOCUMENT_REVIEW' });
+    const res = await request(app)
+      .post('/v1/verification-requests')
+      .send({ verificationType: 'DOCUMENT_REVIEW' });
 
     expect(res.status).toBe(422);
     expect(res.body.error.code).toBe('VALIDATION_ERROR');
@@ -335,11 +346,13 @@ describe('Module 19: Verification API & Integration Tests', () => {
       deps: { txRunner: store.runner },
     });
 
-    const res = await request(app).post('/v1/verification-requests/vrf_01JTESTVRF0000000000000001/complete').send({
-      outcome: 'POSITIVE',
-      findingsSummary: 'Self check attempt by submitter',
-      markStatus: 'VERIFIED',
-    });
+    const res = await request(app)
+      .post('/v1/verification-requests/vrf_01JTESTVRF0000000000000001/complete')
+      .send({
+        outcome: 'POSITIVE',
+        findingsSummary: 'Self check attempt by submitter',
+        markStatus: 'VERIFIED',
+      });
 
     expect(res.status).toBe(403);
     expect(res.body.error.code).toBe('FORBIDDEN');
@@ -370,11 +383,13 @@ describe('Module 19: Verification API & Integration Tests', () => {
       deps: { txRunner: store.runner },
     });
 
-    const res = await request(app).post('/v1/verification-requests/vrf_01JTESTVRF0000000000000002/complete').send({
-      outcome: 'POSITIVE',
-      findingsSummary: 'Tiny', // < 5 chars
-      markStatus: 'VERIFIED',
-    });
+    const res = await request(app)
+      .post('/v1/verification-requests/vrf_01JTESTVRF0000000000000002/complete')
+      .send({
+        outcome: 'POSITIVE',
+        findingsSummary: 'Tiny', // < 5 chars
+        markStatus: 'VERIFIED',
+      });
 
     expect(res.status).toBe(422);
     expect(res.body.error.code).toBe('VALIDATION_ERROR');
@@ -387,10 +402,12 @@ describe('Module 19: Verification API & Integration Tests', () => {
       deps: { txRunner: store.runner },
     });
 
-    const res = await request(app).post('/v1/verification-requests/vrf_NONEXISTENT_9999999/checklist-review').send({
-      checklistItemId: 'chk_pan_01',
-      status: 'ACCEPTED',
-    });
+    const res = await request(app)
+      .post('/v1/verification-requests/vrf_NONEXISTENT_9999999/checklist-review')
+      .send({
+        checklistItemId: 'chk_pan_01',
+        status: 'ACCEPTED',
+      });
 
     expect(res.status).toBe(404);
     expect(res.body.error.code).toBe('NOT_FOUND');
@@ -494,11 +511,13 @@ describe('Module 19: Verification API & Integration Tests', () => {
       deps: { txRunner: store.runner },
     });
 
-    const res = await request(app).post('/v1/verification-requests/vrf_01JTESTVRF0000000000000002/complete').send({
-      outcome: 'POSITIVE',
-      findingsSummary: 'Completed investigation notes',
-      markStatus: 'VERIFIED',
-    });
+    const res = await request(app)
+      .post('/v1/verification-requests/vrf_01JTESTVRF0000000000000002/complete')
+      .send({
+        outcome: 'POSITIVE',
+        findingsSummary: 'Completed investigation notes',
+        markStatus: 'VERIFIED',
+      });
 
     expect(res.status).toBe(403);
     expect(res.body.error.code).toBe('FORBIDDEN');
@@ -602,7 +621,11 @@ describe('Module 19: Verification API & Integration Tests', () => {
   // P0-04: a DSA does not run field checks (the lender's agency does). The three field-check types cannot be created any
   // more; old records of those types are still read, listed, updated and completed.
   describe('P0-04 field-check types can no longer be created', () => {
-    const base = { applicationId: 'app_01JTESTAPP0000000000000003', branchId: 'br_mumbai', priority: 'MEDIUM' };
+    const base = {
+      applicationId: 'app_01JTESTAPP0000000000000003',
+      branchId: 'br_mumbai',
+      priority: 'MEDIUM',
+    };
 
     function appWith(principal: ReturnType<typeof testPrincipal>, store = createMockVerificationStore()) {
       return { store, app: createTestApp({ auth: fakeAuth(principal), deps: { txRunner: store.runner } }) };
@@ -614,7 +637,9 @@ describe('Module 19: Verification API & Integration Tests', () => {
         const { store, app } = appWith(verifierPrincipal);
         const before = store.verifications.length;
 
-        const res = await request(app).post('/v1/verification-requests').send({ ...base, verificationType });
+        const res = await request(app)
+          .post('/v1/verification-requests')
+          .send({ ...base, verificationType });
 
         expect(res.status, JSON.stringify(res.body)).toBe(422);
         expect(res.body.error.code).toBe('VALIDATION_ERROR');
@@ -631,7 +656,9 @@ describe('Module 19: Verification API & Integration Tests', () => {
       async (verificationType) => {
         const { app } = appWith(verifierPrincipal);
 
-        const res = await request(app).post('/v1/verification-requests').send({ ...base, verificationType });
+        const res = await request(app)
+          .post('/v1/verification-requests')
+          .send({ ...base, verificationType });
 
         expect(res.status, JSON.stringify(res.body)).toBe(201);
         expect(res.body.verificationType).toBe(verificationType);
@@ -661,7 +688,9 @@ describe('Module 19: Verification API & Integration Tests', () => {
       const before = store.verifications.length;
 
       for (const verificationType of ['INVALID_TYPE', 'residence_fi', '', 7, null]) {
-        const res = await request(app).post('/v1/verification-requests').send({ ...base, verificationType });
+        const res = await request(app)
+          .post('/v1/verification-requests')
+          .send({ ...base, verificationType });
         expect(res.status).toBe(422);
         expect(res.body.error.code).toBe('VALIDATION_ERROR');
         expect(res.body.error.message).toBe('Request validation failed.');
@@ -689,7 +718,11 @@ describe('Module 19: Verification API & Integration Tests', () => {
 
       const completed = await request(app)
         .post(`/v1/verification-requests/${id}/complete`)
-        .send({ outcome: 'POSITIVE', findingsSummary: 'Agency confirmed the residence address.', markStatus: 'VERIFIED' });
+        .send({
+          outcome: 'POSITIVE',
+          findingsSummary: 'Agency confirmed the residence address.',
+          markStatus: 'VERIFIED',
+        });
       expect(completed.status, JSON.stringify(completed.body)).toBe(200);
       expect(completed.body.status).toBe('VERIFIED');
       expect(completed.body.verificationType).toBe('RESIDENCE_FI');
@@ -719,13 +752,19 @@ describe('Module 19: Verification API & Integration Tests', () => {
 
       const completed = await request(app)
         .post('/v1/verification-requests/vrf_01JTESTOFFICEFI00000000001/complete')
-        .send({ outcome: 'POSITIVE', findingsSummary: 'Agency confirmed the office premises.', markStatus: 'VERIFIED' });
+        .send({
+          outcome: 'POSITIVE',
+          findingsSummary: 'Agency confirmed the office premises.',
+          markStatus: 'VERIFIED',
+        });
       expect(completed.status, JSON.stringify(completed.body)).toBe(200);
       expect(completed.body.verificationType).toBe('OFFICE_FI');
 
       // The seeded EMPLOYMENT record belongs to the other tenant: its own tenant still reads it.
       const { app: otherApp } = appWith(otherTenantVerifier, store);
-      const employment = await request(otherApp).get('/v1/verification-requests/vrf_01JOTHERTENANT0000000000000');
+      const employment = await request(otherApp).get(
+        '/v1/verification-requests/vrf_01JOTHERTENANT0000000000000',
+      );
       expect(employment.status).toBe(200);
       expect(employment.body.verificationType).toBe('EMPLOYMENT');
     });

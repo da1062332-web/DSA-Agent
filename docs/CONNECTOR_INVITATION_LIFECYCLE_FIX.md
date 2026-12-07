@@ -36,20 +36,20 @@ No defect was found in the invitation lifecycle itself. The lifecycle tests belo
 
 ## Lifecycle, before and after
 
-| Stage | Before | After | Test |
-|---|---|---|---|
-| Invitation created | INVITED login, no role, QUEUED invitation | Unchanged | TEST-CPU-01 |
-| Worker delivers | Binds subject, invitation SENT, login stays INVITED | Unchanged | TEST-CPU-04 |
-| First sign-in with the password | ACTIVE, invitation ACCEPTED | Unchanged | Lifecycle 1 |
-| Later sign-in | Ordinary sign-in, invitation not accepted again | Unchanged | Lifecycle 1 |
-| Sign-in without the password (state A) | 401 "Missing or invalid access token." | 401 "Your connector portal invitation is pending. Please complete the invitation process using the link sent to your registered email." | Lifecycle 2 |
-| Invitation expired | 401 expiry message, invitation recorded EXPIRED | Unchanged | Lifecycle 3, TEST-CPU-10 |
-| Login ACTIVE, connector not ACTIVE (state B) | 403 "The portal is for active connector users." on every request | Eligibility reports CONNECTOR_PENDING with its own text. Data is not requested. Notice shown as information | Portal 2 |
-| Login suspended (state C) | 401 generic | 403 "Your portal access has been suspended. Please contact your DSA administrator." | Lifecycle 4 |
-| Connector suspended or terminated (state C) | 403 generic | 403 suspension text, no connector data | Portal 3 |
-| Login not linked to a connector (state E) | 403 generic | 403 "This portal login is not linked to an active connector. Please contact your DSA administrator." | Portal 5 |
-| Login ACTIVE, connector ACTIVE (state D) | Data routes open | Unchanged. Eligibility reports ELIGIBLE | Portal 1 |
-| Partner tries to activate its own connector | 403 CONNECTOR_IDENTITY_NOT_ALLOWED | Unchanged. Connector status unchanged | Portal 7 |
+| Stage                                        | Before                                                           | After                                                                                                                                   | Test                     |
+| -------------------------------------------- | ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
+| Invitation created                           | INVITED login, no role, QUEUED invitation                        | Unchanged                                                                                                                               | TEST-CPU-01              |
+| Worker delivers                              | Binds subject, invitation SENT, login stays INVITED              | Unchanged                                                                                                                               | TEST-CPU-04              |
+| First sign-in with the password              | ACTIVE, invitation ACCEPTED                                      | Unchanged                                                                                                                               | Lifecycle 1              |
+| Later sign-in                                | Ordinary sign-in, invitation not accepted again                  | Unchanged                                                                                                                               | Lifecycle 1              |
+| Sign-in without the password (state A)       | 401 "Missing or invalid access token."                           | 401 "Your connector portal invitation is pending. Please complete the invitation process using the link sent to your registered email." | Lifecycle 2              |
+| Invitation expired                           | 401 expiry message, invitation recorded EXPIRED                  | Unchanged                                                                                                                               | Lifecycle 3, TEST-CPU-10 |
+| Login ACTIVE, connector not ACTIVE (state B) | 403 "The portal is for active connector users." on every request | Eligibility reports CONNECTOR_PENDING with its own text. Data is not requested. Notice shown as information                             | Portal 2                 |
+| Login suspended (state C)                    | 401 generic                                                      | 403 "Your portal access has been suspended. Please contact your DSA administrator."                                                     | Lifecycle 4              |
+| Connector suspended or terminated (state C)  | 403 generic                                                      | 403 suspension text, no connector data                                                                                                  | Portal 3                 |
+| Login not linked to a connector (state E)    | 403 generic                                                      | 403 "This portal login is not linked to an active connector. Please contact your DSA administrator."                                    | Portal 5                 |
+| Login ACTIVE, connector ACTIVE (state D)     | Data routes open                                                 | Unchanged. Eligibility reports ELIGIBLE                                                                                                 | Portal 1                 |
+| Partner tries to activate its own connector  | 403 CONNECTOR_IDENTITY_NOT_ALLOWED                               | Unchanged. Connector status unchanged                                                                                                   | Portal 7                 |
 
 Lifecycle and portal tests are in `apps/api/test/connector-invitation-lifecycle.int.spec.ts`.
 
@@ -65,15 +65,18 @@ Lifecycle and portal tests are in `apps/api/test/connector-invitation-lifecycle.
 `GET /portal/v1/eligibility` returns the state and its text:
 
 ```json
-{ "state": "CONNECTOR_PENDING", "message": "Your portal account is active, but your connector onboarding is awaiting verification and activation." }
+{
+  "state": "CONNECTOR_PENDING",
+  "message": "Your portal account is active, but your connector onboarding is awaiting verification and activation."
+}
 ```
 
-| State | Meaning | `message` |
-|---|---|---|
-| ELIGIBLE | Login ACTIVE, connector ACTIVE | `null` |
-| CONNECTOR_PENDING | Login ACTIVE, connector DRAFT or PENDING_VERIFICATION | Onboarding awaiting verification and activation |
-| ACCESS_SUSPENDED | Login SUSPENDED, or connector SUSPENDED or TERMINATED | Access suspended, contact the DSA administrator |
-| NOT_LINKED | Not a partner login, login not ACTIVE, or no connector link | Not linked to an active connector |
+| State             | Meaning                                                     | `message`                                       |
+| ----------------- | ----------------------------------------------------------- | ----------------------------------------------- |
+| ELIGIBLE          | Login ACTIVE, connector ACTIVE                              | `null`                                          |
+| CONNECTOR_PENDING | Login ACTIVE, connector DRAFT or PENDING_VERIFICATION       | Onboarding awaiting verification and activation |
+| ACCESS_SUSPENDED  | Login SUSPENDED, or connector SUSPENDED or TERMINATED       | Access suspended, contact the DSA administrator |
+| NOT_LINKED        | Not a partner login, login not ACTIVE, or no connector link | Not linked to an active connector               |
 
 The response names no connector, customer, mobile or ID. A refused data request carries a reason code in its error `details` (for example `CONNECTOR_PENDING_VERIFICATION`). It is an enum-like code from the database, never a name or contact detail. The eligibility response carries the state and the message only, so the reason code is not returned there.
 
@@ -98,22 +101,22 @@ None. No migration was added or changed, and nothing on the hosted database was 
 
 ## Test results
 
-| Check | Result |
-|---|---|
-| API typecheck | Pass |
-| Kernel typecheck | Pass |
-| Web typecheck | Pass |
-| API production build | Pass |
-| Web production build | Pass |
-| ESLint, changed files | Pass |
-| Prettier, changed files | Pass |
-| Kernel unit tests | 31 of 31 pass |
-| API unit tests | 1410 pass. TEST-GRV-005 timed out once while the connector suite ran alongside it, and passes alone (11 of 11) |
-| Web unit tests, full suite | 747 of 747 pass (110 files) |
-| Web unit tests, connector and partner-login specs | 57 of 57 pass |
-| Connector integration tests, guarded config | 10 files, 104 of 104 pass, including the lifecycle file (12) |
+| Check                                                       | Result                                                                                                                                                                                                                               |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| API typecheck                                               | Pass                                                                                                                                                                                                                                 |
+| Kernel typecheck                                            | Pass                                                                                                                                                                                                                                 |
+| Web typecheck                                               | Pass                                                                                                                                                                                                                                 |
+| API production build                                        | Pass                                                                                                                                                                                                                                 |
+| Web production build                                        | Pass                                                                                                                                                                                                                                 |
+| ESLint, changed files                                       | Pass                                                                                                                                                                                                                                 |
+| Prettier, changed files                                     | Pass                                                                                                                                                                                                                                 |
+| Kernel unit tests                                           | 31 of 31 pass                                                                                                                                                                                                                        |
+| API unit tests                                              | 1410 pass. TEST-GRV-005 timed out once while the connector suite ran alongside it, and passes alone (11 of 11)                                                                                                                       |
+| Web unit tests, full suite                                  | 747 of 747 pass (110 files)                                                                                                                                                                                                          |
+| Web unit tests, connector and partner-login specs           | 57 of 57 pass                                                                                                                                                                                                                        |
+| Connector integration tests, guarded config                 | 10 files, 104 of 104 pass, including the lifecycle file (12)                                                                                                                                                                         |
 | Tenant isolation sweep, `npm run test:isolation`, first run | 13 of 18 files pass, 548 tests pass. Five files failed: four at container setup (Docker HTTP 500) and `cases/ledger.spec.ts` with one test timed out at 120 s. The sweep ran for 22 minutes while other test runs shared the machine |
-| Isolation files that failed, rerun alone | 5 of 5 files pass, 41 of 41 tests, including the ledger test that timed out. The Docker error did not recur |
+| Isolation files that failed, rerun alone                    | 5 of 5 files pass, 41 of 41 tests, including the ledger test that timed out. The Docker error did not recur                                                                                                                          |
 
 Not run: browser verification of the portal page. No browser tool was available in this session.
 
@@ -150,14 +153,14 @@ Without SQL: sign in with the login and open the portal. The notice now states t
 
 The owner asked for this sequence to be verified: invitation, password setup, active portal user, connector verification, approved activation, portal dashboard. The product cannot complete it yet. Activation was not forced, no verification row was inserted, and no consent rule was relaxed.
 
-| Step | Result | Evidence |
-|---|---|---|
-| 1. Invitation | Verified through the product's routes and the provisioning worker | TEST-CPU-01, TEST-CPU-04 |
-| 2. Password setup | Verified at the API boundary: the first password sign-in activates the login and accepts the invitation. The Supabase password screen is outside the API and was not exercised | Lifecycle 1, TEST-CPU-05 |
-| 3. Active portal user | Verified: the login is ACTIVE, the portal state is CONNECTOR_PENDING, and the data routes stay closed | Portal 2 |
+| Step                      | Result                                                                                                                                                                                                                                                                                                                                                        | Evidence                                                                        |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| 1. Invitation             | Verified through the product's routes and the provisioning worker                                                                                                                                                                                                                                                                                             | TEST-CPU-01, TEST-CPU-04                                                        |
+| 2. Password setup         | Verified at the API boundary: the first password sign-in activates the login and accepts the invitation. The Supabase password screen is outside the API and was not exercised                                                                                                                                                                                | Lifecycle 1, TEST-CPU-05                                                        |
+| 3. Active portal user     | Verified: the login is ACTIVE, the portal state is CONNECTOR_PENDING, and the data routes stay closed                                                                                                                                                                                                                                                         | Portal 2                                                                        |
 | 4. Connector verification | **Blocked.** No connector verification can be recorded: the consent table and the verification API both reject a connector subject, and every verification needs active consent. The activation route refuses a connector that is not ACTIVE, and the status route now refuses ACTIVE too, uncommitted (AUD-P0-01 in `docs/CONNECTOR_COMPREHENSIVE_AUDIT.md`) | `connector-verification.int.spec.ts`, `docs/CONNECTOR_VERIFICATION_DECISION.md` |
-| 5. Approved activation | **Not reached.** It needs step 4. Not performed | None |
-| 6. Portal dashboard | Verified only for a connector that is ACTIVE by fixture in the test database. This is not an approved activation, so it does not verify step 5 | Portal 1 |
+| 5. Approved activation    | **Not reached.** It needs step 4. Not performed                                                                                                                                                                                                                                                                                                               | None                                                                            |
+| 6. Portal dashboard       | Verified only for a connector that is ACTIVE by fixture in the test database. This is not an approved activation, so it does not verify step 5                                                                                                                                                                                                                | Portal 1                                                                        |
 
 ## Remaining blockers
 

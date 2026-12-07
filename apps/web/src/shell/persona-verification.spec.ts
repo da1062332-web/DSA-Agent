@@ -127,15 +127,11 @@ describe('Phase 5: Persona Verification Matrix across 13 Live Roles', () => {
       expect(allowedRoles).not.toContain('ROLE-FINANCE-EXEC');
       expect(allowedRoles).not.toContain('ROLE-SALES-EXEC');
     });
-
   });
 
   describe('Multi-Role Switching Simulation', () => {
     it('allows a user holding both Sales Exec and Relationship Manager to switch views while authorization remains the union', () => {
-      const combinedGrants = [
-        ...QLOAX_ROLE_GRANTS['ROLE-SALES-EXEC']!,
-        ...QLOAX_ROLE_GRANTS['ROLE-RM']!,
-      ];
+      const combinedGrants = [...QLOAX_ROLE_GRANTS['ROLE-SALES-EXEC']!, ...QLOAX_ROLE_GRANTS['ROLE-RM']!];
       const has = (code: string) => combinedGrants.includes(code);
 
       // Has authorization for both Sales actions (lead.create) and RM actions (application.create)

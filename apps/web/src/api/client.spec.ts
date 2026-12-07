@@ -14,7 +14,9 @@ vi.mock('../config', () => ({
   readConfig: () => ({ success: true, data: { VITE_API_BASE_URL: 'http://api.test' } }),
 }));
 vi.mock('../auth/supabase', () => ({
-  getSupabase: () => ({ auth: { getSession: async () => ({ data: { session: { access_token: 'a.b.c' } } }) } }),
+  getSupabase: () => ({
+    auth: { getSession: async () => ({ data: { session: { access_token: 'a.b.c' } } }) },
+  }),
 }));
 
 describe('apiStream', () => {
@@ -31,15 +33,25 @@ describe('apiStream', () => {
         retryable: false,
       },
     };
-    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(envelope), { status: 401 })));
-    const err = await apiStream('/v1/notifications/stream', new AbortController().signal).catch((e: unknown) => e);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(JSON.stringify(envelope), { status: 401 })),
+    );
+    const err = await apiStream('/v1/notifications/stream', new AbortController().signal).catch(
+      (e: unknown) => e,
+    );
     expect(err).toBeInstanceOf(ApiError);
     expect(err).toMatchObject({ code: 'STEP_UP_REQUIRED', httpStatus: 401, correlationId: 'corr-1' });
   });
 
   it('TEST-WEB-STREAM-002 still reports the HTTP status when the error body is not the API envelope', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => new Response('Bad gateway', { status: 502 })));
-    const err = await apiStream('/v1/notifications/stream', new AbortController().signal).catch((e: unknown) => e);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('Bad gateway', { status: 502 })),
+    );
+    const err = await apiStream('/v1/notifications/stream', new AbortController().signal).catch(
+      (e: unknown) => e,
+    );
     expect(err).toMatchObject({ code: 'INTERNAL_ERROR', httpStatus: 502 });
   });
 });
@@ -110,7 +122,10 @@ describe('step-up', () => {
   });
 
   it('TEST-WEB-STEPUP-001 tells the shell when a step-up cannot be given, and still fails the request', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => stepUpRefusal()));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => stepUpRefusal()),
+    );
     registerStepUpHandler(async () => false);
     const refused = vi.fn();
     registerStepUpRefusedHandler(refused);

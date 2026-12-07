@@ -37,7 +37,11 @@ export class FakeApplicationPort implements ApplicationPort {
     };
   }
 
-  async getSubmissionDocuments(_tx: Tx, _ctx: RequestContext, applicationId: string): Promise<SubmissionDocuments> {
+  async getSubmissionDocuments(
+    _tx: Tx,
+    _ctx: RequestContext,
+    applicationId: string,
+  ): Promise<SubmissionDocuments> {
     return this.submissionDocuments.get(applicationId) ?? { complete: true, documents: [] };
   }
 
@@ -62,12 +66,21 @@ export class FakeApplicationPort implements ApplicationPort {
     const changed = a.status !== cmd.toStatus || a.subStatus !== cmd.toSubStatus;
     if (changed) {
       this.rollUps.push({ ...cmd, tenantId: ctx.principal.tenantId });
-      this.applications.set(key, { ...a, status: cmd.toStatus, subStatus: cmd.toSubStatus, version: a.version + 1 });
+      this.applications.set(key, {
+        ...a,
+        status: cmd.toStatus,
+        subStatus: cmd.toSubStatus,
+        version: a.version + 1,
+      });
     }
     return { applicationId: a.id, fromStatus, toStatus: cmd.toStatus, changed };
   }
 
-  async onChecklistItemChanged(_tx: Tx, _ctx: RequestContext, checklistItemId: string): Promise<{ advanced: boolean }> {
+  async onChecklistItemChanged(
+    _tx: Tx,
+    _ctx: RequestContext,
+    checklistItemId: string,
+  ): Promise<{ advanced: boolean }> {
     this.checklistChanges.push(checklistItemId);
     return { advanced: false };
   }

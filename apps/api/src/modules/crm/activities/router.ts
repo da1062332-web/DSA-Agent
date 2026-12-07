@@ -115,7 +115,9 @@ export function createRouter(deps: ApiDeps): Router {
     const raw = req.query;
     const subjectType = typeof raw.subjectType === 'string' ? raw.subjectType : undefined;
     if (subjectType !== undefined && !SUBJECT_TYPES.includes(subjectType as SubjectType)) {
-      throw AppError.of('VALIDATION_ERROR', 'Unknown subjectType.', [{ field: 'subjectType', issue: 'INVALID' }]);
+      throw AppError.of('VALIDATION_ERROR', 'Unknown subjectType.', [
+        { field: 'subjectType', issue: 'INVALID' },
+      ]);
     }
     const limitRaw = typeof raw.limit === 'string' ? raw.limit : undefined;
     if (limitRaw !== undefined && !/^\d{1,3}$/.test(limitRaw)) {

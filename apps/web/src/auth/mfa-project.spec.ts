@@ -20,7 +20,9 @@ describe('isMfaDisabledError', () => {
   });
 
   it('TEST-MFAP-05 the "disabled" wording used for multi-factor sign-in is recognised too', () => {
-    expect(isMfaDisabledError({ message: 'Multi-factor authentication is disabled for this project' })).toBe(true);
+    expect(isMfaDisabledError({ message: 'Multi-factor authentication is disabled for this project' })).toBe(
+      true,
+    );
     expect(isMfaDisabledError({ message: 'Authenticator verification is disabled' })).toBe(true);
   });
 });

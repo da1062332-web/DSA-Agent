@@ -17,7 +17,12 @@ interface FieldGridProps {
  * Responsive grid that fills its container. Columns grow to fill the width and wrap as the container narrows,
  * so forms and detail strips never leave dead space on wide screens.
  */
-export function FieldGrid({ children, minColumnWidth = 240, spanNonFields = false, dataTestId }: FieldGridProps) {
+export function FieldGrid({
+  children,
+  minColumnWidth = 240,
+  spanNonFields = false,
+  dataTestId,
+}: FieldGridProps) {
   return (
     <Box
       data-testid={dataTestId}
@@ -37,7 +42,9 @@ export function FieldGrid({ children, minColumnWidth = 240, spanNonFields = fals
 /** A row of action buttons inside a FieldGrid. It spans the full width and sits on the right. */
 export function FieldGridActions({ children }: { children: ReactNode }) {
   return (
-    <Box sx={{ gridColumn: '1 / -1', display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 1 }}>
+    <Box
+      sx={{ gridColumn: '1 / -1', display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 1 }}
+    >
       {children}
     </Box>
   );

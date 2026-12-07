@@ -7,7 +7,8 @@ import { createTestApp } from './support/fake-auth';
 const LOCAL = 'http://127.0.0.1:54321';
 const HOSTED = 'https://mlpkwwhnagxzinaohdxg.supabase.co';
 const LOCAL_DB = 'postgresql://dsa_api:localpassword@localhost:5432/postgres';
-const POOLER_DB = 'postgresql://dsa_api.mlpkwwhnagxzinaohdxg@aws-1-ap-south-1.pooler.supabase.com:6543/postgres';
+const POOLER_DB =
+  'postgresql://dsa_api.mlpkwwhnagxzinaohdxg@aws-1-ap-south-1.pooler.supabase.com:6543/postgres';
 const DIRECT_DB = 'postgresql://postgres@db.mlpkwwhnagxzinaohdxg.supabase.co:5432/postgres';
 const SECRET = 'a-unique-test-secret-for-this-machine-0123456789';
 const PUBLISHED = 'dsa-crm-test-bypass-jwt-secret-key-2026';
@@ -30,13 +31,17 @@ describe('test-login gate', () => {
   it('TEST-AUTH-02 is off unless TEST_AUTH_ENABLED is true, whatever the other settings say', () => {
     expect(resolveTestAuth(withSettings({ TEST_AUTH_ENABLED: false }))).toBeUndefined();
     expect(
-      resolveTestAuth(withSettings({ TEST_AUTH_ENABLED: false, SUPABASE_URL: HOSTED, DATABASE_URL: POOLER_DB })),
+      resolveTestAuth(
+        withSettings({ TEST_AUTH_ENABLED: false, SUPABASE_URL: HOSTED, DATABASE_URL: POOLER_DB }),
+      ),
     ).toBeUndefined();
   });
 
   it('TEST-AUTH-03 refuses the shared project and names the setting, never the URL, the password or the project', () => {
     const attempt = () =>
-      resolveTestAuth(withSettings({ SUPABASE_URL: HOSTED, DATABASE_URL: POOLER_DB, BYPASS_JWT_SECRET: SECRET }));
+      resolveTestAuth(
+        withSettings({ SUPABASE_URL: HOSTED, DATABASE_URL: POOLER_DB, BYPASS_JWT_SECRET: SECRET }),
+      );
     expect(attempt).toThrow(/SUPABASE_URL/);
     try {
       attempt();
@@ -58,7 +63,9 @@ describe('test-login gate', () => {
     expect(isApprovedTestDatabase(approved, 'test-db.internal')).toBe(true);
     expect(isApprovedTestDatabase(approved, 'other-db.internal')).toBe(false);
     expect(isApprovedTestDatabase(approved, undefined)).toBe(false);
-    expect(resolveTestAuth(withSettings({ DATABASE_URL: approved, TEST_DATABASE_HOSTS: 'test-db.internal' }))).toEqual({
+    expect(
+      resolveTestAuth(withSettings({ DATABASE_URL: approved, TEST_DATABASE_HOSTS: 'test-db.internal' })),
+    ).toEqual({
       supabaseUrl: LOCAL,
       secret: SECRET,
       otp: '000000',
@@ -81,7 +88,9 @@ describe('test-login gate', () => {
     ['too short', 'short-secret'],
     ['the once-published default', PUBLISHED],
   ])('TEST-AUTH-08 refuses a BYPASS_JWT_SECRET that is %s', (_label, secret) => {
-    expect(testAuthProblems(withSettings({ BYPASS_JWT_SECRET: secret })).join('\n')).toMatch(/BYPASS_JWT_SECRET/);
+    expect(testAuthProblems(withSettings({ BYPASS_JWT_SECRET: secret })).join('\n')).toMatch(
+      /BYPASS_JWT_SECRET/,
+    );
   });
 
   it('TEST-AUTH-09 refuses a test secret equal to the project JWT secret', () => {

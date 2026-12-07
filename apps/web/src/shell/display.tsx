@@ -131,11 +131,7 @@ export function useUserName(id: string | null | undefined): string | null {
 }
 
 export function useConnectorName(id: string | null | undefined): string | null {
-  const { data: connectors = [] } = useDisplayLookup<ConnectorItem>(
-    '/v1/connectors',
-    undefined,
-    Boolean(id),
-  );
+  const { data: connectors = [] } = useDisplayLookup<ConnectorItem>('/v1/connectors', undefined, Boolean(id));
   if (!id) return null;
   const match = connectors.find((c) => c.id === id);
   if (!match) return null;
@@ -146,11 +142,7 @@ export function useConnectorName(id: string | null | undefined): string | null {
 }
 
 export function useLenderName(id: string | null | undefined): string | null {
-  const { data: lenders = [] } = useDisplayLookup<LenderItem>(
-    '/v1/lenders',
-    undefined,
-    Boolean(id),
-  );
+  const { data: lenders = [] } = useDisplayLookup<LenderItem>('/v1/lenders', undefined, Boolean(id));
   if (!id) return null;
   return lenders.find((l) => l.id === id)?.name ?? null;
 }
@@ -183,7 +175,7 @@ export function useCustomerName(id: string | null | undefined): string | null {
   });
 
   if (!id) return null;
-  return match ? match.fullName : singleCustomer ?? null;
+  return match ? match.fullName : (singleCustomer ?? null);
 }
 
 export function useLeadName(id: string | null | undefined): string | null {
@@ -290,7 +282,8 @@ export function ConnectorName({
   if (match) {
     const displayName = match.tradeName || match.legalName || match.contactName || match.fullName || null;
     const firm = match.firmName || match.tradeName;
-    if (displayName) name = showFirm && firm && firm !== displayName ? `${displayName} (${firm})` : displayName;
+    if (displayName)
+      name = showFirm && firm && firm !== displayName ? `${displayName} (${firm})` : displayName;
   }
   return <NameText name={name} fallback={fallback} typographyProps={typographyProps} sx={sx} />;
 }
@@ -407,9 +400,7 @@ export function ApplicationName({
   // The number the loan file shows (APP-XXXXXXXX), so a complaint, a task and the file name the application alike (re-test 4 2026-12-03).
   const appIdDisplay = applicationNumber(id);
   const amt = match ? formatAppAmount(match.requestedAmount) : null;
-  const subtitle = match
-    ? [match.productCategory, amt ? `₹${amt}` : null].filter(Boolean).join(' • ')
-    : null;
+  const subtitle = match ? [match.productCategory, amt ? `₹${amt}` : null].filter(Boolean).join(' • ') : null;
 
   if (compact) {
     const text = subtitle ? `${appIdDisplay} (${subtitle})` : appIdDisplay;
@@ -429,7 +420,15 @@ export function ApplicationName({
   }
 
   const content = (
-    <Box sx={{ display: 'inline-flex', flexDirection: 'column', verticalAlign: 'middle', textAlign: 'inherit', ...sx }}>
+    <Box
+      sx={{
+        display: 'inline-flex',
+        flexDirection: 'column',
+        verticalAlign: 'middle',
+        textAlign: 'inherit',
+        ...sx,
+      }}
+    >
       <Typography
         component="span"
         variant="body2"

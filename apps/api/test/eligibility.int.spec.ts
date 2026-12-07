@@ -57,7 +57,12 @@ function appFor(t: TenantFixture, grants: PermissionGrant[], userId = t.userIds[
 }
 const tenantGrants = (...codes: PermissionCode[]): PermissionGrant[] =>
   codes.map((code) => ({ code, scope: 'TENANT', branchIds: [] }));
-const EDIT = tenantGrants('application.read', 'application.update', 'eligibility.override', 'eligibility.read');
+const EDIT = tenantGrants(
+  'application.read',
+  'application.update',
+  'eligibility.override',
+  'eligibility.read',
+);
 const READ_ONLY = tenantGrants('application.read');
 
 let seq = 0;

@@ -145,7 +145,8 @@ describe('P1-06 production guard: the registry refuses mocks and placeholder cre
       corr,
     );
     expect(mocked.success).toBe(true);
-    expect(mocked.data).toMatchObject({ mocked: true });
+    // DEF-28: the MOCK provider now gives a simulated PAN answer (masked) instead of a bare acknowledgement.
+    expect(mocked.data).toMatchObject({ outcome: 'VERIFIED', identifierMasked: 'ABCDE****F' });
 
     const karza = await registry.executeOperation(connection(), 'VERIFICATION.PAN', { idNumber: PAN }, corr);
     expect(karza.success).toBe(true);

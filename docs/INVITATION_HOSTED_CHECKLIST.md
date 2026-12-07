@@ -10,10 +10,10 @@ Related: [INVITATION_ARCHITECTURE_DECISION.md](INVITATION_ARCHITECTURE_DECISION.
 
 ## 0. Before anything else
 
-| # | Step | Why |
-|---|---|---|
-| H0 | Rotate the service-role key (P0-3, decision D3). | The current key is in public git history and valid until 2036. The worker must start with a key nobody else has. |
-| H0b | Confirm the migration owner for M-092 and M-093 in `supabase/MANIFEST.md` (now "Dev 1 (owner to confirm)"). | Repository convention. |
+| #   | Step                                                                                                        | Why                                                                                                              |
+| --- | ----------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| H0  | Rotate the service-role key (P0-3, decision D3).                                                            | The current key is in public git history and valid until 2036. The worker must start with a key nobody else has. |
+| H0b | Confirm the migration owner for M-092 and M-093 in `supabase/MANIFEST.md` (now "Dev 1 (owner to confirm)"). | Repository convention.                                                                                           |
 
 ## 1. Database: migrations 0092 and 0093
 
@@ -36,7 +36,7 @@ Until both are applied, the API's invitation routes fail on the hosted database 
    **Templates (scanner-safe links).** Mail scanners (Gmail, Outlook, antivirus) open links before the person does, and the default `{{ .ConfirmationURL }}` link is single-use, so the person then sees "Invitation link expired" (`otp_expired`). Point the links at the app instead; the app uses the token only when the person presses Continue:
    - **Invite user:** `<a href="{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=invite">Accept the invitation</a>`
    - **Reset password** (used by resends and by Forgot password): `<a href="{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=recovery">Choose your password</a>`
-   Also check **Email OTP Expiration** (Authentication → Providers → Email): it is how long Supabase keeps the link valid (default 3600 seconds). The app's own 24-hour limit applies on top.
+     Also check **Email OTP Expiration** (Authentication → Providers → Email): it is how long Supabase keeps the link valid (default 3600 seconds). The app's own 24-hour limit applies on top.
 3. **Sign-ups:** turn off "Allow new users to sign up". The worker refuses to adopt an account with no tenant claim, but closing sign-ups removes the case.
 4. **Password policy:** minimum 12 characters, matching the accept page.
 
@@ -64,30 +64,30 @@ Rollback: stop the worker. Invitations then stay QUEUED and can activate nobody;
 
 Use a mailbox you own that is not a staff member's address, a test branch and no roles.
 
-| Step | Action | Expected |
-|---|---|---|
-| 1 | Create User form: invite the test address | "Invitation sent". User INVITED; `staff_invitation` PENDING, delivery QUEUED; one `user.invited`. |
-| 2 | Worker: run once | Line `SENT invitation=… account=CREATED`. `app_user.idp_subject` = the new Auth user id; delivery SENT; one `user.invitation_sent`. |
-| 3 | Supabase dashboard → Users | The account exists, and its `app_metadata.tenant_id` is the test tenant. |
-| 4 | Open the e-mail link in a private window | `/accept-invitation`, showing the account address. |
-| 5 | Before setting a password, call the API with that session | 401; the user stays INVITED. |
-| 6 | Set a password (12+ characters) | "Your password is set". Sessions ended. |
-| 7 | Sign in with the address and password | Succeeds; MFA steps as configured. Decode the access token locally (do not paste it anywhere): `amr` includes `password`. |
-| 8 | `/v1/me` | The user is ACTIVE; one `user.invitation_accepted` and one `user.activated`. |
-| 9 | Resend within 60 seconds | 409. |
+| Step | Action                                                    | Expected                                                                                                                            |
+| ---- | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| 1    | Create User form: invite the test address                 | "Invitation sent". User INVITED; `staff_invitation` PENDING, delivery QUEUED; one `user.invited`.                                   |
+| 2    | Worker: run once                                          | Line `SENT invitation=… account=CREATED`. `app_user.idp_subject` = the new Auth user id; delivery SENT; one `user.invitation_sent`. |
+| 3    | Supabase dashboard → Users                                | The account exists, and its `app_metadata.tenant_id` is the test tenant.                                                            |
+| 4    | Open the e-mail link in a private window                  | `/accept-invitation`, showing the account address.                                                                                  |
+| 5    | Before setting a password, call the API with that session | 401; the user stays INVITED.                                                                                                        |
+| 6    | Set a password (12+ characters)                           | "Your password is set". Sessions ended.                                                                                             |
+| 7    | Sign in with the address and password                     | Succeeds; MFA steps as configured. Decode the access token locally (do not paste it anywhere): `amr` includes `password`.           |
+| 8    | `/v1/me`                                                  | The user is ACTIVE; one `user.invitation_accepted` and one `user.activated`.                                                        |
+| 9    | Resend within 60 seconds                                  | 409.                                                                                                                                |
 
 Afterwards, removing the test user and the Auth account needs approval. Keep the audit rows.
 
 ## 6. Approval summary
 
-| # | Step | Status |
-|---|---|---|
-| A1 | Rotate the service-role key (H0, D3) | Not given |
-| A2 | Apply migrations 0092 and 0093 to the hosted database (section 1) | Not given |
-| A3 | Redirect allow-list, SMTP, templates, sign-ups off, password policy (section 2) | Not given |
-| A4 | Run the provisioning worker against the hosted project (section 3) | Not given |
-| A5 | Deploy the API change (requires A2 first) | Not given |
-| A6 | Run the read-only identity inventory against the hosted project (section 4.1) | Not given |
-| A7 | Bind hosted user records (section 4.3) | Not given |
-| A8 | Turn the e-mail fallback off (section 4.4) | Not given |
-| A9 | Real invitation test (section 5) and removing the test user afterwards | Not given |
+| #   | Step                                                                            | Status    |
+| --- | ------------------------------------------------------------------------------- | --------- |
+| A1  | Rotate the service-role key (H0, D3)                                            | Not given |
+| A2  | Apply migrations 0092 and 0093 to the hosted database (section 1)               | Not given |
+| A3  | Redirect allow-list, SMTP, templates, sign-ups off, password policy (section 2) | Not given |
+| A4  | Run the provisioning worker against the hosted project (section 3)              | Not given |
+| A5  | Deploy the API change (requires A2 first)                                       | Not given |
+| A6  | Run the read-only identity inventory against the hosted project (section 4.1)   | Not given |
+| A7  | Bind hosted user records (section 4.3)                                          | Not given |
+| A8  | Turn the e-mail fallback off (section 4.4)                                      | Not given |
+| A9  | Real invitation test (section 5) and removing the test user afterwards          | Not given |

@@ -50,7 +50,9 @@ export function ApprovalsPage() {
   const canPayouts = hasPermission(me.data, 'payout.approve');
   const showFinance = canPlans || canPayouts;
 
-  const allowedTabs = [canSupport && 'support', showFinance && 'finance'].filter(Boolean) as ('support' | 'finance')[];
+  const allowedTabs = [canSupport && 'support', showFinance && 'finance'].filter(Boolean) as (
+    'support' | 'finance'
+  )[];
 
   const defaultTab = canSupport ? 'support' : 'finance';
   const [tab, setTab] = useState<'support' | 'finance'>(defaultTab);
@@ -202,9 +204,7 @@ function FinanceApprovalsTab({
                 <TableBody>
                   {(payouts.data?.data ?? []).map((r) => (
                     <TableRow key={r.id} data-testid="approvals.finance.payout">
-                      <TableCell>
-                        {own(r.submittedBy)}
-                      </TableCell>
+                      <TableCell>{own(r.submittedBy)}</TableCell>
                       <TableCell>
                         <ConnectorName id={r.connectorId} typographyProps={{ fontWeight: 600 }} />
                       </TableCell>

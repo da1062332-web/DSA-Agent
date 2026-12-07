@@ -10,7 +10,6 @@ import type {
 } from '@dsa/contracts';
 import type { ConsentResource, CustomerResource, RecordConsentPayload } from './types';
 
-
 export class ApiError extends Error {
   constructor(
     public readonly code: string,
@@ -120,7 +119,9 @@ export async function withdrawConsent(consentId: string, reason?: string): Promi
 
 // ---- P1-02: profile, identity (masked), reveal and addresses -----------------------------------------------------------------
 
-export async function getCustomerProfile(id: string): Promise<{ profile: CustomerProfileView; etag?: string }> {
+export async function getCustomerProfile(
+  id: string,
+): Promise<{ profile: CustomerProfileView; etag?: string }> {
   const { data, etag } = await request<CustomerProfileView>(`/v1/customers/${id}/profile`);
   return { profile: data, etag };
 }
@@ -138,7 +139,9 @@ export async function saveCustomerProfile(
   return { profile: data, etag: next };
 }
 
-export async function getCustomerIdentity(id: string): Promise<{ identity: CustomerIdentityView; etag?: string }> {
+export async function getCustomerIdentity(
+  id: string,
+): Promise<{ identity: CustomerIdentityView; etag?: string }> {
   const { data, etag } = await request<CustomerIdentityView>(`/v1/customers/${id}/identity`);
   return { identity: data, etag };
 }
@@ -173,7 +176,10 @@ export async function listCustomerAddresses(id: string): Promise<CustomerAddress
   return data.data;
 }
 
-export async function addCustomerAddress(id: string, payload: CustomerAddressCreateInput): Promise<CustomerAddressView> {
+export async function addCustomerAddress(
+  id: string,
+  payload: CustomerAddressCreateInput,
+): Promise<CustomerAddressView> {
   const { data } = await request<CustomerAddressView>(`/v1/customers/${id}/addresses`, {
     method: 'POST',
     idempotencyKey: generateIdempotencyKey(),

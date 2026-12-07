@@ -6,7 +6,10 @@ import { FakeTaskPort } from '@dsa/contracts/fakes';
 import { describe, expect, it } from 'vitest';
 import { InMemoryPostSanctionRepository } from '../src/modules/origination/sanctions/post-sanction-repository';
 import { sweepOverduePostSanctionItems } from '../src/modules/origination/sanctions/post-sanction-job';
-import type { OtcPddItemRow, SanctionConditionRow } from '../src/modules/origination/sanctions/post-sanction-types';
+import type {
+  OtcPddItemRow,
+  SanctionConditionRow,
+} from '../src/modules/origination/sanctions/post-sanction-types';
 
 const TENANT = 'ten_01J00000000000000000000001';
 const SANCTION = 'snc_01J00000000000000000000001';
@@ -97,7 +100,13 @@ describe('P4-10 overdue sweep', () => {
   it('TEST-SND-023 a closed item is never chased, however old its due date', async () => {
     const { repository, deps } = build();
     repository.conditions.push(
-      condition({ id: 'scnd_1', status: 'MET', met_at: NOW, met_by: 'usr_1', due_date: localDay(2026, 1, 1) }),
+      condition({
+        id: 'scnd_1',
+        status: 'MET',
+        met_at: NOW,
+        met_by: 'usr_1',
+        due_date: localDay(2026, 1, 1),
+      }),
     );
     repository.items.push(item({ id: 'opdd_1', status: 'WAIVED', due_date: localDay(2026, 1, 1) }));
 

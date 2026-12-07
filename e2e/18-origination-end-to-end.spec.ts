@@ -12,7 +12,7 @@ import {
 
 /**
  * Spec 18: Complete End-to-End Origination Lifecycle: Lead to Disbursement & Commission
- * 
+ *
  * Demonstrates the 8 operational stages across roles:
  * 1. Partner / RM (Rohit / Farhan) — Lead Intake
  * 2. Relationship Manager (Rohit) — DPDP Consent Capture (SHARE_WITH_LENDER) & Lead Qualification
@@ -24,7 +24,6 @@ import {
  * 8. Finance Executive (Pooja) — Lender Invoicing, Connector Payout & General Ledger (SOD-03)
  */
 test.describe('Spec 18: Complete End-to-End Origination Lifecycle (Lead to Payout)', () => {
-
   const TENANT_ID = 'ten_01M5XZ4V895M211J3ZRVGTVBHY'; // Adity Finserv Ltd
   const BRANCH_ID = 'br_01M5XZ512SYWPBRXC9PASX6JX3';
   const LEAD_ID = 'lead_demo_bhushan_shimpi_01';
@@ -34,9 +33,7 @@ test.describe('Spec 18: Complete End-to-End Origination Lifecycle (Lead to Payou
   const SANCTION_ID = 'snc_demo_bhushan_01';
   const TRANCHE_ID = 'trn_demo_bhushan_01';
 
-  test('TC-E2E-ORIGINATION-TO-PAYOUT: Full 8-Stage Lifecycle across All Roles', async ({
-    page,
-  }) => {
+  test('TC-E2E-ORIGINATION-TO-PAYOUT: Full 8-Stage Lifecycle across All Roles', async ({ page }) => {
     test.setTimeout(isHeaded ? 600_000 : 300_000);
 
     const authPage = new AuthPage(page);
@@ -134,8 +131,17 @@ test.describe('Spec 18: Complete End-to-End Origination Lifecycle (Lead to Payou
       const url = route.request().url();
       const method = route.request().method();
 
-      if (url.includes('/assignments') || url.includes('/activities') || url.includes('/tasks') || url.includes('/timeline')) {
-        await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: [] }) });
+      if (
+        url.includes('/assignments') ||
+        url.includes('/activities') ||
+        url.includes('/tasks') ||
+        url.includes('/timeline')
+      ) {
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ data: [] }),
+        });
         return;
       }
       if (method === 'POST' && !url.includes('/actions/')) {
@@ -148,7 +154,11 @@ test.describe('Spec 18: Complete End-to-End Origination Lifecycle (Lead to Payou
       }
       if (url.includes(`/v1/leads/${LEAD_ID}/actions/qualify`)) {
         stateLead.state = 'QUALIFIED';
-        await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(stateLead) });
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify(stateLead),
+        });
         return;
       }
       if (url.includes(`/v1/leads/${LEAD_ID}/actions/convert`)) {
@@ -161,7 +171,11 @@ test.describe('Spec 18: Complete End-to-End Origination Lifecycle (Lead to Payou
         return;
       }
       if (url.includes(`/v1/leads/${LEAD_ID}`)) {
-        await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(stateLead) });
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify(stateLead),
+        });
         return;
       }
       await route.fulfill({
@@ -222,19 +236,31 @@ test.describe('Spec 18: Complete End-to-End Origination Lifecycle (Lead to Payou
 
       if (url.includes(`/actions/package`)) {
         stateLenderCase.status = 'PACKAGE_READY';
-        await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(stateLenderCase) });
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify(stateLenderCase),
+        });
         return;
       }
       if (url.includes(`/actions/submit`)) {
         stateLenderCase.status = 'SUBMITTED';
         stateLenderCase.lenderReference = 'HDFC-PORTAL-4481';
         stateApp.status = 'SUBMITTED';
-        await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(stateLenderCase) });
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify(stateLenderCase),
+        });
         return;
       }
       if (url.includes(`/actions/status`)) {
         stateLenderCase.status = 'SANCTIONED';
-        await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(stateLenderCase) });
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify(stateLenderCase),
+        });
         return;
       }
       await route.fulfill({

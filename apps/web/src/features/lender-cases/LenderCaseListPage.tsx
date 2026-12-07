@@ -16,12 +16,7 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import {
-  OpenInNewIcon,
-  AccountBalanceIcon,
-  AssessmentIcon,
-  FilterListIcon,
-} from '../../shell/icons';
+import { OpenInNewIcon, AccountBalanceIcon, AssessmentIcon, FilterListIcon } from '../../shell/icons';
 import { fetchAllLenderCases } from './api';
 import type { LenderCaseResource, LenderCaseStatus } from './types';
 import { ApplicationName, LenderName } from '../../shell/display';
@@ -192,26 +187,26 @@ export function LenderCaseListPage(): React.ReactElement {
         subtitle="Track and manage lender submission cases, underwriting progress, and sanction milestones across applications."
         actions={
           <Stack direction="row" spacing={1}>
-          <Can action="lender_case.submit">
+            <Can action="lender_case.submit">
+              <Button
+                variant="contained"
+                size="small"
+                onClick={() => setNewOpen(true)}
+                data-testid="lender-case.list.new"
+                sx={{ borderRadius: 2, textTransform: 'none', fontWeight: 600 }}
+              >
+                + New Lender Attempt
+              </Button>
+            </Can>
             <Button
-              variant="contained"
+              variant="outlined"
               size="small"
-              onClick={() => setNewOpen(true)}
-              data-testid="lender-case.list.new"
+              onClick={() => refetch()}
+              startIcon={<FilterListIcon />}
               sx={{ borderRadius: 2, textTransform: 'none', fontWeight: 600 }}
             >
-              + New Lender Attempt
+              Refresh
             </Button>
-          </Can>
-          <Button
-            variant="outlined"
-            size="small"
-            onClick={() => refetch()}
-            startIcon={<FilterListIcon />}
-            sx={{ borderRadius: 2, textTransform: 'none', fontWeight: 600 }}
-          >
-            Refresh
-          </Button>
           </Stack>
         }
       />

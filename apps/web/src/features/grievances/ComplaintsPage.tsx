@@ -107,11 +107,7 @@ export function ComplaintsPage() {
               <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
                 <FormControl size="small" sx={{ minWidth: 160 }}>
                   <InputLabel>Status</InputLabel>
-                  <Select
-                    value={status}
-                    label="Status"
-                    onChange={(e) => setStatus(e.target.value)}
-                  >
+                  <Select value={status} label="Status" onChange={(e) => setStatus(e.target.value)}>
                     <MenuItem value="">All</MenuItem>
                     {(Object.keys(STATUS_LABELS) as ComplaintStatus[]).map((s) => (
                       <MenuItem key={s} value={s}>
@@ -122,11 +118,7 @@ export function ComplaintsPage() {
                 </FormControl>
                 <FormControl size="small" sx={{ minWidth: 180 }}>
                   <InputLabel>Category</InputLabel>
-                  <Select
-                    value={category}
-                    label="Category"
-                    onChange={(e) => setCategory(e.target.value)}
-                  >
+                  <Select value={category} label="Category" onChange={(e) => setCategory(e.target.value)}>
                     <MenuItem value="">All categories</MenuItem>
                     {COMPLAINT_CATEGORIES.map((c) => (
                       <MenuItem key={c} value={c}>
@@ -317,7 +309,9 @@ function RecordComplaintDialog({ onClose }: { onClose: () => void }) {
                 minRows={3}
                 required
                 error={Boolean(descriptionError)}
-                helperText={descriptionError || '10 to 2000 characters. Do not write PAN, Aadhaar or account numbers.'}
+                helperText={
+                  descriptionError || '10 to 2000 characters. Do not write PAN, Aadhaar or account numbers.'
+                }
                 inputProps={{ 'data-testid': 'complaints.description' }}
               />
               <TextField

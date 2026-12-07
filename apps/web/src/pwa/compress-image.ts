@@ -5,7 +5,11 @@ export const MAX_EDGE = 2000;
 export const JPEG_QUALITY = 0.8;
 
 /** The size to draw at: the longer side at most maxEdge, never enlarged, whole pixels. */
-export function targetSize(width: number, height: number, maxEdge = MAX_EDGE): { width: number; height: number } {
+export function targetSize(
+  width: number,
+  height: number,
+  maxEdge = MAX_EDGE,
+): { width: number; height: number } {
   const scale = Math.min(1, maxEdge / Math.max(width, height));
   return { width: Math.max(1, Math.round(width * scale)), height: Math.max(1, Math.round(height * scale)) };
 }

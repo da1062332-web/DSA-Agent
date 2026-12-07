@@ -15,6 +15,16 @@ import {
   type ConnectorAgreementResource,
   type ConnectorBankAccountResource,
   type ConnectorKycConsent,
+  type ConnectorComplianceRecord,
+  type ConnectorComplianceSummary,
+  ACTIVATION_COMPLIANCE_GAPS,
+  connectorComplianceGaps,
+  dateToDateOnly,
+  type DsaListItem,
+  type DsaListQuery,
+  RecordConnectorComplianceSchema,
+  type RecordConnectorComplianceInput,
+  todayDateOnly,
   type ConnectorLookupItem,
   type ConnectorLookupQuery,
   type ConnectorPortalAccessInput,
@@ -67,7 +77,9 @@ export function visibility(ctx: RequestContext): RawBuilder<unknown> {
   const branchIds = [
     ...new Set(
       grants
-        .filter((g) => (g.code === 'connector.manage' || g.code === 'connector.read_all') && g.scope === 'BRANCH')
+        .filter(
+          (g) => (g.code === 'connector.manage' || g.code === 'connector.read_all') && g.scope === 'BRANCH',
+        )
         .flatMap((g) => g.branchIds),
     ),
   ];
@@ -155,7 +167,7 @@ function requireAnyGrant(ctx: RequestContext, codes: readonly string[]): void {
 
 // The keys come from configuration (src/secrets.ts): ENCRYPTION_KEY for PAN and account encryption, HMAC_SECRET for the blind indexes that find
 // rows. Production requires both; there is no literal fallback. Rows are written with the current key.
-function computeBlindIndex(
+export function computeBlindIndex(
   tenantId: string,
   value: string,
   key: string = blindIndexKeys('HMAC_SECRET').current,
@@ -171,7 +183,7 @@ export function blindIndexCandidates(tenantId: string, value: string): Buffer[] 
   return hashes;
 }
 
-function encryptData(plaintext: string): Buffer {
+export function encryptData(plaintext: string): Buffer {
   const iv = crypto.randomBytes(12);
   const key = crypto.createHash('sha256').update(secretFromEnv('ENCRYPTION_KEY')).digest();
   const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
@@ -261,6 +273,142 @@ async function assertConnectorVerification(
       [{ field: 'verificationId', issue: 'VERIFIER_CANNOT_ACTIVATE' }],
     );
   }
+}
+
+// =========================================================================
+// Connector compliance (RBI 101F undertaking, 101D certification, 101B training; migration 0173)
+// =========================================================================
+
+interface ComplianceRow {
+  id: string;
+  connector_id: string;
+  kind: 'UNDERTAKING' | 'CERTIFICATION' | 'TRAINING';
+  document_version: string | null;
+  signed_on: Date | string | null;
+  certification_type: string | null;
+  issuer: string | null;
+  certificate_number: string | null;
+  issued_on: Date | string | null;
+  valid_to: Date | string | null;
+  course_name: string | null;
+  completed_on: Date | string | null;
+  evidence_ref: string;
+  recorded_by: string;
+  recorded_at: Date;
+}
+
+/** A `date` column as the calendar day it stands for (date-only.ts), whichever form the driver hands back. */
+const day = (v: Date | string | null): string | null =>
+  v === null ? null : v instanceof Date ? dateToDateOnly(v) : String(v).slice(0, 10);
+
+function toComplianceRecord(r: ComplianceRow): ConnectorComplianceRecord {
+  return {
+    id: r.id,
+    connectorId: r.connector_id,
+    kind: r.kind,
+    documentVersion: r.document_version,
+    signedOn: day(r.signed_on),
+    certificationType: r.certification_type,
+    issuer: r.issuer,
+    certificateNumber: r.certificate_number,
+    issuedOn: day(r.issued_on),
+    validTo: day(r.valid_to),
+    courseName: r.course_name,
+    completedOn: day(r.completed_on),
+    evidenceRef: r.evidence_ref,
+    recordedBy: r.recorded_by,
+    recordedAt: new Date(r.recorded_at).toISOString(),
+  };
+}
+
+const COMPLIANCE_COLUMNS = sql`id, connector_id, kind, document_version, signed_on, certification_type, issuer, certificate_number,
+  issued_on, valid_to, course_name, completed_on, evidence_ref, recorded_by, recorded_at`;
+
+/**
+ * A connector's compliance: its records (newest first), the newest of each kind, the agreement in force at ctx.now, and the gaps.
+ * The caller has already checked that the connector exists and is visible.
+ */
+export async function readConnectorCompliance(
+  tx: Tx,
+  ctx: RequestContext,
+  connectorId: string,
+): Promise<ConnectorComplianceSummary> {
+  const rows = (
+    await sql<ComplianceRow>`
+      SELECT ${COMPLIANCE_COLUMNS} FROM app.connector_compliance_record
+       WHERE tenant_id = ${ctx.principal.tenantId} AND connector_id = ${connectorId}
+       ORDER BY recorded_at DESC, id DESC
+       LIMIT 200`.execute(tx)
+  ).rows.map(toComplianceRecord);
+  const newest = (kind: ConnectorComplianceRecord['kind']) => rows.find((r) => r.kind === kind) ?? null;
+  const agreement = (
+    await sql<{ id: string; valid_from: Date; valid_to: Date; permitted_products: string[] }>`
+      SELECT id, valid_from, valid_to, permitted_products FROM app.connector_agreement
+       WHERE tenant_id = ${ctx.principal.tenantId} AND connector_id = ${connectorId} AND status = 'ACTIVE'
+         AND valid_from <= ${ctx.now} AND valid_to > ${ctx.now}
+       ORDER BY valid_to DESC
+       LIMIT 1`.execute(tx)
+  ).rows[0];
+  const undertaking = newest('UNDERTAKING');
+  const certification = newest('CERTIFICATION');
+  const training = newest('TRAINING');
+  const gaps = connectorComplianceGaps({
+    undertaking,
+    certificationValidTo: certification?.validTo ?? null,
+    training,
+    hasActiveAgreement: Boolean(agreement),
+    today: todayDateOnly(ctx.now),
+  });
+  return {
+    connectorId,
+    undertaking,
+    certification,
+    training,
+    activeAgreement: agreement
+      ? {
+          id: agreement.id,
+          validFrom: new Date(agreement.valid_from).toISOString(),
+          validTo: new Date(agreement.valid_to).toISOString(),
+          permittedProducts: agreement.permitted_products,
+        }
+      : null,
+    gaps,
+    activationBlockers: gaps.filter((g) => ACTIVATION_COMPLIANCE_GAPS.includes(g)),
+    history: rows,
+  };
+}
+
+/** The readable reason for each gap that blocks activation. */
+const ACTIVATION_BLOCKER_TEXT: Record<string, { field: string; issue: string; text: string }> = {
+  UNDERTAKING: {
+    field: 'undertaking',
+    issue: 'UNDERTAKING_MISSING',
+    text: 'record the signed undertaking (code of conduct)',
+  },
+  ACTIVE_AGREEMENT: {
+    field: 'agreement',
+    issue: 'NO_ACTIVE_AGREEMENT',
+    text: 'add an agreement in force today',
+  },
+};
+
+/**
+ * RBI 101F: no sales work before the connector has signed the undertaking; and a connector sources only under an agreement in force.
+ * Activation (and reinstatement) is refused with 409 INVALID_STATE naming what is missing.
+ */
+export async function assertConnectorCompliantForActivation(
+  tx: Tx,
+  ctx: RequestContext,
+  connectorId: string,
+): Promise<void> {
+  const { activationBlockers } = await readConnectorCompliance(tx, ctx, connectorId);
+  if (activationBlockers.length === 0) return;
+  const reasons = activationBlockers.map((g) => ACTIVATION_BLOCKER_TEXT[g]!);
+  throw AppError.of(
+    'INVALID_STATE',
+    `Before this connector can be activated, ${reasons.map((r) => r.text).join(' and ')} (RBI 101F).`,
+    reasons.map((r) => ({ field: r.field, issue: r.issue })),
+  );
 }
 
 export class ConnectorService {
@@ -792,6 +940,8 @@ export class ConnectorService {
 
           // The verification must be a VERIFIED record about this connector (app.verification, ENT-064; migration 0101).
           await assertConnectorVerification(tx, ctx, id, input.verificationId, 'ACTIVATION');
+          // RBI 101F (from 2027-01-01): a signed undertaking and an agreement in force before the connector may source (migration 0173).
+          await assertConnectorCompliantForActivation(tx, ctx, id);
 
           const now = new Date();
           const activated = await sql`
@@ -1355,7 +1505,12 @@ export class ConnectorService {
       const result = await withIdempotency(
         tx,
         ctx,
-        { key: idempotencyKey, method: 'POST', path: `/v1/connectors/${connectorId}/kyc-consent`, body: parsed },
+        {
+          key: idempotencyKey,
+          method: 'POST',
+          path: `/v1/connectors/${connectorId}/kyc-consent`,
+          body: parsed,
+        },
         async () => {
           const connector = await this.readConnector(tx, ctx, connectorId);
           if (connector.status === 'TERMINATED') {
@@ -1437,6 +1592,208 @@ export class ConnectorService {
   }
 
   // =========================================================================
+  // Connector compliance (RBI 101F, 101D, 101B; migration 0173)
+  // =========================================================================
+
+  /**
+   * POST /v1/connectors/{id}/compliance-records (CON-POST-CONNECTORS-BY-ID-COMPLIANCE-RECORDS). Records one compliance document:
+   * the signed undertaking, a certification or a training. Append-only; a correction or renewal is recorded again and the newest of each
+   * kind is in force. A day in the future is refused, and so is a TERMINATED connector. Idempotent on the Idempotency-Key.
+   */
+  async recordComplianceRecord(
+    ctx: RequestContext,
+    connectorId: string,
+    input: RecordConnectorComplianceInput,
+    idempotencyKey: string,
+  ): Promise<{ record: ConnectorComplianceRecord; isReplayed?: boolean }> {
+    this.deps.authz.requirePermission(ctx, 'connector.manage');
+    const parsed = RecordConnectorComplianceSchema.parse(input);
+    const today = todayDateOnly(ctx.now);
+    const pastDay =
+      parsed.kind === 'UNDERTAKING'
+        ? { field: 'signedOn', value: parsed.signedOn }
+        : parsed.kind === 'CERTIFICATION'
+          ? { field: 'issuedOn', value: parsed.issuedOn }
+          : { field: 'completedOn', value: parsed.completedOn };
+    if (pastDay.value > today) {
+      throw AppError.of('VALIDATION_ERROR', `${pastDay.field} cannot be a day in the future.`, [
+        { field: pastDay.field, issue: 'IN_FUTURE' },
+      ]);
+    }
+
+    return this.deps.txRunner.withTenantTx(ctx, async (tx) => {
+      const result = await withIdempotency(
+        tx,
+        ctx,
+        {
+          key: idempotencyKey,
+          method: 'POST',
+          path: `/v1/connectors/${connectorId}/compliance-records`,
+          body: parsed,
+        },
+        async () => {
+          const connector = await this.readConnector(tx, ctx, connectorId);
+          if (connector.status === 'TERMINATED') {
+            throw AppError.of(
+              'INVALID_STATE',
+              'Compliance records cannot be added to a terminated connector.',
+              [{ field: 'status', issue: 'CONNECTOR_TERMINATED' }],
+            );
+          }
+          const id = `ccr_${nextUlid()}`;
+          const u = parsed.kind === 'UNDERTAKING' ? parsed : null;
+          const c = parsed.kind === 'CERTIFICATION' ? parsed : null;
+          const t = parsed.kind === 'TRAINING' ? parsed : null;
+          const row = (
+            await sql<ComplianceRow>`
+              INSERT INTO app.connector_compliance_record (
+                id, tenant_id, connector_id, kind, document_version, signed_on, certification_type, issuer, certificate_number,
+                issued_on, valid_to, course_name, completed_on, evidence_ref, recorded_by, recorded_at
+              ) VALUES (
+                ${id}, ${ctx.principal.tenantId}, ${connectorId}, ${parsed.kind},
+                ${u?.documentVersion ?? null}, ${u?.signedOn ?? null}::date,
+                ${c?.certificationType ?? null}, ${c?.issuer ?? null}, ${c?.certificateNumber ?? null},
+                ${c?.issuedOn ?? null}::date, ${c?.validTo ?? null}::date,
+                ${t?.courseName ?? null}, ${t?.completedOn ?? null}::date,
+                ${parsed.evidenceRef}, ${ctx.principal.id}, ${ctx.now}
+              )
+              RETURNING ${COMPLIANCE_COLUMNS}`.execute(tx)
+          ).rows[0]!;
+          const record = toComplianceRecord(row);
+          await this.deps.audit.record(tx, ctx, {
+            action: 'connector.compliance_recorded',
+            entityType: 'connector',
+            entityId: connectorId,
+            after: {
+              recordId: id,
+              kind: record.kind,
+              ...(u ? { documentVersion: record.documentVersion, signedOn: record.signedOn } : {}),
+              ...(c
+                ? {
+                    certificationType: record.certificationType,
+                    issuer: record.issuer,
+                    validTo: record.validTo,
+                  }
+                : {}),
+              ...(t ? { courseName: record.courseName, completedOn: record.completedOn } : {}),
+            },
+          });
+          return { status: 201, body: record };
+        },
+      );
+      return { record: result.body as ConnectorComplianceRecord, isReplayed: result.replayed };
+    });
+  }
+
+  /** GET /v1/connectors/{id}/compliance (CON-GET-CONNECTORS-BY-ID-COMPLIANCE). The connector's compliance and what it still lacks. */
+  async getCompliance(ctx: RequestContext, connectorId: string): Promise<ConnectorComplianceSummary> {
+    this.deps.authz.requirePermission(ctx, 'connector.read');
+    return this.deps.txRunner.withTenantTx(ctx, async (tx) => {
+      await assertVisible(tx, ctx, connectorId);
+      return readConnectorCompliance(tx, ctx, connectorId);
+    });
+  }
+
+  /**
+   * GET /v1/connectors/dsa-list (CON-GET-CONNECTORS-DSA-LIST). The list of the DSA's connectors a lender asks for (RBI 101C): agreement,
+   * undertaking, certification and training of each connector the caller may see, ordered by id, cursor-paginated. No PAN, mobile,
+   * e-mail or bank data. connector.manage or connector.read_all (compliance reviewers).
+   */
+  async dsaList(
+    ctx: RequestContext,
+    query: DsaListQuery,
+  ): Promise<{ data: DsaListItem[]; meta: { nextCursor: string | null; limit: number } }> {
+    requireAnyPermission(this.deps.authz, ctx, ['connector.manage', 'connector.read_all']);
+    const today = todayDateOnly(ctx.now);
+    return this.deps.txRunner.withTenantTx(ctx, async (tx) => {
+      const rows = (
+        await sql<{
+          id: string;
+          legal_name: string;
+          connector_type: string;
+          status: string;
+          primary_branch_id: string;
+          agreement_valid_from: Date | null;
+          agreement_valid_to: Date | null;
+          permitted_products: string[] | null;
+          undertaking_version: string | null;
+          undertaking_signed_on: Date | string | null;
+          certification_type: string | null;
+          certification_issuer: string | null;
+          certificate_number: string | null;
+          certification_valid_to: Date | string | null;
+          training_completed_on: Date | string | null;
+          has_training: boolean;
+        }>`
+          SELECT c.id, c.legal_name, c.connector_type, c.status, c.primary_branch_id,
+                 ag.valid_from AS agreement_valid_from, ag.valid_to AS agreement_valid_to, ag.permitted_products,
+                 un.document_version AS undertaking_version, un.signed_on AS undertaking_signed_on,
+                 ce.certification_type, ce.issuer AS certification_issuer, ce.certificate_number, ce.valid_to AS certification_valid_to,
+                 tr.completed_on AS training_completed_on, (tr.id IS NOT NULL) AS has_training
+            FROM app.connector c
+            LEFT JOIN LATERAL (
+              SELECT valid_from, valid_to, permitted_products FROM app.connector_agreement a
+               WHERE a.tenant_id = c.tenant_id AND a.connector_id = c.id AND a.status = 'ACTIVE'
+                 AND a.valid_from <= ${ctx.now} AND a.valid_to > ${ctx.now}
+               ORDER BY a.valid_to DESC LIMIT 1) ag ON true
+            LEFT JOIN LATERAL (
+              SELECT document_version, signed_on FROM app.connector_compliance_record r
+               WHERE r.tenant_id = c.tenant_id AND r.connector_id = c.id AND r.kind = 'UNDERTAKING'
+               ORDER BY r.recorded_at DESC, r.id DESC LIMIT 1) un ON true
+            LEFT JOIN LATERAL (
+              SELECT certification_type, issuer, certificate_number, valid_to FROM app.connector_compliance_record r
+               WHERE r.tenant_id = c.tenant_id AND r.connector_id = c.id AND r.kind = 'CERTIFICATION'
+               ORDER BY r.recorded_at DESC, r.id DESC LIMIT 1) ce ON true
+            LEFT JOIN LATERAL (
+              SELECT id, completed_on FROM app.connector_compliance_record r
+               WHERE r.tenant_id = c.tenant_id AND r.connector_id = c.id AND r.kind = 'TRAINING'
+               ORDER BY r.recorded_at DESC, r.id DESC LIMIT 1) tr ON true
+           WHERE c.tenant_id = ${ctx.principal.tenantId} ${visibility(ctx)}
+             ${query.status ? sql`AND c.status = ${query.status}` : sql``}
+             ${query.cursor ? sql`AND c.id > ${query.cursor}` : sql``}
+           ORDER BY c.id
+           LIMIT ${query.limit + 1}`.execute(tx)
+      ).rows;
+      const page = rows.slice(0, query.limit);
+      return {
+        data: page.map((r) => {
+          const certificationValidTo = day(r.certification_valid_to);
+          return {
+            connectorId: r.id,
+            legalName: r.legal_name,
+            connectorType: r.connector_type,
+            status: r.status,
+            primaryBranchId: r.primary_branch_id,
+            agreementValidFrom: r.agreement_valid_from
+              ? new Date(r.agreement_valid_from).toISOString()
+              : null,
+            agreementValidTo: r.agreement_valid_to ? new Date(r.agreement_valid_to).toISOString() : null,
+            permittedProducts: r.permitted_products ?? [],
+            undertakingVersion: r.undertaking_version,
+            undertakingSignedOn: day(r.undertaking_signed_on),
+            certificationType: r.certification_type,
+            certificationIssuer: r.certification_issuer,
+            certificateNumber: r.certificate_number,
+            certificationValidTo,
+            trainingCompletedOn: day(r.training_completed_on),
+            gaps: connectorComplianceGaps({
+              undertaking: r.undertaking_version,
+              certificationValidTo,
+              training: r.has_training ? true : null,
+              hasActiveAgreement: r.agreement_valid_to !== null,
+              today,
+            }),
+          };
+        }),
+        meta: {
+          nextCursor: rows.length > query.limit ? page[page.length - 1]!.id : null,
+          limit: query.limit,
+        },
+      };
+    });
+  }
+
+  // =========================================================================
   // SUB-CON.01: Portal User Invitations
   // =========================================================================
 
@@ -1461,59 +1818,72 @@ export class ConnectorService {
         ctx,
         { key: idempotencyKey, method: 'POST', path: `/v1/connectors/${connectorId}/users`, body: input },
         async () => {
-          const connector = await this.readConnector(tx, ctx, connectorId);
-          // A login can be prepared while the connector is being onboarded; the portal itself opens only once the connector is ACTIVE.
-          if (connector.status === 'SUSPENDED' || connector.status === 'TERMINATED') {
-            throw AppError.of(
-              'INVALID_STATE',
-              `Portal users cannot be invited for a ${connector.status.toLowerCase()} connector.`,
-            );
-          }
-
-          const email = input.email.trim().toLowerCase();
-          const taken = await sql<{ id: string }>`
-            SELECT id FROM app.app_user WHERE tenant_id = ${ctx.principal.tenantId} AND lower(email::text) = ${email}`.execute(
-            tx,
-          );
-          if (taken.rows.length > 0) {
-            throw AppError.of(
-              'VALIDATION_ERROR',
-              'A user with this email address already exists in this organization.',
-              [{ field: 'email', issue: 'DUPLICATE_EMAIL' }],
-            );
-          }
-
-          const userId = this.deps.ids.next('usr');
-          await sql`
-            INSERT INTO app.app_user (id, tenant_id, idp_subject, email, mobile_e164, display_name, user_type, status, availability,
-                                      primary_branch_id, connector_id, created_by, updated_by)
-            VALUES (${userId}, ${ctx.principal.tenantId}, ${unboundSubject(userId)}, ${email}, ${input.mobileE164 ?? null},
-                    ${input.displayName.trim()}, 'CONNECTOR', 'INVITED', 'OFF_DUTY', ${connector.primaryBranchId}, ${connectorId},
-                    ${ctx.principal.id}, ${ctx.principal.id})`.execute(tx);
-          // One PENDING invitation, QUEUED for the provisioning worker; it cannot activate anyone until the worker marks it SENT.
-          const invitationId = this.deps.ids.next('inv');
-          await sql`
-            INSERT INTO app.staff_invitation (id, tenant_id, user_id, status, delivery_state, requested_at, next_attempt_at, sent_at,
-                                              expires_at, created_by, updated_by)
-            VALUES (${invitationId}, ${ctx.principal.tenantId}, ${userId}, 'PENDING', 'QUEUED', ${ctx.now}::timestamptz,
-                    ${ctx.now}::timestamptz, ${ctx.now}::timestamptz, ${invitationExpiry(ctx.now)}::timestamptz,
-                    ${ctx.principal.id}, ${ctx.principal.id})`.execute(tx);
-          await this.deps.audit.record(tx, ctx, {
-            action: 'connector.portal_user_invited',
-            entityType: 'USER',
-            entityId: userId,
-            after: { connectorId, status: 'INVITED', invitationId, delivery: 'QUEUED' },
-            permissionUsed: 'connector.portal_user_manage',
-          });
-          return {
-            status: 201,
-            body: await this.readPortalUser(tx, ctx, connectorId, userId),
-            resourceRef: userId,
-          };
+          const user = await this.inviteConnectorUserInTx(tx, ctx, connectorId, input);
+          return { status: 201, body: user, resourceRef: user.id };
         },
       );
       return { user: result.body as ConnectorPortalUser, isReplayed: result.replayed };
     });
+  }
+
+  /**
+   * The insert behind API-CON-011, inside the caller's transaction and without its permission check: the connector's portal login and its
+   * one QUEUED invitation. The caller checks the permission (connector.portal_user_manage, or partner_signup.approve for an approved
+   * partner sign-up, F-09).
+   */
+  async inviteConnectorUserInTx(
+    tx: Tx,
+    ctx: RequestContext,
+    connectorId: string,
+    input: InviteConnectorUserInput,
+    scoped = true,
+  ): Promise<ConnectorPortalUser> {
+    // `scoped` false: the caller has just created the connector in this transaction (F-09 approval), so it need not be one the caller may see.
+    const connector = await this.readConnector(tx, ctx, connectorId, scoped);
+    // A login can be prepared while the connector is being onboarded; the portal itself opens only once the connector is ACTIVE.
+    if (connector.status === 'SUSPENDED' || connector.status === 'TERMINATED') {
+      throw AppError.of(
+        'INVALID_STATE',
+        `Portal users cannot be invited for a ${connector.status.toLowerCase()} connector.`,
+      );
+    }
+
+    const email = input.email.trim().toLowerCase();
+    const taken = await sql<{ id: string }>`
+      SELECT id FROM app.app_user WHERE tenant_id = ${ctx.principal.tenantId} AND lower(email::text) = ${email}`.execute(
+      tx,
+    );
+    if (taken.rows.length > 0) {
+      throw AppError.of(
+        'VALIDATION_ERROR',
+        'A user with this email address already exists in this organization.',
+        [{ field: 'email', issue: 'DUPLICATE_EMAIL' }],
+      );
+    }
+
+    const userId = this.deps.ids.next('usr');
+    await sql`
+      INSERT INTO app.app_user (id, tenant_id, idp_subject, email, mobile_e164, display_name, user_type, status, availability,
+                                primary_branch_id, connector_id, created_by, updated_by)
+      VALUES (${userId}, ${ctx.principal.tenantId}, ${unboundSubject(userId)}, ${email}, ${input.mobileE164 ?? null},
+              ${input.displayName.trim()}, 'CONNECTOR', 'INVITED', 'OFF_DUTY', ${connector.primaryBranchId}, ${connectorId},
+              ${ctx.principal.id}, ${ctx.principal.id})`.execute(tx);
+    // One PENDING invitation, QUEUED for the provisioning worker; it cannot activate anyone until the worker marks it SENT.
+    const invitationId = this.deps.ids.next('inv');
+    await sql`
+      INSERT INTO app.staff_invitation (id, tenant_id, user_id, status, delivery_state, requested_at, next_attempt_at, sent_at,
+                                        expires_at, created_by, updated_by)
+      VALUES (${invitationId}, ${ctx.principal.tenantId}, ${userId}, 'PENDING', 'QUEUED', ${ctx.now}::timestamptz,
+              ${ctx.now}::timestamptz, ${ctx.now}::timestamptz, ${invitationExpiry(ctx.now)}::timestamptz,
+              ${ctx.principal.id}, ${ctx.principal.id})`.execute(tx);
+    await this.deps.audit.record(tx, ctx, {
+      action: 'connector.portal_user_invited',
+      entityType: 'USER',
+      entityId: userId,
+      after: { connectorId, status: 'INVITED', invitationId, delivery: 'QUEUED' },
+      permissionUsed: 'connector.portal_user_manage',
+    });
+    return this.readPortalUser(tx, ctx, connectorId, userId);
   }
 
   /** GET /v1/connectors/{id}/users: the connector's portal logins and the state of each one's latest invitation. */

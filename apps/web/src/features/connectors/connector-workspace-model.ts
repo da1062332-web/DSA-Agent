@@ -7,6 +7,7 @@ export const CONNECTOR_TAB_KEYS = [
   'verification',
   'bank',
   'agreements',
+  'compliance',
   'referrals',
   'earnings',
   'attributions',
@@ -65,6 +66,8 @@ export function connectorTabLabel(
       return `Bank Accounts & SOD (${counts.bank})`;
     case 'agreements':
       return `Agreements & Rate Cards (${counts.agreements})`;
+    case 'compliance':
+      return 'RBI Compliance';
     case 'referrals':
       return 'Referrals';
     case 'earnings':
@@ -88,6 +91,7 @@ export const ACTIVITY_LABEL: Record<string, string> = {
   'connector.bank_account_created': 'Bank account added',
   'connector.bank_account_approved': 'Bank account approved',
   'connector.agreement_created': 'Agreement added',
+  'connector.compliance_recorded': 'Compliance record added (undertaking, certification or training)',
   'connector.portal_user_invited': 'Portal login invited',
   'connector.portal_invitation_resent': 'Portal invitation resent',
   'connector.portal_invitation_revoked': 'Portal invitation withdrawn',

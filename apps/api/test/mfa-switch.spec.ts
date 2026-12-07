@@ -14,7 +14,8 @@ import { PRODUCTION_DOCUMENT_ENV } from './support/production-documents';
 const LOCAL = 'http://127.0.0.1:54321';
 const HOSTED = 'https://abcdefghijklmnop.supabase.co';
 const LOCAL_DB = 'postgresql://dsa_api:x@localhost:5432/postgres';
-const HOSTED_DB = 'postgresql://dsa_api.abcdefghijklmnop:x@aws-1-ap-south-1.pooler.supabase.com:6543/postgres';
+const HOSTED_DB =
+  'postgresql://dsa_api.abcdefghijklmnop:x@aws-1-ap-south-1.pooler.supabase.com:6543/postgres';
 const base = {
   DATABASE_URL: LOCAL_DB,
   LOG_LEVEL: 'silent',
@@ -24,7 +25,12 @@ const base = {
 describe('which environments may switch MFA off', () => {
   it('TEST-MFASW-01 a developer on a local stack and a local database, outside production, can switch it off', () => {
     expect(
-      mfaDisabled({ DISABLE_MFA: 'true', SUPABASE_URL: LOCAL, DATABASE_URL: LOCAL_DB, NODE_ENV: 'development' }),
+      mfaDisabled({
+        DISABLE_MFA: 'true',
+        SUPABASE_URL: LOCAL,
+        DATABASE_URL: LOCAL_DB,
+        NODE_ENV: 'development',
+      }),
     ).toBe(true);
     expect(
       mfaDisabled({
@@ -45,15 +51,31 @@ describe('which environments may switch MFA off', () => {
 
   it('TEST-MFASW-03 against a hosted Supabase project, in production, or with no URL at all, the variable is ignored', () => {
     expect(
-      mfaDisabled({ DISABLE_MFA: 'true', SUPABASE_URL: HOSTED, DATABASE_URL: LOCAL_DB, NODE_ENV: 'development' }),
+      mfaDisabled({
+        DISABLE_MFA: 'true',
+        SUPABASE_URL: HOSTED,
+        DATABASE_URL: LOCAL_DB,
+        NODE_ENV: 'development',
+      }),
     ).toBe(false);
     expect(
-      mfaDisabled({ DISABLE_MFA: 'true', SUPABASE_URL: LOCAL, DATABASE_URL: LOCAL_DB, NODE_ENV: 'production' }),
+      mfaDisabled({
+        DISABLE_MFA: 'true',
+        SUPABASE_URL: LOCAL,
+        DATABASE_URL: LOCAL_DB,
+        NODE_ENV: 'production',
+      }),
     ).toBe(false);
     expect(mfaDisabled({ DISABLE_MFA: 'true', DATABASE_URL: LOCAL_DB, NODE_ENV: 'development' })).toBe(false);
-    expect(mfaDisabled({ DISABLE_MFA: 'true', SUPABASE_URL: 'not a url', DATABASE_URL: LOCAL_DB })).toBe(false);
+    expect(mfaDisabled({ DISABLE_MFA: 'true', SUPABASE_URL: 'not a url', DATABASE_URL: LOCAL_DB })).toBe(
+      false,
+    );
     expect(
-      mfaDisabled({ DISABLE_MFA: 'true', SUPABASE_URL: 'http://127.0.0.1.evil.example.com', DATABASE_URL: LOCAL_DB }),
+      mfaDisabled({
+        DISABLE_MFA: 'true',
+        SUPABASE_URL: 'http://127.0.0.1.evil.example.com',
+        DATABASE_URL: LOCAL_DB,
+      }),
     ).toBe(false); // look-alike host
   });
 
@@ -86,12 +108,23 @@ describe('startup refuses a prohibited DISABLE_MFA', () => {
     expect(loadConfig({ ...base, SUPABASE_URL: HOSTED }).DISABLE_MFA).toBe(false);
     // Production also requires the data-protection secrets (src/secrets.ts).
     const secrets = Object.fromEntries(
-      ['ENCRYPTION_KEY', 'HMAC_SECRET', 'MOBILE_HMAC_SECRET', 'REC_HMAC_SALT', 'DOCUMENT_UPLOAD_SESSION_SECRET'].map((k) => [
-        k,
-        'c'.repeat(64),
-      ]),
+      [
+        'ENCRYPTION_KEY',
+        'HMAC_SECRET',
+        'MOBILE_HMAC_SECRET',
+        'REC_HMAC_SALT',
+        'DOCUMENT_UPLOAD_SESSION_SECRET',
+      ].map((k) => [k, 'c'.repeat(64)]),
     );
-    expect(loadConfig({ ...base, SUPABASE_URL: HOSTED, NODE_ENV: 'production', ...secrets, ...PRODUCTION_DOCUMENT_ENV }).DISABLE_MFA).toBe(false);
+    expect(
+      loadConfig({
+        ...base,
+        SUPABASE_URL: HOSTED,
+        NODE_ENV: 'production',
+        ...secrets,
+        ...PRODUCTION_DOCUMENT_ENV,
+      }).DISABLE_MFA,
+    ).toBe(false);
   });
 
   it('TEST-MFASW-07 the error names the variable and never prints a value', () => {

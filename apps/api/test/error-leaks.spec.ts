@@ -36,7 +36,9 @@ describe('error responses and logs never carry a connection string', () => {
   });
 
   it('TEST-LEAK-02 a network failure keeps its code and drops the driver text', async () => {
-    const error = Object.assign(new Error(`getaddrinfo ENOTFOUND ${URL_WITH_PASSWORD}`), { code: 'ENOTFOUND' });
+    const error = Object.assign(new Error(`getaddrinfo ENOTFOUND ${URL_WITH_PASSWORD}`), {
+      code: 'ENOTFOUND',
+    });
     const { app } = appThrowing(error);
     const res = await request(app).get('/boom');
 

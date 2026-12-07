@@ -61,5 +61,4 @@ describe('Module 39 — Security Enhancements (TASK-421)', () => {
       await expect(deferredKms.generateDataKey(tenantA)).rejects.toThrow(/KMS_NOT_PROVISIONED/);
     });
   });
-
 });

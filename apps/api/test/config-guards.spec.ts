@@ -64,10 +64,13 @@ describe('startup configuration guards', () => {
     expect(message({ NODE_ENV: 'production' })).toMatch(/APP_SIGNING_SECRET/);
     // Production also needs the data-protection secrets (src/secrets.ts); TEST-SECRET in secrets.spec.ts covers each one.
     const withSecrets = Object.fromEntries(
-      ['ENCRYPTION_KEY', 'HMAC_SECRET', 'MOBILE_HMAC_SECRET', 'REC_HMAC_SALT', 'DOCUMENT_UPLOAD_SESSION_SECRET'].map((k) => [
-        k,
-        'b'.repeat(64),
-      ]),
+      [
+        'ENCRYPTION_KEY',
+        'HMAC_SECRET',
+        'MOBILE_HMAC_SECRET',
+        'REC_HMAC_SALT',
+        'DOCUMENT_UPLOAD_SESSION_SECRET',
+      ].map((k) => [k, 'b'.repeat(64)]),
     );
     // Production also keeps documents in a bucket and scans every upload (src/document-guard.ts; TEST-DOC-010 to 013 cover each rule).
     const withDocuments = {
@@ -78,7 +81,14 @@ describe('startup configuration guards', () => {
       DOCUMENT_S3_SECRET_ACCESS_KEY: 'secret-access-synthetic-value',
       CLAMAV_ADDRESS: 'clamd.internal:3310',
     };
-    expect(message({ NODE_ENV: 'production', APP_SIGNING_SECRET: 'a'.repeat(64), ...withSecrets, ...withDocuments })).toBe('');
+    expect(
+      message({
+        NODE_ENV: 'production',
+        APP_SIGNING_SECRET: 'a'.repeat(64),
+        ...withSecrets,
+        ...withDocuments,
+      }),
+    ).toBe('');
     expect(message({ APP_SIGNING_SECRET: 'a'.repeat(64) })).not.toContain('a'.repeat(64));
   });
 
@@ -93,7 +103,12 @@ describe('startup configuration guards', () => {
     expect(message({ TEST_AUTH_ENABLED: 'true', SUPABASE_URL: LOCAL, BYPASS_JWT_SECRET: SECRET })).toBe('');
     expect(message({ TEST_AUTH_ENABLED: 'true', BYPASS_JWT_SECRET: SECRET })).toMatch(/TEST_AUTH_ENABLED/);
     expect(
-      message({ TEST_AUTH_ENABLED: 'true', SUPABASE_URL: LOCAL, BYPASS_JWT_SECRET: SECRET, NODE_ENV: 'production' }),
+      message({
+        TEST_AUTH_ENABLED: 'true',
+        SUPABASE_URL: LOCAL,
+        BYPASS_JWT_SECRET: SECRET,
+        NODE_ENV: 'production',
+      }),
     ).toMatch(/TEST_AUTH_ENABLED/);
     expect(message({ TEST_AUTH_ENABLED: 'true', SUPABASE_URL: LOCAL })).toMatch(/BYPASS_JWT_SECRET/);
     expect(
@@ -107,7 +122,8 @@ describe('startup configuration guards', () => {
 
   it('TEST-CFGG-08 test login is refused against a hosted database even with a local URL, unless its host is approved', () => {
     const SECRET = 'a-unique-test-secret-for-this-machine-0123456789';
-    const hostedDb = 'postgresql://dsa_api.mlpkwwhnagxzinaohdxg:pw@aws-1-ap-south-1.pooler.supabase.com:6543/postgres';
+    const hostedDb =
+      'postgresql://dsa_api.mlpkwwhnagxzinaohdxg:pw@aws-1-ap-south-1.pooler.supabase.com:6543/postgres';
     const refused = message({
       TEST_AUTH_ENABLED: 'true',
       SUPABASE_URL: LOCAL,
@@ -128,14 +144,18 @@ describe('startup configuration guards', () => {
   });
 
   it('TEST-CFGG-09 MFA may be switched off only against a local or approved database too', () => {
-    const hostedDb = 'postgresql://dsa_api.mlpkwwhnagxzinaohdxg:pw@aws-1-ap-south-1.pooler.supabase.com:6543/postgres';
-    expect(message({ DISABLE_MFA: 'true', SUPABASE_URL: LOCAL, DATABASE_URL: hostedDb })).toMatch(/DISABLE_MFA/);
+    const hostedDb =
+      'postgresql://dsa_api.mlpkwwhnagxzinaohdxg:pw@aws-1-ap-south-1.pooler.supabase.com:6543/postgres';
+    expect(message({ DISABLE_MFA: 'true', SUPABASE_URL: LOCAL, DATABASE_URL: hostedDb })).toMatch(
+      /DISABLE_MFA/,
+    );
     expect(message({ DISABLE_MFA: 'true', SUPABASE_URL: LOCAL })).toBe('');
   });
 
   it('TEST-CFGG-10 the shared database refuses test login and the test OTP, even with every other test switch set', () => {
     const SECRET = 'a-unique-test-secret-for-this-machine-0123456789';
-    const sharedPooler = 'postgresql://dsa_api.mlpkwwhnagxzinaohdxg:pw@aws-0-ap-south-1.pooler.supabase.com:6543/postgres';
+    const sharedPooler =
+      'postgresql://dsa_api.mlpkwwhnagxzinaohdxg:pw@aws-0-ap-south-1.pooler.supabase.com:6543/postgres';
     const onLocalStack = message({
       TEST_AUTH_ENABLED: 'true',
       TEST_BYPASS_OTP: '000000',

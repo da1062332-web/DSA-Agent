@@ -8,7 +8,11 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startIsolationEnv, type IsolationEnv } from '../../../tests/isolation/harness';
 import { createPushSubscriber } from '../src/modules/crm/notifications/push/push-subscriber';
 import { OutboxRelay } from '../src/modules/platform/outbox-relay';
-import type { PushOutcome, PushTarget, PushTransport } from '../src/modules/crm/notifications/push/push-transport';
+import type {
+  PushOutcome,
+  PushTarget,
+  PushTransport,
+} from '../src/modules/crm/notifications/push/push-transport';
 import { testPrincipal } from './support/fake-auth';
 
 let env: IsolationEnv;
@@ -38,7 +42,12 @@ const relayCtx = (): RequestContext =>
     correlationId: 'cor_push_int',
     now: new Date(),
   }) as unknown as RequestContext;
-const event = (id: string, type: string, data: Record<string, unknown>, subjectId: string): DomainEventEnvelope =>
+const event = (
+  id: string,
+  type: string,
+  data: Record<string, unknown>,
+  subjectId: string,
+): DomainEventEnvelope =>
   ({
     id,
     type,
@@ -66,7 +75,10 @@ describe('P3-02 push subscriptions against a real database', () => {
     const first = await subscribe(a1, 'https://push.example.test/int-1');
     expect(first.status).toBe(201);
     expect(first.body).toMatchObject({ endpointHost: 'push.example.test', userAgent: 'Synthetic Phone' });
-    const again = await subscribe(a1, 'https://push.example.test/int-1', { ...KEYS, auth: 'newAuthKey12345' });
+    const again = await subscribe(a1, 'https://push.example.test/int-1', {
+      ...KEYS,
+      auth: 'newAuthKey12345',
+    });
     expect(again.status).toBe(200);
     expect(again.body.id).toBe(first.body.id);
     const list = await request(a1).get('/v1/me/push-subscriptions');
@@ -92,19 +104,32 @@ describe('P3-02 push subscriptions against a real database', () => {
 
   it('TEST-PUSH-INT-003 a user keeps their newest 10 browsers', async () => {
     const a1 = env.appAs(env.A);
-    for (let i = 0; i < 12; i++) expect((await subscribe(a1, `https://push.example.test/many-${i}`)).status).toBe(201);
-    const [count] = await rows(`select count(*)::int as n from app.push_subscription where user_id = $1`, [env.A.userIds[0]]);
+    for (let i = 0; i < 12; i++)
+      expect((await subscribe(a1, `https://push.example.test/many-${i}`)).status).toBe(201);
+    const [count] = await rows(`select count(*)::int as n from app.push_subscription where user_id = $1`, [
+      env.A.userIds[0],
+    ]);
     expect(count!.n).toBe(10);
-    const kept = await rows(`select endpoint from app.push_subscription where user_id = $1`, [env.A.userIds[0]]);
+    const kept = await rows(`select endpoint from app.push_subscription where user_id = $1`, [
+      env.A.userIds[0],
+    ]);
     expect(kept.map((r) => r.endpoint)).not.toContain('https://push.example.test/many-0');
     expect(kept.map((r) => r.endpoint)).toContain('https://push.example.test/many-11');
   });
 
   it("TEST-PUSH-INT-004 deleting another user's or tenant's subscription is 404; deleting your own is 204", async () => {
-    const [mine] = await rows(`select id from app.push_subscription where user_id = $1 limit 1`, [env.A.userIds[0]]);
-    expect((await request(env.appAs(env.A, [], 1)).delete(`/v1/me/push-subscriptions/${mine!.id}`)).status).toBe(404);
-    expect((await request(env.appAs(env.B)).delete(`/v1/me/push-subscriptions/${mine!.id}`)).status).toBe(404);
-    expect((await request(env.appAs(env.A)).delete(`/v1/me/push-subscriptions/${mine!.id}`)).status).toBe(204);
+    const [mine] = await rows(`select id from app.push_subscription where user_id = $1 limit 1`, [
+      env.A.userIds[0],
+    ]);
+    expect(
+      (await request(env.appAs(env.A, [], 1)).delete(`/v1/me/push-subscriptions/${mine!.id}`)).status,
+    ).toBe(404);
+    expect((await request(env.appAs(env.B)).delete(`/v1/me/push-subscriptions/${mine!.id}`)).status).toBe(
+      404,
+    );
+    expect((await request(env.appAs(env.A)).delete(`/v1/me/push-subscriptions/${mine!.id}`)).status).toBe(
+      204,
+    );
     expect(await rows(`select id from app.push_subscription where id = $1`, [mine!.id])).toEqual([]);
   });
 });
@@ -131,7 +156,9 @@ describe('P3-02 push sending from domain events', () => {
       event('evt_push_int_gone', 'lead.assigned', { ownerUserId: env.A.userIds[1] }, 'lead_push_int2'),
     );
     expect(fake.sent.length).toBe(1);
-    expect(await rows(`select id from app.push_subscription where endpoint = 'https://push.example.test/int-1'`)).toEqual([]);
+    expect(
+      await rows(`select id from app.push_subscription where endpoint = 'https://push.example.test/int-1'`),
+    ).toEqual([]);
     const log = await rows(`select status from app.push_delivery where event_id = 'evt_push_int_gone'`);
     expect(log.map((r) => r.status)).toEqual(['GONE']);
   });
@@ -151,7 +178,9 @@ describe('P3-02 push sending from domain events', () => {
       event('evt_push_int_busy', 'lead.assigned', { ownerUserId: user }, 'lead_push_int3'),
     );
     expect(fake.sent).toEqual([]);
-    const log = await rows(`select distinct status from app.push_delivery where event_id = 'evt_push_int_busy'`);
+    const log = await rows(
+      `select distinct status from app.push_delivery where event_id = 'evt_push_int_busy'`,
+    );
     expect(log.map((r) => r.status)).toEqual(['THROTTLED']);
   });
 
@@ -176,14 +205,19 @@ describe('P3-02 push sending from domain events', () => {
       ),
     );
     expect(fake.sent.map((s) => s.endpoint)).toEqual(['https://push.example.test/rm-phone']);
-    expect(fake.sent[0]!.payload).toMatchObject({ deepLink: '/applications/app_x', tag: 'lender-case-lcs_x' });
+    expect(fake.sent[0]!.payload).toMatchObject({
+      deepLink: '/applications/app_x',
+      tag: 'lender-case-lcs_x',
+    });
   });
 });
 
 describe('P3-02 push from the real lead API', () => {
   it('TEST-PUSH-INT-009 a lead assigned with the Assign action pushes to the new owner', async () => {
     const rm = env.A.userIds[1];
-    expect((await subscribe(env.appAs(env.A, [], 1), 'https://push.example.test/assign-phone')).status).toBeLessThan(300);
+    expect(
+      (await subscribe(env.appAs(env.A, [], 1), 'https://push.example.test/assign-phone')).status,
+    ).toBeLessThan(300);
     const app = env.appAs(env.A, ['lead.create', 'lead.read', 'lead.assign', 'lead.update']);
     const lead = await request(app)
       .post('/v1/leads')
@@ -205,7 +239,10 @@ describe('P3-02 push from the real lead API', () => {
     expect(assigned.status, JSON.stringify(assigned.body)).toBe(200);
 
     const fake = new FakePush();
-    await new OutboxRelay({ txRunner: env.deps.txRunner, subscribers: [createPushSubscriber(env.deps, fake)] }).drain(200);
+    await new OutboxRelay({
+      txRunner: env.deps.txRunner,
+      subscribers: [createPushSubscriber(env.deps, fake)],
+    }).drain(200);
     const mine = fake.sent.filter((s) => s.payload.deepLink === `/leads/${lead.body.id}`);
     expect(mine.map((s) => s.endpoint)).toContain('https://push.example.test/assign-phone');
   });

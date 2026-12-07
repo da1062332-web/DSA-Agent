@@ -31,15 +31,10 @@ export interface WorkforceRepository {
     notes?: string,
     updatedBy?: string,
   ): Promise<AttendanceRecord>;
-  listAttendanceRecords(
-    tx: Tx,
-    tenantId: string,
-    filter?: AttendanceFilter,
-  ): Promise<AttendanceRecord[]>;
+  listAttendanceRecords(tx: Tx, tenantId: string, filter?: AttendanceFilter): Promise<AttendanceRecord[]>;
 }
 
 export class SqlWorkforceRepository implements WorkforceRepository {
-
   async getAttendanceRecord(
     tx: Tx,
     tenantId: string,

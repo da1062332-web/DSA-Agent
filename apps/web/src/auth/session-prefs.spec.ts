@@ -16,7 +16,10 @@ describe('session preferences', () => {
   });
 
   it('TEST-AUTH-HOME-002 clears the dashboard role picked in the previous sign-in', () => {
-    const store = new Map<string, string>([[ACTIVE_ROLE_KEY, 'ROLE-FINANCE-EXEC'], ['other', 'kept']]);
+    const store = new Map<string, string>([
+      [ACTIVE_ROLE_KEY, 'ROLE-FINANCE-EXEC'],
+      ['other', 'kept'],
+    ]);
     vi.stubGlobal('localStorage', {
       getItem: (k: string) => store.get(k) ?? null,
       setItem: (k: string, v: string) => void store.set(k, v),

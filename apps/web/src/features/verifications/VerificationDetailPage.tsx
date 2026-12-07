@@ -34,13 +34,7 @@ import { Can } from '../../shell/Can';
 import { UserSelect } from '../../shell/selectors';
 import { ApplicationName, BranchName, CustomerName, UserName } from '../../shell/display';
 import { PageHeader, AppButton, AppCard, StatusBadge } from '../../ui';
-import {
-  apiUrl,
-  currentVersion,
-  downloadDocumentVersion,
-  getDocument,
-  useChecklist,
-} from '../documents/api';
+import { apiUrl, currentVersion, downloadDocumentVersion, getDocument, useChecklist } from '../documents/api';
 import { readable, STATUS_LABELS, type ChecklistItem } from '../documents/model';
 import { apiFetch } from '../../api/client';
 import type { DocumentLinkResponse } from '@dsa/contracts';
@@ -280,7 +274,10 @@ export function VerificationDetailPage() {
 
       <PageHeader
         title={
-          <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
+          <Box
+            component="span"
+            sx={{ display: 'inline-flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}
+          >
             <CustomerName
               id={data.customerId}
               fallback="Verification Case"
@@ -298,7 +295,9 @@ export function VerificationDetailPage() {
             {data.outcome && (
               <Chip
                 label={data.outcome}
-                color={data.outcome === 'POSITIVE' ? 'success' : data.outcome === 'NEGATIVE' ? 'error' : 'warning'}
+                color={
+                  data.outcome === 'POSITIVE' ? 'success' : data.outcome === 'NEGATIVE' ? 'error' : 'warning'
+                }
                 variant="outlined"
               />
             )}
@@ -307,7 +306,8 @@ export function VerificationDetailPage() {
         subtitle={
           <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap">
             <Typography variant="body2" color="text.secondary">
-              Application: <ApplicationName id={data.applicationId} linkToApp /> • Branch: <BranchName id={data.branchId} />
+              Application: <ApplicationName id={data.applicationId} linkToApp /> • Branch:{' '}
+              <BranchName id={data.branchId} />
             </Typography>
           </Stack>
         }
@@ -375,7 +375,11 @@ export function VerificationDetailPage() {
                   Assigned Verifier
                 </Typography>
                 <Box sx={{ mt: 0.5 }}>
-                  <UserName id={data.assignedToUserId} fallback="Unassigned" typographyProps={{ variant: 'body1', fontWeight: 500 }} />
+                  <UserName
+                    id={data.assignedToUserId}
+                    fallback="Unassigned"
+                    typographyProps={{ variant: 'body1', fontWeight: 500 }}
+                  />
                 </Box>
               </Box>
               <Box>
@@ -767,20 +771,38 @@ export function VerificationDetailPage() {
           <Box sx={{ p: 2, bgcolor: '#f8fafc', borderRadius: 2, border: '1px solid #e2e8f0', mb: 2 }}>
             <Grid container spacing={2}>
               <Grid item xs={6}>
-                <Typography variant="caption" color="text.secondary">Item Identifier</Typography>
-                <Typography variant="body2" fontWeight={600}>{viewDocItem || 'chk_...'}</Typography>
+                <Typography variant="caption" color="text.secondary">
+                  Item Identifier
+                </Typography>
+                <Typography variant="body2" fontWeight={600}>
+                  {viewDocItem || 'chk_...'}
+                </Typography>
               </Grid>
               <Grid item xs={6}>
-                <Typography variant="caption" color="text.secondary">Document Type</Typography>
-                <Typography variant="body2" fontWeight={600}>{viewDocName}</Typography>
+                <Typography variant="caption" color="text.secondary">
+                  Document Type
+                </Typography>
+                <Typography variant="body2" fontWeight={600}>
+                  {viewDocName}
+                </Typography>
               </Grid>
               <Grid item xs={6}>
-                <Typography variant="caption" color="text.secondary">File Name</Typography>
-                <Typography variant="body2" fontWeight={600}>{viewDocFileName || 'No file attached'}</Typography>
+                <Typography variant="caption" color="text.secondary">
+                  File Name
+                </Typography>
+                <Typography variant="body2" fontWeight={600}>
+                  {viewDocFileName || 'No file attached'}
+                </Typography>
               </Grid>
               <Grid item xs={6}>
-                <Typography variant="caption" color="text.secondary">Integrity & Antivirus Scan</Typography>
-                <Typography variant="body2" color={viewDocUrl ? 'success.main' : 'text.secondary'} fontWeight={600}>
+                <Typography variant="caption" color="text.secondary">
+                  Integrity & Antivirus Scan
+                </Typography>
+                <Typography
+                  variant="body2"
+                  color={viewDocUrl ? 'success.main' : 'text.secondary'}
+                  fontWeight={600}
+                >
                   {viewDocUrl ? 'PASSED (Clean - SHA-256 Verified)' : 'Awaiting File Upload'}
                 </Typography>
               </Grid>
@@ -821,18 +843,12 @@ export function VerificationDetailPage() {
         <DialogActions sx={{ px: 3, py: 2 }}>
           <Button onClick={() => setViewDocOpen(false)}>Close Viewer</Button>
           {viewDocUrl && (
-            <Button
-              variant="outlined"
-              onClick={() => window.open(viewDocUrl, '_blank', 'noopener')}
-            >
+            <Button variant="outlined" onClick={() => window.open(viewDocUrl, '_blank', 'noopener')}>
               Open in New Tab
             </Button>
           )}
           {viewDocVersionId && (
-            <Button
-              variant="outlined"
-              onClick={() => void downloadDocumentVersion(viewDocVersionId)}
-            >
+            <Button variant="outlined" onClick={() => void downloadDocumentVersion(viewDocVersionId)}>
               Download File
             </Button>
           )}

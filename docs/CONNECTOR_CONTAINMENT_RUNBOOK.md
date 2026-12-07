@@ -8,12 +8,12 @@ Written for: the tenant owner (who approves) and the staff operator (who runs th
 
 Verified by read-only queries on the hosted project on 2026-10-29 (metadata only; no free text, IP addresses or user-agent strings were read into this document).
 
-| Fact | Evidence |
-|---|---|
-| Partner login `usr_01M613P3AKR8Z5Q81E2F79GY60` is a `CONNECTOR` user, `ACTIVE`, linked to connector `con_001` (`ACTIVE`), tenant `adity-finserv`. | `app.app_user`, `app.connector` |
-| It holds one open role assignment `ura_01M613R78QEHGBZZKF8RZPYAV3`: role `ROLE-RM`, scope `TENANT`, open-ended, created by `SYSTEM`. The role gives it the internal permissions of a relationship manager. | `app.user_role_assignment`, `app.role_permission` |
-| Its audit trail records lead creation and a task (2026-10-28 11:36), a lead state change (11:40), a lead conversion and an application (11:54), and an eligibility assessment on a loan application (2026-10-29 05:54). The task is open and has no owner. | `app.audit_event`, `app.task` |
-| The login has three sign-in sessions; the first is 2026-10-28 11:19 UTC, about 33 seconds after the role was granted. Last sign-in: 2026-10-29 05:54 UTC. | `auth.sessions`, `auth.users` |
+| Fact                                                                                                                                                                                                                                                       | Evidence                                          |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| Partner login `usr_01M613P3AKR8Z5Q81E2F79GY60` is a `CONNECTOR` user, `ACTIVE`, linked to connector `con_001` (`ACTIVE`), tenant `adity-finserv`.                                                                                                          | `app.app_user`, `app.connector`                   |
+| It holds one open role assignment `ura_01M613R78QEHGBZZKF8RZPYAV3`: role `ROLE-RM`, scope `TENANT`, open-ended, created by `SYSTEM`. The role gives it the internal permissions of a relationship manager.                                                 | `app.user_role_assignment`, `app.role_permission` |
+| Its audit trail records lead creation and a task (2026-10-28 11:36), a lead state change (11:40), a lead conversion and an application (11:54), and an eligibility assessment on a loan application (2026-10-29 05:54). The task is open and has no owner. | `app.audit_event`, `app.task`                     |
+| The login has three sign-in sessions; the first is 2026-10-28 11:19 UTC, about 33 seconds after the role was granted. Last sign-in: 2026-10-29 05:54 UTC.                                                                                                  | `auth.sessions`, `auth.users`                     |
 
 **Not established, and this runbook does not establish it:**
 
@@ -47,17 +47,17 @@ Suspension and role removal address different risks. Role removal stops the inte
 
 Run these first, and stop if any value differs. The post-action file `tools/sql/remediation/connector-containment.post-check.sql` gives the same values after the action.
 
-| Check | Expected |
-|---|---|
-| Login `usr_01M613P3AKR8Z5Q81E2F79GY60` exists, `user_type` = `CONNECTOR`, `status` = `ACTIVE`, `connector_id` = `con_001` | yes |
-| Connector `con_001` exists, `status` = `ACTIVE`, tenant `adity-finserv` | yes |
-| Assignment `ura_01M613R78QEHGBZZKF8RZPYAV3` exists, role `ROLE-RM`, scope `TENANT`, open-ended (`upper_inf` = true) | yes |
-| Open role assignments held by the login (all of them) | 1 |
-| Open role assignments on all connector logins | 1 |
-| Open reserved (`ROLE-CONNECTOR%`) assignments on staff accounts | 0 |
-| `role.assignment_ended` audit rows for this assignment before the action | 0 |
-| Role rows held by the login (history) | 1 |
-| Migration 0097 installed on hosted | no (until the approved apply) |
+| Check                                                                                                                     | Expected                      |
+| ------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
+| Login `usr_01M613P3AKR8Z5Q81E2F79GY60` exists, `user_type` = `CONNECTOR`, `status` = `ACTIVE`, `connector_id` = `con_001` | yes                           |
+| Connector `con_001` exists, `status` = `ACTIVE`, tenant `adity-finserv`                                                   | yes                           |
+| Assignment `ura_01M613R78QEHGBZZKF8RZPYAV3` exists, role `ROLE-RM`, scope `TENANT`, open-ended (`upper_inf` = true)       | yes                           |
+| Open role assignments held by the login (all of them)                                                                     | 1                             |
+| Open role assignments on all connector logins                                                                             | 1                             |
+| Open reserved (`ROLE-CONNECTOR%`) assignments on staff accounts                                                           | 0                             |
+| `role.assignment_ended` audit rows for this assignment before the action                                                  | 0                             |
+| Role rows held by the login (history)                                                                                     | 1                             |
+| Migration 0097 installed on hosted                                                                                        | no (until the approved apply) |
 
 If the open-assignment count is more than one, or any other value differs, stop and report it. Do not act on a different assignment without a new approval.
 
@@ -129,13 +129,13 @@ curl -sS -X DELETE "$API/v1/users/usr_01M613P3AKR8Z5Q81E2F79GY60/roles/role_01M5
 
 ## 6. Checkpoints
 
-| # | Decision | Owner of the decision |
-|---|---|---|
-| C1 | Approve ending the RM assignment through the API, and name the operator who will make the call. | Tenant owner |
-| C2 | Suspend the login now (yes or no); if yes, the reason text for the audit trail. | Tenant owner |
-| C3 | Keep the partner's portal access (`ACTIVE`) after the RM role is removed, or suspend it (see C2). | Tenant owner with the partnerships lead |
-| C4 | Confirm the identity question (`Farhan Finance` and `Farhan Finance (Partner)`), and who is accountable for the partner's activity. | Tenant owner, with HR records |
-| C5 | Approve the evidence export in section 4. | Tenant owner |
+| #   | Decision                                                                                                                            | Owner of the decision                   |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
+| C1  | Approve ending the RM assignment through the API, and name the operator who will make the call.                                     | Tenant owner                            |
+| C2  | Suspend the login now (yes or no); if yes, the reason text for the audit trail.                                                     | Tenant owner                            |
+| C3  | Keep the partner's portal access (`ACTIVE`) after the RM role is removed, or suspend it (see C2).                                   | Tenant owner with the partnerships lead |
+| C4  | Confirm the identity question (`Farhan Finance` and `Farhan Finance (Partner)`), and who is accountable for the partner's activity. | Tenant owner, with HR records           |
+| C5  | Approve the evidence export in section 4.                                                                                           | Tenant owner                            |
 
 No step runs until the checkpoint it names is approved in writing.
 

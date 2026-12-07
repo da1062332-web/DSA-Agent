@@ -83,17 +83,17 @@ The normal suite (`npm run test:e2e`) does not run this test. It only runs when 
 
 Each step shows a banner on screen and then pauses (`STEP_PAUSE_MS`, default 2.5 seconds), so a headed run can be followed.
 
-| Step | What the Sales Executive does | What the test checks |
-| --- | --- | --- |
-| 1 | Signs in with email, password and the 6-digit code | "Create Lead" is shown on the dashboard |
-| 2 | Opens New Lead, presses Create Lead with nothing filled in, then saves a lead | Name error shown first; lead page opens with state NEW |
-| 3 | Attempts contact | State becomes CONTACT_ATTEMPTED |
-| 4 | Marks the lead in progress | State becomes IN_PROGRESS |
-| 5 | Logs a call (connected) | A "connected" entry appears in Activity |
-| 6 | Qualifies the lead (amount and income) | State becomes QUALIFIED |
-| 7 | Checks role limits | Convert, Assign and Add task are hidden; the "First contact" task is shown |
-| 8 | Opens /commission and /audit | Each shows "You do not have permission to access this page." |
-| 9 | Signs out | Back on the login page |
+| Step | What the Sales Executive does                                                 | What the test checks                                                       |
+| ---- | ----------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| 1    | Signs in with email, password and the 6-digit code                            | "Create Lead" is shown on the dashboard                                    |
+| 2    | Opens New Lead, presses Create Lead with nothing filled in, then saves a lead | Name error shown first; lead page opens with state NEW                     |
+| 3    | Attempts contact                                                              | State becomes CONTACT_ATTEMPTED                                            |
+| 4    | Marks the lead in progress                                                    | State becomes IN_PROGRESS                                                  |
+| 5    | Logs a call (connected)                                                       | A "connected" entry appears in Activity                                    |
+| 6    | Qualifies the lead (amount and income)                                        | State becomes QUALIFIED                                                    |
+| 7    | Checks role limits                                                            | Convert, Assign and Add task are hidden; the "First contact" task is shown |
+| 8    | Opens /commission and /audit                                                  | Each shows "You do not have permission to access this page."               |
+| 9    | Signs out                                                                     | Back on the login page                                                     |
 
 ## Problems found while setting this up
 

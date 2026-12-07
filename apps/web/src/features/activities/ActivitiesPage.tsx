@@ -117,7 +117,9 @@ export function ActivitiesPage() {
                 {
                   id: 'kind',
                   header: 'Kind',
-                  render: (a) => <Chip size="small" label={a.kind} color={getKindColor(a.kind) as any} variant="filled" />,
+                  render: (a) => (
+                    <Chip size="small" label={a.kind} color={getKindColor(a.kind) as any} variant="filled" />
+                  ),
                 },
                 {
                   id: 'subject',
@@ -135,9 +137,7 @@ export function ActivitiesPage() {
                     return (
                       <Box>
                         {subjectNode && (
-                          <Box sx={{ fontWeight: 600, color: 'text.primary', mb: 0.25 }}>
-                            {subjectNode}
-                          </Box>
+                          <Box sx={{ fontWeight: 600, color: 'text.primary', mb: 0.25 }}>{subjectNode}</Box>
                         )}
                         <Typography
                           variant={subjectNode ? 'caption' : 'body2'}
@@ -164,7 +164,8 @@ export function ActivitiesPage() {
                 {
                   id: 'duration',
                   header: 'Duration',
-                  render: (a) => (a.durationSeconds ? `${Math.round(a.durationSeconds / 60)} min` : <NotSet />),
+                  render: (a) =>
+                    a.durationSeconds ? `${Math.round(a.durationSeconds / 60)} min` : <NotSet />,
                 },
                 {
                   id: 'note',
@@ -186,7 +187,9 @@ export function ActivitiesPage() {
                   id: 'occurred',
                   header: 'Occurred At',
                   render: (a) => (
-                    <Box sx={{ color: 'text.secondary', fontSize: '0.85rem' }}>{new Date(a.occurredAt).toLocaleString()}</Box>
+                    <Box sx={{ color: 'text.secondary', fontSize: '0.85rem' }}>
+                      {new Date(a.occurredAt).toLocaleString()}
+                    </Box>
                   ),
                 },
                 {

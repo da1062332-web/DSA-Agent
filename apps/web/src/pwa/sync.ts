@@ -53,7 +53,8 @@ const createdId = (res: unknown): string | null => {
 const PARENT_FAILED = 'The lead this activity belongs to could not be saved.';
 
 /** Refused before the server did anything with the request, so it cannot have created the record. */
-const notProcessed = (err: unknown) => err instanceof ApiError && (err.httpStatus === 401 || err.httpStatus === 429);
+const notProcessed = (err: unknown) =>
+  err instanceof ApiError && (err.httpStatus === 401 || err.httpStatus === 429);
 
 let tail: Promise<unknown> = Promise.resolve();
 /** Runs one queue operation at a time, across tabs where the browser has Web Locks. */
@@ -97,7 +98,9 @@ async function drain(deps: SyncDeps): Promise<SyncResult> {
       }
     }
     if (deps.isOffline?.()) break;
-    const current = items.find((i) => i.status === 'WAITING' && !i.dependsOn && !tried.has(i.id) && !held.has(i.id));
+    const current = items.find(
+      (i) => i.status === 'WAITING' && !i.dependsOn && !tried.has(i.id) && !held.has(i.id),
+    );
     if (!current) break;
     tried.add(current.id);
     const sentBefore = current.maybeSent ?? current.attempts > 0;
@@ -115,7 +118,11 @@ async function drain(deps: SyncDeps): Promise<SyncResult> {
       const id = createdId(res);
       if (item.kind === 'LEAD' && id) {
         for (const child of (await itemsFor(deps.store, owner)).filter((i) => i.dependsOn === item.id)) {
-          await deps.store.put({ ...child, dependsOn: null, body: { ...child.body, subjectType: 'LEAD', subjectId: id } });
+          await deps.store.put({
+            ...child,
+            dependsOn: null,
+            body: { ...child.body, subjectType: 'LEAD', subjectId: id },
+          });
         }
       }
       notifyQueueChange();
@@ -192,8 +199,13 @@ export function removeItem(store: QueueStore, owner: QueueOwner, id: string): Pr
 }
 
 /** Drops an item the user gave up on, and any activity waiting on it. */
-export async function discardItem(store: QueueStore, owner: QueueOwner | null, item: QueueItem): Promise<void> {
-  for (const child of (await itemsFor(store, owner)).filter((i) => i.dependsOn === item.id)) await store.delete(child.id);
+export async function discardItem(
+  store: QueueStore,
+  owner: QueueOwner | null,
+  item: QueueItem,
+): Promise<void> {
+  for (const child of (await itemsFor(store, owner)).filter((i) => i.dependsOn === item.id))
+    await store.delete(child.id);
   await store.delete(item.id);
   notifyQueueChange();
 }

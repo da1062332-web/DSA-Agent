@@ -88,9 +88,10 @@ describe('TEST-SEC-001 bank-statement analysis: tenants never cross', () => {
       .send({ documentVersionIds: [DVR_A] });
     expect(res.status).toBe(422);
     expect(res.body.error.details[0].issue).toBe('NOT_ON_APPLICATION');
-    const b = await env.admin.query(`select count(*)::int as n from app.bank_statement_analysis where tenant_id = $1`, [
-      env.B.tenantId,
-    ]);
+    const b = await env.admin.query(
+      `select count(*)::int as n from app.bank_statement_analysis where tenant_id = $1`,
+      [env.B.tenantId],
+    );
     expect(b.rows[0].n).toBe(0);
   });
 });

@@ -91,9 +91,9 @@ describe('P2-02 lender statement mapping', () => {
     await expect(service.getMapping(ctx(['application.read']), LENDER)).rejects.toMatchObject({
       code: 'FORBIDDEN',
     });
-    await expect(service.saveMapping(ctx(['application.read']), LENDER, input(), null)).rejects.toBeInstanceOf(
-      AppError,
-    );
+    await expect(
+      service.saveMapping(ctx(['application.read']), LENDER, input(), null),
+    ).rejects.toBeInstanceOf(AppError);
   });
 
   it('TEST-REC-257 saving against a lender the tenant does not hold is 404, not a validation error', async () => {
@@ -103,7 +103,9 @@ describe('P2-02 lender statement mapping', () => {
     const { service, repository } = build();
     repository.knownLenders.add(`${TENANT}:${LENDER}`);
 
-    await expect(service.saveMapping(ctx(), 'lnd_01J00000000000000000000009', input(), null)).rejects.toMatchObject({
+    await expect(
+      service.saveMapping(ctx(), 'lnd_01J00000000000000000000009', input(), null),
+    ).rejects.toMatchObject({
       code: 'NOT_FOUND',
     });
     await expect(service.saveMapping(ctx(), LENDER, input(), null)).resolves.toMatchObject({ created: true });

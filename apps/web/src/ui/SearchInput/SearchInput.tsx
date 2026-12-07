@@ -1,10 +1,5 @@
 import React from 'react';
-import {
-  IconButton,
-  InputAdornment,
-  TextField,
-  type TextFieldProps,
-} from '@mui/material';
+import { IconButton, InputAdornment, TextField, type TextFieldProps } from '@mui/material';
 import { SearchIcon, CloseIcon } from '../../shell/icons';
 
 export interface SearchInputProps extends Omit<TextFieldProps, 'variant'> {

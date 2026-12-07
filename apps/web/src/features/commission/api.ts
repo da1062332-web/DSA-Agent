@@ -174,8 +174,8 @@ export async function previewCommissionSlab(
   planId: string,
   input: SlabPreviewInput,
 ): Promise<SlabPreviewResponse> {
-  return apiFetch<SlabPreviewResponse>(
-    `/v1/commission-plans/${encodeURIComponent(planId)}/slabs/preview`,
-    { method: 'POST', body: input },
-  );
+  return apiFetch<SlabPreviewResponse>(`/v1/commission-plans/${encodeURIComponent(planId)}/slabs/preview`, {
+    method: 'POST',
+    body: input,
+  });
 }

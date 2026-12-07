@@ -55,7 +55,7 @@ const fakeFetch: TwilioFetch = async (url, init) => {
 
 const timeout = () => Object.assign(new Error('The operation timed out'), { name: 'TimeoutError' });
 
-/** A zone where it is now 12:00, so the send-guard's quiet hours (21:00 to 09:00 local) never block a test. */
+/** A zone where it is now 12:00, so the send-guard's quiet hours (19:00 to 09:00 local) never block a test. */
 function noonZone(): string {
   const utcHour = new Date().getUTCHours();
   const offset = ((((12 - utcHour + 12) % 24) + 24) % 24) - 12; // -12 .. +11

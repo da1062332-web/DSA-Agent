@@ -1,27 +1,14 @@
 // /applications (owner: Dev 3; DSA Notion MODULE 16, API-APP-002; New application, API-APP-001). The applications the caller may see: RM sees own,
 // branch roles see their branch, org owner sees the tenant. The server applies the scope; the screen only lists.
 import type { BalanceTransfer, ProductVariant } from '@dsa/contracts';
-import {
-  Alert,
-  Box,
-  MenuItem,
-  TextField,
-  Typography,
-} from '@mui/material';
+import { Alert, Box, MenuItem, TextField, Typography } from '@mui/material';
 import { useState } from 'react';
 import { hasPermission, useMe } from '../../api/useMe';
 import { useList } from '../admin/api';
 import { LoadMore } from '../admin/components';
 import { CustomerName } from '../../shell/display';
 import { APPLICATION_STATUSES, STATUS_LABELS, type ApplicationStatus } from './rules';
-import {
-  AppButton,
-  PageHeader,
-  FilterToolbar,
-  DataTable,
-  StatusBadge,
-  type ColumnDef,
-} from '../../ui';
+import { AppButton, PageHeader, FilterToolbar, DataTable, StatusBadge, type ColumnDef } from '../../ui';
 import { ViewButton } from '../../ui/ViewButton';
 import { moneyLabel } from '../leads/lead-labels';
 import { PRODUCT_LABELS } from './loan-file';
@@ -129,7 +116,8 @@ function ApplicationsList() {
       id: 'amount',
       header: 'Amount',
       accessor: (a) =>
-        moneyLabel({ amount: a.requestedAmount, currency: a.currency }) ?? `${a.currency} ${a.requestedAmount}`,
+        moneyLabel({ amount: a.requestedAmount, currency: a.currency }) ??
+        `${a.currency} ${a.requestedAmount}`,
     },
     {
       id: 'tenureMonths',
@@ -144,7 +132,8 @@ function ApplicationsList() {
     {
       id: 'onHold',
       header: 'Hold',
-      accessor: (a) => (a.onHold ? <StatusBadge status="warning" label="On hold" /> : <NotSet>Not on hold</NotSet>),
+      accessor: (a) =>
+        a.onHold ? <StatusBadge status="warning" label="On hold" /> : <NotSet>Not on hold</NotSet>,
     },
     {
       id: 'actions',

@@ -41,18 +41,14 @@ describe('Module 30 — Administration and Platform Operations (MOD-ADM)', () =>
   const tenantAdmin = testPrincipal({
     id: 'usr_tenant_admin_99',
     tenantId: 'ten_demo_01',
-    grants: [
-      { code: 'config.manage', scope: 'TENANT', branchIds: [] },
-    ],
+    grants: [{ code: 'config.manage', scope: 'TENANT', branchIds: [] }],
   });
 
   // An administrator of a different customer tenant.
   const otherTenantAdmin = testPrincipal({
     id: 'usr_other_admin_55',
     tenantId: 'ten_other_01',
-    grants: [
-      { code: 'config.manage', scope: 'TENANT', branchIds: [] },
-    ],
+    grants: [{ code: 'config.manage', scope: 'TENANT', branchIds: [] }],
   });
 
   // The bug this realm model closes: a tenant administrator who holds platform permission codes (as migration 0046 granted).
@@ -355,7 +351,9 @@ describe('Module 30 — Administration and Platform Operations (MOD-ADM)', () =>
         .send({ reason: '' });
       expect(invalidPause.status).toBe(422);
       // A reason that is too short is refused as well.
-      const shortPause = await request(app).post('/platform/v1/queues/outbox-relay/pause').send({ reason: 'abc' });
+      const shortPause = await request(app)
+        .post('/platform/v1/queues/outbox-relay/pause')
+        .send({ reason: 'abc' });
       expect(shortPause.status).toBe(422);
 
       // 2. Pausing with valid reason succeeds
@@ -491,10 +489,7 @@ describe('Module 30 — Administration and Platform Operations (MOD-ADM)', () =>
       const auditedDeps = createTestDeps({ txRunner, audit: recordingAudit });
       const auditedService = new PlatformAdminService(auditedDeps, store);
       app.use('/platform', createPlatformRouter(auditedDeps, auditedService));
-      app.use(
-        '/v1',
-        createRouter(auditedDeps, auditedService),
-      );
+      app.use('/v1', createRouter(auditedDeps, auditedService));
       app.use(errorHandler());
       return app;
     };
@@ -635,12 +630,14 @@ describe('Module 30 — Administration and Platform Operations (MOD-ADM)', () =>
     // Files a 4-hour request (the maximum) as the operator, then has the target tenant's administrator approve it.
     // The longest window is used on purpose: the view opens the window that ends last, and this one is then the newest.
     const approvedWindow = async (incidentRef: string) => {
-      const made = await request(createTestApp(platformAdmin)).post('/platform/v1/support-access-requests').send({
-        tenantId: 'ten_demo_01',
-        reason: 'Check tenant configuration for a branch set-up fault',
-        incidentRef,
-        durationHours: 4,
-      });
+      const made = await request(createTestApp(platformAdmin))
+        .post('/platform/v1/support-access-requests')
+        .send({
+          tenantId: 'ten_demo_01',
+          reason: 'Check tenant configuration for a branch set-up fault',
+          incidentRef,
+          durationHours: 4,
+        });
       expect(made.status).toBe(201);
       const approved = await request(createTestApp(tenantAdmin))
         .post(`/v1/support-access-requests/${made.body.id}/approval`)
@@ -656,13 +653,17 @@ describe('Module 30 — Administration and Platform Operations (MOD-ADM)', () =>
         tenantId: PLATFORM_TENANT_ID,
         grants: [{ code: 'platform.console', scope: 'TENANT', branchIds: [] }],
       });
-      const res = await request(createTestApp(otherOperator)).get('/platform/v1/tenants/ten_demo_01/support-view');
+      const res = await request(createTestApp(otherOperator)).get(
+        '/platform/v1/tenants/ten_demo_01/support-view',
+      );
       expect(res.status).toBe(403);
     });
 
     it('TEST-SUPV-002 inside an approved window the operator reads metadata and configuration only', async () => {
       const grantId = await approvedWindow('INC-2026-5001');
-      const res = await request(createTestApp(platformAdmin)).get('/platform/v1/tenants/ten_demo_01/support-view');
+      const res = await request(createTestApp(platformAdmin)).get(
+        '/platform/v1/tenants/ten_demo_01/support-view',
+      );
       expect(res.status).toBe(200);
       expect(res.body.grantId).toBe(grantId);
       expect(res.body.tenant.id).toBe('ten_demo_01');
@@ -680,7 +681,9 @@ describe('Module 30 — Administration and Platform Operations (MOD-ADM)', () =>
 
     it('TEST-SUPV-003 a customer tenant administrator cannot open the platform support view', async () => {
       await approvedWindow('INC-2026-5002');
-      const res = await request(createTestApp(tenantAdmin)).get('/platform/v1/tenants/ten_demo_01/support-view');
+      const res = await request(createTestApp(tenantAdmin)).get(
+        '/platform/v1/tenants/ten_demo_01/support-view',
+      );
       expect(res.status).toBe(403);
     });
 
@@ -690,7 +693,9 @@ describe('Module 30 — Administration and Platform Operations (MOD-ADM)', () =>
       try {
         // The longest window is 4 hours, so 5 hours later every window has ended.
         vi.setSystemTime(Date.now() + 5 * 3600 * 1000);
-        const res = await request(createTestApp(platformAdmin)).get('/platform/v1/tenants/ten_demo_01/support-view');
+        const res = await request(createTestApp(platformAdmin)).get(
+          '/platform/v1/tenants/ten_demo_01/support-view',
+        );
         expect(res.status).toBe(403);
       } finally {
         vi.useRealTimers();
@@ -705,7 +710,9 @@ describe('Module 30 — Administration and Platform Operations (MOD-ADM)', () =>
       );
       expect(refused.status).toBe(403);
 
-      const res = await request(createTestApp(platformAdmin)).get('/platform/v1/tenants/ten_demo_01/support-view-log');
+      const res = await request(createTestApp(platformAdmin)).get(
+        '/platform/v1/tenants/ten_demo_01/support-view-log',
+      );
       expect(res.status).toBe(200);
       expect(Array.isArray(res.body.data)).toBe(true);
     });

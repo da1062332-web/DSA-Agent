@@ -23,7 +23,12 @@ export interface BankAnalysisReportFile {
 
 export type BankAnalysisProviderOutcome =
   | { status: 'SUBMITTED'; vendorReference: string }
-  | { status: 'COMPLETED'; vendorReference: string; summary: BankAnalysisSummaryData; report?: BankAnalysisReportFile }
+  | {
+      status: 'COMPLETED';
+      vendorReference: string;
+      summary: BankAnalysisSummaryData;
+      report?: BankAnalysisReportFile;
+    }
   | { status: 'FAILED'; vendorReference: string; failureCode: string };
 
 export interface BankAnalysisPort {
@@ -39,7 +44,11 @@ export interface BankAnalysisPort {
   ): Promise<{ provider: string; vendorReference: string }>;
 
   /** Asks the provider for the result of a reference. Throws as submit does; an unrecognised answer is thrown, never a summary. */
-  poll(tx: Tx, ctx: RequestContext, request: { provider: string; vendorReference: string }): Promise<BankAnalysisProviderOutcome>;
+  poll(
+    tx: Tx,
+    ctx: RequestContext,
+    request: { provider: string; vendorReference: string },
+  ): Promise<BankAnalysisProviderOutcome>;
 
   /**
    * The outcome carried by a stored, already-verified inbound webhook (inbound_webhook), mapped by the provider's adapter. null when

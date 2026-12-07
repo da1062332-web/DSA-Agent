@@ -32,7 +32,11 @@ export function syncBarText(v: SyncBarView): { severity: 'info' | 'warning' | 'e
   const w = v.waiting === 1 ? '1 waiting' : `${v.waiting} waiting`;
   const f = v.failed.length === 1 ? '1 could not be saved' : `${v.failed.length} could not be saved`;
   if (v.failed.length) return { severity: 'error', text: v.waiting ? `${f} · ${w}` : f };
-  if (!v.online) return { severity: 'warning', text: v.waiting ? `Offline · ${w} — will send when signal returns` : 'Offline' };
+  if (!v.online)
+    return {
+      severity: 'warning',
+      text: v.waiting ? `Offline · ${w} — will send when signal returns` : 'Offline',
+    };
   if (v.waiting) return { severity: 'info', text: v.syncing ? `Sending · ${w}` : w };
   return null;
 }
@@ -72,12 +76,23 @@ export function SyncStatusBar({ onEdit }: { onEdit?: (item: QueueItem) => void }
         action={
           <Stack direction="row" spacing={1}>
             {!empty && (
-              <Button color="inherit" size="small" onClick={() => setOpen(true)} data-testid="pwa.syncBar.view">
+              <Button
+                color="inherit"
+                size="small"
+                onClick={() => setOpen(true)}
+                data-testid="pwa.syncBar.view"
+              >
                 View
               </Button>
             )}
             {q.online && q.waiting > 0 && (
-              <Button color="inherit" size="small" disabled={q.syncing} onClick={() => void q.sync()} data-testid="pwa.syncBar.sync">
+              <Button
+                color="inherit"
+                size="small"
+                disabled={q.syncing}
+                onClick={() => void q.sync()}
+                data-testid="pwa.syncBar.sync"
+              >
                 Send now
               </Button>
             )}
@@ -100,12 +115,20 @@ export function SyncStatusBar({ onEdit }: { onEdit?: (item: QueueItem) => void }
                 <ListItemText primary={item.label} secondary={itemStatusText(item)} />
                 <Box sx={{ display: 'flex', gap: 1 }}>
                   {item.kind === 'LEAD' && canChange(item) && (
-                    <Button size="small" onClick={() => startEdit(item)} data-testid={`pwa.item.edit.${item.id}`}>
+                    <Button
+                      size="small"
+                      onClick={() => startEdit(item)}
+                      data-testid={`pwa.item.edit.${item.id}`}
+                    >
                       Edit
                     </Button>
                   )}
                   {item.status === 'FAILED' && (
-                    <Button size="small" onClick={() => void q.retry(item)} data-testid={`pwa.failure.retry.${item.id}`}>
+                    <Button
+                      size="small"
+                      onClick={() => void q.retry(item)}
+                      data-testid={`pwa.failure.retry.${item.id}`}
+                    >
                       Retry
                     </Button>
                   )}
@@ -136,8 +159,8 @@ export function SyncStatusBar({ onEdit }: { onEdit?: (item: QueueItem) => void }
           <DialogContentText data-testid="pwa.delete.text">
             {deleting?.label}
             {linked === 1 && ', and the 1 activity saved for it'}
-            {linked > 1 && `, and the ${linked} activities saved for it`}. It has not been saved in the CRM and cannot be
-            brought back.
+            {linked > 1 && `, and the ${linked} activities saved for it`}. It has not been saved in the CRM
+            and cannot be brought back.
           </DialogContentText>
         </DialogContent>
         <DialogActions>

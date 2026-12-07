@@ -23,16 +23,19 @@ describe('Phase 1: Can & useCan permission guards', () => {
 
   function mockPrincipal(grants: string[], isLoading = false, isError = false) {
     mockUseMe.mockReturnValue({
-      data: isLoading || isError ? undefined : {
-        id: 'usr_test',
-        tenantId: 'ten_test',
-        email: 'test@example.com',
-        displayName: 'Test User',
-        primaryBranchId: null,
-        queueIds: [],
-        grants: grants.map((code) => ({ code, scope: 'TENANT', branchIds: [] })),
-        mfaVerifiedAt: null,
-      },
+      data:
+        isLoading || isError
+          ? undefined
+          : {
+              id: 'usr_test',
+              tenantId: 'ten_test',
+              email: 'test@example.com',
+              displayName: 'Test User',
+              primaryBranchId: null,
+              queueIds: [],
+              grants: grants.map((code) => ({ code, scope: 'TENANT', branchIds: [] })),
+              mfaVerifiedAt: null,
+            },
       isLoading,
       isError,
     } as any);
@@ -132,8 +135,12 @@ describe('Phase 1: Can & useCan permission guards', () => {
     mockPrincipal(['config.manage']);
     const html = renderToString(
       <div>
-        <Can action="lender.manage"><button id="lender-btn">Manage Lender</button></Can>
-        <Can action="product.manage"><button id="product-btn">Manage Product</button></Can>
+        <Can action="lender.manage">
+          <button id="lender-btn">Manage Lender</button>
+        </Can>
+        <Can action="product.manage">
+          <button id="product-btn">Manage Product</button>
+        </Can>
       </div>,
     );
     expect(html).toContain('lender-btn');

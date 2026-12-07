@@ -263,8 +263,8 @@ export function TenantDetailPage() {
               )}
               {supportWindowEnded && (
                 <Alert severity="warning" data-testid="support.view.ended" sx={{ mb: 2 }}>
-                  This support window ended at {new Date(supportQuery.data?.endsAt ?? 0).toLocaleString()}. The view is
-                  closed. Request a new window from the Support Access tab.
+                  This support window ended at {new Date(supportQuery.data?.endsAt ?? 0).toLocaleString()}.
+                  The view is closed. Request a new window from the Support Access tab.
                 </Alert>
               )}
               {supportQuery.data && !supportWindowEnded && (
@@ -284,9 +284,9 @@ export function TenantDetailPage() {
                     }
                   >
                     Read-only. Metadata and configuration only. Time left:{' '}
-                    <strong data-testid="support.view.remaining">{supportRemaining}</strong>. The window ends at{' '}
-                    {new Date(supportQuery.data.endsAt).toLocaleString()}. Every view is recorded in the audit trail under
-                    grant {supportQuery.data.grantId}.
+                    <strong data-testid="support.view.remaining">{supportRemaining}</strong>. The window ends
+                    at {new Date(supportQuery.data.endsAt).toLocaleString()}. Every view is recorded in the
+                    audit trail under grant {supportQuery.data.grantId}.
                   </Alert>
                   {supportGrant && (
                     <Card elevation={0} sx={{ borderRadius: 2, border: 1, borderColor: 'divider' }}>
@@ -397,7 +397,9 @@ export function TenantDetailPage() {
                         <TableBody>
                           {supportQuery.data.settings.length === 0 && (
                             <TableRow>
-                              <TableCell colSpan={4}>No settings changed from the platform defaults.</TableCell>
+                              <TableCell colSpan={4}>
+                                No settings changed from the platform defaults.
+                              </TableCell>
                             </TableRow>
                           )}
                           {supportQuery.data.settings.map((s) => (
@@ -477,7 +479,9 @@ export function TenantDetailPage() {
                       {(supportLogQuery.data?.data ?? []).map((e, i) => (
                         <TableRow key={`${e.occurredAt}-${i}`}>
                           <TableCell>{new Date(e.occurredAt).toLocaleString()}</TableCell>
-                          <TableCell>{e.action === 'platform.support_view_read' ? 'Viewed' : 'Refused'}</TableCell>
+                          <TableCell>
+                            {e.action === 'platform.support_view_read' ? 'Viewed' : 'Refused'}
+                          </TableCell>
                           <TableCell>{e.operatorName ?? e.operatorId}</TableCell>
                           <TableCell>{e.grantId ?? <NotSet />}</TableCell>
                         </TableRow>
@@ -530,7 +534,9 @@ export function TenantDetailPage() {
                     {
                       id: 'default',
                       header: 'Platform default',
-                      render: (flag) => <Chip label={onOff(flag.defaultValue)} size="small" variant="outlined" />,
+                      render: (flag) => (
+                        <Chip label={onOff(flag.defaultValue)} size="small" variant="outlined" />
+                      ),
                     },
                     {
                       id: 'tenant',
@@ -565,7 +571,11 @@ export function TenantDetailPage() {
                       id: 'changed',
                       header: 'Last change',
                       render: (flag) =>
-                        flag.updatedAt ? `${new Date(flag.updatedAt).toLocaleString()} by ${flag.updatedBy}` : <NotSet />,
+                        flag.updatedAt ? (
+                          `${new Date(flag.updatedAt).toLocaleString()} by ${flag.updatedBy}`
+                        ) : (
+                          <NotSet />
+                        ),
                     },
                   ]}
                 />
