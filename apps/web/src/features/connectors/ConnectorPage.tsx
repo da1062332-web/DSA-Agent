@@ -273,13 +273,19 @@ export function ConnectorPage() {
 
   // The passed verifications for the selected connector, for the activation dialog. Read only while the dialog is open, and only by a user
   // who may read verifications. Activation still checks the record on the server.
-  const canReadVerifications = hasPermission(me.data, 'verification.read');
+  // A connector.manage holder (who may activate) reads this connector's own checks from the connector route, so the tenant administrator,
+  // who holds no verification.read (migration 0104), can still choose the check. Everyone else needs verification.read.
+  const canManageConnector = hasPermission(me.data, 'connector.manage');
+  const canReadVerifications = canManageConnector || hasPermission(me.data, 'verification.read');
   const passedVerificationsQuery = useQuery({
-    queryKey: ['verifications', 'VERIFIED', selectedConnector?.id],
+    queryKey: ['verifications', 'VERIFIED', selectedConnector?.id, canManageConnector],
     queryFn: async () => {
       if (!selectedConnector) return [];
+      const id = encodeURIComponent(selectedConnector.id);
       const res = await apiFetch<{ data: VerificationRow[] }>(
-        `/v1/verifications?result=VERIFIED&subjectId=${encodeURIComponent(selectedConnector.id)}&limit=200`,
+        canManageConnector
+          ? `/v1/connectors/${id}/kyc-checks`
+          : `/v1/verifications?result=VERIFIED&subjectId=${id}&limit=200`,
       );
       return res.data;
     },

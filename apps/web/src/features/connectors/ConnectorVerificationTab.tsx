@@ -84,13 +84,16 @@ export function ConnectorVerificationTab({
   });
   const checks = useQuery<KycCheckRow[]>({
     queryKey: ['connector-kyc-checks', connector.id],
+    // Whoever may activate the connector reads its checks from the connector route (no verification.read needed); others use the list.
     queryFn: async () =>
       (
         await apiFetch<{ data: KycCheckRow[] }>(
-          `/v1/verifications?subjectType=CONNECTOR&subjectId=${encodeURIComponent(connector.id)}&limit=200`,
+          canManage
+            ? `/v1/connectors/${encodeURIComponent(connector.id)}/kyc-checks`
+            : `/v1/verifications?subjectType=CONNECTOR&subjectId=${encodeURIComponent(connector.id)}&limit=200`,
         )
       ).data,
-    enabled: canReadChecks,
+    enabled: canReadChecks || canManage,
   });
 
   const refresh = () => {
@@ -260,7 +263,7 @@ export function ConnectorVerificationTab({
       <Typography variant="subtitle2" fontWeight={700}>
         KYC checks
       </Typography>
-      {!canReadChecks ? (
+      {!(canReadChecks || canManage) ? (
         <Typography variant="body2" color="text.secondary">
           Reading the checks needs verification.read.
         </Typography>
