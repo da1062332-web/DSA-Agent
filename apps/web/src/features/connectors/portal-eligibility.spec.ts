@@ -6,7 +6,10 @@ import {
   portalDataOpen,
   portalNotice,
   portalNoticeSeverity,
+  portalOffMessage,
   portalTableText,
+  sectionOn,
+  visiblePortalTabs,
   type PortalEligibility,
 } from './portal-eligibility';
 
@@ -78,5 +81,59 @@ describe('portal table text (an empty table says why)', () => {
   it('is loading or empty once the portal is open', () => {
     expect(portalTableText(true, false, LOADING, EMPTY, true)).toBe(LOADING);
     expect(portalTableText(true, false, LOADING, EMPTY, false)).toBe(EMPTY);
+  });
+});
+
+describe('F-09 the partner portal switch (what a partner is told, and which sections show)', () => {
+  const off = (issue: string, message: string) =>
+    new ApiError('MODULE_NOT_ENABLED', 403, message, undefined, [{ issue } as never]);
+
+  it('TEST-PPS-WEB-01 a portal the owner switched off shows the owner-set message as it came from the server', () => {
+    const e = off(
+      'PARTNER_PORTAL_OFF',
+      'Your DSA has switched off the partner portal; contact them for your statement.',
+    );
+    expect(portalNotice(undefined, e)).toBe(
+      'Your DSA has switched off the partner portal; contact them for your statement.',
+    );
+    expect(portalOffMessage(e)).toBe(
+      'Your DSA has switched off the partner portal; contact them for your statement.',
+    );
+  });
+
+  it('TEST-PPS-WEB-02 a portal the platform took out of the plan gets a plain sentence, not the module code', () => {
+    const e = off('MODULE_NOT_ENABLED', 'MOD-CPT is not enabled for this tenant.');
+    expect(portalNotice(undefined, e)).toBe('The partner portal is not available. Please contact your DSA.');
+  });
+
+  it('TEST-PPS-WEB-03 only a MODULE_NOT_ENABLED refusal is read as the portal being off', () => {
+    expect(portalOffMessage(new ApiError('FORBIDDEN', 403, 'no'))).toBeNull();
+    expect(portalOffMessage(new Error('x'))).toBeNull();
+    expect(portalOffMessage(null)).toBeNull();
+  });
+
+  it('TEST-PPS-WEB-04 a section is on until the list says otherwise, and off only when it says so', () => {
+    expect(sectionOn(null, 'earnings')).toBe(true);
+    expect(sectionOn(undefined, 'earnings')).toBe(true);
+    const all = {
+      submitLeads: true,
+      trackCases: true,
+      earnings: false,
+      rateCard: true,
+      disputes: true,
+      payoutRequests: true,
+      documentUpload: true,
+      selfSignUp: false,
+    };
+    expect(sectionOn(all, 'earnings')).toBe(false);
+    expect(sectionOn(all, 'trackCases')).toBe(true);
+  });
+
+  it('TEST-PPS-WEB-05 the tabs a partner sees follow the sections that are on', () => {
+    const none = visiblePortalTabs({ trackCases: false, earnings: false, disputes: false });
+    expect(none).toEqual([]);
+    const some = visiblePortalTabs({ trackCases: true, earnings: false, disputes: true });
+    expect(some.map((t) => t.label)).toEqual(['My Referrals', 'Disputes']);
+    expect(visiblePortalTabs(null).map((t) => t.value)).toEqual([0, 1, 2]);
   });
 });

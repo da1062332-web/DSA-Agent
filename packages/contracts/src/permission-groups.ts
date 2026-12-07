@@ -322,6 +322,11 @@ export const PERMISSION_GROUPS: readonly PermissionModuleGroup[] = [
           'connector.dispute_resolve',
         ],
       },
+      {
+        id: 'partner-portal',
+        label: 'Partner portal',
+        codes: ['partner_portal.manage', 'partner_signup.approve'],
+      },
       { id: 'partner-api', label: 'Partner API', codes: ['partner.lead_ingest', 'partner.application_read'] },
     ],
   },

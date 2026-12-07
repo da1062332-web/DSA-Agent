@@ -43,6 +43,8 @@ import {
   createStalenessJobHandler,
 } from './modules/origination/lender-cases/staleness-job';
 import { SUPPORT_SLA_JOB, createSupportSlaJobHandler } from './modules/support/sla-job'; // P4-12 (Dipanshu)
+import { VISIT_DAY_END_JOB } from './modules/crm/visits/service';
+import { createVisitDayEndJobHandler } from './modules/crm/visits/day-end-job'; // F-06 (Bhushan)
 import { createAutoReviewHandler } from './modules/origination/applications/auto-review';
 import { AUTO_REVIEW_JOB } from './modules/origination/applications/auto-review-rules';
 
@@ -95,6 +97,8 @@ globalJobQueue.registerHandler(BANK_ANALYSIS_POLL_JOB, createBankAnalysisPollHan
 // registering it here is all the worker does; the first run is booked by the first lender status import that
 // commits for a tenant (ensureStalenessJobScheduled), which keeps the worker out of enumerating tenants.
 globalJobQueue.registerHandler(LENDER_CASE_STALENESS_JOB, createStalenessJobHandler(deps));
+// F-06 (Bhushan): marks a day's unvisited field visits MISSED and raises one follow-up task each; booked when a plan for the date is made.
+globalJobQueue.registerHandler(VISIT_DAY_END_JOB, createVisitDayEndJobHandler(deps));
 // P4-08: one stage message (SMS, email or WhatsApp) for one event; the handler sends it through the guarded messaging service.
 globalJobQueue.registerHandler(STAGE_MESSAGE_JOB, createStageMessageJobHandler(deps));
 // P4-08: one step of one drip enrolment; it re-checks every stop condition before it sends.

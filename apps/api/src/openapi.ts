@@ -32,6 +32,8 @@ import { registerPaths as paths_crm_customers } from './modules/crm/customers/op
 import { registerPaths as paths_crm_leads } from './modules/crm/leads/openapi-paths';
 import { registerPaths as paths_crm_messaging } from './modules/crm/messaging/openapi-paths';
 import { registerPaths as paths_crm_tasks } from './modules/crm/tasks/openapi-paths';
+import { registerPaths as paths_crm_visits } from './modules/crm/visits/openapi-paths';
+import { registerPaths as paths_partner_portal } from './modules/partner-portal/openapi-paths';
 import { registerPaths as paths_crm_workforce } from './modules/crm/workforce/openapi-paths';
 import { registerPaths as paths_finance } from './modules/finance/openapi-paths';
 import { registerPaths as paths_integrations } from './modules/integrations/openapi-paths';
@@ -82,6 +84,8 @@ const PATH_MODULES = [
   paths_crm_leads,
   paths_crm_messaging,
   paths_crm_tasks,
+  paths_crm_visits,
+  paths_partner_portal,
   paths_crm_workforce,
   paths_finance,
   paths_integrations,
