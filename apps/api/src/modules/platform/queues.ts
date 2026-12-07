@@ -221,7 +221,11 @@ export function registerQueueRoutes(router: Router, deps: ApiDeps): void {
 
     const queue = await deps.txRunner.withTenantTx(ctx, async (tx) => {
       const current = await loadForUpdate(tx, 'work_queue', req.params.id, 'Work queue');
-      const used = requirePermissionForBranch(ctx, MEMBER_ADMIN, (current.branch_id as string | null) ?? null);
+      const used = requirePermissionForBranch(
+        ctx,
+        MEMBER_ADMIN,
+        (current.branch_id as string | null) ?? null,
+      );
       await requireActiveUsers(tx, [...wanted.keys()], 'members');
 
       const active = await sql<{ id: string; user_id: string; can_pick: boolean; can_assign: boolean }>`

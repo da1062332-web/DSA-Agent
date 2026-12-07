@@ -13,7 +13,8 @@ import {
 } from '@dsa/contracts';
 import { sql } from 'kysely';
 import type { ChannelAdapter } from './channel-adapter';
-import { isQuietAt } from './quiet-hours';
+import { isOutsideContactHours } from '@dsa/contracts';
+import { DEFAULT_QUIET_END_HOUR, DEFAULT_QUIET_START_HOUR, isQuietAt } from './quiet-hours';
 
 export interface EligibilityResult {
   eligible: boolean;
@@ -29,7 +30,7 @@ export interface EligibilityResult {
 export interface GuardOptions {
   bypassQuietHoursForTest?: boolean;
   defaultTimezone?: string;
-  quietHoursStartHour?: number; // 21 (9 PM)
+  quietHoursStartHour?: number; // 19 (7 PM), RBI 101N
   quietHoursEndHour?: number; // 9 (9 AM)
   frequencyCapPerHour?: number; // default 5
 }
@@ -197,19 +198,20 @@ export class SendEligibilityGuard {
 
   /**
    * Evaluates if the current evaluation time falls within quiet hours.
-   * Default: 21:00 to 09:00 in tenant's configured timezone.
+   * Default: 19:00 to 09:00 in tenant's configured timezone (RBI 101N contact window 09:00 to 19:00, from 1 January 2027).
+   * A configured window can only add quiet time: the regulatory window applies whatever a calendar says.
    */
   isWithinQuietHours(
     now: Date,
     timezone = 'Asia/Kolkata',
-    startHour = this.options.quietHoursStartHour ?? 21,
-    endHour = this.options.quietHoursEndHour ?? 9,
+    startHour = this.options.quietHoursStartHour ?? DEFAULT_QUIET_START_HOUR,
+    endHour = this.options.quietHoursEndHour ?? DEFAULT_QUIET_END_HOUR,
   ): boolean {
     if (this.options.bypassQuietHoursForTest) {
       return false;
     }
     // One definition (quiet-hours.ts), shared with the jobs that book a message for the next time it is allowed. It fails closed.
-    return isQuietAt(now, timezone, startHour, endHour);
+    return isQuietAt(now, timezone, startHour, endHour) || isOutsideContactHours(now, timezone);
   }
 
   /**
@@ -304,8 +306,8 @@ export class SendEligibilityGuard {
 
     // 5. Quiet hours check (ENT-015 business calendar / tenant timezone)
     let tenantTimezone = this.options.defaultTimezone;
-    let quietStart = this.options.quietHoursStartHour ?? 21;
-    let quietEnd = this.options.quietHoursEndHour ?? 9;
+    let quietStart = this.options.quietHoursStartHour ?? DEFAULT_QUIET_START_HOUR;
+    let quietEnd = this.options.quietHoursEndHour ?? DEFAULT_QUIET_END_HOUR;
 
     if (tx) {
       try {
@@ -395,7 +397,9 @@ export class SendEligibilityGuard {
           providerTemplateId: row.provider_template_id,
           version: row.version,
           status: row.status as MessageTemplate['status'],
-          providerStatus: (row.provider_status ?? 'NOT_SUBMITTED') as NonNullable<MessageTemplate['providerStatus']>,
+          providerStatus: (row.provider_status ?? 'NOT_SUBMITTED') as NonNullable<
+            MessageTemplate['providerStatus']
+          >,
           providerStatusReason: row.provider_status_reason,
           providerStatusAt: row.provider_status_at ? new Date(row.provider_status_at).toISOString() : null,
           dltEntityId: row.dlt_entity_id,
@@ -515,7 +519,12 @@ export class SendEligibilityGuard {
       // 8. Consent: an ACTIVE, unexpired consent for the purpose, held by the lead itself, or for a customer or application by
       // the customer or by a lead that converted into it (consents captured before conversion stay valid).
       const purpose = template.category === 'MARKETING' ? 'MARKETING' : 'CONTACT';
-      const consentRes = await sql<{ id: string; status: string; expires_at: Date | null; captured_at: Date }>`
+      const consentRes = await sql<{
+        id: string;
+        status: string;
+        expires_at: Date | null;
+        captured_at: Date;
+      }>`
         SELECT c.id, c.status, c.expires_at, c.captured_at FROM app.consent_record c
          WHERE c.tenant_id = ${tenantId}
            AND c.purpose = ${purpose}
@@ -534,7 +543,9 @@ export class SendEligibilityGuard {
         return blocked('CONSENT_REQUIRED', `Active consent record for purpose ${purpose} is required`);
       }
       const withdrawn = rows.find((r) => r.status === 'WITHDRAWN');
-      const active = rows.find((r) => r.status === 'ACTIVE' && (!r.expires_at || new Date(r.expires_at) >= ctx.now));
+      const active = rows.find(
+        (r) => r.status === 'ACTIVE' && (!r.expires_at || new Date(r.expires_at) >= ctx.now),
+      );
 
       if (withdrawn && (!active || new Date(withdrawn.captured_at) >= new Date(active.captured_at))) {
         return blocked('CONSENT_WITHDRAWN', `Consent for purpose ${purpose} has been withdrawn`);

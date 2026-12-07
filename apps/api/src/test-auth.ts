@@ -42,7 +42,10 @@ function decodeLogin(login: string): string {
  * True when the database is on this machine, or on a host the developer approved for an isolated test database.
  * The shared project is refused even when its host is listed.
  */
-export function isApprovedTestDatabase(databaseUrl: string | undefined, approvedHosts: string | undefined): boolean {
+export function isApprovedTestDatabase(
+  databaseUrl: string | undefined,
+  approvedHosts: string | undefined,
+): boolean {
   if (!databaseUrl) return false;
   let host: string;
   let login: string;
@@ -77,7 +80,11 @@ export function testAuthProblems(env: TestAuthSettings): string[] {
     );
   }
   const secret = env.BYPASS_JWT_SECRET ?? '';
-  if (secret.length < MIN_SECRET_LENGTH || PUBLISHED_SECRETS.has(secret) || secret === env.SUPABASE_JWT_SECRET) {
+  if (
+    secret.length < MIN_SECRET_LENGTH ||
+    PUBLISHED_SECRETS.has(secret) ||
+    secret === env.SUPABASE_JWT_SECRET
+  ) {
     problems.push(
       `BYPASS_JWT_SECRET must be set, unique, at least ${MIN_SECRET_LENGTH} characters, and different from SUPABASE_JWT_SECRET`,
     );

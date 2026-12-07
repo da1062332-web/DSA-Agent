@@ -62,9 +62,7 @@ function formatFieldLabel(key: string): string {
   if (KNOWN_FIELD_LABELS[normalized]) {
     return KNOWN_FIELD_LABELS[normalized];
   }
-  return key
-    .replace(/[_-]/g, ' ')
-    .replace(/\b\w/g, (c) => c.toUpperCase());
+  return key.replace(/[_-]/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
 function formatPurposeLabel(purpose: string): string {
@@ -434,7 +432,10 @@ export function PrivacyDashboard(): React.ReactElement {
                     header: 'Application',
                     render: (r) => (
                       <Box>
-                        <ApplicationName id={r.subjectId} typographyProps={{ fontWeight: 600, variant: 'body2' }} />
+                        <ApplicationName
+                          id={r.subjectId}
+                          typographyProps={{ fontWeight: 600, variant: 'body2' }}
+                        />
                       </Box>
                     ),
                   },
@@ -444,15 +445,26 @@ export function PrivacyDashboard(): React.ReactElement {
                     render: (r) => (
                       <Box>
                         {r.recipientType === 'LENDER' || r.recipientType === 'CO_LENDER' ? (
-                          <LenderName id={r.recipientId} typographyProps={{ fontWeight: 600, variant: 'body2' }} />
+                          <LenderName
+                            id={r.recipientId}
+                            typographyProps={{ fontWeight: 600, variant: 'body2' }}
+                          />
                         ) : (
                           <Typography variant="body2" fontWeight={600}>
                             {r.recipientType.replace(/_/g, ' ')}
                           </Typography>
                         )}
                         <Stack direction="row" spacing={0.5} alignItems="center" sx={{ mt: 0.25 }}>
-                          <Chip label={r.recipientType} size="small" variant="outlined" sx={{ height: 18, fontSize: 10 }} />
-                          <Typography variant="caption" sx={{ fontFamily: 'monospace', color: 'text.secondary' }}>
+                          <Chip
+                            label={r.recipientType}
+                            size="small"
+                            variant="outlined"
+                            sx={{ height: 18, fontSize: 10 }}
+                          />
+                          <Typography
+                            variant="caption"
+                            sx={{ fontFamily: 'monospace', color: 'text.secondary' }}
+                          >
                             {r.recipientType.replace(/_/g, ' ')}
                           </Typography>
                         </Stack>
@@ -476,7 +488,11 @@ export function PrivacyDashboard(): React.ReactElement {
                   {
                     id: 'shared',
                     header: 'Shared At',
-                    render: (r) => <Box sx={{ whiteSpace: 'nowrap', fontSize: 13 }}>{new Date(r.sharedAt).toLocaleString()}</Box>,
+                    render: (r) => (
+                      <Box sx={{ whiteSpace: 'nowrap', fontSize: 13 }}>
+                        {new Date(r.sharedAt).toLocaleString()}
+                      </Box>
+                    ),
                   },
                   {
                     id: 'actions',
@@ -759,7 +775,15 @@ export function PrivacyDashboard(): React.ReactElement {
                         label={p.tier}
                         size="small"
                         color={
-                          p.tier === 'S4' ? 'error' : p.tier === 'S3' ? 'warning' : p.tier === 'S2' ? 'info' : p.tier === 'S1' ? 'primary' : 'default'
+                          p.tier === 'S4'
+                            ? 'error'
+                            : p.tier === 'S3'
+                              ? 'warning'
+                              : p.tier === 'S2'
+                                ? 'info'
+                                : p.tier === 'S1'
+                                  ? 'primary'
+                                  : 'default'
                         }
                         sx={{ fontWeight: 700, height: 22 }}
                       />
@@ -768,12 +792,21 @@ export function PrivacyDashboard(): React.ReactElement {
                   {
                     id: 'field',
                     header: 'Field Category',
-                    render: (p) => <Box sx={{ fontFamily: 'monospace', fontWeight: 600, fontSize: 13 }}>{p.field}</Box>,
+                    render: (p) => (
+                      <Box sx={{ fontFamily: 'monospace', fontWeight: 600, fontSize: 13 }}>{p.field}</Box>
+                    ),
                   },
                   {
                     id: 'strategy',
                     header: 'Protection Strategy',
-                    render: (p) => <Chip label={p.strategy} size="small" variant="outlined" sx={{ height: 20, fontSize: 11 }} />,
+                    render: (p) => (
+                      <Chip
+                        label={p.strategy}
+                        size="small"
+                        variant="outlined"
+                        sx={{ height: 20, fontSize: 11 }}
+                      />
+                    ),
                   },
                   {
                     id: 'description',
@@ -874,7 +907,8 @@ export function PrivacyDashboard(): React.ReactElement {
               <Typography variant="subtitle2" fontWeight={700}>
                 Retention notice: hard deletion is not yet enabled
               </Typography>
-              Retention schedules below are proposed baselines. Hard deletion stays disabled until a formal legal opinion on retention is received.
+              Retention schedules below are proposed baselines. Hard deletion stays disabled until a formal
+              legal opinion on retention is received.
             </Alert>
 
             <Grid container spacing={3}>
@@ -1060,194 +1094,215 @@ export function PrivacyDashboard(): React.ReactElement {
           </Typography>
         </DialogTitle>
         <DialogContent dividers>
-          {selectedRecord && (() => {
-            const fields: string[] = Array.isArray(selectedRecord.items?.fields)
-              ? selectedRecord.items.fields
-              : [];
-            const checklistItems: string[] = Array.isArray(selectedRecord.items?.checklistItemIds)
-              ? selectedRecord.items.checklistItemIds
-              : [];
+          {selectedRecord &&
+            (() => {
+              const fields: string[] = Array.isArray(selectedRecord.items?.fields)
+                ? selectedRecord.items.fields
+                : [];
+              const checklistItems: string[] = Array.isArray(selectedRecord.items?.checklistItemIds)
+                ? selectedRecord.items.checklistItemIds
+                : [];
 
-            return (
-              <Stack spacing={2.5}>
-                {/* Verified Consent & Legal Basis Card */}
-                <Paper
-                  elevation={0}
-                  sx={{
-                    p: 1.75,
-                    border: '1px solid',
-                    borderColor: 'success.main',
-                    borderRadius: 2,
-                    bgcolor: (theme) => (theme.palette.mode === 'dark' ? 'rgba(46, 125, 50, 0.15)' : '#f0fdf4'),
-                  }}
-                >
-                  <Stack direction="row" spacing={1.5} alignItems="center">
-                    <Box
-                      sx={{
-                        width: 10,
-                        height: 10,
-                        borderRadius: '50%',
-                        bgcolor: 'success.main',
-                        flexShrink: 0,
-                      }}
-                    />
-                    <Box sx={{ flex: 1 }}>
-                      <Typography variant="body2" fontWeight={700} color="success.main">
-                        Customer Consent Verified
-                      </Typography>
-                      <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.25 }}>
-                        Authorized under Consent ID:{' '}
-                        <Box component="span" sx={{ fontFamily: 'monospace', fontWeight: 600 }}>
-                          {selectedRecord.consentIds.join(', ')}
-                        </Box>
-                      </Typography>
-                    </Box>
-                  </Stack>
-                </Paper>
-
-                {/* Transfer Summary Grid */}
-                <Grid container spacing={2}>
-                  <Grid item xs={6}>
-                    <Typography variant="caption" color="text.secondary" fontWeight={600}>
-                      RECIPIENT LENDER
-                    </Typography>
-                    <Box sx={{ mt: 0.5 }}>
-                      {selectedRecord.recipientType === 'LENDER' || selectedRecord.recipientType === 'CO_LENDER' ? (
-                        <LenderName id={selectedRecord.recipientId} typographyProps={{ fontWeight: 600, variant: 'body2' }} />
-                      ) : (
-                        <Typography variant="body2" fontWeight={600}>
-                          {selectedRecord.recipientType.replace(/_/g, ' ')}
+              return (
+                <Stack spacing={2.5}>
+                  {/* Verified Consent & Legal Basis Card */}
+                  <Paper
+                    elevation={0}
+                    sx={{
+                      p: 1.75,
+                      border: '1px solid',
+                      borderColor: 'success.main',
+                      borderRadius: 2,
+                      bgcolor: (theme) =>
+                        theme.palette.mode === 'dark' ? 'rgba(46, 125, 50, 0.15)' : '#f0fdf4',
+                    }}
+                  >
+                    <Stack direction="row" spacing={1.5} alignItems="center">
+                      <Box
+                        sx={{
+                          width: 10,
+                          height: 10,
+                          borderRadius: '50%',
+                          bgcolor: 'success.main',
+                          flexShrink: 0,
+                        }}
+                      />
+                      <Box sx={{ flex: 1 }}>
+                        <Typography variant="body2" fontWeight={700} color="success.main">
+                          Customer Consent Verified
                         </Typography>
-                      )}
-                      <Chip
-                        label={selectedRecord.recipientType}
-                        size="small"
-                        variant="outlined"
-                        sx={{ height: 18, fontSize: 10, mt: 0.5 }}
-                      />
-                    </Box>
-                  </Grid>
-
-                  <Grid item xs={6}>
-                    <Typography variant="caption" color="text.secondary" fontWeight={600}>
-                      PURPOSE
-                    </Typography>
-                    <Typography variant="body2" fontWeight={600} sx={{ mt: 0.5 }}>
-                      {formatPurposeLabel(selectedRecord.purpose)}
-                    </Typography>
-                  </Grid>
-
-                  <Grid item xs={6}>
-                    <Typography variant="caption" color="text.secondary" fontWeight={600}>
-                      TRANSMISSION CHANNEL
-                    </Typography>
-                    <Box sx={{ mt: 0.5 }}>
-                      <Chip
-                        label={selectedRecord.channel}
-                        size="small"
-                        color="primary"
-                        variant="outlined"
-                        sx={{ fontWeight: 600, height: 22, fontSize: 11 }}
-                      />
-                    </Box>
-                  </Grid>
-
-                  <Grid item xs={6}>
-                    <Typography variant="caption" color="text.secondary" fontWeight={600}>
-                      SOURCE REFERENCE
-                    </Typography>
-                    <Typography variant="body2" sx={{ fontFamily: 'monospace', fontSize: 13, mt: 0.5 }}>
-                      {selectedRecord.sourceRef}
-                    </Typography>
-                  </Grid>
-                </Grid>
-
-                <Divider />
-
-                {/* Shared Data - User Friendly Badges */}
-                <Box>
-                  <Typography variant="caption" color="text.secondary" fontWeight={700} sx={{ display: 'block', mb: 0.5 }}>
-                    SHARED PERSONAL DATA (MINIMIZATION COMPLIANT)
-                  </Typography>
-                  <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1.5 }}>
-                    Only these specific field categories were shared with the lender (raw values are never stored in audit logs):
-                  </Typography>
-
-                  {fields.length > 0 ? (
-                    <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap sx={{ mb: 1 }}>
-                      {fields.map((field) => (
-                        <Chip
-                          key={field}
-                          label={formatFieldLabel(field)}
-                          size="small"
-                          color="info"
-                          variant="filled"
-                          sx={{ fontWeight: 600, fontSize: 12 }}
-                        />
-                      ))}
+                        <Typography
+                          variant="caption"
+                          color="text.secondary"
+                          sx={{ display: 'block', mt: 0.25 }}
+                        >
+                          Authorized under Consent ID:{' '}
+                          <Box component="span" sx={{ fontFamily: 'monospace', fontWeight: 600 }}>
+                            {selectedRecord.consentIds.join(', ')}
+                          </Box>
+                        </Typography>
+                      </Box>
                     </Stack>
-                  ) : (
-                    <Typography variant="body2" color="text.secondary" fontStyle="italic">
-                      No personal profile fields listed.
-                    </Typography>
-                  )}
+                  </Paper>
 
-                  {checklistItems.length > 0 && (
-                    <Box sx={{ mt: 1.5 }}>
-                      <Typography variant="caption" color="text.secondary" fontWeight={600} sx={{ display: 'block', mb: 0.5 }}>
-                        Checklist Documents Attached:
+                  {/* Transfer Summary Grid */}
+                  <Grid container spacing={2}>
+                    <Grid item xs={6}>
+                      <Typography variant="caption" color="text.secondary" fontWeight={600}>
+                        RECIPIENT LENDER
                       </Typography>
-                      <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
-                        {checklistItems.map((docId) => (
+                      <Box sx={{ mt: 0.5 }}>
+                        {selectedRecord.recipientType === 'LENDER' ||
+                        selectedRecord.recipientType === 'CO_LENDER' ? (
+                          <LenderName
+                            id={selectedRecord.recipientId}
+                            typographyProps={{ fontWeight: 600, variant: 'body2' }}
+                          />
+                        ) : (
+                          <Typography variant="body2" fontWeight={600}>
+                            {selectedRecord.recipientType.replace(/_/g, ' ')}
+                          </Typography>
+                        )}
+                        <Chip
+                          label={selectedRecord.recipientType}
+                          size="small"
+                          variant="outlined"
+                          sx={{ height: 18, fontSize: 10, mt: 0.5 }}
+                        />
+                      </Box>
+                    </Grid>
+
+                    <Grid item xs={6}>
+                      <Typography variant="caption" color="text.secondary" fontWeight={600}>
+                        PURPOSE
+                      </Typography>
+                      <Typography variant="body2" fontWeight={600} sx={{ mt: 0.5 }}>
+                        {formatPurposeLabel(selectedRecord.purpose)}
+                      </Typography>
+                    </Grid>
+
+                    <Grid item xs={6}>
+                      <Typography variant="caption" color="text.secondary" fontWeight={600}>
+                        TRANSMISSION CHANNEL
+                      </Typography>
+                      <Box sx={{ mt: 0.5 }}>
+                        <Chip
+                          label={selectedRecord.channel}
+                          size="small"
+                          color="primary"
+                          variant="outlined"
+                          sx={{ fontWeight: 600, height: 22, fontSize: 11 }}
+                        />
+                      </Box>
+                    </Grid>
+
+                    <Grid item xs={6}>
+                      <Typography variant="caption" color="text.secondary" fontWeight={600}>
+                        SOURCE REFERENCE
+                      </Typography>
+                      <Typography variant="body2" sx={{ fontFamily: 'monospace', fontSize: 13, mt: 0.5 }}>
+                        {selectedRecord.sourceRef}
+                      </Typography>
+                    </Grid>
+                  </Grid>
+
+                  <Divider />
+
+                  {/* Shared Data - User Friendly Badges */}
+                  <Box>
+                    <Typography
+                      variant="caption"
+                      color="text.secondary"
+                      fontWeight={700}
+                      sx={{ display: 'block', mb: 0.5 }}
+                    >
+                      SHARED PERSONAL DATA (MINIMIZATION COMPLIANT)
+                    </Typography>
+                    <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1.5 }}>
+                      Only these specific field categories were shared with the lender (raw values are never
+                      stored in audit logs):
+                    </Typography>
+
+                    {fields.length > 0 ? (
+                      <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap sx={{ mb: 1 }}>
+                        {fields.map((field) => (
                           <Chip
-                            key={docId}
-                            label={docId}
+                            key={field}
+                            label={formatFieldLabel(field)}
                             size="small"
-                            variant="outlined"
-                            sx={{ fontFamily: 'monospace', fontSize: 11 }}
+                            color="info"
+                            variant="filled"
+                            sx={{ fontWeight: 600, fontSize: 12 }}
                           />
                         ))}
                       </Stack>
-                    </Box>
-                  )}
-                </Box>
+                    ) : (
+                      <Typography variant="body2" color="text.secondary" fontStyle="italic">
+                        No personal profile fields listed.
+                      </Typography>
+                    )}
 
-                <Divider />
-
-                {/* Technical / Audit Details Collapsible */}
-                <Box>
-                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <Button
-                      size="small"
-                      variant="text"
-                      onClick={() => setShowRawJson((prev) => !prev)}
-                      sx={{ fontSize: 11, textTransform: 'none', py: 0 }}
-                    >
-                      {showRawJson ? 'Hide Technical JSON' : 'View Technical JSON'}
-                    </Button>
+                    {checklistItems.length > 0 && (
+                      <Box sx={{ mt: 1.5 }}>
+                        <Typography
+                          variant="caption"
+                          color="text.secondary"
+                          fontWeight={600}
+                          sx={{ display: 'block', mb: 0.5 }}
+                        >
+                          Checklist Documents Attached:
+                        </Typography>
+                        <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+                          {checklistItems.map((docId) => (
+                            <Chip
+                              key={docId}
+                              label={docId}
+                              size="small"
+                              variant="outlined"
+                              sx={{ fontFamily: 'monospace', fontSize: 11 }}
+                            />
+                          ))}
+                        </Stack>
+                      </Box>
+                    )}
                   </Box>
 
-                  <Collapse in={showRawJson}>
-                    <Paper
-                      elevation={0}
-                      sx={{
-                        mt: 1.5,
-                        p: 1.5,
-                        bgcolor: 'background.default',
-                        border: '1px solid',
-                        borderColor: 'divider',
-                        borderRadius: 1.5,
-                      }}
-                    >
-                      <pre style={{ margin: 0, fontSize: 11, fontFamily: 'monospace', overflow: 'auto' }}>
-                        {JSON.stringify(selectedRecord.items, null, 2)}
-                      </pre>
-                    </Paper>
-                  </Collapse>
-                </Box>
-              </Stack>
-            );
-          })()}
+                  <Divider />
+
+                  {/* Technical / Audit Details Collapsible */}
+                  <Box>
+                    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <Button
+                        size="small"
+                        variant="text"
+                        onClick={() => setShowRawJson((prev) => !prev)}
+                        sx={{ fontSize: 11, textTransform: 'none', py: 0 }}
+                      >
+                        {showRawJson ? 'Hide Technical JSON' : 'View Technical JSON'}
+                      </Button>
+                    </Box>
+
+                    <Collapse in={showRawJson}>
+                      <Paper
+                        elevation={0}
+                        sx={{
+                          mt: 1.5,
+                          p: 1.5,
+                          bgcolor: 'background.default',
+                          border: '1px solid',
+                          borderColor: 'divider',
+                          borderRadius: 1.5,
+                        }}
+                      >
+                        <pre style={{ margin: 0, fontSize: 11, fontFamily: 'monospace', overflow: 'auto' }}>
+                          {JSON.stringify(selectedRecord.items, null, 2)}
+                        </pre>
+                      </Paper>
+                    </Collapse>
+                  </Box>
+                </Stack>
+              );
+            })()}
         </DialogContent>
         <DialogActions sx={{ px: 3, py: 2 }}>
           <Button

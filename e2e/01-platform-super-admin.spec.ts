@@ -208,7 +208,10 @@ test.describe('Persona 01: Platform Super Admin (ROLE-PLATFORM-SUPERADMIN)', () 
     await platformPage.pause(1500);
 
     // 3. Switch to Background Jobs Tab
-    await platformPage.showBanner('Background Jobs Tab', 'Monitoring queue throughput and dead-letter backlog');
+    await platformPage.showBanner(
+      'Background Jobs Tab',
+      'Monitoring queue throughput and dead-letter backlog',
+    );
     await expect(platformPage.jobsTab).toBeVisible();
     await platformPage.switchToJobsTab();
 
@@ -238,7 +241,10 @@ test.describe('Persona 01: Platform Super Admin (ROLE-PLATFORM-SUPERADMIN)', () 
     await platformPage.pause(1500);
 
     // 3. Zero Business Data Policy (Notion Roles §1): the platform realm reaches no tenant lending, CRM or finance screen
-    await platformPage.showBanner('Access Boundary Check', 'Attempting direct navigation to tenant borrower loans');
+    await platformPage.showBanner(
+      'Access Boundary Check',
+      'Attempting direct navigation to tenant borrower loans',
+    );
     for (const path of ['/applications', '/leads', '/customers', '/payouts', '/audit']) {
       await platformPage.expectForbidden(path);
     }

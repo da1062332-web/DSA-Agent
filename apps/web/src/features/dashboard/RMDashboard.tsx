@@ -36,16 +36,20 @@ import { displayMobile } from '../../shell/display';
 export function RMDashboard() {
   const [dateScope, setDateScope] = useState<DateRangeScope>('month');
 
-  const { data: leadsData, isLoading: leadsLoading, isError: leadsError } = useQuery({
+  const {
+    data: leadsData,
+    isLoading: leadsLoading,
+    isError: leadsError,
+  } = useQuery({
     queryKey: ['rm-dashboard-qualified-leads', dateScope],
     queryFn: () => fetchLeads({ state: 'QUALIFIED', limit: 50 }),
   });
 
-  const { data: appsData, isLoading: appsLoading, isError: appsError } = useList<Application>(
-    '/v1/applications',
-    {},
-    50,
-  );
+  const {
+    data: appsData,
+    isLoading: appsLoading,
+    isError: appsError,
+  } = useList<Application>('/v1/applications', {}, 50);
 
   const leads: LeadResource[] = leadsData?.data ?? [];
   const applications = appsData?.pages.flatMap((p) => p.data) ?? [];
@@ -72,7 +76,13 @@ export function RMDashboard() {
   ).length;
 
   const appFunnelStages = [
-    { key: 'draft', label: 'Draft Files', count: draftCount, color: '#215988', to: '/applications?status=DRAFT' },
+    {
+      key: 'draft',
+      label: 'Draft Files',
+      count: draftCount,
+      color: '#215988',
+      to: '/applications?status=DRAFT',
+    },
     {
       key: 'review',
       label: 'Under Review',
@@ -134,12 +144,7 @@ export function RMDashboard() {
             <Typography variant="h5" fontWeight={700} sx={{ letterSpacing: '-0.02em' }}>
               Relationship Manager Portal
             </Typography>
-            <Chip
-              label="RM Portfolio"
-              color="primary"
-              size="small"
-              sx={{ fontWeight: 700, fontSize: 11 }}
-            />
+            <Chip label="RM Portfolio" color="primary" size="small" sx={{ fontWeight: 700, fontSize: 11 }} />
             <Chip
               label="● Origination Sync"
               color="success"
@@ -149,12 +154,19 @@ export function RMDashboard() {
             />
           </Stack>
           <Typography variant="body2" color="text.secondary">
-            Nurture borrower relationships, convert qualified leads into origination files, and track partner connectors.
+            Nurture borrower relationships, convert qualified leads into origination files, and track partner
+            connectors.
           </Typography>
         </Box>
         <Stack direction="row" spacing={1.5} alignItems="center" flexWrap="wrap">
           <DashboardDateFilter value={dateScope} onChange={setDateScope} />
-          <Button variant="contained" color="primary" component={RouterLink} to="/applications" sx={{ fontWeight: 700 }}>
+          <Button
+            variant="contained"
+            color="primary"
+            component={RouterLink}
+            to="/applications"
+            sx={{ fontWeight: 700 }}
+          >
             + New Loan File
           </Button>
           <Button variant="outlined" component={RouterLink} to="/leads">
@@ -283,11 +295,21 @@ export function RMDashboard() {
             <Table size="small">
               <TableHead>
                 <TableRow>
-                  <TableCell sx={{ fontWeight: 700, fontSize: 11, textTransform: 'uppercase' }}>Borrower</TableCell>
-                  <TableCell sx={{ fontWeight: 700, fontSize: 11, textTransform: 'uppercase' }}>Product</TableCell>
-                  <TableCell sx={{ fontWeight: 700, fontSize: 11, textTransform: 'uppercase' }}>Mobile</TableCell>
-                  <TableCell sx={{ fontWeight: 700, fontSize: 11, textTransform: 'uppercase' }}>State</TableCell>
-                  <TableCell align="right" sx={{ fontWeight: 700, fontSize: 11, textTransform: 'uppercase' }}>Action</TableCell>
+                  <TableCell sx={{ fontWeight: 700, fontSize: 11, textTransform: 'uppercase' }}>
+                    Borrower
+                  </TableCell>
+                  <TableCell sx={{ fontWeight: 700, fontSize: 11, textTransform: 'uppercase' }}>
+                    Product
+                  </TableCell>
+                  <TableCell sx={{ fontWeight: 700, fontSize: 11, textTransform: 'uppercase' }}>
+                    Mobile
+                  </TableCell>
+                  <TableCell sx={{ fontWeight: 700, fontSize: 11, textTransform: 'uppercase' }}>
+                    State
+                  </TableCell>
+                  <TableCell align="right" sx={{ fontWeight: 700, fontSize: 11, textTransform: 'uppercase' }}>
+                    Action
+                  </TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -297,7 +319,12 @@ export function RMDashboard() {
                     <TableCell>{l.productCategory || 'LOAN'}</TableCell>
                     <TableCell>{displayMobile(l.mobileMasked) || <NotSet />}</TableCell>
                     <TableCell>
-                      <Chip label="QUALIFIED" size="small" color="success" sx={{ height: 22, fontSize: 11, fontWeight: 700 }} />
+                      <Chip
+                        label="QUALIFIED"
+                        size="small"
+                        color="success"
+                        sx={{ height: 22, fontSize: 11, fontWeight: 700 }}
+                      />
                     </TableCell>
                     <TableCell align="right">
                       <Button

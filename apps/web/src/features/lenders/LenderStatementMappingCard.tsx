@@ -103,9 +103,9 @@ export function LenderStatementMappingCard({ lenderId }: { lenderId: string }) {
         {mapping.error ? <Alert severity="error">{errorText(mapping.error)}</Alert> : null}
         {!mapping.isPending && !m ? (
           <Alert severity="warning" data-testid="lenderStatementMapping.none">
-            No format stated. This lender&apos;s statements are read by guessing the column headings, so a file
-            worded differently can be read wrongly without raising an error. State the format once and the
-            guessing stops.
+            No format stated. This lender&apos;s statements are read by guessing the column headings, so a
+            file worded differently can be read wrongly without raising an error. State the format once and
+            the guessing stops.
           </Alert>
         ) : null}
         {m ? (
@@ -168,9 +168,7 @@ export function LenderStatementMappingCard({ lenderId }: { lenderId: string }) {
           </Stack>
         ) : null}
       </CardContent>
-      {editing ? (
-        <StatementMappingDialog path={path} existing={m} onClose={() => setEditing(false)} />
-      ) : null}
+      {editing ? <StatementMappingDialog path={path} existing={m} onClose={() => setEditing(false)} /> : null}
     </Card>
   );
 }
@@ -185,9 +183,7 @@ function StatementMappingDialog({
   onClose: () => void;
 }) {
   const qc = useQueryClient();
-  const [fields, setFields] = useState<FieldMap>(
-    existing ? toFieldMap(existing.columnMap) : emptyFieldMap(),
-  );
+  const [fields, setFields] = useState<FieldMap>(existing ? toFieldMap(existing.columnMap) : emptyFieldMap());
   const [dateFormat, setDateFormat] = useState<StatementDateFormat>(existing?.dateFormat ?? 'DD-MM-YYYY');
   const [notation, setNotation] = useState<NegativeNotation>(existing?.negativeNotation ?? 'MINUS');
   const [hasHeaderRow, setHasHeaderRow] = useState<boolean>(existing?.hasHeaderRow ?? true);
@@ -234,7 +230,9 @@ function StatementMappingDialog({
               label={FIELD_LABELS[field]}
               value={fields[field]}
               onChange={(e) => set(field, e.target.value)}
-              helperText={isRequiredField(field) ? undefined : 'Optional — leave empty if the file has no such column.'}
+              helperText={
+                isRequiredField(field) ? undefined : 'Optional — leave empty if the file has no such column.'
+              }
               inputProps={{ 'data-testid': `lenderStatementMapping.field.${field}` }}
             />
           ))}

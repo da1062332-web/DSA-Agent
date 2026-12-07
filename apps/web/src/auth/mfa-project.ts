@@ -28,5 +28,10 @@ export function isMfaDisabledError(err: unknown): boolean {
   const e = err as { code?: unknown; message?: unknown } | null;
   if (typeof e?.code === 'string' && /^mfa_totp_(enroll|verify)_not_enabled$/.test(e.code)) return true;
   const factor = 'totp|mfa|multi-factor|two-factor|authenticator';
-  return typeof e?.message === 'string' && (new RegExp(`(${factor})[^.]*(not enabled|disabled)|(not enabled|disabled)[^.]*(${factor})`, 'i').test(e.message));
+  return (
+    typeof e?.message === 'string' &&
+    new RegExp(`(${factor})[^.]*(not enabled|disabled)|(not enabled|disabled)[^.]*(${factor})`, 'i').test(
+      e.message,
+    )
+  );
 }

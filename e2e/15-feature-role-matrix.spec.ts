@@ -14,14 +14,24 @@ const SCREENS: { to: string; label: string; title: string; feature: string }[] =
   { to: '/tasks', label: 'Tasks', title: 'Tasks', feature: 'Tasks and follow-ups' },
   { to: '/approvals', label: 'Approvals', title: 'Approvals', feature: 'Maker-checker approvals' },
   { to: '/activities', label: 'Activity', title: 'Activities', feature: 'Activity log' },
-  { to: '/notifications', label: 'Notifications', title: 'Notification Inbox', feature: 'Notification inbox' },
+  {
+    to: '/notifications',
+    label: 'Notifications',
+    title: 'Notification Inbox',
+    feature: 'Notification inbox',
+  },
   { to: '/leads', label: 'Leads', title: 'Leads', feature: 'Lead capture and qualification' },
   { to: '/customers', label: 'Customers', title: 'Customers', feature: 'Customer profiles' },
   { to: '/messaging', label: 'Messaging', title: 'Messaging', feature: 'Messaging and templates' },
   { to: '/complaints', label: 'Grievances', title: 'Complaints', feature: 'Grievances' },
   { to: '/applications', label: 'Applications', title: 'Applications', feature: 'Loan applications' },
   { to: '/documents', label: 'Documents', title: 'Documents', feature: 'Document checklist and storage' },
-  { to: '/document-sharing', label: 'Document sharing', title: 'Document Sharing', feature: 'Customer upload links' },
+  {
+    to: '/document-sharing',
+    label: 'Document sharing',
+    title: 'Document Sharing',
+    feature: 'Customer upload links',
+  },
   { to: '/verifications', label: 'Verification', title: 'Verification Cases', feature: 'Verification cases' },
   {
     to: '/verifications/workbench',
@@ -43,10 +53,25 @@ const SCREENS: { to: string; label: string; title: string; feature: string }[] =
   { to: '/payouts', label: 'Payouts', title: 'Payouts & Settlement Hub', feature: 'Payouts' },
   { to: '/ledger', label: 'Ledger', title: 'Ledger Management', feature: 'Ledger' },
   { to: '/invoices', label: 'Invoices', title: 'Invoices & Statements', feature: 'Invoices' },
-  { to: '/reconciliation', label: 'Reconciliation', title: 'Reconciliation Management', feature: 'Reconciliation' },
+  {
+    to: '/reconciliation',
+    label: 'Reconciliation',
+    title: 'Reconciliation Management',
+    feature: 'Reconciliation',
+  },
   { to: '/connectors', label: 'Connectors', title: 'Connectors', feature: 'Connector onboarding' },
-  { to: '/workforce', label: 'Workforce', title: 'Workforce Management', feature: 'Workforce and availability' },
-  { to: '/connector-portal', label: 'Connector portal', title: 'Connector Partner Portal', feature: 'Connector portal' },
+  {
+    to: '/workforce',
+    label: 'Workforce',
+    title: 'Workforce Management',
+    feature: 'Workforce and availability',
+  },
+  {
+    to: '/connector-portal',
+    label: 'Connector portal',
+    title: 'Connector Partner Portal',
+    feature: 'Connector portal',
+  },
   {
     to: '/performance',
     label: 'Performance Dashboard',
@@ -54,27 +79,63 @@ const SCREENS: { to: string; label: string; title: string; feature: string }[] =
     feature: 'Performance dashboard',
   },
   { to: '/targets', label: 'Targets', title: 'Performance Targets', feature: 'Targets' },
-  { to: '/performance/leaderboard', label: 'Leaderboard', title: 'Performance Leaderboards', feature: 'Leaderboard' },
+  {
+    to: '/performance/leaderboard',
+    label: 'Leaderboard',
+    title: 'Performance Leaderboards',
+    feature: 'Leaderboard',
+  },
   { to: '/reports', label: 'Reports & Catalogue', title: 'Reports and Analytics', feature: 'Reports' },
   { to: '/rules', label: 'Rule sets', title: 'Business Rule Engine', feature: 'Rule sets' },
-  { to: '/decisions', label: 'Decisions', title: 'Decision Execution Audit Records', feature: 'Decision records' },
-  { to: '/automations', label: 'Automation rules', title: 'Workflow Automation Engine', feature: 'Workflow automation' },
+  {
+    to: '/decisions',
+    label: 'Decisions',
+    title: 'Decision Execution Audit Records',
+    feature: 'Decision records',
+  },
+  {
+    to: '/automations',
+    label: 'Automation rules',
+    title: 'Workflow Automation Engine',
+    feature: 'Workflow automation',
+  },
   { to: '/users', label: 'Users', title: 'Staff User Management', feature: 'User management' },
-  { to: '/roles', label: 'Access control', title: 'Access Control & Roles', feature: 'Roles and permissions' },
+  {
+    to: '/roles',
+    label: 'Access control',
+    title: 'Access Control & Roles',
+    feature: 'Roles and permissions',
+  },
   { to: '/admin/organisation', label: 'Organisation', title: 'Organisation', feature: 'Organisation' },
   { to: '/admin/branches', label: 'Branches', title: 'Branches', feature: 'Branches' },
   { to: '/admin/teams', label: 'Teams', title: 'Teams', feature: 'Teams' },
   { to: '/admin/queues', label: 'Work queues', title: 'Work queues', feature: 'Work queues' },
-  { to: '/config', label: 'Configuration', title: 'Tenant Configuration & Settings', feature: 'Configuration' },
+  {
+    to: '/config',
+    label: 'Configuration',
+    title: 'Tenant Configuration & Settings',
+    feature: 'Configuration',
+  },
   { to: '/audit', label: 'Audit', title: 'Audit Trail & Cryptographic Verification', feature: 'Audit trail' },
-  { to: '/privacy', label: 'Privacy and consent', title: 'Privacy & Consent Governance', feature: 'Privacy and consent' },
+  {
+    to: '/privacy',
+    label: 'Privacy and consent',
+    title: 'Privacy & Consent Governance',
+    feature: 'Privacy and consent',
+  },
   { to: '/integrations', label: 'Integrations', title: 'Integration Management', feature: 'Integrations' },
-  { to: '/admin/import-export', label: 'Import and export', title: 'Import and Export', feature: 'Import and export' },
+  {
+    to: '/admin/import-export',
+    label: 'Import and export',
+    title: 'Import and Export',
+    feature: 'Import and export',
+  },
 ];
 
-const TENANT_PERSONAS = Object.entries(PERSONAS).filter(
-  ([key]) => key !== 'platformSuperAdmin',
-) as [string, PersonaConfig][];
+const TENANT_PERSONAS = Object.entries(PERSONAS).filter(([key]) => key !== 'platformSuperAdmin') as [
+  string,
+  PersonaConfig,
+][];
 
 /** Answer every other /v1 call with an empty list so a screen renders its header without a real API. */
 async function stubEmptyApi(page: Page) {
@@ -102,7 +163,12 @@ async function stubEmptyApi(page: Page) {
           status: 'ACTIVE',
           createdAt: '2026-01-01T00:00:00.000Z',
         },
-        organisation: { id: 'org_e2e', name: 'Qloax Finserv', constitution: 'PRIVATE_LIMITED', lockVersion: 1 },
+        organisation: {
+          id: 'org_e2e',
+          name: 'Qloax Finserv',
+          constitution: 'PRIVATE_LIMITED',
+          lockVersion: 1,
+        },
         operationalSettings: {},
       }),
     });
@@ -121,7 +187,9 @@ test.describe('Feature x role matrix (all customer-tenant roles)', () => {
   for (const [key, persona] of TENANT_PERSONAS) {
     const can = (code: string) => persona.permissions.includes(code);
 
-    test(`TC-MATRIX-${persona.roleCode}: sidebar shows exactly the screens this role may open`, async ({ page }) => {
+    test(`TC-MATRIX-${persona.roleCode}: sidebar shows exactly the screens this role may open`, async ({
+      page,
+    }) => {
       const auth = new AuthPage(page);
       await stubEmptyApi(page);
       await auth.loginAs(persona, '/');
@@ -146,7 +214,9 @@ test.describe('Feature x role matrix (all customer-tenant roles)', () => {
       await auth.logout();
     });
 
-    test(`TC-MATRIX-${persona.roleCode}-ROUTES: each screen opens or is refused for this role`, async ({ page }) => {
+    test(`TC-MATRIX-${persona.roleCode}-ROUTES: each screen opens or is refused for this role`, async ({
+      page,
+    }) => {
       test.setTimeout(900_000);
       const auth = new AuthPage(page);
       await stubEmptyApi(page);

@@ -51,7 +51,8 @@ export class StatusLinkSigner {
     if (given.length !== expected.length || !crypto.timingSafeEqual(given, expected)) return null;
     try {
       const claims = JSON.parse(Buffer.from(body, 'base64url').toString('utf8')) as Partial<StatusLinkClaims>;
-      if (typeof claims.t !== 'string' || typeof claims.a !== 'string' || typeof claims.e !== 'number') return null;
+      if (typeof claims.t !== 'string' || typeof claims.a !== 'string' || typeof claims.e !== 'number')
+        return null;
       return claims.e > nowSeconds ? (claims as StatusLinkClaims) : null;
     } catch {
       return null;
@@ -68,7 +69,10 @@ const REFERENCE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0, O, 1 or 
 export function applicationReference(secret: string, tenantId: string, applicationId: string): string {
   const key = crypto.createHmac('sha256', secret).update('dsa:application-reference:v1').digest();
   const digest = crypto.createHmac('sha256', key).update(`${tenantId}:${applicationId}`).digest();
-  const chars = Array.from(digest.subarray(0, 10), (byte) => REFERENCE_ALPHABET[byte % REFERENCE_ALPHABET.length]).join('');
+  const chars = Array.from(
+    digest.subarray(0, 10),
+    (byte) => REFERENCE_ALPHABET[byte % REFERENCE_ALPHABET.length],
+  ).join('');
   return `DSA-${chars.slice(0, 5)}-${chars.slice(5)}`;
 }
 
@@ -209,7 +213,10 @@ export const pgStatusLinkRepository: StatusLinkRepository = {
          and c.mandatory = true and c.status in ('PENDING', 'REJECTED', 'EXPIRED')
        order by case when p.role = 'PRIMARY' then 0 else 1 end, c.ordinal, c.id`.execute(tx);
     return r.rows.map((row) => ({
-      name: row.role === 'PRIMARY' ? row.name : `${row.name} (${PARTY_ROLE_LABEL[row.role] ?? 'Other applicant'})`,
+      name:
+        row.role === 'PRIMARY'
+          ? row.name
+          : `${row.name} (${PARTY_ROLE_LABEL[row.role] ?? 'Other applicant'})`,
       status: row.status as CustomerDocumentStatus,
     }));
   },
@@ -217,7 +224,10 @@ export const pgStatusLinkRepository: StatusLinkRepository = {
 
 /** In-memory repository for the route tests. It keeps the tenant rule; the branch and owner scope is tested in the integration suite. */
 export class InMemoryStatusLinkRepository implements StatusLinkRepository {
-  private readonly apps = new Map<string, { tenantId: string; app: StatusLinkApplication; pending: PendingDocument[] }>();
+  private readonly apps = new Map<
+    string,
+    { tenantId: string; app: StatusLinkApplication; pending: PendingDocument[] }
+  >();
 
   add(tenantId: string, app: StatusLinkApplication, pending: PendingDocument[] = []): void {
     this.apps.set(app.id, { tenantId, app, pending });

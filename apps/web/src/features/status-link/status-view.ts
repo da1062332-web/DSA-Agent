@@ -59,7 +59,8 @@ export function progressSteps(progress: PublicStatusProgress): ProgressStep[] {
   if (progress.closed || progress.currentIndex === null) return [];
   return progress.steps.map((label, index) => ({
     label,
-    state: index < progress.currentIndex! ? 'completed' : index === progress.currentIndex ? 'current' : 'upcoming',
+    state:
+      index < progress.currentIndex! ? 'completed' : index === progress.currentIndex ? 'current' : 'upcoming',
   }));
 }
 

@@ -1,12 +1,12 @@
 # DSA CRM — Principal Engineer and Security Audit Report
 
-| | |
-|---|---|
-| **Date** | 2026-10-26 |
-| **Repository state** | branch `beta` @ `c476d02`, plus the uncommitted working tree (12 modified files, 6 untracked) |
-| **Prior audit baseline** | 2026-10-19 @ `4e1c3ca` (277 commits ago) |
-| **Method** | Static review of the highest-risk files, repository-wide pattern scans, a dynamic zero-permission probe of all 417 `/v1` routes, executed gates (typecheck, lint, unit tests, `npm audit`), and three runnable reproductions |
-| **Code modified by this audit** | None. This report is the only file added. It is untracked and uncommitted. |
+|                                 |                                                                                                                                                                                                                              |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Date**                        | 2026-10-26                                                                                                                                                                                                                   |
+| **Repository state**            | branch `beta` @ `c476d02`, plus the uncommitted working tree (12 modified files, 6 untracked)                                                                                                                                |
+| **Prior audit baseline**        | 2026-10-19 @ `4e1c3ca` (277 commits ago)                                                                                                                                                                                     |
+| **Method**                      | Static review of the highest-risk files, repository-wide pattern scans, a dynamic zero-permission probe of all 417 `/v1` routes, executed gates (typecheck, lint, unit tests, `npm audit`), and three runnable reproductions |
+| **Code modified by this audit** | None. This report is the only file added. It is untracked and uncommitted.                                                                                                                                                   |
 
 ---
 
@@ -50,23 +50,23 @@
 
 ## 2. Verification status
 
-| Check | Result | Notes |
-|---|---|---|
-| `npm run typecheck` | **FAIL** (1 error) | `tools/feed-notion-real-data.ts(237,36) TS2532` — an untracked file. API, web, kernel, contracts, bre-core pass. |
-| `npm run lint` | **FAIL** (3 errors, 962 warnings) | Errors are in uncommitted e2e files: `e2e/07-sales-executive.spec.ts:132,133` (`prefer-const`), `e2e/helpers/mock-session.ts:1435` (`no-empty`). Warnings are mostly `no-explicit-any`. |
-| Unit tests (`npm test`) | **1,504 / 1,505 pass** | API 984/985, web 395, contracts 78, bre-core 19, kernel 21, tools 7. The one failure is `TEST-SECRETS-01` (below). |
-| `TEST-SECRETS-01` (repo's own secret scanner) | **FAIL** | Finds a database URL with password (`tools/feed-notion-real-data.ts:26`) and a JWT (`:30`). The scanner is working; the code is wrong. |
-| Migration immutability (`check-migrations-immutable`) | PASS | 77 files match the lock. |
-| OpenAPI drift (regenerated to a scratch path, then diffed) | **DRIFT** (24 diff lines) | Date defaults are baked in at generation time, a notification id pattern changed without regeneration, and one anchor changed. CI "fail on diff" would trip. |
-| Route authorization probe (417 routes, zero-grant user, empty DB) | 302 guarded · 73 validated first · 23 open 2xx · 19 other | Section 4. |
-| Static route scan (434 registrations) | 185 direct authz · 145 delegated · 104 not found | Used to triage the 73 "validated first" routes. |
-| RLS scan of 77 migrations | 139/142 tables | Exceptions: `permission`, `decision_definition`, `decision_dependency` (global catalogues). |
-| `npm audit` | 2 critical, 7 high, 11 moderate | Section 5, AUD-026. |
-| **Not run: integration tests** (73 files, Testcontainers) | — | **Docker is not running on this machine.** |
-| **Not run: tenant-isolation suite** (`tests/isolation`) | — | Needs Docker; the repo notes it takes about 23 minutes. |
-| **Not run: `db:verify` / local Supabase** | — | Needs Docker. |
-| **Not run: Playwright e2e** (17 specs) | — | All but one use mocked API routes anyway (AUD-024). |
-| **No line coverage available** | — | `@vitest/coverage-v8` is not installed. I cannot give a coverage percentage and have not invented one. |
+| Check                                                             | Result                                                    | Notes                                                                                                                                                                                   |
+| ----------------------------------------------------------------- | --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run typecheck`                                               | **FAIL** (1 error)                                        | `tools/feed-notion-real-data.ts(237,36) TS2532` — an untracked file. API, web, kernel, contracts, bre-core pass.                                                                        |
+| `npm run lint`                                                    | **FAIL** (3 errors, 962 warnings)                         | Errors are in uncommitted e2e files: `e2e/07-sales-executive.spec.ts:132,133` (`prefer-const`), `e2e/helpers/mock-session.ts:1435` (`no-empty`). Warnings are mostly `no-explicit-any`. |
+| Unit tests (`npm test`)                                           | **1,504 / 1,505 pass**                                    | API 984/985, web 395, contracts 78, bre-core 19, kernel 21, tools 7. The one failure is `TEST-SECRETS-01` (below).                                                                      |
+| `TEST-SECRETS-01` (repo's own secret scanner)                     | **FAIL**                                                  | Finds a database URL with password (`tools/feed-notion-real-data.ts:26`) and a JWT (`:30`). The scanner is working; the code is wrong.                                                  |
+| Migration immutability (`check-migrations-immutable`)             | PASS                                                      | 77 files match the lock.                                                                                                                                                                |
+| OpenAPI drift (regenerated to a scratch path, then diffed)        | **DRIFT** (24 diff lines)                                 | Date defaults are baked in at generation time, a notification id pattern changed without regeneration, and one anchor changed. CI "fail on diff" would trip.                            |
+| Route authorization probe (417 routes, zero-grant user, empty DB) | 302 guarded · 73 validated first · 23 open 2xx · 19 other | Section 4.                                                                                                                                                                              |
+| Static route scan (434 registrations)                             | 185 direct authz · 145 delegated · 104 not found          | Used to triage the 73 "validated first" routes.                                                                                                                                         |
+| RLS scan of 77 migrations                                         | 139/142 tables                                            | Exceptions: `permission`, `decision_definition`, `decision_dependency` (global catalogues).                                                                                             |
+| `npm audit`                                                       | 2 critical, 7 high, 11 moderate                           | Section 5, AUD-026.                                                                                                                                                                     |
+| **Not run: integration tests** (73 files, Testcontainers)         | —                                                         | **Docker is not running on this machine.**                                                                                                                                              |
+| **Not run: tenant-isolation suite** (`tests/isolation`)           | —                                                         | Needs Docker; the repo notes it takes about 23 minutes.                                                                                                                                 |
+| **Not run: `db:verify` / local Supabase**                         | —                                                         | Needs Docker.                                                                                                                                                                           |
+| **Not run: Playwright e2e** (17 specs)                            | —                                                         | All but one use mocked API routes anyway (AUD-024).                                                                                                                                     |
+| **No line coverage available**                                    | —                                                         | `@vitest/coverage-v8` is not installed. I cannot give a coverage percentage and have not invented one.                                                                                  |
 
 ---
 
@@ -75,6 +75,7 @@
 ### AUD-001 — Password-less, MFA-bypassing login for any user (Critical, Verified)
 
 **Where**
+
 - `apps/api/src/http/public-auth-router.ts:24-63` (`GET /public/v1/auth/test-users`) and `:66-157` (`POST /public/v1/auth/test-login`)
 - Mounted unconditionally: `apps/api/src/app.ts:131-138`
 - Defaults: `apps/api/src/config.ts:55-58` (`TEST_BYPASS_OTP` default `000000`)
@@ -85,6 +86,7 @@
 **Expected.** Authentication goes through Supabase Auth with a password and a TOTP factor. Test shortcuts exist only against a local stack (the code already has this rule for `DISABLE_MFA` and `TEST_TOKENS` in `config.ts:68-93`). The project's own `e2e/LIVE-SETUP.md:108` says the same: the bypass "is acceptable on this machine only. `TEST_BYPASS_OTP` must not be set on any hosted environment." That control cannot work, because the code defaults the OTP to `000000` when the variable is **absent**; leaving it unset turns the bypass on.
 
 **Actual.**
+
 1. `POST /public/v1/auth/test-login` takes `{ email, otp }`. If `otp` equals `TEST_BYPASS_OTP` (default `000000`) it looks the user up across **all tenants** through `app.lookup_test_user` and returns a signed access token with `aal: 'aal2'`, a fresh TOTP `amr` entry, and a **24-hour** lifetime (`:126-134`). It checks the user and tenant are `ACTIVE`, and nothing else. There is no `NODE_ENV` check anywhere.
 2. `GET /public/v1/auth/test-users` returns every active user in every tenant (id, email, display name, tenant id, role code, role name, branch) to an unauthenticated caller.
 3. The login page treats a **failed password** as a reason to try test-login (`LoginPage.tsx:87-110`). If the email exists, it opens the MFA modal, and `000000` completes the login. The password is never checked.
@@ -94,6 +96,7 @@
 **Evidence.** `apps/api/test/public-auth.spec.ts` (passes) exercises exactly this and asserts success. Behaviour on a real database: the function selects by email or id with no tenant filter (migration 86, lines 17-24).
 
 **Reproduce (against a deployed API with a real database).**
+
 ```
 curl -s https://<api>/public/v1/auth/test-users            # every active user, all tenants
 curl -s -X POST https://<api>/public/v1/auth/test-login \
@@ -104,6 +107,7 @@ curl -s -X POST https://<api>/public/v1/auth/test-login \
 **Also wrong in the web code.** `totp.ts:94` returns success for the bypass code or any bypass session, and `:99` treats any error matching "invalid JWT/signature is invalid" as a pass. The saved bypass session is written to `localStorage` (`supabase.ts:60-62`), so a stolen 24-hour aal2 token is a stolen account. The bypass code is also baked into the production bundle (`VITE_TEST_BYPASS_OTP` default in five places).
 
 **Fix.**
+
 - Delete the router, both migration-86 functions (new migration `DROP FUNCTION`), and every web reference. Do not gate it; remove it.
 - For tests, use `mintTestToken` (already refuses non-local URLs) or Supabase local with a seeded TOTP factor. Re-point the e2e personas to that.
 - Add a regression test that the app exposes **no** route under `/public/v1/auth/*`.
@@ -137,6 +141,7 @@ curl -s -X POST https://<api>/public/v1/auth/test-login \
 **Where.** `tools/feed-notion-real-data.ts:25-31` (untracked, **not git-ignored**; `git status` shows `??`).
 
 **Actual.**
+
 - Line 25-26: a fallback `DATABASE_URL` for role `postgres.<ref>` on the hosted pooler, **with its password**.
 - Line 29-30: the same `service_role` JWT as AUD-003 as a fallback value.
 - Line 61: it sets every demo user's Supabase password to one fixed string (removed from the repository, DEF-12) on the shared hosted project, including `admin@alpha.com` and `owner@alpha.com`.
@@ -170,6 +175,7 @@ curl -s -X POST https://<api>/public/v1/auth/test-login \
 **Where.** `document-sharing-service.ts:30` (`SESSION_SECRET = 'dsa_upload_session_signing_secret_2026'`), `:49-80`, `:550-570`, `:612-617`, `:642-649`.
 
 **Actual.**
+
 1. The session token is an HMAC over `linkId:tenantId:expiry` with a key in source. Anyone who knows or guesses a link id and tenant id can mint one and skip the OTP step.
 2. `uploadPublicFile(rawToken, sessionToken, …)` ignores `rawToken`; it trusts only the session token.
 3. The upload accepts any `checklistItemId` when the link has no item list (`link.items.length === 0`) and also a hardcoded list `chk_pan_card, chk_bank_statement, …` (`:615`). The `UPDATE checklist_item` at `:642-649` filters by tenant and item id but **not by the link's application**, so a link for application A can mark an item of application B as `SUBMITTED` with its document.
@@ -200,6 +206,7 @@ curl -s -X POST https://<api>/public/v1/auth/test-login \
 **Where.** `apps/api/src/modules/finance/payment-gateway.ts:36-77`; `finance-service.ts:1113-1192`; route `finance/router.ts:703-717` (`POST /v1/payout-batches/:id/dispatch-gateway`).
 
 **Actual.**
+
 - `disburse()` makes no external call. It fabricates a UTR (`CMS<date><mode><random>`), a transfer id and a "bank acknowledgement signature" using the literal key `[REDACTED signing key]` (`:62`), and returns `SUCCESS`. The caller then records `PAYMENT_RECORDED` with that fake UTR (`finance-service.ts:1141`). There is no environment guard and no "simulated" marker in the response.
 - No row lock on the batch or payout (`findPayoutRequestById` has no `FOR UPDATE`), no idempotency key, and no state check on the batch. Two concurrent dispatches can both read `APPROVED`.
 - The gateway call sits inside the database transaction (a real gateway call would be a dual write).
@@ -211,13 +218,13 @@ curl -s -X POST https://<api>/public/v1/auth/test-login \
 
 ### AUD-010 — Default cryptographic keys in source for hashing and encryption (High when real data arrives, Verified)
 
-| File:line | Used for | Fallback |
-|---|---|---|
-| `crm/customers/normalizer.ts:5`, `crm/leads/normalizer.ts:5` | tenant HMAC of mobile numbers (duplicate matching) | `dsa_mobile_hmac_default_secret_key_32` |
-| `finance/crypto.ts:5-6` | AES-256-GCM of payment references (UTR, account numbers) | `dsa-crm-default-finance-key-32b!` |
-| `origination/connectors/connector-service.ts:34-38` | blind indexes and encryption of connector PAN, mobile, email | `dev_dsa_hmac_secret_key_32_bytes_long!!`, `dev_dsa_encryption_key_32_bytes!` |
-| `reconciliation/crypto.ts:4` | loan-account hashing | `dsa_reconciliation_salt_2026` |
-| `finance/payment-gateway.ts:62` | gateway signature | `[REDACTED signing key]` |
+| File:line                                                    | Used for                                                     | Fallback                                                                      |
+| ------------------------------------------------------------ | ------------------------------------------------------------ | ----------------------------------------------------------------------------- |
+| `crm/customers/normalizer.ts:5`, `crm/leads/normalizer.ts:5` | tenant HMAC of mobile numbers (duplicate matching)           | `dsa_mobile_hmac_default_secret_key_32`                                       |
+| `finance/crypto.ts:5-6`                                      | AES-256-GCM of payment references (UTR, account numbers)     | `dsa-crm-default-finance-key-32b!`                                            |
+| `origination/connectors/connector-service.ts:34-38`          | blind indexes and encryption of connector PAN, mobile, email | `dev_dsa_hmac_secret_key_32_bytes_long!!`, `dev_dsa_encryption_key_32_bytes!` |
+| `reconciliation/crypto.ts:4`                                 | loan-account hashing                                         | `dsa_reconciliation_salt_2026`                                                |
+| `finance/payment-gateway.ts:62`                              | gateway signature                                            | `[REDACTED signing key]`                                                      |
 
 `config.ts` validates none of these variables, so production starts happily with the defaults. A mobile-number HMAC with a known key is trivially reversible (10-digit space). **Fix:** add all of them to `EnvSchema`, required and at least 32 characters in production, and remove the literals.
 
@@ -250,60 +257,55 @@ curl -s -X POST https://<api>/public/v1/auth/test-login \
 
 ## 5. Medium findings
 
-| ID | Finding | Where | Status |
-|---|---|---|---|
-| **AUD-014** | **Migration 87 grants `ALL` to `anon`, `authenticated`, `service_role` and `dsa_app`** on every table, routine and sequence in `public`, plus default privileges, and creates a `public` view over every `app` table. Today `anon` and `authenticated` cannot read the views because migration 0 revoked their `USAGE` on schema `app` (`…0000_roles_and_helpers.sql:15-16`), so no data leaks, but the isolation model now rests on one revoke that nothing re-checks. `GRANT ALL ON ALL ROUTINES … TO anon` hands `EXECUTE` on any function later placed in `public`. Views cover only tables that exist today. Not listed in `supabase/MANIFEST.md` or `docs/MIGRATION_MATRIX.md`. Commit `6f9031a`. | `20261001000087_expose_app_in_public.sql:18-25` | Verified |
-| **AUD-015** | **`SECURITY DEFINER` function takes the tenant and approver from the caller.** `app.apply_attribution_change(p_tenant_id, p_change_request_id, p_approver_id)` runs with owner rights, trusts both parameters, does not check `app_tenant()`, has no pinned `search_path`, and is executable by `dsa_app`. Any SQL-level access as `dsa_api` can change any tenant's lead attribution and name any approver, defeating RLS and SOD-09 (the check compares against a caller-supplied id). | `…0027_connectors.sql:249-299`; caller `connector-service.ts:1199` | Verified |
-| **AUD-016** | **Rate limiting is weak where it matters.** `req.ip` is the key but `trust proxy` is never set (zero occurrences), so behind a load balancer every public caller shares one bucket. Auth runs before the limiter on `/v1`, so unauthenticated floods are not throttled. The public JSON limit is 25 MB (`app.ts:118-125`) and raw uploads 52 MB (`documents.ts:828`), parsed before the token is checked. | `http/rate-limit.ts:27-30`, `app.ts:115-125,168-175` | Verified |
-| **AUD-017** | **Audit redaction deletes legitimate fields.** The key pattern matches substrings, so `pincode`, `mapping`, `companyName`, `authorUserId`, `authorizedBy`, `shipping`, `panel`, `tokenCount` are all replaced with `[REDACTED]` in audit before/after (I ran the regex over sample keys). The audit trail loses who authorized and what changed. | `packages/kernel/src/audit/audit.ts:7-8,35-38` | Verified |
-| **AUD-018** | **Hosted-project issuer and defaults baked into code.** The verifier accepts tokens from the hosted project and from `127.0.0.1:54321` and `localhost:54321` whatever `SUPABASE_URL` says; `app.ts:134` defaults the Supabase URL to the hosted project. A production deploy for another project would still trust tokens from the dev project. | `verify-token.ts:45-52`, `app.ts:134` | Verified |
-| **AUD-019** | **Free-text S3 rule is applied in about 10 modules, not all, and copied by hand.** The PAN/Aadhaar/9-18-digit check exists in leads, customers, grievances, applications, catalogue, platform, compliance, automation, connector-portal and activities, but not in tasks (`crm/tasks/types.ts:84-88` title; `:138` `completionNote`; `tags`), lender cases, sanctions, verification notes, messaging, reconciliation disputes, invoices, payouts, workforce, targets, security. The same regex is pasted into at least 8 files. | multiple | Verified for tasks; others Potential |
-| **AUD-020** | **S3-class data is present despite the MVP rule.** Connector onboarding requires a PAN (`contracts/connector.ts:72`) and bank account numbers (`:153`); finance encrypts UTR and account numbers; reconciliation hashes loan accounts; document types `PAN_CARD`, `AADHAAR_MASKED`, `BANK_STATEMENT` are marked S3 (`documents.ts:61-65`). `CLAUDE.md` says none of this belongs in the MVP and the pilot is "synthetic data only". Either the rule or the code needs updating; combined with AUD-010 and AUD-013 the code is not safe to hold real values. | listed | Verified |
-| **AUD-021** | **Access token accepted in the query string.** `?token=` and `?access_token=` are read as credentials (`http/supabase-auth.ts:17-22`). Tokens in URLs leak through proxies, browser history and referrers. No client in the repo uses them. | | Verified |
-| **AUD-022** | **Ten routers re-implement `requirePermission`/`requireStepUp`**, each with its own `kind === 'SERVICE'` early return (15 occurrences). `rules/api/router.ts:95-105` also reads `process.env.DISABLE_MFA` directly and uses `Date.now()` rather than `ctx.now`, unlike `kernel/authz.ts:73-79`. Divergence is how AUD-011 happened. | `platform/router.ts:61-77`, `rules/api/router.ts:77-105`, `automation/router.ts:33`, `verification/router.ts:36-52`, `crm/*/authz-helper.ts`, `catalogue/{lenders,products,contacts}.ts` | Verified |
-| **AUD-023** | **Org and directory reads have no permission gate, including for external connector users.** 23 routes answer 2xx to a user with no grants: `/branches`, `/teams`, `/org-chart`, `/work-queues`, `/users` (picker view), `/settings/effective`, `/labels`, `/calendars`, `/picklists/:c`, `/lenders`, `/products`, `/document-types`, `/integrations/capabilities`, `/workforce/agents`, `/delegations`, `/attendance*`, `/notifications*`, `/partner/sandbox/echo`. Most are reference data and plausibly intended; `/workforce/agents` and `/delegations` show who is on leave and who covers whom (`workforce/service.ts:108,209` have no check). A `CONNECTOR` user holds a normal `/v1` token and can call all of them. | see list | Verified (probe) |
-| **AUD-024** | **Misleading test evidence.** `e2e/17-notion-golden-path-real-db.spec.ts` is named "real DB" but stubs `/v1/leads`, `/v1/applications`, `/v1/lender-cases`, `/v1/commission` with `page.route` (lines 107-598). Three persona sets are maintained by hand in `e2e/helpers/mock-session.ts` (lines 17, 300, 634). The live e2e setup depends on the AUD-001 bypass (`e2e/LIVE-SETUP.md:36-37,108`). `playwright.config.ts` timeout went from 180 s to 600 s. | | Verified |
-| **AUD-025** | **Idempotency not enforced on several money-moving POSTs.** `POST /ledger/journals` makes the key optional (`ledger/router.ts:109-112`); `finance-service.ts` never references idempotency (clawbacks, commission plans, payout dispatch, invoices). 112 of 198 POST handlers show no idempotency handling in the handler text. The service layer may cover some; the spec's "Idem" marker list was not cross-checked. | | Potential |
-| **AUD-026** | **Dependency advisories** (`npm audit`: 2 critical, 7 high, 11 moderate). Runtime-relevant: `kysely@0.27.6` (JSON-path injection and `sql.lit` advisories; the codebase uses `Kysely<Database>` where `Database` is `{}`, which is the "untyped" case the advisory names); `body-parser` 2.0–2.3 (request-body DoS); `zod@3.25.76` (memory exhaustion on oversized collections); `undici` (transitive). Dev-only but critical: `vitest`, `tinypool`; `vite` has Windows `server.fs.deny` bypass. | `package-lock.json` | Verified |
-| **AUD-027** | **Quality gates are red**, so a normal CI run would fail: typecheck (1 error), lint (3 errors), `TEST-SECRETS-01`, and OpenAPI regeneration drift. Two contract schemas call `new Date()` inside a default (`contracts/commission.ts:93`, `payouts.ts:88`), so the spec embeds the day it was generated and drifts every day. | section 2 | Verified |
-| **AUD-028** | **Principal lookup is ambiguous.** `resolve-principal.ts:49-51` matches a user by subject, or internal id, or email, with no `ORDER BY`; two matching rows in a tenant would resolve to an arbitrary one. | `packages/kernel/src/auth/resolve-principal.ts:51-52` | Potential |
-| **AUD-029** | **Email and OTP are logged at HEAD.** The committed `public-auth-router.ts:73` logs `Received login request for email: "…", otp: "…"`. The working tree removes it, uncommitted. `CLAUDE.md` forbids logging emails and tokens. | `git diff` | Verified |
+| ID          | Finding                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Where                                                                                                                                                                                    | Status                               |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
+| **AUD-014** | **Migration 87 grants `ALL` to `anon`, `authenticated`, `service_role` and `dsa_app`** on every table, routine and sequence in `public`, plus default privileges, and creates a `public` view over every `app` table. Today `anon` and `authenticated` cannot read the views because migration 0 revoked their `USAGE` on schema `app` (`…0000_roles_and_helpers.sql:15-16`), so no data leaks, but the isolation model now rests on one revoke that nothing re-checks. `GRANT ALL ON ALL ROUTINES … TO anon` hands `EXECUTE` on any function later placed in `public`. Views cover only tables that exist today. Not listed in `supabase/MANIFEST.md` or `docs/MIGRATION_MATRIX.md`. Commit `6f9031a`.                      | `20261001000087_expose_app_in_public.sql:18-25`                                                                                                                                          | Verified                             |
+| **AUD-015** | **`SECURITY DEFINER` function takes the tenant and approver from the caller.** `app.apply_attribution_change(p_tenant_id, p_change_request_id, p_approver_id)` runs with owner rights, trusts both parameters, does not check `app_tenant()`, has no pinned `search_path`, and is executable by `dsa_app`. Any SQL-level access as `dsa_api` can change any tenant's lead attribution and name any approver, defeating RLS and SOD-09 (the check compares against a caller-supplied id).                                                                                                                                                                                                                                     | `…0027_connectors.sql:249-299`; caller `connector-service.ts:1199`                                                                                                                       | Verified                             |
+| **AUD-016** | **Rate limiting is weak where it matters.** `req.ip` is the key but `trust proxy` is never set (zero occurrences), so behind a load balancer every public caller shares one bucket. Auth runs before the limiter on `/v1`, so unauthenticated floods are not throttled. The public JSON limit is 25 MB (`app.ts:118-125`) and raw uploads 52 MB (`documents.ts:828`), parsed before the token is checked.                                                                                                                                                                                                                                                                                                                    | `http/rate-limit.ts:27-30`, `app.ts:115-125,168-175`                                                                                                                                     | Verified                             |
+| **AUD-017** | **Audit redaction deletes legitimate fields.** The key pattern matches substrings, so `pincode`, `mapping`, `companyName`, `authorUserId`, `authorizedBy`, `shipping`, `panel`, `tokenCount` are all replaced with `[REDACTED]` in audit before/after (I ran the regex over sample keys). The audit trail loses who authorized and what changed.                                                                                                                                                                                                                                                                                                                                                                             | `packages/kernel/src/audit/audit.ts:7-8,35-38`                                                                                                                                           | Verified                             |
+| **AUD-018** | **Hosted-project issuer and defaults baked into code.** The verifier accepts tokens from the hosted project and from `127.0.0.1:54321` and `localhost:54321` whatever `SUPABASE_URL` says; `app.ts:134` defaults the Supabase URL to the hosted project. A production deploy for another project would still trust tokens from the dev project.                                                                                                                                                                                                                                                                                                                                                                              | `verify-token.ts:45-52`, `app.ts:134`                                                                                                                                                    | Verified                             |
+| **AUD-019** | **Free-text S3 rule is applied in about 10 modules, not all, and copied by hand.** The PAN/Aadhaar/9-18-digit check exists in leads, customers, grievances, applications, catalogue, platform, compliance, automation, connector-portal and activities, but not in tasks (`crm/tasks/types.ts:84-88` title; `:138` `completionNote`; `tags`), lender cases, sanctions, verification notes, messaging, reconciliation disputes, invoices, payouts, workforce, targets, security. The same regex is pasted into at least 8 files.                                                                                                                                                                                              | multiple                                                                                                                                                                                 | Verified for tasks; others Potential |
+| **AUD-020** | **S3-class data is present despite the MVP rule.** Connector onboarding requires a PAN (`contracts/connector.ts:72`) and bank account numbers (`:153`); finance encrypts UTR and account numbers; reconciliation hashes loan accounts; document types `PAN_CARD`, `AADHAAR_MASKED`, `BANK_STATEMENT` are marked S3 (`documents.ts:61-65`). `CLAUDE.md` says none of this belongs in the MVP and the pilot is "synthetic data only". Either the rule or the code needs updating; combined with AUD-010 and AUD-013 the code is not safe to hold real values.                                                                                                                                                                  | listed                                                                                                                                                                                   | Verified                             |
+| **AUD-021** | **Access token accepted in the query string.** `?token=` and `?access_token=` are read as credentials (`http/supabase-auth.ts:17-22`). Tokens in URLs leak through proxies, browser history and referrers. No client in the repo uses them.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |                                                                                                                                                                                          | Verified                             |
+| **AUD-022** | **Ten routers re-implement `requirePermission`/`requireStepUp`**, each with its own `kind === 'SERVICE'` early return (15 occurrences). `rules/api/router.ts:95-105` also reads `process.env.DISABLE_MFA` directly and uses `Date.now()` rather than `ctx.now`, unlike `kernel/authz.ts:73-79`. Divergence is how AUD-011 happened.                                                                                                                                                                                                                                                                                                                                                                                          | `platform/router.ts:61-77`, `rules/api/router.ts:77-105`, `automation/router.ts:33`, `verification/router.ts:36-52`, `crm/*/authz-helper.ts`, `catalogue/{lenders,products,contacts}.ts` | Verified                             |
+| **AUD-023** | **Org and directory reads have no permission gate, including for external connector users.** 23 routes answer 2xx to a user with no grants: `/branches`, `/teams`, `/org-chart`, `/work-queues`, `/users` (picker view), `/settings/effective`, `/labels`, `/calendars`, `/picklists/:c`, `/lenders`, `/products`, `/document-types`, `/integrations/capabilities`, `/workforce/agents`, `/delegations`, `/attendance*`, `/notifications*`, `/partner/sandbox/echo`. Most are reference data and plausibly intended; `/workforce/agents` and `/delegations` show who is on leave and who covers whom (`workforce/service.ts:108,209` have no check). A `CONNECTOR` user holds a normal `/v1` token and can call all of them. | see list                                                                                                                                                                                 | Verified (probe)                     |
+| **AUD-024** | **Misleading test evidence.** `e2e/17-notion-golden-path-real-db.spec.ts` is named "real DB" but stubs `/v1/leads`, `/v1/applications`, `/v1/lender-cases`, `/v1/commission` with `page.route` (lines 107-598). Three persona sets are maintained by hand in `e2e/helpers/mock-session.ts` (lines 17, 300, 634). The live e2e setup depends on the AUD-001 bypass (`e2e/LIVE-SETUP.md:36-37,108`). `playwright.config.ts` timeout went from 180 s to 600 s.                                                                                                                                                                                                                                                                  |                                                                                                                                                                                          | Verified                             |
+| **AUD-025** | **Idempotency not enforced on several money-moving POSTs.** `POST /ledger/journals` makes the key optional (`ledger/router.ts:109-112`); `finance-service.ts` never references idempotency (clawbacks, commission plans, payout dispatch, invoices). 112 of 198 POST handlers show no idempotency handling in the handler text. The service layer may cover some; the spec's "Idem" marker list was not cross-checked.                                                                                                                                                                                                                                                                                                       |                                                                                                                                                                                          | Potential                            |
+| **AUD-026** | **Dependency advisories** (`npm audit`: 2 critical, 7 high, 11 moderate). Runtime-relevant: `kysely@0.27.6` (JSON-path injection and `sql.lit` advisories; the codebase uses `Kysely<Database>` where `Database` is `{}`, which is the "untyped" case the advisory names); `body-parser` 2.0–2.3 (request-body DoS); `zod@3.25.76` (memory exhaustion on oversized collections); `undici` (transitive). Dev-only but critical: `vitest`, `tinypool`; `vite` has Windows `server.fs.deny` bypass.                                                                                                                                                                                                                             | `package-lock.json`                                                                                                                                                                      | Verified                             |
+| **AUD-027** | **Quality gates are red**, so a normal CI run would fail: typecheck (1 error), lint (3 errors), `TEST-SECRETS-01`, and OpenAPI regeneration drift. Two contract schemas call `new Date()` inside a default (`contracts/commission.ts:93`, `payouts.ts:88`), so the spec embeds the day it was generated and drifts every day.                                                                                                                                                                                                                                                                                                                                                                                                | section 2                                                                                                                                                                                | Verified                             |
+| **AUD-028** | **Principal lookup is ambiguous.** `resolve-principal.ts:49-51` matches a user by subject, or internal id, or email, with no `ORDER BY`; two matching rows in a tenant would resolve to an arbitrary one.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | `packages/kernel/src/auth/resolve-principal.ts:51-52`                                                                                                                                    | Potential                            |
+| **AUD-029** | **Email and OTP are logged at HEAD.** The committed `public-auth-router.ts:73` logs `Received login request for email: "…", otp: "…"`. The working tree removes it, uncommitted. `CLAUDE.md` forbids logging emails and tokens.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | `git diff`                                                                                                                                                                               | Verified                             |
 
 ---
 
 ## 6. Low findings
 
-| ID | Finding | Where |
-|---|---|---|
-| AUD-030 | `GET /me` wraps its database read in `try { … } catch { // tx fallback }`, so on a database failure it returns **200** with empty email, roles and preferences, which the UI then renders as a valid identity. | `platform/router.ts:140-173` |
-| AUD-031 | `POST /partner/sandbox/echo` reflects `req.headers` back, including `Authorization`. | `partner-api/router.ts:247` |
-| AUD-032 | Swagger UI and the spec are public at `/docs`, `/api-docs`, `/swagger`, `/openapi.json`; Helmet's CSP is turned off globally. | `app.ts:58,106-112` |
-| AUD-033 | Public OTP stored as unsalted SHA-256 and compared with `===`. | `document-sharing-service.ts:45-47,488` |
-| AUD-034 | 18 ad-hoc database scripts under `apps/api/scratch/` and one in `scratch/` are tracked (permission grants, schedule fixes). They change the hosted schema outside the migration process. `.xlsx` test workbooks sit in the repository root. | `git ls-files` |
-| AUD-035 | `Database` is an empty interface (`packages/contracts/src/db.ts:6`), so SQL is untyped; 406 `any` occurrences across API, web and packages. | |
-| AUD-036 | `CLAUDE.md` "Known gaps" and `supabase/MANIFEST.md` are stale: MANIFEST stops at M-084 and does not mention M-085, M-086 or M-087. | |
-| AUD-037 | `pg` pool errors go to `console.warn` instead of the structured logger. | `kernel-min/db.ts:19,25` |
-| AUD-038 | `DISABLE_MFA` is read straight from `process.env` in `kernel/authz.ts:74` and `rules/api/router.ts:96`, without the local-only guard in `mfa-switch.ts`. Safe today only because `loadConfig` refuses to start with it set outside local. | |
+| ID      | Finding                                                                                                                                                                                                                                     | Where                                   |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
+| AUD-030 | `GET /me` wraps its database read in `try { … } catch { // tx fallback }`, so on a database failure it returns **200** with empty email, roles and preferences, which the UI then renders as a valid identity.                              | `platform/router.ts:140-173`            |
+| AUD-031 | `POST /partner/sandbox/echo` reflects `req.headers` back, including `Authorization`.                                                                                                                                                        | `partner-api/router.ts:247`             |
+| AUD-032 | Swagger UI and the spec are public at `/docs`, `/api-docs`, `/swagger`, `/openapi.json`; Helmet's CSP is turned off globally.                                                                                                               | `app.ts:58,106-112`                     |
+| AUD-033 | Public OTP stored as unsalted SHA-256 and compared with `===`.                                                                                                                                                                              | `document-sharing-service.ts:45-47,488` |
+| AUD-034 | 18 ad-hoc database scripts under `apps/api/scratch/` and one in `scratch/` are tracked (permission grants, schedule fixes). They change the hosted schema outside the migration process. `.xlsx` test workbooks sit in the repository root. | `git ls-files`                          |
+| AUD-035 | `Database` is an empty interface (`packages/contracts/src/db.ts:6`), so SQL is untyped; 406 `any` occurrences across API, web and packages.                                                                                                 |                                         |
+| AUD-036 | `CLAUDE.md` "Known gaps" and `supabase/MANIFEST.md` are stale: MANIFEST stops at M-084 and does not mention M-085, M-086 or M-087.                                                                                                          |                                         |
+| AUD-037 | `pg` pool errors go to `console.warn` instead of the structured logger.                                                                                                                                                                     | `kernel-min/db.ts:19,25`                |
+| AUD-038 | `DISABLE_MFA` is read straight from `process.env` in `kernel/authz.ts:74` and `rules/api/router.ts:96`, without the local-only guard in `mfa-switch.ts`. Safe today only because `loadConfig` refuses to start with it set outside local.   |                                         |
 
 ---
 
 ## 7. Prioritised remediation plan
 
 **P0 — today, before anything is deployed or pushed**
+
 1. Rotate the `service_role` key and the `dsa_api` / `postgres` database passwords; update every `.env` (AUD-003, AUD-004). Do not commit `tools/feed-notion-real-data.ts` as written.
 2. Remove the test-login router, both migration-86 functions (new migration), the web fallback, `totp.ts` fail-open paths, and the bypass secret/OTP from `config.ts`, `app.ts`, `verify-token.ts` (AUD-001, AUD-002). Rebuild e2e login on `mintTestToken`.
 3. Check the live `Media` bucket and make it private (AUD-008).
 4. Rewrite history on `akash`, `piyush`, `samarth` (and `beta` if it ever carried the key) after rotation.
 
-**P1 — this week**
-5. Fix the OTP lockout and session signing (AUD-005, AUD-006); add a rollback-aware test.
-6. Verify messaging signatures (AUD-007). Remove the browser direct-upload path (AUD-008). Remove or disable the payout gateway route (AUD-009).
-7. Move all keys into validated config (AUD-010). Add step-up to every secret-rotation path (AUD-011).
-8. Decide the partner auth model (AUD-012). Implement a real object store behind the API (AUD-013).
-9. New migration revoking migration 87's grants and dropping its views; harden `apply_attribution_change` (AUD-014, AUD-015).
+**P1 — this week** 5. Fix the OTP lockout and session signing (AUD-005, AUD-006); add a rollback-aware test. 6. Verify messaging signatures (AUD-007). Remove the browser direct-upload path (AUD-008). Remove or disable the payout gateway route (AUD-009). 7. Move all keys into validated config (AUD-010). Add step-up to every secret-rotation path (AUD-011). 8. Decide the partner auth model (AUD-012). Implement a real object store behind the API (AUD-013). 9. New migration revoking migration 87's grants and dropping its views; harden `apply_attribution_change` (AUD-014, AUD-015).
 
-**P2 — before the pilot candidate**
-10. `trust proxy`, per-route body limits, limiter before auth (AUD-016). Fix audit redaction (AUD-017). Remove hardcoded issuers/URLs (AUD-018). One shared S3 free-text validator in `packages/contracts`, applied everywhere (AUD-019). Resolve the S3 policy (AUD-020). Delete the query-string token path (AUD-021). Collapse the ten authz helpers into the kernel (AUD-022). Gate the directory reads (AUD-023). Make idempotency mandatory on money POSTs (AUD-025). Upgrade `kysely`, `body-parser`, `zod` (AUD-026). Get CI green and make OpenAPI generation deterministic (AUD-027). Rename and either un-mock or relabel spec 17 (AUD-024).
+**P2 — before the pilot candidate** 10. `trust proxy`, per-route body limits, limiter before auth (AUD-016). Fix audit redaction (AUD-017). Remove hardcoded issuers/URLs (AUD-018). One shared S3 free-text validator in `packages/contracts`, applied everywhere (AUD-019). Resolve the S3 policy (AUD-020). Delete the query-string token path (AUD-021). Collapse the ten authz helpers into the kernel (AUD-022). Gate the directory reads (AUD-023). Make idempotency mandatory on money POSTs (AUD-025). Upgrade `kysely`, `body-parser`, `zod` (AUD-026). Get CI green and make OpenAPI generation deterministic (AUD-027). Rename and either un-mock or relabel spec 17 (AUD-024).
 
 **P3 — hygiene.** Section 6.
 
@@ -317,53 +319,53 @@ curl -s -X POST https://<api>/public/v1/auth/test-login \
 
 Columns: routes in the module, how many answered 403/401 with no permissions, how many answered 422 (validation ran first, so authorization is **unconfirmed**), how many answered 2xx to a user with no permissions, other (404/409).
 
-| Module | Routes | Guarded | Validated first | Open 2xx | Other | Notes |
-|---|---:|---:|---:|---:|---:|---|
-| platform | 58 | 43 | 1 | 10 | 4 | Largest file (1,994 lines). AUD-022, AUD-023, AUD-030. |
-| rules/api | 29 | 29 | 0 | 0 | 0 | Step-up and SOD present on approve/publish/suspend. Local helper (AUD-022). |
-| finance | 27 | 22 | 5 | 0 | 0 | AUD-009, AUD-025. Commission plan / clawback POSTs authorize inside the service. |
-| origination/applications | 27 | 25 | 1 | 1 | 0 | Documents v2 design is good (signed links, size and hash check, `nosniff`). AUD-013. |
-| automation | 23 | 23 | 0 | 0 | 0 | Not reviewed beyond the probe. |
-| partner-api | 23 | 15 | 7 | 1 | 0 | AUD-011, AUD-012, AUD-031. |
-| origination/catalogue | 20 | 11 | 0 | 2 | 7 | Reads open to any signed-in user. |
-| reporting | 19 | 15 | 4 | 0 | 0 | 4 POST/GET validated first, unconfirmed. |
-| origination/connectors | 17 | 9 | 8 | 0 | 0 | AUD-010, AUD-015, AUD-020. |
-| reconciliation | 14 | 6 | 8 | 0 | 0 | AUD-010. 8 unconfirmed. |
-| crm/leads | 13 | 8 | 4 | 0 | 1 | MOD-LEAD spec 13/13. Public apply link is rate-limited and honeypotted. |
-| origination/sanctions | 12 | 6 | 6 | 0 | 0 | 6 unconfirmed (disbursement approvals). |
-| crm/customers | 11 | 6 | 4 | 0 | 1 | |
-| compliance | 11 | 9 | 2 | 0 | 0 | `consent-check` x2 unconfirmed. |
-| crm/workforce | 10 | 0 | 3 | 5 | 2 | Writes check `user.manage` in the service; reads do not (AUD-023). |
-| ledger | 9 | 7 | 2 | 0 | 0 | Journal idempotency optional (AUD-025). |
-| origination/lender-cases | 9 | 4 | 5 | 0 | 0 | |
-| audit | 9 | 9 | 0 | 0 | 0 | AUD-017. |
-| imports | 7 | 3 | 3 | 0 | 1 | |
-| platform-admin | 7 | 7 | 0 | 0 | 0 | DB-enforced realm; relies on AUD-001 being removed. |
-| crm/tasks | 7 | 4 | 1 | 0 | 2 | AUD-019. |
-| invoices | 6 | 4 | 2 | 0 | 0 | |
-| origination/document-sharing | 6 | 6 | 0 | 0 | 0 | AUD-005, AUD-006 (public routes sit outside this count). |
-| verification | 6 | 6 | 0 | 0 | 0 | |
-| security | 6 | 6 | 0 | 0 | 0 | |
-| integrations | 5 | 4 | 0 | 1 | 0 | Inbound webhook verification is correct. |
-| crm/activities | 5 | 1 | 2 | 1 | 1 | Free-text S3 rule applied in the contract. |
-| crm/grievances | 5 | 5 | 0 | 0 | 0 | |
-| crm/targets | 5 | 3 | 2 | 0 | 0 | `POST /targets`, approval unconfirmed. |
-| crm/messaging | 4 | 3 | 1 | 0 | 0 | AUD-007 (public webhook not counted). |
-| crm/notifications | 4 | 0 | 2 | 2 | 0 | Per-user inbox; no permission by design. |
-| origination/verifications | 3 | 3 | 0 | 0 | 0 | |
-| **Total** | **417** | **302** | **73** | **23** | **19** | |
+| Module                       |  Routes | Guarded | Validated first | Open 2xx |  Other | Notes                                                                                |
+| ---------------------------- | ------: | ------: | --------------: | -------: | -----: | ------------------------------------------------------------------------------------ |
+| platform                     |      58 |      43 |               1 |       10 |      4 | Largest file (1,994 lines). AUD-022, AUD-023, AUD-030.                               |
+| rules/api                    |      29 |      29 |               0 |        0 |      0 | Step-up and SOD present on approve/publish/suspend. Local helper (AUD-022).          |
+| finance                      |      27 |      22 |               5 |        0 |      0 | AUD-009, AUD-025. Commission plan / clawback POSTs authorize inside the service.     |
+| origination/applications     |      27 |      25 |               1 |        1 |      0 | Documents v2 design is good (signed links, size and hash check, `nosniff`). AUD-013. |
+| automation                   |      23 |      23 |               0 |        0 |      0 | Not reviewed beyond the probe.                                                       |
+| partner-api                  |      23 |      15 |               7 |        1 |      0 | AUD-011, AUD-012, AUD-031.                                                           |
+| origination/catalogue        |      20 |      11 |               0 |        2 |      7 | Reads open to any signed-in user.                                                    |
+| reporting                    |      19 |      15 |               4 |        0 |      0 | 4 POST/GET validated first, unconfirmed.                                             |
+| origination/connectors       |      17 |       9 |               8 |        0 |      0 | AUD-010, AUD-015, AUD-020.                                                           |
+| reconciliation               |      14 |       6 |               8 |        0 |      0 | AUD-010. 8 unconfirmed.                                                              |
+| crm/leads                    |      13 |       8 |               4 |        0 |      1 | MOD-LEAD spec 13/13. Public apply link is rate-limited and honeypotted.              |
+| origination/sanctions        |      12 |       6 |               6 |        0 |      0 | 6 unconfirmed (disbursement approvals).                                              |
+| crm/customers                |      11 |       6 |               4 |        0 |      1 |                                                                                      |
+| compliance                   |      11 |       9 |               2 |        0 |      0 | `consent-check` x2 unconfirmed.                                                      |
+| crm/workforce                |      10 |       0 |               3 |        5 |      2 | Writes check `user.manage` in the service; reads do not (AUD-023).                   |
+| ledger                       |       9 |       7 |               2 |        0 |      0 | Journal idempotency optional (AUD-025).                                              |
+| origination/lender-cases     |       9 |       4 |               5 |        0 |      0 |                                                                                      |
+| audit                        |       9 |       9 |               0 |        0 |      0 | AUD-017.                                                                             |
+| imports                      |       7 |       3 |               3 |        0 |      1 |                                                                                      |
+| platform-admin               |       7 |       7 |               0 |        0 |      0 | DB-enforced realm; relies on AUD-001 being removed.                                  |
+| crm/tasks                    |       7 |       4 |               1 |        0 |      2 | AUD-019.                                                                             |
+| invoices                     |       6 |       4 |               2 |        0 |      0 |                                                                                      |
+| origination/document-sharing |       6 |       6 |               0 |        0 |      0 | AUD-005, AUD-006 (public routes sit outside this count).                             |
+| verification                 |       6 |       6 |               0 |        0 |      0 |                                                                                      |
+| security                     |       6 |       6 |               0 |        0 |      0 |                                                                                      |
+| integrations                 |       5 |       4 |               0 |        1 |      0 | Inbound webhook verification is correct.                                             |
+| crm/activities               |       5 |       1 |               2 |        1 |      1 | Free-text S3 rule applied in the contract.                                           |
+| crm/grievances               |       5 |       5 |               0 |        0 |      0 |                                                                                      |
+| crm/targets                  |       5 |       3 |               2 |        0 |      0 | `POST /targets`, approval unconfirmed.                                               |
+| crm/messaging                |       4 |       3 |               1 |        0 |      0 | AUD-007 (public webhook not counted).                                                |
+| crm/notifications            |       4 |       0 |               2 |        2 |      0 | Per-user inbox; no permission by design.                                             |
+| origination/verifications    |       3 |       3 |               0 |        0 |      0 |                                                                                      |
+| **Total**                    | **417** | **302** |          **73** |   **23** | **19** |                                                                                      |
 
 **Still to confirm by hand (about 16 routes).** Validation answers first on these and my static scan found no authorization call in the handler or the service method it names: `POST /compliance/consent-check` (and `/privacy/…`), `GET /timeline`, `POST /messages`, `POST /notifications/read`, `PATCH /me` (two registrations), `POST /targets`, `POST /targets/:id/approval`, `PATCH /me/availability`, portal `POST /disputes`, `POST /partner/sandbox/simulate-event`, `POST /api-clients`, `GET /metrics`, `POST /reporting/refresh`, `POST /report-schedules`. Most probably check inside a service method with a name my pattern did not catch; none are confirmed unsafe.
 
 **Public (unauthenticated) endpoints** — `app.ts:114-139`:
 
-| Route | Result |
-|---|---|
-| `/public/v1/auth/test-login`, `/auth/test-users` | **Critical** (AUD-001) |
-| `/public/v1/upload/:token*` | AUD-005, AUD-006, AUD-033 |
-| `/public/v1/webhooks/messaging/…` | AUD-007 |
-| `/public/v1/webhooks/:provider/:id` | Correct: timestamp window, HMAC over raw body, constant-time compare, replay guard |
-| `/public/v1/apply/:token` | Reasonable: 10/min limiter, honeypot, link resolves tenant |
+| Route                                                          | Result                                                                                               |
+| -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `/public/v1/auth/test-login`, `/auth/test-users`               | **Critical** (AUD-001)                                                                               |
+| `/public/v1/upload/:token*`                                    | AUD-005, AUD-006, AUD-033                                                                            |
+| `/public/v1/webhooks/messaging/…`                              | AUD-007                                                                                              |
+| `/public/v1/webhooks/:provider/:id`                            | Correct: timestamp window, HMAC over raw body, constant-time compare, replay guard                   |
+| `/public/v1/apply/:token`                                      | Reasonable: 10/min limiter, honeypot, link resolves tenant                                           |
 | `/public/v1/document-uploads/:token`, `/document-files/:token` | Reasonable: token hash lookup, size+sha256 match, `nosniff`; body limit 52 MB parsed first (AUD-016) |
 
 ### 8.2 Database (model-wise)
@@ -400,12 +402,12 @@ Columns: routes in the module, how many answered 403/401 with no permissions, ho
 
 **The completion figure** is a weighted judgement, shown so you can change the weights:
 
-| Dimension | Weight | Score | Basis |
-|---|---:|---:|---|
-| Functional breadth against the spec | 35% | 0.92 | MOD-LEAD 13/13; 417 routes, all documented; prior audit's remediation; other modules not re-compared |
-| Verified correctness | 25% | 0.55 | Unit tests green; integration, isolation and real-stack e2e not run or not real |
-| Security and data protection | 25% | 0.35 | 4 Critical and 9 High open; strong RLS and tenancy foundation |
-| Delivery quality gates | 15% | 0.55 | Typecheck, lint, secrets test and OpenAPI diff red; migrations and docs mostly in order |
-| **Weighted total** | 100% | **≈ 0.63** | Plausible range 0.55–0.70 |
+| Dimension                           | Weight |      Score | Basis                                                                                                |
+| ----------------------------------- | -----: | ---------: | ---------------------------------------------------------------------------------------------------- |
+| Functional breadth against the spec |    35% |       0.92 | MOD-LEAD 13/13; 417 routes, all documented; prior audit's remediation; other modules not re-compared |
+| Verified correctness                |    25% |       0.55 | Unit tests green; integration, isolation and real-stack e2e not run or not real                      |
+| Security and data protection        |    25% |       0.35 | 4 Critical and 9 High open; strong RLS and tenancy foundation                                        |
+| Delivery quality gates              |    15% |       0.55 | Typecheck, lint, secrets test and OpenAPI diff red; migrations and docs mostly in order              |
+| **Weighted total**                  |   100% | **≈ 0.63** | Plausible range 0.55–0.70                                                                            |
 
 **Artifacts for reproduction** (outside the repository, in the session scratchpad `C:\Users\Bhush\AppData\Local\Temp\claude\c--Users-Bhush-Desktop-DSA-Agent\0831071a-ce72-47e3-8610-cb0c7dd27fae\scratchpad\`): `forge-repro.mts` (AUD-002), `otp-repro.mts` (AUD-005), `route-probe.mts` with results in `probe-zero.json`, `authz-static.mjs` with `authz-static.json`, `rls-scan.mjs`, `gen-openapi-scratch.mts` with `openapi.generated.yaml`, plus `typecheck.log`, `lint.log` and `test.clean.log`. Run the `.mts` scripts from `apps/api` with `npx tsx <path>`.

@@ -62,8 +62,13 @@ export function registerPushRoutes(router: Router, deps: ApiDeps, vapid: VapidCo
 
   router.get('/me/push-subscriptions', async (req, res) => {
     const ctx = requireCtx(req);
-    const rows = await deps.txRunner.withTenantTx(ctx, (tx) => listUserSubscriptions(tx, ctx, ctx.principal.id));
-    res.json({ data: rows.map(toPushDto), meta: { nextCursor: null, limit: PUSH_MAX_SUBSCRIPTIONS_PER_USER } });
+    const rows = await deps.txRunner.withTenantTx(ctx, (tx) =>
+      listUserSubscriptions(tx, ctx, ctx.principal.id),
+    );
+    res.json({
+      data: rows.map(toPushDto),
+      meta: { nextCursor: null, limit: PUSH_MAX_SUBSCRIPTIONS_PER_USER },
+    });
   });
 
   router.post('/me/push-subscriptions', async (req, res) => {
@@ -87,11 +92,17 @@ export function registerPushRoutes(router: Router, deps: ApiDeps, vapid: VapidCo
         sub = await replaceSubscription(tx, ctx, existing.id, fields);
       } else {
         if ((await countTenantSubscriptions(tx, ctx)) >= PUSH_MAX_SUBSCRIPTIONS_PER_TENANT) {
-          throw AppError.of('RATE_LIMITED', 'This organisation has reached its limit of push subscriptions.', [
-            { field: 'endpoint', issue: 'TENANT_LIMIT' },
-          ]);
+          throw AppError.of(
+            'RATE_LIMITED',
+            'This organisation has reached its limit of push subscriptions.',
+            [{ field: 'endpoint', issue: 'TENANT_LIMIT' }],
+          );
         }
-        sub = await insertSubscription(tx, ctx, { id: deps.ids.next('psb'), endpoint: input.endpoint, ...fields });
+        sub = await insertSubscription(tx, ctx, {
+          id: deps.ids.next('psb'),
+          endpoint: input.endpoint,
+          ...fields,
+        });
         created = true;
       }
       const dropped = await trimUserSubscriptions(tx, ctx, ctx.principal.id, PUSH_MAX_SUBSCRIPTIONS_PER_USER);

@@ -11,7 +11,12 @@ export interface CameraCaptureButtonProps {
   label?: string;
 }
 
-export function CameraCaptureButton({ onCapture, disabled, testId, label = 'Take photo' }: CameraCaptureButtonProps) {
+export function CameraCaptureButton({
+  onCapture,
+  disabled,
+  testId,
+  label = 'Take photo',
+}: CameraCaptureButtonProps) {
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   return (

@@ -214,7 +214,11 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
     ) {
       errors.rateValue = 'Interest rate must be between 0.01% and 100%.';
     }
-    if (sanctionForm.validUntil && sanctionForm.sanctionDate && sanctionForm.validUntil < sanctionForm.sanctionDate) {
+    if (
+      sanctionForm.validUntil &&
+      sanctionForm.sanctionDate &&
+      sanctionForm.validUntil < sanctionForm.sanctionDate
+    ) {
       errors.validUntil = 'Valid until date cannot precede the sanction date.';
     }
 
@@ -340,12 +344,13 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
       const payload: VoidTrancheInput = {
         reason: voidReason.trim(),
         createReplacement,
-        replacement: createReplacement && replacementAmount
-          ? {
-              amount: Number(replacementAmount),
-              disbursedOn: replacementDisbursedOn,
-            }
-          : undefined,
+        replacement:
+          createReplacement && replacementAmount
+            ? {
+                amount: Number(replacementAmount),
+                disbursedOn: replacementDisbursedOn,
+              }
+            : undefined,
       };
       await sanctionsApi.voidTranche(selectedTranche.id, payload);
       setVoidDialogOpen(false);
@@ -437,7 +442,8 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
               </Typography>
               {activeSanction && (
                 <Typography variant="body2" color="text.secondary">
-                  Version {activeSanction.version} • Sanctioned on {formatDateOnly(activeSanction.sanctionDate)} • Source: {activeSanction.source}
+                  Version {activeSanction.version} • Sanctioned on{' '}
+                  {formatDateOnly(activeSanction.sanctionDate)} • Source: {activeSanction.source}
                 </Typography>
               )}
             </Box>
@@ -477,7 +483,9 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
                           rateType: activeSanction.rateType,
                           benchmarkText: activeSanction.benchmarkText ?? '',
                           feesText: activeSanction.feesText ?? '',
-                          conditionsText: activeSanction.conditions ? activeSanction.conditions.join('\n') : '',
+                          conditionsText: activeSanction.conditions
+                            ? activeSanction.conditions.join('\n')
+                            : '',
                           sanctionDate: activeSanction.sanctionDate,
                           validUntil: activeSanction.validUntil,
                           letterDocumentId: activeSanction.letterDocumentId ?? '',
@@ -521,14 +529,17 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
                     Tenure & Rate
                   </Typography>
                   <Typography variant="subtitle1">
-                    {activeSanction.tenureMonths} mos @ {activeSanction.rateValue}% ({activeSanction.rateType})
+                    {activeSanction.tenureMonths} mos @ {activeSanction.rateValue}% ({activeSanction.rateType}
+                    )
                   </Typography>
                 </Grid>
                 <Grid item xs={12} sm={3}>
                   <Typography variant="caption" color="text.secondary">
                     Validity Period
                   </Typography>
-                  <Typography variant="subtitle1">Until {formatDateOnly(activeSanction.validUntil)}</Typography>
+                  <Typography variant="subtitle1">
+                    Until {formatDateOnly(activeSanction.validUntil)}
+                  </Typography>
                 </Grid>
                 <Grid item xs={12} sm={3}>
                   <Typography variant="caption" color="text.secondary">
@@ -541,7 +552,10 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
               </Grid>
 
               {/* Extra Sanction Details: Benchmark, Fees, Letter Doc */}
-              {(activeSanction.benchmarkText || activeSanction.feesText || activeSanction.letterDocumentId || activeSanction.cancelReason) && (
+              {(activeSanction.benchmarkText ||
+                activeSanction.feesText ||
+                activeSanction.letterDocumentId ||
+                activeSanction.cancelReason) && (
                 <Grid container spacing={2} sx={{ mt: 1, pt: 1, borderTop: 1, borderColor: 'divider' }}>
                   {activeSanction.benchmarkText && (
                     <Grid item xs={12} sm={4}>
@@ -606,7 +620,10 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
 
       {/* P4-10: everything between the letter and the money — conditions, documents due, mandate, e-signature. */}
       {activeSanction && (
-        <Can action="sanction.record" fallback={<PostSanctionTab sanctionId={activeSanction.id} canEdit={false} />}>
+        <Can
+          action="sanction.record"
+          fallback={<PostSanctionTab sanctionId={activeSanction.id} canEdit={false} />}
+        >
           <PostSanctionTab sanctionId={activeSanction.id} canEdit />
         </Can>
       )}
@@ -675,7 +692,9 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
                           }
                         />
                         {t.exceptionApprovalId && (
-                          <Tooltip title={t.verificationComment || 'Evidence exception approved by supervisor'}>
+                          <Tooltip
+                            title={t.verificationComment || 'Evidence exception approved by supervisor'}
+                          >
                             <Chip
                               label="Exception Approved"
                               size="small"
@@ -727,7 +746,9 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
                               variant="outlined"
                               color="primary"
                               disabled={Boolean(isRecorder)}
-                              title={isRecorder ? 'Segregation of duties: Creator cannot verify' : 'Verify Tranche'}
+                              title={
+                                isRecorder ? 'Segregation of duties: Creator cannot verify' : 'Verify Tranche'
+                              }
                               onClick={() => {
                                 setSelectedTranche(t);
                                 setVerifyDialogOpen(true);
@@ -835,7 +856,8 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
                 onChange={(e) => {
                   const val = e.target.value === '' ? 0 : Math.max(0, parseInt(e.target.value, 10));
                   setSanctionForm({ ...sanctionForm, tenureMonths: val });
-                  if (sanctionErrors.tenureMonths) setSanctionErrors((prev) => ({ ...prev, tenureMonths: undefined }));
+                  if (sanctionErrors.tenureMonths)
+                    setSanctionErrors((prev) => ({ ...prev, tenureMonths: undefined }));
                 }}
                 inputProps={{ min: 1, 'data-testid': 'sanction.tenureMonths' }}
                 onKeyDown={(e) => {
@@ -855,7 +877,8 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
                 onChange={(e) => {
                   const val = e.target.value === '' ? 0 : Math.max(0, Number(e.target.value));
                   setSanctionForm({ ...sanctionForm, rateValue: val });
-                  if (sanctionErrors.rateValue) setSanctionErrors((prev) => ({ ...prev, rateValue: undefined }));
+                  if (sanctionErrors.rateValue)
+                    setSanctionErrors((prev) => ({ ...prev, rateValue: undefined }));
                 }}
                 inputProps={{ min: 0, step: 0.01, 'data-testid': 'sanction.rateValue' }}
                 onKeyDown={(e) => {
@@ -896,7 +919,8 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
                 value={sanctionForm.validUntil}
                 onChange={(e) => {
                   setSanctionForm({ ...sanctionForm, validUntil: e.target.value });
-                  if (sanctionErrors.validUntil) setSanctionErrors((prev) => ({ ...prev, validUntil: undefined }));
+                  if (sanctionErrors.validUntil)
+                    setSanctionErrors((prev) => ({ ...prev, validUntil: undefined }));
                 }}
                 inputProps={{ 'data-testid': 'sanction.validUntil' }}
               />
@@ -961,7 +985,8 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
             </Alert>
           )}
           <Typography variant="body2" color="text.secondary" mb={2}>
-            Cancelling this sanction will transition the lender case to <strong>SANCTION_CANCELLED</strong>. This action cannot be reversed.
+            Cancelling this sanction will transition the lender case to <strong>SANCTION_CANCELLED</strong>.
+            This action cannot be reversed.
           </Typography>
           <TextField
             label="Cancellation Reason"
@@ -980,7 +1005,12 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setCancelDialogOpen(false)}>Dismiss</Button>
-          <Button variant="contained" color="error" onClick={handleCancelSanction} data-testid="confirm-cancel-sanction-btn">
+          <Button
+            variant="contained"
+            color="error"
+            onClick={handleCancelSanction}
+            data-testid="confirm-cancel-sanction-btn"
+          >
             Confirm Cancellation
           </Button>
         </DialogActions>
@@ -1099,7 +1129,12 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
       </Dialog>
 
       {/* Approve Exception Dialog */}
-      <Dialog open={exceptionDialogOpen} onClose={() => setExceptionDialogOpen(false)} maxWidth="xs" fullWidth>
+      <Dialog
+        open={exceptionDialogOpen}
+        onClose={() => setExceptionDialogOpen(false)}
+        maxWidth="xs"
+        fullWidth
+      >
         <DialogTitle>Approve Evidence Exception</DialogTitle>
         <DialogContent dividers>
           {exceptionError && (
@@ -1108,7 +1143,8 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
             </Alert>
           )}
           <Typography variant="body2" color="text.secondary" mb={2}>
-            Tranche #{selectedTranche?.trancheNo} does not have an attached evidence document. As an authorized supervisor, please provide justification to allow verification:
+            Tranche #{selectedTranche?.trancheNo} does not have an attached evidence document. As an
+            authorized supervisor, please provide justification to allow verification:
           </Typography>
           <TextField
             label="Exception Reason / Justification"
@@ -1203,7 +1239,12 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setVoidDialogOpen(false)}>Dismiss</Button>
-          <Button variant="contained" color="error" onClick={handleVoidTranche} data-testid="confirm-void-btn">
+          <Button
+            variant="contained"
+            color="error"
+            onClick={handleVoidTranche}
+            data-testid="confirm-void-btn"
+          >
             Void Tranche
           </Button>
         </DialogActions>

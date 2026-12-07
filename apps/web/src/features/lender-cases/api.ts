@@ -16,7 +16,6 @@ import type {
   UpdateLenderCaseStatusPayload,
 } from './types';
 
-
 export class ApiError extends Error {
   constructor(
     public readonly code: string,
@@ -76,7 +75,10 @@ export async function fetchAllLenderCases(params?: {
   if (params?.limit) query.set('limit', String(params.limit));
   const qStr = query.toString();
   const url = `/v1/lender-cases${qStr ? `?${qStr}` : ''}`;
-  const res = await request<{ data: LenderCaseResource[]; meta: { nextCursor: string | null; limit: number } }>(url, {
+  const res = await request<{
+    data: LenderCaseResource[];
+    meta: { nextCursor: string | null; limit: number };
+  }>(url, {
     method: 'GET',
   });
   return { data: res.data.data, nextCursor: res.data.meta.nextCursor };
@@ -84,12 +86,13 @@ export async function fetchAllLenderCases(params?: {
 
 /** The application's documents a query response can cite: the checklist items that have a document. */
 export async function fetchApplicationDocuments(applicationId: string): Promise<ApplicationDocumentOption[]> {
-  const res = await request<{ data: { documentId: string | null; documentTypeCode: string; status: string }[] }>(
-    `/v1/applications/${applicationId}/checklist`,
-    { method: 'GET' },
-  );
+  const res = await request<{
+    data: { documentId: string | null; documentTypeCode: string; status: string }[];
+  }>(`/v1/applications/${applicationId}/checklist`, { method: 'GET' });
   return res.data.data.flatMap((item) =>
-    item.documentId ? [{ documentId: item.documentId, documentTypeCode: item.documentTypeCode, status: item.status }] : [],
+    item.documentId
+      ? [{ documentId: item.documentId, documentTypeCode: item.documentTypeCode, status: item.status }]
+      : [],
   );
 }
 
@@ -102,13 +105,17 @@ export async function fetchLenderCase(id: string): Promise<{ case: LenderCaseRes
 
 /** Queries raised on a case, oldest first. Answered queries carry the lender's answer. */
 export async function fetchLenderCaseQueries(id: string): Promise<LenderQueryHistory[]> {
-  const res = await request<{ data: LenderQueryHistory[] }>(`/v1/lender-cases/${id}/queries`, { method: 'GET' });
+  const res = await request<{ data: LenderQueryHistory[] }>(`/v1/lender-cases/${id}/queries`, {
+    method: 'GET',
+  });
   return res.data.data;
 }
 
 /** Status transitions of a case, oldest first. */
 export async function fetchLenderCaseHistory(id: string): Promise<LenderCaseStatusHistory[]> {
-  const res = await request<{ data: LenderCaseStatusHistory[] }>(`/v1/lender-cases/${id}/history`, { method: 'GET' });
+  const res = await request<{ data: LenderCaseStatusHistory[] }>(`/v1/lender-cases/${id}/history`, {
+    method: 'GET',
+  });
   return res.data.data;
 }
 

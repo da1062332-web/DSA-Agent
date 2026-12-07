@@ -59,11 +59,7 @@ describe('Phase 2A: Shared Dashboard Components', () => {
     it('renders unavailable chip without fabricating data when value is null', () => {
       const html = renderToString(
         <MemoryRouter>
-          <KpiMetricCard
-            title="SLA Compliance"
-            value={null}
-            unavailableMessage="Pending Calculation"
-          />
+          <KpiMetricCard title="SLA Compliance" value={null} unavailableMessage="Pending Calculation" />
         </MemoryRouter>,
       );
 
@@ -92,11 +88,7 @@ describe('Phase 2A: Shared Dashboard Components', () => {
     it('renders title and stages with relative conversion percentages', () => {
       const html = renderToString(
         <MemoryRouter>
-          <PipelineFunnelChart
-            title="Lead Conversion Funnel"
-            stages={mockStages}
-            dataTestId="test-funnel"
-          />
+          <PipelineFunnelChart title="Lead Conversion Funnel" stages={mockStages} dataTestId="test-funnel" />
         </MemoryRouter>,
       );
 
@@ -116,10 +108,7 @@ describe('Phase 2A: Shared Dashboard Components', () => {
 
       const html = renderToString(
         <MemoryRouter>
-          <PipelineFunnelChart
-            stages={emptyStages}
-            emptyMessage="Zero pipeline entries"
-          />
+          <PipelineFunnelChart stages={emptyStages} emptyMessage="Zero pipeline entries" />
         </MemoryRouter>,
       );
 
@@ -198,11 +187,7 @@ describe('Phase 2A: Shared Dashboard Components', () => {
     it('renders empty message when no items are present', () => {
       const html = renderToString(
         <MemoryRouter>
-          <TaskWorkQueue
-            title="Daily Action Items"
-            items={[]}
-            emptyMessage="All caught up!"
-          />
+          <TaskWorkQueue title="Daily Action Items" items={[]} emptyMessage="All caught up!" />
         </MemoryRouter>,
       );
 
@@ -212,9 +197,7 @@ describe('Phase 2A: Shared Dashboard Components', () => {
 
   describe('DashboardDateFilter', () => {
     it('renders all scope toggles with current active selection', () => {
-      const html = renderToString(
-        <DashboardDateFilter value="month" onChange={vi.fn()} />
-      );
+      const html = renderToString(<DashboardDateFilter value="month" onChange={vi.fn()} />);
 
       expect(html).toContain('Today');
       expect(html).toContain('This Week');

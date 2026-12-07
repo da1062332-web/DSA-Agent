@@ -13,8 +13,11 @@ interface PackageError {
 const openDocument = (detail: unknown): string | null => {
   const meta = (detail as { meta?: { documentTypeCode?: unknown; status?: unknown } } | null)?.meta;
   if (typeof meta?.documentTypeCode !== 'string') return null;
-  const status = typeof meta.status === 'string' ? (STATUS_LABELS[meta.status as ChecklistStatus] ?? meta.status) : null;
-  return status ? `${readable(meta.documentTypeCode)} (${status.toLowerCase()})` : readable(meta.documentTypeCode);
+  const status =
+    typeof meta.status === 'string' ? (STATUS_LABELS[meta.status as ChecklistStatus] ?? meta.status) : null;
+  return status
+    ? `${readable(meta.documentTypeCode)} (${status.toLowerCase()})`
+    : readable(meta.documentTypeCode);
 };
 
 export function packageErrorText(err: PackageError): string {

@@ -58,11 +58,7 @@ export function ConsentSelect(props: ConsentSelectProps) {
     retry: false,
   });
   const customerId =
-    !complete || isLead
-      ? null
-      : subjectType === 'CUSTOMER'
-        ? id
-        : (application.data?.customerId ?? null);
+    !complete || isLead ? null : subjectType === 'CUSTOMER' ? id : (application.data?.customerId ?? null);
 
   const customerConsents = useQuery({
     queryKey: ['customer-consents', customerId],
@@ -76,7 +72,9 @@ export function ConsentSelect(props: ConsentSelectProps) {
     queryKey: ['connector-kyc-consent', id],
     queryFn: async () => {
       try {
-        return await apiFetch<ConnectorKycConsentLike>(`/v1/connectors/${encodeURIComponent(id)}/kyc-consent`);
+        return await apiFetch<ConnectorKycConsentLike>(
+          `/v1/connectors/${encodeURIComponent(id)}/kyc-consent`,
+        );
       } catch (err) {
         if (err instanceof ApiError && err.httpStatus === 404) return null;
         throw err;
@@ -147,30 +145,32 @@ export function ConsentSelect(props: ConsentSelectProps) {
   const recordLink = isConnector ? (
     <RecordLink to={RECORD_CONNECTOR_CONSENT_PATH} words="Record it on the connector's Verification tab" />
   ) : (
-    <RecordLink to={recordVerificationConsentPath(ownerId ?? '')} words="Record one on the customer's consents page" />
+    <RecordLink
+      to={recordVerificationConsentPath(ownerId ?? '')}
+      words="Record one on the customer's consents page"
+    />
   );
-  const loading = complete && (consents.isLoading || (subjectType === 'LOAN_APPLICATION' && application.isLoading));
+  const loading =
+    complete && (consents.isLoading || (subjectType === 'LOAN_APPLICATION' && application.isLoading));
   let guidance: React.ReactNode;
-  if (!complete) guidance = `Enter the ${SUBJECT_WORDS[subjectType]} id first. Its verification consents are then listed here.`;
+  if (!complete)
+    guidance = `Enter the ${SUBJECT_WORDS[subjectType]} id first. Its verification consents are then listed here.`;
   else if (loading || !consents.isSuccess) guidance = 'Loading the consents…';
-  else if (options.length === 0)
-    guidance = (
-      <>
-        No active consent for verification checks. {recordLink}.
-      </>
-    );
+  else if (options.length === 0) guidance = <>No active consent for verification checks. {recordLink}.</>;
   else guidance = 'Only active consents given for verification checks are listed.';
   // A form error replaces the guidance, but with no consent on offer the way to record one stays next to it.
   const noneOnOffer = complete && consents.isSuccess && options.length === 0 && Boolean(ownerId);
-  const shownHelp: React.ReactNode = error
-    ? noneOnOffer
-      ? (
-          <>
-            {helperText} {recordLink}.
-          </>
-        )
-      : helperText
-    : guidance;
+  const shownHelp: React.ReactNode = error ? (
+    noneOnOffer ? (
+      <>
+        {helperText} {recordLink}.
+      </>
+    ) : (
+      helperText
+    )
+  ) : (
+    guidance
+  );
 
   const shown = options.some((c) => c.id === value) ? value : '';
   return (

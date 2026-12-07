@@ -8,7 +8,10 @@ test.describe('Persona 14: Customer (Secure Link Portal)', () => {
   test('TC-CUST-01: Public Document Upload Flow with OTP Gate & Valid File Upload', async ({ page }) => {
     const portalPage = new CustomerPortalPage(page);
 
-    await portalPage.showBanner('Customer Document Upload Portal', 'To authenticate applicant via OTP and upload required KYC documents');
+    await portalPage.showBanner(
+      'Customer Document Upload Portal',
+      'To authenticate applicant via OTP and upload required KYC documents',
+    );
 
     // Mock Public Upload status
     await page.route(`**/public/v1/upload/${token}`, async (route) => {
@@ -80,7 +83,10 @@ test.describe('Persona 14: Customer (Secure Link Portal)', () => {
     await portalPage.pause(1500);
 
     // 2. Verify Security Portal Header & Masked Phone
-    await portalPage.showBanner('Portal Security Header', 'Verifying Two-Step Identity Verification gate & masked mobile');
+    await portalPage.showBanner(
+      'Portal Security Header',
+      'Verifying Two-Step Identity Verification gate & masked mobile',
+    );
     await expect(portalPage.portalHeader).toBeVisible();
     await expect(portalPage.identityVerificationHeader).toBeVisible();
     await expect(page.getByText('+91 ******3210')).toBeVisible();
@@ -125,7 +131,10 @@ test.describe('Persona 14: Customer (Secure Link Portal)', () => {
   test('TC-CUST-02: File Type & Size Validation Gate on Public Upload', async ({ page }) => {
     const portalPage = new CustomerPortalPage(page);
 
-    await portalPage.showBanner('Validating File Format Security', 'To reject unsupported file extensions and enforce approved document formats');
+    await portalPage.showBanner(
+      'Validating File Format Security',
+      'To reject unsupported file extensions and enforce approved document formats',
+    );
 
     // Mock Public Upload status
     await page.route(`**/public/v1/upload/${token}`, async (route) => {
@@ -167,7 +176,11 @@ test.describe('Persona 14: Customer (Secure Link Portal)', () => {
 
     // Select unsupported executable file
     await portalPage.showBanner('Select Unsupported File', 'Attempting upload of unauthorized_script.exe');
-    await portalPage.attachFile('unauthorized_script.exe', 'application/x-msdownload', 'MZ binary executable content');
+    await portalPage.attachFile(
+      'unauthorized_script.exe',
+      'application/x-msdownload',
+      'MZ binary executable content',
+    );
     await portalPage.pause(1200);
 
     await portalPage.showBanner('Submit Invalid File', 'Triggering file format compliance filter');
@@ -182,7 +195,9 @@ test.describe('Persona 14: Customer (Secure Link Portal)', () => {
   // =========================================================================
   // TC-CUST-06: OTP button needs 6 digits and a file over 15 MB is refused on the page (manual flow 14, Screens 1-2)
   // =========================================================================
-  test('TC-CUST-06: verify button needs 6 digits and a file over 15 MB is refused before upload', async ({ page }) => {
+  test('TC-CUST-06: verify button needs 6 digits and a file over 15 MB is refused before upload', async ({
+    page,
+  }) => {
     const portalPage = new CustomerPortalPage(page);
     let uploadCalls = 0;
 
@@ -196,7 +211,9 @@ test.describe('Persona 14: Customer (Secure Link Portal)', () => {
           otpRequired: true,
           maskedContact: '+91 ******3210',
           expiresAt: new Date(Date.now() + 86400000).toISOString(),
-          requestedItems: [{ checklistItemId: 'chk_pan', documentTypeCode: 'PAN_CARD', ordinal: 1, mandatory: true }],
+          requestedItems: [
+            { checklistItemId: 'chk_pan', documentTypeCode: 'PAN_CARD', ordinal: 1, mandatory: true },
+          ],
         }),
       });
     });
@@ -231,10 +248,15 @@ test.describe('Persona 14: Customer (Secure Link Portal)', () => {
   // TC-CUST-03 QA-CUST-001: expired link access is denied (QA plan Module 14 step 7)
   // The API answers an expired token with 410 LINK_EXPIRED (document-sharing-service resolvePublicLink), not a 200 status.
   // =========================================================================
-  test('TC-CUST-03 QA-CUST-001: expired public link answers 410 LINK_EXPIRED and shows nothing', async ({ page }) => {
+  test('TC-CUST-03 QA-CUST-001: expired public link answers 410 LINK_EXPIRED and shows nothing', async ({
+    page,
+  }) => {
     const portalPage = new CustomerPortalPage(page);
 
-    await portalPage.showBanner('Rejecting Expired Upload Links', 'To prevent unauthorized uploads after secure link expiration deadline');
+    await portalPage.showBanner(
+      'Rejecting Expired Upload Links',
+      'To prevent unauthorized uploads after secure link expiration deadline',
+    );
 
     const expiredToken = 'tok_expired_9999';
 
@@ -249,7 +271,10 @@ test.describe('Persona 14: Customer (Secure Link Portal)', () => {
     await portalPage.goto(`/upload/${expiredToken}`);
     await portalPage.pause(1500);
 
-    await portalPage.showBanner('Upload Link Expired', 'Access blocked: Customer advised to request fresh upload link');
+    await portalPage.showBanner(
+      'Upload Link Expired',
+      'Access blocked: Customer advised to request fresh upload link',
+    );
     await expect(portalPage.inaccessibleHeading).toBeVisible();
     await expect(page.getByText('This upload link has expired.')).toBeVisible();
     await expect(portalPage.uploadPortalHeading).toHaveCount(0);
@@ -329,12 +354,24 @@ test.describe('Persona 14: Customer (Secure Link Portal)', () => {
               version: 1,
             },
           ],
-          summary: { total: 1, mandatory: 1, outstandingMandatory: 1, accepted: 0, rejected: 0, expired: 0, complete: false },
+          summary: {
+            total: 1,
+            mandatory: 1,
+            outstandingMandatory: 1,
+            accepted: 0,
+            rejected: 0,
+            expired: 0,
+            complete: false,
+          },
         }),
       });
     });
     await page.route('**/v1/shares**', async (route) => {
-      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: [] }) });
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ data: [] }),
+      });
     });
     await page.route('**/v1/upload-links**', async (route) => {
       const req = route.request();
@@ -379,7 +416,10 @@ test.describe('Persona 14: Customer (Secure Link Portal)', () => {
 
     // 1-2. RM generates a secure upload link for the open income-proof item
     await authPage.loginAs(PERSONAS.rm, `/document-sharing?applicationId=${APP_ID}&action=upload-link`);
-    await sharingPage.showBanner('Generate Secure Link', 'RM requests the outstanding income proof from the customer');
+    await sharingPage.showBanner(
+      'Generate Secure Link',
+      'RM requests the outstanding income proof from the customer',
+    );
     await expect(sharingPage.linkItemChips).toHaveCount(1);
     await sharingPage.click(sharingPage.linkItemChips.first(), 800);
     await sharingPage.click(sharingPage.generateLinkBtn, 1500);

@@ -39,7 +39,11 @@ export interface PlatformStore {
    * The read-only support view of one tenant, for the operator named by `supportUserId`. The database refuses it
    * unless that operator holds an approved, unexpired, unrevoked window for this tenant (migration 0088).
    */
-  getSupportTenantView(ctx: RequestContext, tenantId: string, supportUserId: string): Promise<SupportTenantView>;
+  getSupportTenantView(
+    ctx: RequestContext,
+    tenantId: string,
+    supportUserId: string,
+  ): Promise<SupportTenantView>;
   /** The recent support-view events for one tenant: each view, and each refused attempt. Newest first. */
   listSupportViewLog(ctx: RequestContext, tenantId: string): Promise<SupportViewLogEntry[]>;
   /** A platform operator files a request against another tenant. */
@@ -305,7 +309,9 @@ export class PgPlatformStore implements PlatformStore {
       // The database function does the window check. If there is no active window it raises 42501, which becomes 403 below.
       let result: Row | undefined;
       try {
-        const r = await sql<Row>`SELECT platform_support_view(${tenantId}, ${supportUserId}) AS view`.execute(tx);
+        const r = await sql<Row>`SELECT platform_support_view(${tenantId}, ${supportUserId}) AS view`.execute(
+          tx,
+        );
         result = r.rows[0];
       } catch (err) {
         if ((err as { code?: string }).code === '42501') {

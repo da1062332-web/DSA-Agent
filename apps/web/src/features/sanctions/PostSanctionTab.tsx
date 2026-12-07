@@ -210,7 +210,9 @@ export const PostSanctionTab: React.FC<Props> = ({ sanctionId, canEdit }) => {
                   <Button
                     size="small"
                     disabled={busy}
-                    onClick={() => run(() => postSanctionApi.updateCondition(c.id, { status: 'MET' }, c.lockVersion))}
+                    onClick={() =>
+                      run(() => postSanctionApi.updateCondition(c.id, { status: 'MET' }, c.lockVersion))
+                    }
                     data-testid="sanctions.post-condition-met"
                   >
                     Met
@@ -289,7 +291,9 @@ export const PostSanctionTab: React.FC<Props> = ({ sanctionId, canEdit }) => {
                 <Button
                   size="small"
                   disabled={busy}
-                  onClick={() => run(() => postSanctionApi.updateItem(i.id, { status: 'RECEIVED' }, i.lockVersion))}
+                  onClick={() =>
+                    run(() => postSanctionApi.updateItem(i.id, { status: 'RECEIVED' }, i.lockVersion))
+                  }
                   data-testid="sanctions.post-item-received"
                 >
                   Received

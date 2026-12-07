@@ -4,13 +4,13 @@ Status date: 2026-10-29. Verification runs: 2026-10-28, with the API unit suite 
 
 ## Status, stated by layer
 
-| Layer | Status |
-|---|---|
-| Local code | Built for the agreed scope. |
-| Local tests | Pass, except the end-to-end suite (below). |
-| Hosted database | Migration 0094 is **applied** to the shared development project (2026-10-29, owner-approved; verify 7 of 7 PASS). Migrations 0095 and 0096 were applied the same day: PUBLIC's EXECUTE was removed from the app routines, and the test-login functions were dropped. The 2026-10-29 read-only check found hosted different from the records in several places (`docs/HOSTED_STATUS_2026-10-29.md`). |
-| End-to-end | **Not verified for eligibility.** 6 of 41 pass in the full run, before the shared MFA mock update; the failures predate this work. |
-| Production readiness | **Not ready.** The approvals still open are listed at the end of this report. Decisions A, C, H and I are recommended as production blockers. |
+| Layer                | Status                                                                                                                                                                                                                                                                                                                                                                                              |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Local code           | Built for the agreed scope.                                                                                                                                                                                                                                                                                                                                                                         |
+| Local tests          | Pass, except the end-to-end suite (below).                                                                                                                                                                                                                                                                                                                                                          |
+| Hosted database      | Migration 0094 is **applied** to the shared development project (2026-10-29, owner-approved; verify 7 of 7 PASS). Migrations 0095 and 0096 were applied the same day: PUBLIC's EXECUTE was removed from the app routines, and the test-login functions were dropped. The 2026-10-29 read-only check found hosted different from the records in several places (`docs/HOSTED_STATUS_2026-10-29.md`). |
+| End-to-end           | **Not verified for eligibility.** 6 of 41 pass in the full run, before the shared MFA mock update; the failures predate this work.                                                                                                                                                                                                                                                                  |
+| Production readiness | **Not ready.** The approvals still open are listed at the end of this report. Decisions A, C, H and I are recommended as production blockers.                                                                                                                                                                                                                                                       |
 
 ## What was built
 
@@ -27,18 +27,18 @@ Not built, by decision: bureau credit data, FOIR (not in the approved rules or a
 
 ## Test results
 
-| Check | Result | When |
-|---|---|---|
-| API typecheck | pass | 2026-10-28 |
-| API unit (`npm run test -w @dsa/api`) | 89 files, **1150 of 1150 pass** | 2026-10-29 |
+| Check                                                                      | Result                                                                             | When       |
+| -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | ---------- |
+| API typecheck                                                              | pass                                                                               | 2026-10-28 |
+| API unit (`npm run test -w @dsa/api`)                                      | 89 files, **1150 of 1150 pass**                                                    | 2026-10-29 |
 | Eligibility integration and migration 0094 (Testcontainers, real database) | **26 of 26** (`eligibility.int.spec.ts` 23; `eligibility-migration.int.spec.ts` 3) | 2026-10-28 |
-| Applications isolation (`tests/isolation/cases/applications.spec.ts`) | **11 of 11** | 2026-10-28 |
-| Web tests (`npm run test -w @dsa/web`) | 91 files, **523 of 523 pass** | 2026-10-28 |
-| Web typecheck | pass | 2026-10-28 |
-| Web production build | pass (20.6 s; existing chunk-size warning only) | 2026-10-28 |
-| Lint, changed files | **0 errors, 16 warnings**, all pre-existing | 2026-10-28 |
-| Migration immutability (`tools/check-migrations-immutable.ts`) | 84 files unchanged; 0094 hash matches the lock | 2026-10-28 |
-| Manifest version tests (`migration-versions.spec.ts`) | 4 of 4 pass | 2026-10-28 |
+| Applications isolation (`tests/isolation/cases/applications.spec.ts`)      | **11 of 11**                                                                       | 2026-10-28 |
+| Web tests (`npm run test -w @dsa/web`)                                     | 91 files, **523 of 523 pass**                                                      | 2026-10-28 |
+| Web typecheck                                                              | pass                                                                               | 2026-10-28 |
+| Web production build                                                       | pass (20.6 s; existing chunk-size warning only)                                    | 2026-10-28 |
+| Lint, changed files                                                        | **0 errors, 16 warnings**, all pre-existing                                        | 2026-10-28 |
+| Migration immutability (`tools/check-migrations-immutable.ts`)             | 84 files unchanged; 0094 hash matches the lock                                     | 2026-10-28 |
+| Manifest version tests (`migration-versions.spec.ts`)                      | 4 of 4 pass                                                                        | 2026-10-28 |
 
 Notes on the API unit suite. On 2026-10-28 one test, `TEST-MFA-API-05` in `mfa-enforcement.spec.ts`, timed out at 30 s during the full run, although it took 16 s in an earlier run. On 2026-10-29 the full suite passed, and the file passes alone in 13.6 s. The margin against the 30 s limit is thin, so the test is load-sensitive. It is not an eligibility test, and this work did not change the code it covers.
 
@@ -102,23 +102,23 @@ Full review: `docs/MIGRATION_0086_TEST_LOGIN_REVIEW.md`. Summary:
 
 Every one of the 84 migration files has a matrix row, a manifest entry and a lock entry. Hosted state comes from the documents named in `docs/MIGRATION_MATRIX.md` and `docs/COMPLETION_TRACKER.md` section 12, and from the 2026-10-29 read-only check (`docs/HOSTED_STATUS_2026-10-29.md`). That check cannot show which migration files ran: the ledger is absent.
 
-| Migrations | Hosted state (documented) |
-|---|---|
-| 0001–0053 | Applied before the 2026-10-17 batch. |
-| 0046 | Recorded as applied. |
-| 0048 | Recorded as applied 2026-10-15. |
+| Migrations                       | Hosted state (documented)                                                                                                                    |
+| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0001–0053                        | Applied before the 2026-10-17 batch.                                                                                                         |
+| 0046                             | Recorded as applied.                                                                                                                         |
+| 0048                             | Recorded as applied 2026-10-15.                                                                                                              |
 | 0054, 0055, 0057–0061, 0063–0065 | Applied 2026-10-17, each with its verify script. On 2026-10-29 the 0055 rule set is in 1 tenant, not 7 (`docs/HOSTED_STATUS_2026-10-29.md`). |
-| 0062 | Not in that batch. |
-| 0066–0068 | Recorded as applied; verified by preflight. |
-| 0069–0085 | Recorded as applied 2026-10-21. |
-| 0086 | Functions created. EXECUTE revoked from PUBLIC, `dsa_app` and `dsa_api` on 2026-10-29; dropped by migration 0096 the same day. |
-| 0087 | Not recorded as applied. 142 views in `public` were seen on hosted. |
-| 0088–0090 | Not recorded. |
-| 0091 | Recorded as applied 2026-10-27 by the owner. Its `dsa_app` revoke is not in effect on 2026-10-29. |
-| 0092, 0093 | **Objects present** on 2026-10-29; apply date and operator not recorded. |
-| 0094 | **Applied 2026-10-29** (verify 7 of 7 PASS). |
-| 0095 | Applied 2026-10-29: PUBLIC's EXECUTE removed from the 24 app routines; `dsa_app` holds explicit grants on them (verify PASS). |
-| 0096 | Applied 2026-10-29: the two test-login functions dropped (verify PASS). |
+| 0062                             | Not in that batch.                                                                                                                           |
+| 0066–0068                        | Recorded as applied; verified by preflight.                                                                                                  |
+| 0069–0085                        | Recorded as applied 2026-10-21.                                                                                                              |
+| 0086                             | Functions created. EXECUTE revoked from PUBLIC, `dsa_app` and `dsa_api` on 2026-10-29; dropped by migration 0096 the same day.               |
+| 0087                             | Not recorded as applied. 142 views in `public` were seen on hosted.                                                                          |
+| 0088–0090                        | Not recorded.                                                                                                                                |
+| 0091                             | Recorded as applied 2026-10-27 by the owner. Its `dsa_app` revoke is not in effect on 2026-10-29.                                            |
+| 0092, 0093                       | **Objects present** on 2026-10-29; apply date and operator not recorded.                                                                     |
+| 0094                             | **Applied 2026-10-29** (verify 7 of 7 PASS).                                                                                                 |
+| 0095                             | Applied 2026-10-29: PUBLIC's EXECUTE removed from the 24 app routines; `dsa_app` holds explicit grants on them (verify PASS).                |
+| 0096                             | Applied 2026-10-29: the two test-login functions dropped (verify PASS).                                                                      |
 
 ## Hosted deployment steps (not run)
 

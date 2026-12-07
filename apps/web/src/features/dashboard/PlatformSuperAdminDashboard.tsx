@@ -137,29 +137,21 @@ export function PlatformSuperAdminDashboard() {
   });
 
   // 3. Fetch Feature Flags
-  const {
-    data: flagsData,
-    isLoading: flagsLoading,
-  } = useQuery({
+  const { data: flagsData, isLoading: flagsLoading } = useQuery({
     queryKey: ['platform-flags-summary'],
     queryFn: () => fetchFeatureFlags(),
     staleTime: 60_000,
   });
 
   // 4. Fetch Background Queues
-  const {
-    data: jobsData,
-    isLoading: jobsLoading,
-  } = useQuery({
+  const { data: jobsData, isLoading: jobsLoading } = useQuery({
     queryKey: ['platform-jobs-summary'],
     queryFn: () => fetchJobsAndQueues(),
     staleTime: 30_000,
   });
 
   // 5. Fetch Support Access Requests
-  const {
-    data: supportData,
-  } = useQuery({
+  const { data: supportData } = useQuery({
     queryKey: ['platform-support-summary'],
     queryFn: () => fetchSupportAccessRequests(),
     staleTime: 60_000,
@@ -229,7 +221,15 @@ export function PlatformSuperAdminDashboard() {
         >
           <Box>
             <Stack direction="row" spacing={1.5} alignItems="center" sx={{ mb: 0.5 }}>
-              <Typography variant="caption" sx={{ letterSpacing: 1.2, color: 'text.secondary', fontWeight: 700, textTransform: 'uppercase' }}>
+              <Typography
+                variant="caption"
+                sx={{
+                  letterSpacing: 1.2,
+                  color: 'text.secondary',
+                  fontWeight: 700,
+                  textTransform: 'uppercase',
+                }}
+              >
                 PLATFORM REALM · SAAS CLOUD OPERATIONS
               </Typography>
               <Chip
@@ -245,12 +245,17 @@ export function PlatformSuperAdminDashboard() {
               />
             </Stack>
 
-            <Typography variant="h5" fontWeight={700} sx={{ letterSpacing: '-0.02em', color: 'text.primary' }}>
+            <Typography
+              variant="h5"
+              fontWeight={700}
+              sx={{ letterSpacing: '-0.02em', color: 'text.primary' }}
+            >
               Platform Super Admin Command Center
             </Typography>
 
             <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-              Real-time multi-tenant telemetry, platform feature flags, job queues, and isolation controls across AWS ap-south-1.
+              Real-time multi-tenant telemetry, platform feature flags, job queues, and isolation controls
+              across AWS ap-south-1.
             </Typography>
           </Box>
 
@@ -269,7 +274,11 @@ export function PlatformSuperAdminDashboard() {
                     '&:hover': { bgcolor: 'action.hover', color: 'text.primary' },
                   }}
                 >
-                  {isRefreshing ? <CircularProgress size={20} color="inherit" /> : <RefreshIcon fontSize="small" />}
+                  {isRefreshing ? (
+                    <CircularProgress size={20} color="inherit" />
+                  ) : (
+                    <RefreshIcon fontSize="small" />
+                  )}
                 </IconButton>
               </span>
             </Tooltip>
@@ -389,7 +398,16 @@ export function PlatformSuperAdminDashboard() {
       <Grid container spacing={3} sx={{ mb: 3 }}>
         {/* Left Column: Customer Tenants Portfolio */}
         <Grid item xs={12} lg={8}>
-          <Card elevation={0} sx={{ borderRadius: 2, height: '100%', border: '1px solid', borderColor: 'divider', bgcolor: 'background.paper' }}>
+          <Card
+            elevation={0}
+            sx={{
+              borderRadius: 2,
+              height: '100%',
+              border: '1px solid',
+              borderColor: 'divider',
+              bgcolor: 'background.paper',
+            }}
+          >
             <CardHeader
               title={
                 <Typography variant="h6" fontWeight={700}>
@@ -418,7 +436,9 @@ export function PlatformSuperAdminDashboard() {
                     <TableCell sx={{ fontWeight: 700, bgcolor: 'grey.50' }}>Users</TableCell>
                     <TableCell sx={{ fontWeight: 700, bgcolor: 'grey.50' }}>Entitlements</TableCell>
                     <TableCell sx={{ fontWeight: 700, bgcolor: 'grey.50' }}>Status</TableCell>
-                    <TableCell align="right" sx={{ fontWeight: 700, bgcolor: 'grey.50' }}>Action</TableCell>
+                    <TableCell align="right" sx={{ fontWeight: 700, bgcolor: 'grey.50' }}>
+                      Action
+                    </TableCell>
                   </TableRow>
                 </TableHead>
                 <TableBody>
@@ -443,12 +463,21 @@ export function PlatformSuperAdminDashboard() {
                           <Typography variant="body2" fontWeight={600}>
                             {t.legalName}
                           </Typography>
-                          <Typography variant="caption" color="text.secondary" sx={{ fontFamily: 'monospace' }}>
+                          <Typography
+                            variant="caption"
+                            color="text.secondary"
+                            sx={{ fontFamily: 'monospace' }}
+                          >
                             {t.slug} · {t.id}
                           </Typography>
                         </TableCell>
                         <TableCell>
-                          <Chip label={t.tenantType} size="small" variant="outlined" sx={{ fontWeight: 600 }} />
+                          <Chip
+                            label={t.tenantType}
+                            size="small"
+                            variant="outlined"
+                            sx={{ fontWeight: 600 }}
+                          />
                         </TableCell>
                         <TableCell>
                           <Typography variant="caption">{t.dataRegion}</Typography>
@@ -459,7 +488,13 @@ export function PlatformSuperAdminDashboard() {
                           </Typography>
                         </TableCell>
                         <TableCell>
-                          <Stack direction="row" spacing={0.5} flexWrap="wrap" gap={0.5} sx={{ maxWidth: 220 }}>
+                          <Stack
+                            direction="row"
+                            spacing={0.5}
+                            flexWrap="wrap"
+                            gap={0.5}
+                            sx={{ maxWidth: 220 }}
+                          >
                             {(t.entitlements || []).slice(0, 3).map((mod) => (
                               <Chip
                                 key={mod}
@@ -508,7 +543,16 @@ export function PlatformSuperAdminDashboard() {
 
         {/* Right Column: Platform Infrastructure & Subsystems Matrix */}
         <Grid item xs={12} lg={4}>
-          <Card elevation={0} sx={{ borderRadius: 2, height: '100%', border: '1px solid', borderColor: 'divider', bgcolor: 'background.paper' }}>
+          <Card
+            elevation={0}
+            sx={{
+              borderRadius: 2,
+              height: '100%',
+              border: '1px solid',
+              borderColor: 'divider',
+              bgcolor: 'background.paper',
+            }}
+          >
             <CardHeader
               title={
                 <Typography variant="h6" fontWeight={700}>
@@ -559,7 +603,8 @@ export function PlatformSuperAdminDashboard() {
                     <Chip label="ONLINE" size="small" color="success" sx={{ height: 20, fontWeight: 700 }} />
                   </Stack>
                   <Typography variant="caption" color="text.secondary">
-                    Active workers: lead-routing, audit-chain, report-runner. Dead letters: {deadLettersCount}.
+                    Active workers: lead-routing, audit-chain, report-runner. Dead letters: {deadLettersCount}
+                    .
                   </Typography>
                 </Box>
 
@@ -603,7 +648,10 @@ export function PlatformSuperAdminDashboard() {
           Regulatory Zero Business Data Architecture (RBI NBFC-DSA & DPDP Act 2023)
         </Typography>
         <Typography variant="body2" sx={{ mt: 0.5 }}>
-          As a Platform Operator, you hold administrative authority over tenant licenses, infrastructure health, and feature flags. By architectural design, your platform token carries zero access to borrower personal identifiable information (PII), loan applications, verification items, or financial payout entries. All platform actions are immutable and cryptographically audited.
+          As a Platform Operator, you hold administrative authority over tenant licenses, infrastructure
+          health, and feature flags. By architectural design, your platform token carries zero access to
+          borrower personal identifiable information (PII), loan applications, verification items, or
+          financial payout entries. All platform actions are immutable and cryptographically audited.
         </Typography>
       </Alert>
 
@@ -614,7 +662,18 @@ export function PlatformSuperAdminDashboard() {
 
       <Grid container spacing={2.5}>
         <Grid item xs={12} sm={6} md={4}>
-          <Card elevation={0} sx={{ height: '100%', borderRadius: 2, display: 'flex', flexDirection: 'column', border: '1px solid', borderColor: 'divider', bgcolor: 'background.paper' }}>
+          <Card
+            elevation={0}
+            sx={{
+              height: '100%',
+              borderRadius: 2,
+              display: 'flex',
+              flexDirection: 'column',
+              border: '1px solid',
+              borderColor: 'divider',
+              bgcolor: 'background.paper',
+            }}
+          >
             <CardContent sx={{ flexGrow: 1 }}>
               <Typography variant="overline" color="primary" fontWeight={700}>
                 TENANTS
@@ -623,7 +682,8 @@ export function PlatformSuperAdminDashboard() {
                 Tenant Directory & Licenses
               </Typography>
               <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-                Provision new organizations, allocate modular licenses (MOD-LEAD, MOD-SAN), and inspect active tenant health.
+                Provision new organizations, allocate modular licenses (MOD-LEAD, MOD-SAN), and inspect active
+                tenant health.
               </Typography>
               <Button
                 variant="outlined"
@@ -639,7 +699,18 @@ export function PlatformSuperAdminDashboard() {
         </Grid>
 
         <Grid item xs={12} sm={6} md={4}>
-          <Card elevation={0} sx={{ height: '100%', borderRadius: 2, display: 'flex', flexDirection: 'column', border: '1px solid', borderColor: 'divider', bgcolor: 'background.paper' }}>
+          <Card
+            elevation={0}
+            sx={{
+              height: '100%',
+              borderRadius: 2,
+              display: 'flex',
+              flexDirection: 'column',
+              border: '1px solid',
+              borderColor: 'divider',
+              bgcolor: 'background.paper',
+            }}
+          >
             <CardContent sx={{ flexGrow: 1 }}>
               <Typography variant="overline" color="primary" fontWeight={700}>
                 GOVERNANCE
@@ -648,7 +719,8 @@ export function PlatformSuperAdminDashboard() {
                 Platform Feature Flags
               </Typography>
               <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-                Manage global capability toggles and inspect tenant-level overrides with optimistic concurrency control.
+                Manage global capability toggles and inspect tenant-level overrides with optimistic
+                concurrency control.
               </Typography>
               <Button
                 variant="outlined"
@@ -664,7 +736,18 @@ export function PlatformSuperAdminDashboard() {
         </Grid>
 
         <Grid item xs={12} sm={6} md={4}>
-          <Card elevation={0} sx={{ height: '100%', borderRadius: 2, display: 'flex', flexDirection: 'column', border: '1px solid', borderColor: 'divider', bgcolor: 'background.paper' }}>
+          <Card
+            elevation={0}
+            sx={{
+              height: '100%',
+              borderRadius: 2,
+              display: 'flex',
+              flexDirection: 'column',
+              border: '1px solid',
+              borderColor: 'divider',
+              bgcolor: 'background.paper',
+            }}
+          >
             <CardContent sx={{ flexGrow: 1 }}>
               <Typography variant="overline" color="primary" fontWeight={700}>
                 INFRASTRUCTURE
@@ -673,7 +756,8 @@ export function PlatformSuperAdminDashboard() {
                 Jobs & Background Queues
               </Typography>
               <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-                Monitor asynchronous job workers, inspect execution latencies, pause queues, and replay dead-letter items.
+                Monitor asynchronous job workers, inspect execution latencies, pause queues, and replay
+                dead-letter items.
               </Typography>
               <Button
                 variant="outlined"

@@ -390,19 +390,23 @@ export function VerificationPage() {
                   render: (row) => {
                     let subjectName = null;
                     if (row.subjectType === 'CUSTOMER') {
-                      subjectName = <CustomerName id={row.subjectId} fallback={row.subjectType.replace(/_/g, ' ')} />;
+                      subjectName = (
+                        <CustomerName id={row.subjectId} fallback={row.subjectType.replace(/_/g, ' ')} />
+                      );
                     } else if (row.subjectType === 'LEAD') {
-                      subjectName = <LeadName id={row.subjectId} fallback={row.subjectType.replace(/_/g, ' ')} />;
+                      subjectName = (
+                        <LeadName id={row.subjectId} fallback={row.subjectType.replace(/_/g, ' ')} />
+                      );
                     } else if (row.subjectType === 'LOAN_APPLICATION') {
-                      subjectName = <ApplicationName id={row.subjectId} fallback={row.subjectType.replace(/_/g, ' ')} />;
+                      subjectName = (
+                        <ApplicationName id={row.subjectId} fallback={row.subjectType.replace(/_/g, ' ')} />
+                      );
                     }
 
                     return (
                       <Box>
                         {subjectName && (
-                          <Box sx={{ fontWeight: 600, color: 'text.primary', mb: 0.25 }}>
-                            {subjectName}
-                          </Box>
+                          <Box sx={{ fontWeight: 600, color: 'text.primary', mb: 0.25 }}>{subjectName}</Box>
                         )}
                         <Typography
                           variant={subjectName ? 'caption' : 'body2'}
@@ -455,7 +459,11 @@ export function VerificationPage() {
                   id: 'evidence',
                   header: 'Evidence Ref',
                   render: (row) => (
-                    <Typography variant="caption" color="text.secondary" sx={{ fontFamily: 'monospace', display: 'block' }}>
+                    <Typography
+                      variant="caption"
+                      color="text.secondary"
+                      sx={{ fontFamily: 'monospace', display: 'block' }}
+                    >
                       {row.evidenceRef}
                     </Typography>
                   ),
@@ -465,9 +473,14 @@ export function VerificationPage() {
                   header: 'Performed At',
                   render: (row) => (
                     <>
-                      <Typography variant="body2">{new Date(row.performedAt).toLocaleDateString()}</Typography>
+                      <Typography variant="body2">
+                        {new Date(row.performedAt).toLocaleDateString()}
+                      </Typography>
                       <Typography variant="caption" color="text.secondary">
-                        {new Date(row.performedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                        {new Date(row.performedAt).toLocaleTimeString([], {
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })}
                       </Typography>
                     </>
                   ),
@@ -639,7 +652,9 @@ export function VerificationPage() {
                     value={formMatchScore}
                     onChange={(e) => setFormMatchScore(Math.max(0, Math.min(100, Number(e.target.value))))}
                     inputProps={{ min: 0, max: 100 }}
-                    onKeyDown={(e) => { if (e.key === '-' || e.key === 'e' || e.key === 'E') e.preventDefault(); }}
+                    onKeyDown={(e) => {
+                      if (e.key === '-' || e.key === 'e' || e.key === 'E') e.preventDefault();
+                    }}
                   />
                 </Grid>
 
@@ -674,7 +689,9 @@ export function VerificationPage() {
                     value={formValidityDays}
                     onChange={(e) => setFormValidityDays(Math.max(1, Number(e.target.value)))}
                     inputProps={{ min: 1 }}
-                    onKeyDown={(e) => { if (e.key === '-' || e.key === 'e' || e.key === 'E') e.preventDefault(); }}
+                    onKeyDown={(e) => {
+                      if (e.key === '-' || e.key === 'e' || e.key === 'E') e.preventDefault();
+                    }}
                   />
                 </Grid>
 

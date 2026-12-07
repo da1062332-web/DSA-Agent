@@ -63,7 +63,8 @@ function openDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const req = indexedDB.open(DB_NAME, 1);
     req.onupgradeneeded = () => {
-      if (!req.result.objectStoreNames.contains(STORE)) req.result.createObjectStore(STORE, { keyPath: 'id' });
+      if (!req.result.objectStoreNames.contains(STORE))
+        req.result.createObjectStore(STORE, { keyPath: 'id' });
     };
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
@@ -118,7 +119,13 @@ const newKey = () => crypto.randomUUID();
 export async function enqueue(
   store: QueueStore,
   owner: QueueOwner,
-  entry: { kind: QueueKind; path: string; body: Record<string, unknown>; label: string; dependsOn?: string | null },
+  entry: {
+    kind: QueueKind;
+    path: string;
+    body: Record<string, unknown>;
+    label: string;
+    dependsOn?: string | null;
+  },
   now: Date = new Date(),
 ): Promise<QueueItem> {
   const item: QueueItem = {

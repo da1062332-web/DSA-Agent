@@ -2,6 +2,8 @@
 // CMP-MSG.02.1: Dispatch Service & CMP-MSG.03.1: Delivery Status Handler
 import crypto from 'crypto';
 import {
+  SENDER_NAME_MISSING_TEXT,
+  templateNamesSender,
   AppError,
   DEFAULT_EMAIL_SUBJECT,
   interpolateTemplate,
@@ -31,6 +33,7 @@ import {
   WhatsAppChannelAdapter,
 } from './channel-adapter';
 import { SendEligibilityGuard } from './send-guard';
+import { readStageFacts } from './subject-contact';
 import {
   processWhatsAppCallback,
   syncTemplateProvider,
@@ -89,7 +92,9 @@ export class MessagingService {
     this.sendGuard = sendGuard ?? new SendEligibilityGuard();
     const useMock = process.env.ENABLE_MOCK_PROVIDERS === 'true';
     if (useMock) {
-      console.warn('[messaging] SIMULATED PROVIDER ENABLED: email, SMS and WhatsApp are simulated. Nothing is delivered to a real customer.');
+      console.warn(
+        '[messaging] SIMULATED PROVIDER ENABLED: email, SMS and WhatsApp are simulated. Nothing is delivered to a real customer.',
+      );
       this.adapters.set('EMAIL', new ConfiguredTestAdapter('EMAIL', 'DEV_SIMULATED_SES', true));
       this.adapters.set('SMS', new ConfiguredTestAdapter('SMS', 'DEV_SIMULATED_TWILIO', true));
       this.adapters.set('WHATSAPP', new ConfiguredTestAdapter('WHATSAPP', 'DEV_SIMULATED_META', true));
@@ -270,9 +275,14 @@ export class MessagingService {
     const tenantId = ctx.principal.tenantId;
 
     // Check message_template.manage permission (config.manage still counts: its legacy parent)
-    const hasPermission = ctx.principal.grants.some((g) => withLegacy('message_template.manage').includes(g.code));
+    const hasPermission = ctx.principal.grants.some((g) =>
+      withLegacy('message_template.manage').includes(g.code),
+    );
     if (!hasPermission) {
-      throw AppError.of('FORBIDDEN', 'Principal requires message_template.manage permission to create templates');
+      throw AppError.of(
+        'FORBIDDEN',
+        'Principal requires message_template.manage permission to create templates',
+      );
     }
 
     const run = async (tx?: Tx) => {
@@ -395,34 +405,58 @@ export class MessagingService {
   ): Promise<{ id: string; code: string; version: number; status: 'APPROVED'; lockVersion: number }> {
     const tenantId = ctx.principal.tenantId;
     if (!ctx.principal.grants.some((g) => withLegacy('message_template.manage').includes(g.code))) {
-      throw AppError.of('FORBIDDEN', 'Principal requires message_template.manage permission to approve templates');
+      throw AppError.of(
+        'FORBIDDEN',
+        'Principal requires message_template.manage permission to approve templates',
+      );
     }
 
-    const check = (status: string, createdBy: string) => {
+    const check = (status: string, createdBy: string, body: string) => {
       if (status !== 'DRAFT') {
         throw AppError.of('INVALID_STATE', `Only a draft can be approved. This version is ${status}.`);
       }
       if (createdBy === ctx.principal.id) {
-        throw AppError.of('SOD_VIOLATION', 'Separation of duties: the person who created a template cannot approve it.');
+        throw AppError.of(
+          'SOD_VIOLATION',
+          'Separation of duties: the person who created a template cannot approve it.',
+        );
+      }
+      // RBI 101O (from 1 January 2027): every message names the DSA, so a template that does not is never approved.
+      if (!templateNamesSender(body)) {
+        throw AppError.of('VALIDATION_ERROR', SENDER_NAME_MISSING_TEXT, [
+          { field: 'body', issue: 'SENDER_NAME_MISSING' },
+        ]);
       }
     };
 
     const run = async (tx?: Tx) => {
       if (tx) {
-        const found = await sql<{ id: string; code: string; version: number; status: string; created_by: string; lock_version: number }>`
-          SELECT id, code, version, status, created_by, lock_version FROM app.message_template
+        const found = await sql<{
+          id: string;
+          code: string;
+          version: number;
+          status: string;
+          created_by: string;
+          lock_version: number;
+          body: string;
+        }>`
+          SELECT id, code, version, status, created_by, lock_version, body FROM app.message_template
            WHERE id = ${templateId} AND tenant_id = ${tenantId}
         `.execute(tx);
         const row = found.rows[0];
         if (!row) throw AppError.of('NOT_FOUND', `Template '${templateId}' was not found.`);
-        check(row.status, row.created_by);
+        check(row.status, row.created_by, row.body);
         const updated = await sql<{ lock_version: number }>`
           UPDATE app.message_template
              SET status = 'APPROVED', updated_by = ${ctx.principal.id}
            WHERE id = ${templateId} AND tenant_id = ${tenantId} AND status = 'DRAFT'
           RETURNING lock_version
         `.execute(tx);
-        if (!updated.rows[0]) throw AppError.of('VERSION_CONFLICT', 'The template changed while it was being approved. Reload and try again.');
+        if (!updated.rows[0])
+          throw AppError.of(
+            'VERSION_CONFLICT',
+            'The template changed while it was being approved. Reload and try again.',
+          );
         await sql`
           INSERT INTO app.audit_event (
             id, tenant_id, actor_type, actor_id, action, entity_type, entity_id, correlation_id, after, occurred_at
@@ -431,16 +465,30 @@ export class MessagingService {
             'message_template', ${templateId}, ${ctx.correlationId}, ${JSON.stringify({ status: 'APPROVED' })}::jsonb, now()
           )
         `.execute(tx);
-        return { id: row.id, code: row.code, version: row.version, status: 'APPROVED' as const, lockVersion: updated.rows[0].lock_version };
+        return {
+          id: row.id,
+          code: row.code,
+          version: row.version,
+          status: 'APPROVED' as const,
+          lockVersion: updated.rows[0].lock_version,
+        };
       }
       // Test-only in-memory path.
-      const tpl = Array.from(MessagingService.memoryTemplates.values()).find((t) => t.id === templateId && t.tenantId === tenantId);
+      const tpl = Array.from(MessagingService.memoryTemplates.values()).find(
+        (t) => t.id === templateId && t.tenantId === tenantId,
+      );
       if (!tpl) throw AppError.of('NOT_FOUND', `Template '${templateId}' was not found.`);
-      check(tpl.status, tpl.createdBy);
+      check(tpl.status, tpl.createdBy, tpl.body);
       tpl.status = 'APPROVED';
       tpl.lockVersion += 1;
       tpl.updatedBy = ctx.principal.id;
-      return { id: tpl.id, code: tpl.code, version: tpl.version, status: 'APPROVED' as const, lockVersion: tpl.lockVersion };
+      return {
+        id: tpl.id,
+        code: tpl.code,
+        version: tpl.version,
+        status: 'APPROVED' as const,
+        lockVersion: tpl.lockVersion,
+      };
     };
 
     if (this.txRunner) {
@@ -470,10 +518,16 @@ export class MessagingService {
 
     const check = (provider: string, status: string) => {
       if (!provider.startsWith('DEV_SIMULATED')) {
-        throw AppError.of('INVALID_STATE', 'Only simulated messages can be given a test delivery result. Real delivery comes from the provider webhook.');
+        throw AppError.of(
+          'INVALID_STATE',
+          'Only simulated messages can be given a test delivery result. Real delivery comes from the provider webhook.',
+        );
       }
       if (status !== 'SENT') {
-        throw AppError.of('INVALID_STATE', `Only a SENT message can get a delivery result. This message is ${status}.`);
+        throw AppError.of(
+          'INVALID_STATE',
+          `Only a SENT message can get a delivery result. This message is ${status}.`,
+        );
       }
     };
     const entry = (status: 'DELIVERED' | 'UNDELIVERED') => ({ status, timestamp: new Date().toISOString() });
@@ -504,7 +558,8 @@ export class MessagingService {
       }
       // Test-only in-memory path.
       const msg = MessagingService.memoryMessages.get(messageId);
-      if (!msg || msg.tenantId !== tenantId) throw AppError.of('NOT_FOUND', `Message '${messageId}' was not found.`);
+      if (!msg || msg.tenantId !== tenantId)
+        throw AppError.of('NOT_FOUND', `Message '${messageId}' was not found.`);
       check(msg.provider, msg.status);
       msg.status = outcome;
       msg.statusHistory = [...msg.statusHistory, entry(outcome)];
@@ -648,6 +703,27 @@ export class MessagingService {
         return { message: claim.responseBody as MessageRecord, isReplayed: true };
       }
 
+      // RBI 101O (from 1 January 2027): a message names the DSA and, where it says so, the lender, and a person cannot type either. So for a
+      // person's send the server fills {{companyName}} with the tenant's legal name and {{lenderName}} with the application's lender, after the
+      // request was claimed (the stored request is what was sent). An automatic send (SERVICE) brings the lender of its own event and keeps it.
+      // A lender that is not known stays empty, so a template that requires it is blocked (TEMPLATE_VARIABLES_INVALID), never sent blank.
+      if (tx && ctx.principal.kind !== 'SERVICE') {
+        // A read that fails fills nothing: a template that requires the name is then blocked, never sent with a name a person typed.
+        const facts = await readStageFacts(tx, tenantId, {
+          applicationId: input.subjectType === 'LOAN_APPLICATION' ? input.subjectId : null,
+          preferSanctioned: false,
+        }).catch(() => ({ companyName: null, applicationId: null, lenderName: null, loanAmount: null }));
+        const { companyName: _typedCompany, lenderName: _typedLender, ...typed } = input.variables;
+        input = {
+          ...input,
+          variables: {
+            ...typed,
+            ...(facts.companyName ? { companyName: facts.companyName } : {}),
+            ...(facts.lenderName ? { lenderName: facts.lenderName } : {}),
+          },
+        };
+      }
+
       // In-memory template override resolution if no tx
       let templateOverride: MessageTemplate | undefined;
       if (!tx) {
@@ -772,7 +848,9 @@ export class MessagingService {
         providerTemplateId: template.providerTemplateId ?? null,
         dltTemplateId: template.dltTemplateId ?? null,
         // An email's subject may use the same {{variables}}; a template without one is sent with the default subject.
-        subject: template.subject ? MessagingService.interpolate(template.subject, input.variables) : DEFAULT_EMAIL_SUBJECT,
+        subject: template.subject
+          ? MessagingService.interpolate(template.subject, input.variables)
+          : DEFAULT_EMAIL_SUBJECT,
         language: template.language,
         orderedVariables,
         ...(tx ? { tx } : {}),
@@ -1133,9 +1211,14 @@ export class MessagingService {
     const port = this.options.whatsappPort;
     if (!port || !this.txRunner) throw AppError.of('UNAUTHENTICATED', 'The webhook could not be verified.');
     const entry = await this.resolvePublicEntry(connectionPathId, provider);
-    if (!entry || entry.status !== 'ACTIVE') throw AppError.of('UNAUTHENTICATED', 'The webhook could not be verified.');
+    if (!entry || entry.status !== 'ACTIVE')
+      throw AppError.of('UNAUTHENTICATED', 'The webhook could not be verified.');
     return processWhatsAppCallback(
-      { txRunner: this.txRunner, whatsappPort: port, ...(this.options.consentPort ? { consentPort: this.options.consentPort } : {}) },
+      {
+        txRunner: this.txRunner,
+        whatsappPort: port,
+        ...(this.options.consentPort ? { consentPort: this.options.consentPort } : {}),
+      },
       { tenantId: entry.tenantId, provider: entry.provider, connectionId: entry.connectionId },
       params,
       signature,
@@ -1145,7 +1228,10 @@ export class MessagingService {
   /** P3-03: POST /v1/message-templates/:id/provider-sync. Asks the provider whether it has approved the template and records the answer. */
   async syncTemplateProvider(ctx: RequestContext, templateId: string): Promise<MessageTemplate> {
     if (!ctx.principal.grants.some((g) => withLegacy('message_template.manage').includes(g.code))) {
-      throw AppError.of('FORBIDDEN', 'Principal requires message_template.manage permission to check a template with the provider');
+      throw AppError.of(
+        'FORBIDDEN',
+        'Principal requires message_template.manage permission to check a template with the provider',
+      );
     }
     const port = this.options.whatsappPort;
     if (!port || !this.txRunner) {
@@ -1181,7 +1267,10 @@ export class MessagingService {
     const refused = () => AppError.of('FORBIDDEN', 'The webhook signature could not be verified');
     if (!entry.signingSecret || !signature) throw refused();
     const expected = Buffer.from(
-      crypto.createHmac('sha256', entry.signingSecret).update(rawBody ?? Buffer.from(JSON.stringify(payload))).digest('hex'),
+      crypto
+        .createHmac('sha256', entry.signingSecret)
+        .update(rawBody ?? Buffer.from(JSON.stringify(payload)))
+        .digest('hex'),
     );
     const given = Buffer.from(signature.replace(/^sha256=/i, '').toLowerCase());
     if (given.length !== expected.length || !crypto.timingSafeEqual(given, expected)) throw refused();

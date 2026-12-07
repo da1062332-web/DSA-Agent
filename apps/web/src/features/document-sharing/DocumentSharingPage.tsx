@@ -148,7 +148,12 @@ export function DocumentSharingPage() {
   const [shareDays, setShareDays] = useState(7);
 
   // Queries
-  const { data: uploadLinksData, isLoading: isLoadingLinks, isError: isLinksError, error: linksError } = useQuery({
+  const {
+    data: uploadLinksData,
+    isLoading: isLoadingLinks,
+    isError: isLinksError,
+    error: linksError,
+  } = useQuery({
     queryKey: ['upload-links'],
     queryFn: () => apiFetch<{ data: UploadLinkRecord[] }>('/v1/upload-links'),
   });
@@ -156,7 +161,12 @@ export function DocumentSharingPage() {
   const me = useMe().data;
   const canShare = hasPermission(me, 'share.create') || hasPermission(me, 'customer.read');
 
-  const { data: sharesData, isLoading: isLoadingShares, isError: isSharesError, error: sharesError } = useQuery({
+  const {
+    data: sharesData,
+    isLoading: isLoadingShares,
+    isError: isSharesError,
+    error: sharesError,
+  } = useQuery({
     queryKey: ['shares'],
     queryFn: () => apiFetch<{ data: ExternalShareRecord[] }>('/v1/shares'),
     enabled: Boolean(canShare && tabIndex === 1),
@@ -344,7 +354,11 @@ export function DocumentSharingPage() {
                 data={uploadLinksData.data}
                 keyExtractor={(link) => link.id}
                 columns={[
-                  { id: 'application', header: 'Application', render: (link) => <ApplicationName id={link.applicationId} linkToApp /> },
+                  {
+                    id: 'application',
+                    header: 'Application',
+                    render: (link) => <ApplicationName id={link.applicationId} linkToApp />,
+                  },
                   {
                     id: 'items',
                     header: 'Items Requested',
@@ -363,11 +377,20 @@ export function DocumentSharingPage() {
                           <Tooltip
                             title={
                               <Box sx={{ p: 0.5 }}>
-                                <Typography variant="caption" fontWeight={700} display="block" sx={{ mb: 0.5 }}>
+                                <Typography
+                                  variant="caption"
+                                  fontWeight={700}
+                                  display="block"
+                                  sx={{ mb: 0.5 }}
+                                >
                                   Requested Documents ({link.items.length}):
                                 </Typography>
                                 {link.itemDetails.map((item, idx) => (
-                                  <Typography key={`${item.documentTypeCode}-${item.ordinal || idx}-${idx}`} variant="caption" display="block">
+                                  <Typography
+                                    key={`${item.documentTypeCode}-${item.ordinal || idx}-${idx}`}
+                                    variant="caption"
+                                    display="block"
+                                  >
                                     • {readable(item.documentTypeCode)}
                                     {counts.get(item.documentTypeCode)! > 1
                                       ? item.documentTypeCode === 'SALARY_SLIP'
@@ -380,7 +403,13 @@ export function DocumentSharingPage() {
                             }
                             arrow
                           >
-                            <Stack direction="row" spacing={0.5} flexWrap="wrap" useFlexGap sx={{ maxWidth: 300 }}>
+                            <Stack
+                              direction="row"
+                              spacing={0.5}
+                              flexWrap="wrap"
+                              useFlexGap
+                              sx={{ maxWidth: 300 }}
+                            >
                               {tags.map((t) => (
                                 <Chip
                                   key={t.code}
@@ -406,7 +435,11 @@ export function DocumentSharingPage() {
                     },
                   },
                   { id: 'uses', header: 'Uses / Max', render: (link) => `${link.uses} / ${link.maxUses}` },
-                  { id: 'expires', header: 'Expires At', render: (link) => new Date(link.expiresAt).toLocaleString() },
+                  {
+                    id: 'expires',
+                    header: 'Expires At',
+                    render: (link) => new Date(link.expiresAt).toLocaleString(),
+                  },
                   {
                     id: 'status',
                     header: 'Status',
@@ -432,7 +465,10 @@ export function DocumentSharingPage() {
                       const isLocked = Boolean(link.lockedAt);
                       const isExhausted = link.uses >= link.maxUses;
                       return (
-                        <RowAction allowed={!isRevoked && !isExpired && !isLocked && !isExhausted} action="document.upload">
+                        <RowAction
+                          allowed={!isRevoked && !isExpired && !isLocked && !isExhausted}
+                          action="document.upload"
+                        >
                           <Button
                             size="small"
                             color="error"
@@ -473,7 +509,11 @@ export function DocumentSharingPage() {
                 data={sharesData.data}
                 keyExtractor={(share) => share.id}
                 columns={[
-                  { id: 'application', header: 'Application', render: (share) => <ApplicationName id={share.applicationId} linkToApp /> },
+                  {
+                    id: 'application',
+                    header: 'Application',
+                    render: (share) => <ApplicationName id={share.applicationId} linkToApp />,
+                  },
                   {
                     id: 'recipient',
                     header: 'Recipient',
@@ -488,13 +528,23 @@ export function DocumentSharingPage() {
                       </>
                     ),
                   },
-                  { id: 'purpose', header: 'Purpose', render: (share) => <Chip label={share.purpose} size="small" variant="outlined" /> },
+                  {
+                    id: 'purpose',
+                    header: 'Purpose',
+                    render: (share) => <Chip label={share.purpose} size="small" variant="outlined" />,
+                  },
                   {
                     id: 'consent',
                     header: 'Consent Verified',
-                    render: (share) => <Chip label={`${share.consentIds.length} Active`} color="info" size="small" />,
+                    render: (share) => (
+                      <Chip label={`${share.consentIds.length} Active`} color="info" size="small" />
+                    ),
                   },
-                  { id: 'expires', header: 'Expires At', render: (share) => new Date(share.expiresAt).toLocaleDateString() },
+                  {
+                    id: 'expires',
+                    header: 'Expires At',
+                    render: (share) => new Date(share.expiresAt).toLocaleDateString(),
+                  },
                   {
                     id: 'status',
                     header: 'Status',
@@ -514,7 +564,11 @@ export function DocumentSharingPage() {
                       const isRevoked = Boolean(share.revokedAt);
                       return (
                         <RowAction allowed={!isRevoked && !isExpired} action="share.create">
-                          <Button size="small" color="error" onClick={() => revokeShareMutation.mutate(share.id)}>
+                          <Button
+                            size="small"
+                            color="error"
+                            onClick={() => revokeShareMutation.mutate(share.id)}
+                          >
                             Revoke
                           </Button>
                         </RowAction>
@@ -588,11 +642,7 @@ export function DocumentSharingPage() {
 
                 <Box>
                   <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 1 }}>
-                    <Typography
-                      variant="caption"
-                      color="text.secondary"
-                      sx={{ fontWeight: 600 }}
-                    >
+                    <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
                       Documents to request (click to select):
                     </Typography>
                     {uploadable.length > 0 && (

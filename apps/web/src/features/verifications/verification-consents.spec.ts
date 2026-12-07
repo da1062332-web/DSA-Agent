@@ -40,15 +40,25 @@ describe('DEF-26 which consents can back a verification', () => {
       consent({ id: 'cnst_contact', purpose: 'CONTACT' }),
       consent({ id: 'cnst_withdrawn', status: 'WITHDRAWN' }),
       consent({ id: 'cnst_expired', expiresAt: '2026-12-06T00:00:00.000Z' }),
-      consent({ id: 'cnst_future', expiresAt: '2027-01-01T00:00:00.000Z', capturedAt: '2026-11-01T00:00:00.000Z' }),
+      consent({
+        id: 'cnst_future',
+        expiresAt: '2027-01-01T00:00:00.000Z',
+        capturedAt: '2026-11-01T00:00:00.000Z',
+      }),
     ];
-    expect(usableVerificationConsents(list, NOW).map((c) => c.id)).toEqual(['cnst_B', 'cnst_A', 'cnst_future']);
+    expect(usableVerificationConsents(list, NOW).map((c) => c.id)).toEqual([
+      'cnst_B',
+      'cnst_A',
+      'cnst_future',
+    ]);
     expect(usableVerificationConsents(undefined, NOW)).toEqual([]);
   });
 
   it('TEST-VER-CONSENT-002 an option says when and how the consent was given, the agency, and the end of its id', () => {
     expect(consentOptionLabel(consent())).toBe('Given 4 Dec 2026 · in person · QA Test Agency · …X8VR78');
-    expect(consentOptionLabel(consent({ purposeTarget: null, channel: 'OTP' }))).toBe('Given 4 Dec 2026 · by OTP · …X8VR78');
+    expect(consentOptionLabel(consent({ purposeTarget: null, channel: 'OTP' }))).toBe(
+      'Given 4 Dec 2026 · by OTP · …X8VR78',
+    );
   });
 });
 
@@ -102,7 +112,9 @@ describe('DEF-26 a connector subject (migration 0169)', () => {
       capturedAt: '2026-12-04T10:00:00.000Z',
       expiresAt: null,
     });
-    expect(usableVerificationConsents([asConsent], NOW).map((c) => c.id)).toEqual(['cnst_01M909Y5Q3BBTA16SQYBX8VR78']);
+    expect(usableVerificationConsents([asConsent], NOW).map((c) => c.id)).toEqual([
+      'cnst_01M909Y5Q3BBTA16SQYBX8VR78',
+    ]);
     expect(consentOptionLabel(asConsent)).toBe('Given 4 Dec 2026 · in person · …X8VR78');
   });
 });

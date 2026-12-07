@@ -477,7 +477,14 @@ export class InMemorySanctionRepository implements SanctionRepository {
 
   async saveIdempotent(
     _tx: Tx,
-    row: { tenantId: string; principalId: string; key: string; requestHash: string; responseStatus: number; responseBody: unknown },
+    row: {
+      tenantId: string;
+      principalId: string;
+      key: string;
+      requestHash: string;
+      responseStatus: number;
+      responseBody: unknown;
+    },
   ): Promise<void> {
     this.idempotency.set(`${row.tenantId}:${row.principalId}:${row.key}`, {
       requestHash: row.requestHash,

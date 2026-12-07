@@ -1,10 +1,5 @@
 import { expect, type Page, type Locator } from '@playwright/test';
-import {
-  humanClick,
-  humanType,
-  showDemoBanner,
-  pauseForDemo,
-} from '../helpers/mock-session';
+import { humanClick, humanType, showDemoBanner, pauseForDemo } from '../helpers/mock-session';
 
 /**
  * BasePage provides shared page capabilities, human-paced interactions,

@@ -52,12 +52,12 @@ Method: the grants each role holds on hosted, run through the real sidebar rules
 
 **Grant gaps I did not change (business authorization, owner to decide):**
 
-| Role | Catalogue duty | What hosted lacks |
-|---|---|---|
-| ROLE-COMPLIANCE | "Review consent, document sharing, complaints and compliance evidence" | `complaint.manage` (no Grievances screen), `share.create` / `document.upload` (no Document sharing screen) |
-| ROLE-BRANCH-MGR | stories for grievances, performance, workforce | `complaint.manage`, `report.read`, `target.manage` (no Grievances, Performance or Targets screens) |
-| ROLE-TEAM-MGR | stories for performance | `report.read` (no Performance screen) |
-| ROLE-LOAN-OPS | "Prepare files, submit lender cases, handle queries" | no lead or customer read; consistent with the catalogue, listed so it is a conscious choice |
-| ROLE-VERIFIER vs ROLE-DOC-VERIFIER | the catalogue has only ROLE-DOC-VERIFIER | `ROLE-VERIFIER` is an older duplicate with the same 7 permissions |
+| Role                               | Catalogue duty                                                         | What hosted lacks                                                                                          |
+| ---------------------------------- | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| ROLE-COMPLIANCE                    | "Review consent, document sharing, complaints and compliance evidence" | `complaint.manage` (no Grievances screen), `share.create` / `document.upload` (no Document sharing screen) |
+| ROLE-BRANCH-MGR                    | stories for grievances, performance, workforce                         | `complaint.manage`, `report.read`, `target.manage` (no Grievances, Performance or Targets screens)         |
+| ROLE-TEAM-MGR                      | stories for performance                                                | `report.read` (no Performance screen)                                                                      |
+| ROLE-LOAN-OPS                      | "Prepare files, submit lender cases, handle queries"                   | no lead or customer read; consistent with the catalogue, listed so it is a conscious choice                |
+| ROLE-VERIFIER vs ROLE-DOC-VERIFIER | the catalogue has only ROLE-DOC-VERIFIER                               | `ROLE-VERIFIER` is an older duplicate with the same 7 permissions                                          |
 
 Nothing here is an inconsistency between code and database; each row is a question for the role owners: should the role hold that permission? Say yes and it is one grant statement per row, reviewed like the batch.

@@ -138,7 +138,6 @@ export function UserCreatePage() {
 
       <Card sx={{ borderRadius: 3, boxShadow: 2 }}>
         <CardContent sx={{ p: 4 }}>
-
           {errorMessage && (
             <Alert severity="error" sx={{ mb: 3 }} onClose={() => setErrorMessage(null)}>
               {errorMessage}

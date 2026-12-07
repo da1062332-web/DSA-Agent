@@ -59,14 +59,17 @@ const COMMON_VARIABLES: { name: string; description: string }[] = [
   { name: 'loanAmount', description: 'Loan amount (INR)' },
   { name: 'status', description: 'Application or case status' },
   { name: 'productName', description: 'Loan product name' },
-  { name: 'lenderName', description: 'Lender name' },
+  { name: 'lenderName', description: 'Lender name (filled in automatically for an application)' },
   { name: 'branchName', description: 'Branch name' },
   { name: 'agentName', description: 'Sales or relationship manager name' },
   { name: 'agentMobile', description: 'Sales or relationship manager mobile' },
   { name: 'dueDate', description: 'Due date (DD/MM/YYYY)' },
   { name: 'paymentAmount', description: 'Payment amount (INR)' },
   { name: 'documentName', description: 'Document required' },
-  { name: 'companyName', description: 'Company name' },
+  {
+    name: 'companyName',
+    description: 'Your business name (filled in automatically; every template needs it)',
+  },
   { name: 'supportPhone', description: 'Support phone number' },
 ];
 
@@ -79,12 +82,16 @@ export function TemplateEditor({ open, onClose, onSuccess }: TemplateEditorProps
   const [subject, setSubject] = useState('');
   const [dltTemplateId, setDltTemplateId] = useState('');
   const [dltEntityId, setDltEntityId] = useState('');
-  const [body, setBody] = useState('Hello {{applicantName}}, your loan application status is {{status}}.');
+  // RBI 101O: every template names the DSA, so the starting body does ({{companyName}}, filled in by the server).
+  const [body, setBody] = useState(
+    'Hello {{applicantName}}, this is {{companyName}}. Your loan application status is {{status}}.',
+  );
   const [variables, setVariables] = useState<TemplateVariableDeclaration[]>([
     { name: 'applicantName', required: true, description: 'Applicant full name' },
+    { name: 'companyName', required: true, description: 'Your business name (filled in automatically)' },
     { name: 'status', required: true, description: 'Application state' },
   ]);
-  // The starting body uses both variables, so both are declared.
+  // The starting body uses these variables, so they are declared.
   const [newVarName, setNewVarName] = useState('');
   const bodyRef = useRef<HTMLTextAreaElement | null>(null);
   const [loading, setLoading] = useState(false);
@@ -100,7 +107,6 @@ export function TemplateEditor({ open, onClose, onSuccess }: TemplateEditorProps
       setNewVarName('');
     }
   };
-
 
   // Working state: the variables are exactly the {{placeholders}} in the body, so nothing is declared that the message
   // does not use, and nothing used is missed. A variable keeps its description and required flag if it was already there.
@@ -156,7 +162,9 @@ export function TemplateEditor({ open, onClose, onSuccess }: TemplateEditorProps
     setError(null);
 
     if (bodyVariables.undeclared.length > 0) {
-      setError(`Template body uses undeclared variable(s): {{${bodyVariables.undeclared.join('}}, {{')}}}. Declare them below before approving.`);
+      setError(
+        `Template body uses undeclared variable(s): {{${bodyVariables.undeclared.join('}}, {{')}}}. Declare them below before approving.`,
+      );
       return;
     }
 
@@ -305,7 +313,10 @@ export function TemplateEditor({ open, onClose, onSuccess }: TemplateEditorProps
               <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1 }}>
                 Common variables (click to insert):
               </Typography>
-              <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mb: 1.5 }} data-testid="template.common-variables">
+              <Box
+                sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mb: 1.5 }}
+                data-testid="template.common-variables"
+              >
                 {COMMON_VARIABLES.map((c) => {
                   const declared = variables.some((v) => v.name === c.name);
                   return (
@@ -363,15 +374,18 @@ export function TemplateEditor({ open, onClose, onSuccess }: TemplateEditorProps
             <Grid item xs={12}>
               {bodyVariables.undeclared.length > 0 && (
                 <Alert severity="warning" sx={{ mb: 1.5 }}>
-                  Undeclared variable(s) found in body: <strong>{bodyVariables.undeclared.map(v => `{{${v}}}`).join(', ')}</strong>. Please declare them above or remove them from the message body.
+                  Undeclared variable(s) found in body:{' '}
+                  <strong>{bodyVariables.undeclared.map((v) => `{{${v}}}`).join(', ')}</strong>. Please
+                  declare them above or remove them from the message body.
                 </Alert>
               )}
               {unknownVars.length > 0 && (
                 <Alert severity="warning" sx={{ mb: 1.5 }} data-testid="template.unknown-variables">
                   <strong>{unknownVars.map((v) => `{{${v}}}`).join(', ')}</strong>{' '}
-                  {unknownVars.length === 1 ? 'is not a variable' : 'are not variables'} the CRM fills in by itself, so the preview shows{' '}
-                  {unknownVars.map((v) => `[${v}]`).join(', ')}. Check the spelling. If you meant {unknownVars.length === 1 ? 'it' : 'them'}, whoever sends
-                  this message must type the value.
+                  {unknownVars.length === 1 ? 'is not a variable' : 'are not variables'} the CRM fills in by
+                  itself, so the preview shows {unknownVars.map((v) => `[${v}]`).join(', ')}. Check the
+                  spelling. If you meant {unknownVars.length === 1 ? 'it' : 'them'}, whoever sends this
+                  message must type the value.
                   <FormControlLabel
                     sx={{ display: 'block', mt: 1 }}
                     control={
@@ -379,7 +393,11 @@ export function TemplateEditor({ open, onClose, onSuccess }: TemplateEditorProps
                         size="small"
                         checked={unknownConfirmed}
                         onChange={(e) => setUnknownConfirmed(e.target.checked)}
-                        inputProps={{ 'data-testid': 'template.unknown-variables.confirm' } as React.InputHTMLAttributes<HTMLInputElement>}
+                        inputProps={
+                          {
+                            'data-testid': 'template.unknown-variables.confirm',
+                          } as React.InputHTMLAttributes<HTMLInputElement>
+                        }
                       />
                     }
                     label="I meant to use these variables"

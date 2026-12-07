@@ -18,27 +18,27 @@ Portal users are invited through the same pipeline as staff:
 
 Nothing in this lifecycle creates a synthetic identity, marks a login `ACTIVE` early, or assigns a role.
 
-| Situation | Behaviour |
-|---|---|
-| Same request retried (same `Idempotency-Key`) | The same login is returned (`200`, `Idempotent-Replayed: true`) |
-| E-mail already used in the organization | `422 DUPLICATE_EMAIL`. Same rule as staff invitations; internal staff only. |
-| Connector `SUSPENDED` or `TERMINATED` | `409 INVALID_STATE` |
-| Connector `DRAFT` or `PENDING_VERIFICATION` | Invitation allowed. The portal refuses the login until the connector is `ACTIVE`. |
-| Resend while the e-mail is still queued, within one minute, or after five resends | `409 INVALID_STATE` |
-| Expired invitation | Resend queues a new one |
-| Invitation withdrawn | The login is `DEACTIVATED` and can never be activated |
+| Situation                                                                         | Behaviour                                                                         |
+| --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| Same request retried (same `Idempotency-Key`)                                     | The same login is returned (`200`, `Idempotent-Replayed: true`)                   |
+| E-mail already used in the organization                                           | `422 DUPLICATE_EMAIL`. Same rule as staff invitations; internal staff only.       |
+| Connector `SUSPENDED` or `TERMINATED`                                             | `409 INVALID_STATE`                                                               |
+| Connector `DRAFT` or `PENDING_VERIFICATION`                                       | Invitation allowed. The portal refuses the login until the connector is `ACTIVE`. |
+| Resend while the e-mail is still queued, within one minute, or after five resends | `409 INVALID_STATE`                                                               |
+| Expired invitation                                                                | Resend queues a new one                                                           |
+| Invitation withdrawn                                                              | The login is `DEACTIVATED` and can never be activated                             |
 
 ## Endpoints
 
 All need `connector.manage`, and the connector must be visible to the caller (otherwise `404`). The user id in the path must be a connector login of that connector (otherwise `404`).
 
-| Method and path | Purpose |
-|---|---|
-| `POST /v1/connectors/{id}/users` | Invite (body: `email`, `displayName`, optional `mobileE164`; header `Idempotency-Key`) |
-| `GET /v1/connectors/{id}/users` | List portal users with account status and latest invitation state |
-| `POST /v1/connectors/{id}/users/{userId}/invitation/resend` | Queue a new set-password e-mail |
-| `POST /v1/connectors/{id}/users/{userId}/invitation/revocation` | Withdraw an unaccepted invitation (body: `reason`) |
-| `POST /v1/connectors/{id}/users/{userId}/access` | `SUSPEND` an active login or `REACTIVATE` a suspended one (body: `action`, `reason`) |
+| Method and path                                                 | Purpose                                                                                |
+| --------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `POST /v1/connectors/{id}/users`                                | Invite (body: `email`, `displayName`, optional `mobileE164`; header `Idempotency-Key`) |
+| `GET /v1/connectors/{id}/users`                                 | List portal users with account status and latest invitation state                      |
+| `POST /v1/connectors/{id}/users/{userId}/invitation/resend`     | Queue a new set-password e-mail                                                        |
+| `POST /v1/connectors/{id}/users/{userId}/invitation/revocation` | Withdraw an unaccepted invitation (body: `reason`)                                     |
+| `POST /v1/connectors/{id}/users/{userId}/access`                | `SUSPEND` an active login or `REACTIVATE` a suspended one (body: `action`, `reason`)   |
 
 Audit events: `connector.portal_user_invited`, `connector.portal_invitation_resent`, `connector.portal_invitation_revoked`, `connector.portal_user_suspended`, `connector.portal_user_reactivated`.
 

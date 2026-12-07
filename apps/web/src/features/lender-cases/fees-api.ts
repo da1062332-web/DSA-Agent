@@ -50,7 +50,12 @@ export interface UpdateLenderFeeInput {
   notes?: string | null;
 }
 
-async function call<T>(path: string, method: ApiRequest['method'], body?: unknown, ifMatch?: number): Promise<T> {
+async function call<T>(
+  path: string,
+  method: ApiRequest['method'],
+  body?: unknown,
+  ifMatch?: number,
+): Promise<T> {
   try {
     return await apiFetch<T>(path, { method, body, version: ifMatch });
   } catch (err) {

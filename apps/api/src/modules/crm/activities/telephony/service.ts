@@ -20,6 +20,9 @@
 import crypto from 'node:crypto';
 import {
   AppError,
+  CONTACT_HOURS_DEFAULT_TIMEZONE,
+  CONTACT_HOURS_TEXT,
+  isOutsideContactHours,
   maskMobile,
   RECORDING_LINK_TTL_SECONDS,
   TERMINAL_CALL_STATUSES,
@@ -167,6 +170,21 @@ async function subjectNumber(tx: Tx, subject: Subject): Promise<string | null> {
   return lead.rows[0]?.mobile_e164 ?? null;
 }
 
+/**
+ * The tenant's time zone, for the contact window (RBI 101N). Read as the messaging send-guard reads it; a tenant with none, or a read that
+ * fails, uses the platform default, which is also the zone most tenants have.
+ */
+async function tenantTimezone(tx: Tx, tenantId: string): Promise<string> {
+  try {
+    const r = await sql<{
+      timezone: string | null;
+    }>`select timezone from app.tenant where id = ${tenantId} limit 1`.execute(tx);
+    return r.rows[0]?.timezone || CONTACT_HOURS_DEFAULT_TIMEZONE;
+  } catch {
+    return CONTACT_HOURS_DEFAULT_TIMEZONE;
+  }
+}
+
 /** Active consent of one of `purposes` on the subject (for a customer, also on a lead that converted into it). */
 // A customer's consent is its own record; a consent given on the lead it came from counts only for a purpose the customer has no record
 // of at all. So a consent the customer withdrew stays withdrawn even while the old lead's copy is still ACTIVE (UI test 2026-12-04).
@@ -280,6 +298,12 @@ export class TelephonyService {
           if (subject.type === 'LEAD' && !OPEN_LEAD_STATES.has(subject.state ?? ''))
             throw AppError.of('INVALID_STATE', `A ${subject.state} lead is not called.`, [
               { field: 'state', issue: 'LEAD_NOT_OPEN' },
+            ]);
+          // RBI 101N (from 1 January 2027): a customer is contacted only between 09:00 and 19:00 in the tenant's time zone. Checked before
+          // anything is dialled or written, so a refused call leaves no row; the same window stops messages (messaging/quiet-hours.ts).
+          if (isOutsideContactHours(ctx.now, await tenantTimezone(tx, ctx.principal.tenantId)))
+            throw AppError.of('INVALID_STATE', `${CONTACT_HOURS_TEXT} Try again after 9:00 AM.`, [
+              { field: 'time', issue: 'OUTSIDE_CONTACT_HOURS' },
             ]);
           const agent = await sql<{ phone_e164: string }>`
           select phone_e164 from app.telephony_agent_number where user_id = ${ctx.principal.id} and status = 'ACTIVE'`.execute(

@@ -163,7 +163,8 @@ export function UserSelect({
     stringify: (u) => `${u.displayName ?? u.fullName ?? ''} ${u.email ?? ''} ${u.id}`,
   });
 
-  const selectedOption = loaded.find((u) => u.id === value) || (value ? ({ id: value, displayName: value } as UserItem) : null);
+  const selectedOption =
+    loaded.find((u) => u.id === value) || (value ? ({ id: value, displayName: value } as UserItem) : null);
 
   return (
     <Autocomplete<UserItem, false, false, false>
@@ -260,7 +261,8 @@ export function ConnectorSelect({
   );
 
   const filter = createFilterOptions<ConnectorItem>({
-    stringify: (c) => `${c.tradeName ?? ''} ${c.contactName ?? ''} ${c.legalName ?? ''} ${c.mobile ?? ''} ${c.id}`,
+    stringify: (c) =>
+      `${c.tradeName ?? ''} ${c.contactName ?? ''} ${c.legalName ?? ''} ${c.mobile ?? ''} ${c.id}`,
   });
 
   const selectedOption =
@@ -303,7 +305,8 @@ export function ConnectorSelect({
       isOptionEqualToValue={(opt, val) => opt.id === val.id}
       getOptionLabel={(opt) => {
         const match = connectors.find((c) => c.id === opt.id);
-        const name = opt.tradeName || opt.legalName || opt.contactName || match?.tradeName || match?.legalName;
+        const name =
+          opt.tradeName || opt.legalName || opt.contactName || match?.tradeName || match?.legalName;
         return name || opt.id;
       }}
       onChange={(_e, opt) => onChange(opt ? opt.id : null)}
@@ -472,7 +475,10 @@ export function ApplicationSelect({
   };
   const labelOf = (opt: ApplicationItem) => {
     const match = applications.find((a) => a.id === opt.id) ?? opt;
-    return applicationLabel({ ...match, ...opt, productCategory: opt.productCategory || match.productCategory }, customerName(opt));
+    return applicationLabel(
+      { ...match, ...opt, productCategory: opt.productCategory || match.productCategory },
+      customerName(opt),
+    );
   };
 
   const filter = createFilterOptions<ApplicationItem>({
@@ -711,7 +717,9 @@ export function ProductSelect({
   sx,
   'data-testid': testId,
 }: BaseSelectorProps) {
-  const { data: products = [], isLoading } = useLookupItems<ProductItem>('/v1/products', { status: 'ACTIVE' });
+  const { data: products = [], isLoading } = useLookupItems<ProductItem>('/v1/products', {
+    status: 'ACTIVE',
+  });
 
   return (
     <TextField

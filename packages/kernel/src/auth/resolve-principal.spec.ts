@@ -46,7 +46,9 @@ describe('dedupeGrants', () => {
 describe('effectiveGrants: a connector login never carries internal grants (TEST-CONCONTAIN)', () => {
   it('TEST-CONCONTAIN-001 a connector login with an open relationship-manager role carries no grants', () => {
     // The incident shape: a role row still open on a portal login (ROLE-RM grants lead.read and lead.create).
-    expect(effectiveGrants('CONNECTOR', [row('lead.read'), row('lead.create', 'BRANCH', ['brn_a'])])).toEqual([]);
+    expect(effectiveGrants('CONNECTOR', [row('lead.read'), row('lead.create', 'BRANCH', ['brn_a'])])).toEqual(
+      [],
+    );
   });
 
   it('TEST-CONCONTAIN-002 a connector login with no role rows has no grants', () => {

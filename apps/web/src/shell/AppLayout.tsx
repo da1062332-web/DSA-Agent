@@ -267,10 +267,21 @@ export function AppLayout() {
             <>
               {unreachable && (
                 <>
-                  <Button color="inherit" size="small" onClick={() => void me.refetch()} data-testid="shell.retry">
+                  <Button
+                    color="inherit"
+                    size="small"
+                    onClick={() => void me.refetch()}
+                    data-testid="shell.retry"
+                  >
                     Try again
                   </Button>
-                  <Button color="inherit" size="small" component={RouterLink} to="/field" data-testid="shell.openField">
+                  <Button
+                    color="inherit"
+                    size="small"
+                    component={RouterLink}
+                    to="/field"
+                    data-testid="shell.openField"
+                  >
                     Field mode
                   </Button>
                 </>
@@ -410,9 +421,7 @@ export function AppLayout() {
             </Box>
 
             <Box sx={{ ml: 'auto', display: 'flex', alignItems: 'center', gap: 1 }}>
-              <Box sx={{ color: '#ffffff' }}>
-                {!isConnectorLogin && <NotificationCenter />}
-              </Box>
+              <Box sx={{ color: '#ffffff' }}>{!isConnectorLogin && <NotificationCenter />}</Box>
               <Button
                 color="inherit"
                 onClick={(e) => setMenu(e.currentTarget)}

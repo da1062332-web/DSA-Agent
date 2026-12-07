@@ -135,7 +135,6 @@ beforeAll(async () => {
     .send({ purpose: 'isolation' });
   expect(view.status, JSON.stringify(view.body)).toBe(200);
   viewUrl = view.body.url;
-
 }, 240_000);
 
 afterAll(async () => {

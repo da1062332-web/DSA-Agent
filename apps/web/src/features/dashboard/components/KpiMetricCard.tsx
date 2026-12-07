@@ -1,13 +1,4 @@
-import {
-  Box,
-  Card,
-  CardContent,
-  Chip,
-  Skeleton,
-  Stack,
-  Tooltip,
-  Typography,
-} from '@mui/material';
+import { Box, Card, CardContent, Chip, Skeleton, Stack, Tooltip, Typography } from '@mui/material';
 import React from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 import { useRouteAllowed } from '../../../shell/RouteAccess';
@@ -88,10 +79,31 @@ export function KpiMetricCard({
   const isUnavailable = (value === null || value === undefined) && !isLoading && !isError;
 
   const cardContent = (
-    <CardContent sx={{ p: 2.5, '&:last-child': { pb: 2.5 }, height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+    <CardContent
+      sx={{
+        p: 2.5,
+        '&:last-child': { pb: 2.5 },
+        height: '100%',
+        display: 'flex',
+        flexDirection: 'column',
+        justifyContent: 'space-between',
+      }}
+    >
       <Box>
-        <Stack direction="row" justifyContent="space-between" alignItems="center" spacing={1} sx={{ mb: 1.5 }}>
-          <Typography variant="caption" color="text.secondary" fontWeight={700} textTransform="uppercase" letterSpacing={0.5}>
+        <Stack
+          direction="row"
+          justifyContent="space-between"
+          alignItems="center"
+          spacing={1}
+          sx={{ mb: 1.5 }}
+        >
+          <Typography
+            variant="caption"
+            color="text.secondary"
+            fontWeight={700}
+            textTransform="uppercase"
+            letterSpacing={0.5}
+          >
             {title}
           </Typography>
           {icon && (

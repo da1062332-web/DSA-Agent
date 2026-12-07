@@ -767,8 +767,9 @@ export function InvoicesPage() {
               <Card sx={{ borderRadius: 2, mb: 3, p: 2 }}>
                 <Box sx={{ mb: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <Typography variant="subtitle1" fontWeight={700}>
-                    Account Activity: <ConnectorName id={statementData.connectorId} typographyProps={{ fontWeight: 700 }} /> ({statementData.fromDate} to{' '}
-                    {statementData.toDate})
+                    Account Activity:{' '}
+                    <ConnectorName id={statementData.connectorId} typographyProps={{ fontWeight: 700 }} /> (
+                    {statementData.fromDate} to {statementData.toDate})
                   </Typography>
                   <Button
                     variant="outlined"
@@ -853,9 +854,9 @@ export function InvoicesPage() {
           <DialogContent dividers>
             <Stack spacing={2} sx={{ mt: 1 }}>
               <Alert severity="info">
-                Every commission earned from this lender in the month is billed on one invoice. The amount, the tax
-                and the invoice number are worked out by the system, so there is nothing to type here but the
-                lender and the month — and a month already billed is refused rather than billed twice.
+                Every commission earned from this lender in the month is billed on one invoice. The amount,
+                the tax and the invoice number are worked out by the system, so there is nothing to type here
+                but the lender and the month — and a month already billed is refused rather than billed twice.
               </Alert>
               <LenderSelect
                 required
@@ -980,7 +981,9 @@ export function InvoicesPage() {
                   if (val === '' || Number(val) >= 0) setFormAmount(val);
                 }}
                 inputProps={{ min: 0, step: 'any' }}
-                onKeyDown={(e) => { if (e.key === '-' || e.key === 'e' || e.key === 'E') e.preventDefault(); }}
+                onKeyDown={(e) => {
+                  if (e.key === '-' || e.key === 'e' || e.key === 'E') e.preventDefault();
+                }}
               />
 
               <Typography variant="subtitle2" fontWeight={600} color="text.secondary" sx={{ pt: 1 }}>
@@ -1151,8 +1154,11 @@ export function InvoicesPage() {
               <Box sx={{ pt: 1, borderTop: 1, borderColor: 'divider' }}>
                 <Typography variant="caption" color="text.secondary">
                   System ID: {detailsInvoice.id} · Created by{' '}
-                  <UserName id={detailsInvoice.createdBy} typographyProps={{ variant: 'caption', color: 'text.secondary' }} /> at{' '}
-                  {detailsInvoice.createdAt}
+                  <UserName
+                    id={detailsInvoice.createdBy}
+                    typographyProps={{ variant: 'caption', color: 'text.secondary' }}
+                  />{' '}
+                  at {detailsInvoice.createdAt}
                 </Typography>
               </Box>
             </Stack>

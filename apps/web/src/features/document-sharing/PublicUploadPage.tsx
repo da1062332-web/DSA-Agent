@@ -653,7 +653,10 @@ export function PublicUploadPage() {
                       ? formatRequestedItemLabel(matchedItem, typeCounts.get(matchedItem.documentTypeCode))
                       : file.checklistItemId;
                     return (
-                      <ListItem key={file.documentId ?? `${file.checklistItemId}-${idx}`} divider={idx < uploadedFiles.length - 1}>
+                      <ListItem
+                        key={file.documentId ?? `${file.checklistItemId}-${idx}`}
+                        divider={idx < uploadedFiles.length - 1}
+                      >
                         <ListItemText
                           primary={file.filename}
                           secondary={`Document: ${categoryLabel} • Size: ${formatFileSize(file.fileSizeBytes)}`}

@@ -25,7 +25,9 @@ function fakeApi() {
     if (refuse) throw refuse;
     let res = byKey.get(key);
     if (!res) {
-      res = { id: `${path.includes('leads') ? 'lead' : 'act'}_${String(created.length + 1).padStart(6, '0')}` };
+      res = {
+        id: `${path.includes('leads') ? 'lead' : 'act'}_${String(created.length + 1).padStart(6, '0')}`,
+      };
       byKey.set(key, res);
       created.push({ path, body, key });
     }
@@ -70,7 +72,12 @@ describe('P3-02 offline queue and sync', () => {
 
   it('TEST-PWA-SYNC-002 a response lost on the way back is retried with the same key and creates no duplicate', async () => {
     const { store, api, d } = deps();
-    const item = await enqueue(store, RM, { kind: 'LEAD', path: '/v1/leads', body: lead, label: 'Lead: Sunita' });
+    const item = await enqueue(store, RM, {
+      kind: 'LEAD',
+      path: '/v1/leads',
+      body: lead,
+      label: 'Lead: Sunita',
+    });
     api.loseNext();
     expect((await syncQueue(d)).waiting).toBe(1);
     expect(await syncQueue(d)).toEqual({ sent: 1, failed: 0, waiting: 0 });
@@ -80,11 +87,19 @@ describe('P3-02 offline queue and sync', () => {
 
   it('TEST-PWA-SYNC-003 a refusal goes to the failure list with the API message; retry keeps the key; discard removes it', async () => {
     const { store, api, d } = deps();
-    const item = await enqueue(store, RM, { kind: 'LEAD', path: '/v1/leads', body: lead, label: 'Lead: Sunita' });
+    const item = await enqueue(store, RM, {
+      kind: 'LEAD',
+      path: '/v1/leads',
+      body: lead,
+      label: 'Lead: Sunita',
+    });
     api.refuseWith(new ApiError('VALIDATION_ERROR', 422, 'mobile is not valid'));
     expect(await syncQueue(d)).toEqual({ sent: 0, failed: 1, waiting: 0 });
     const [failed] = await itemsFor(store, RM);
-    expect(failed).toMatchObject({ status: 'FAILED', lastError: expect.stringContaining('mobile is not valid') });
+    expect(failed).toMatchObject({
+      status: 'FAILED',
+      lastError: expect.stringContaining('mobile is not valid'),
+    });
     api.refuseWith(null);
     await retryItem(store, failed!);
     expect(await syncQueue(d)).toEqual({ sent: 1, failed: 0, waiting: 0 });
@@ -122,7 +137,12 @@ describe('P3-02 offline queue and sync', () => {
 
   it('TEST-PWA-SYNC-006 an activity about a lead saved offline is sent after the lead, with the new lead id', async () => {
     const { store, api, d } = deps();
-    const l = await enqueue(store, RM, { kind: 'LEAD', path: '/v1/leads', body: lead, label: 'Lead: Sunita' });
+    const l = await enqueue(store, RM, {
+      kind: 'LEAD',
+      path: '/v1/leads',
+      body: lead,
+      label: 'Lead: Sunita',
+    });
     await enqueue(store, RM, {
       kind: 'ACTIVITY',
       path: '/v1/activities',
@@ -138,8 +158,19 @@ describe('P3-02 offline queue and sync', () => {
 
   it('TEST-PWA-SYNC-007 when that lead is refused, its activity fails with it', async () => {
     const { store, api, d } = deps();
-    const l = await enqueue(store, RM, { kind: 'LEAD', path: '/v1/leads', body: lead, label: 'Lead: Sunita' });
-    await enqueue(store, RM, { kind: 'ACTIVITY', path: '/v1/activities', body: {}, label: 'Visit', dependsOn: l.id });
+    const l = await enqueue(store, RM, {
+      kind: 'LEAD',
+      path: '/v1/leads',
+      body: lead,
+      label: 'Lead: Sunita',
+    });
+    await enqueue(store, RM, {
+      kind: 'ACTIVITY',
+      path: '/v1/activities',
+      body: {},
+      label: 'Visit',
+      dependsOn: l.id,
+    });
     api.refuseWith(new ApiError('FORBIDDEN', 403, 'no lead.create'));
     expect(await syncQueue(d)).toEqual({ sent: 0, failed: 2, waiting: 0 });
     const items = await itemsFor(store, RM);
@@ -186,14 +217,19 @@ describe('P3-02 correcting what is saved on the phone', () => {
     api.loseNext();
     await syncQueue(d);
     expect(canChange(await only(store, item.id))).toBe(false);
-    expect(await editItem(store, RM, item.id, { body: { ...lead, mobile: '9800000009' }, label: 'Lead: Sunita' })).toBe(false);
+    expect(
+      await editItem(store, RM, item.id, { body: { ...lead, mobile: '9800000009' }, label: 'Lead: Sunita' }),
+    ).toBe(false);
     expect(await removeItem(store, RM, item.id)).toBe(false);
     expect(await syncQueue(d)).toEqual({ sent: 1, failed: 0, waiting: 0 });
     expect(api.created.map((c) => c.body)).toEqual([lead]);
   });
 
   it('TEST-PWA-SYNC-022 a sign-in or rate-limit answer, or a failure before sending, does not lock the lead', async () => {
-    for (const err of [new ApiError('UNAUTHENTICATED', 401, 'Sign in again.'), new ApiError('RATE_LIMITED', 429, 'Slow down.')]) {
+    for (const err of [
+      new ApiError('UNAUTHENTICATED', 401, 'Sign in again.'),
+      new ApiError('RATE_LIMITED', 429, 'Slow down.'),
+    ]) {
       const { store, api, d } = deps();
       const item = await queueLead(store);
       api.refuseWith(err);
@@ -245,7 +281,13 @@ describe('P3-02 correcting what is saved on the phone', () => {
     expect(await syncQueue(d)).toEqual({ sent: 0, failed: 0, waiting: 1 });
     release();
 
-    await enqueue(store, RM, { kind: 'ACTIVITY', path: '/v1/activities', body: {}, label: 'Visit', dependsOn: item.id });
+    await enqueue(store, RM, {
+      kind: 'ACTIVITY',
+      path: '/v1/activities',
+      body: {},
+      label: 'Visit',
+      dependsOn: item.id,
+    });
     api.refuseWith(refused());
     await syncQueue(d);
     api.refuseWith(null);

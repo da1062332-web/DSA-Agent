@@ -1,27 +1,14 @@
 // /applications (owner: Dev 3; DSA Notion MODULE 16, API-APP-002; New application, API-APP-001). The applications the caller may see: RM sees own,
 // branch roles see their branch, org owner sees the tenant. The server applies the scope; the screen only lists.
 import type { BalanceTransfer, ProductVariant } from '@dsa/contracts';
-import {
-  Alert,
-  Box,
-  MenuItem,
-  TextField,
-  Typography,
-} from '@mui/material';
+import { Alert, Box, MenuItem, TextField, Typography } from '@mui/material';
 import { useState } from 'react';
 import { hasPermission, useMe } from '../../api/useMe';
 import { useList } from '../admin/api';
 import { LoadMore } from '../admin/components';
 import { CustomerName } from '../../shell/display';
 import { APPLICATION_STATUSES, STATUS_LABELS, type ApplicationStatus } from './rules';
-import {
-  AppButton,
-  PageHeader,
-  FilterToolbar,
-  DataTable,
-  StatusBadge,
-  type ColumnDef,
-} from '../../ui';
+import { AppButton, PageHeader, FilterToolbar, DataTable, StatusBadge, type ColumnDef } from '../../ui';
 import { RecordLink } from '../../ui/RecordLink';
 import { NewApplicationDialog } from './NewApplicationDialog';
 
@@ -115,7 +102,13 @@ function ApplicationsList() {
           <RecordLink
             to={`/applications/${a.id}`}
             data-testid="applications.open"
-            sx={{ fontWeight: 600, display: 'block', color: 'primary.main', textDecoration: 'none', '&:hover': { textDecoration: 'underline' } }}
+            sx={{
+              fontWeight: 600,
+              display: 'block',
+              color: 'primary.main',
+              textDecoration: 'none',
+              '&:hover': { textDecoration: 'underline' },
+            }}
           >
             <CustomerName id={a.customerId} fallback="Application" />
           </RecordLink>
@@ -145,7 +138,8 @@ function ApplicationsList() {
     {
       id: 'onHold',
       header: 'Hold',
-      accessor: (a) => (a.onHold ? <StatusBadge status="warning" label="On hold" /> : <NotSet>Not on hold</NotSet>),
+      accessor: (a) =>
+        a.onHold ? <StatusBadge status="warning" label="On hold" /> : <NotSet>Not on hold</NotSet>,
     },
   ];
 

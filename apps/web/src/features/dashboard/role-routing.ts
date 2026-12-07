@@ -127,11 +127,7 @@ export function resolveUserRoles(me: Me | undefined): DashboardRole[] {
   ) {
     inferred.push('ROLE-SALES-EXEC');
   }
-  if (
-    grantCodes.has('lead.assign') &&
-    !grantCodes.has('user.manage') &&
-    !grantCodes.has('config.manage')
-  ) {
+  if (grantCodes.has('lead.assign') && !grantCodes.has('user.manage') && !grantCodes.has('config.manage')) {
     inferred.push('ROLE-TEAM-MGR');
   }
   if (
@@ -148,5 +144,5 @@ export function resolveUserRoles(me: Me | undefined): DashboardRole[] {
     inferred.push('ROLE-TENANT-ADMIN');
   }
 
-  return inferred.length > 0 ? inferred : (grantCodes.has('config.manage') ? ['ROLE-TENANT-ADMIN'] : []);
+  return inferred.length > 0 ? inferred : grantCodes.has('config.manage') ? ['ROLE-TENANT-ADMIN'] : [];
 }

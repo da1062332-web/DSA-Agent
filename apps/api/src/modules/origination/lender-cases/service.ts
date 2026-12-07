@@ -67,7 +67,9 @@ function decodeLenderCaseCursor(cursor: string | undefined): { createdAt: string
   } catch {
     // reported below
   }
-  throw AppError.of('VALIDATION_ERROR', 'cursor is not a valid page cursor', [{ field: 'cursor', issue: 'INVALID' }]);
+  throw AppError.of('VALIDATION_ERROR', 'cursor is not a valid page cursor', [
+    { field: 'cursor', issue: 'INVALID' },
+  ]);
 }
 
 export class LenderCaseService {
@@ -117,7 +119,10 @@ export class LenderCaseService {
   /** FR-PRV: data goes to a lender only under an ACTIVE SHARE_WITH_LENDER consent naming that lender. */
   private async requireShareConsent(tx: Tx, customerId: string, lenderId: string): Promise<string> {
     if (!this.deps.consentPort) {
-      throw AppError.of('DEPENDENCY_UNAVAILABLE', 'Consent cannot be checked, so nothing is shared with the lender.');
+      throw AppError.of(
+        'DEPENDENCY_UNAVAILABLE',
+        'Consent cannot be checked, so nothing is shared with the lender.',
+      );
     }
     const active = await this.deps.consentPort.findActive(tx, {
       customerId,
@@ -601,12 +606,19 @@ export class LenderCaseService {
     const consentId = await this.requireShareConsent(tx, app.customer_id, row.lender_id);
 
     if (!this.deps.applicationPort) {
-      throw AppError.of('DEPENDENCY_UNAVAILABLE', 'The document checklist is not available to build the package.');
+      throw AppError.of(
+        'DEPENDENCY_UNAVAILABLE',
+        'The document checklist is not available to build the package.',
+      );
     }
     const checklist = await this.deps.applicationPort.getSubmissionDocuments(tx, ctx, row.application_id);
     const waived = new Set(input.waivers);
     const outstanding = checklist.documents.filter(
-      (d) => d.mandatory && !['ACCEPTED', 'WAIVED', 'NOT_APPLICABLE'].includes(d.status) && !waived.has(d.documentTypeCode) && !waived.has(d.checklistItemId),
+      (d) =>
+        d.mandatory &&
+        !['ACCEPTED', 'WAIVED', 'NOT_APPLICABLE'].includes(d.status) &&
+        !waived.has(d.documentTypeCode) &&
+        !waived.has(d.checklistItemId),
     );
     if (checklist.documents.length === 0 || outstanding.length > 0) {
       throw AppError.of(
@@ -615,7 +627,11 @@ export class LenderCaseService {
         outstanding.map((d) => ({
           field: 'checklist',
           issue: 'DOCUMENT_OUTSTANDING',
-          meta: { checklistItemId: d.checklistItemId, documentTypeCode: d.documentTypeCode, status: d.status },
+          meta: {
+            checklistItemId: d.checklistItemId,
+            documentTypeCode: d.documentTypeCode,
+            status: d.status,
+          },
         })),
       );
     }
@@ -779,9 +795,9 @@ export class LenderCaseService {
       consent_ids: [consentId],
       items: {
         fields: [...SHARED_FIELDS],
-        checklistItemIds: ((pkg.manifest as { documents?: { checklistItemId: string }[] }).documents ?? []).map(
-          (d) => d.checklistItemId,
-        ),
+        checklistItemIds: (
+          (pkg.manifest as { documents?: { checklistItemId: string }[] }).documents ?? []
+        ).map((d) => d.checklistItemId),
       },
       channel: input.channel,
       source_ref: pkg.id,
@@ -1013,7 +1029,11 @@ export class LenderCaseService {
     } else if (caseStatus === 'PARTIALLY_DISBURSED' || caseStatus === 'DISBURSED') {
       await this.rollUp(tx, ctx, { ...base, transitionCode: 'ROLLUP-5', toStatus: caseStatus });
     } else if (caseStatus === 'REJECTED' || caseStatus === 'WITHDRAWN') {
-      const allCases = await this.deps.repository.listCasesByApplication(tx, ctx.principal.tenantId, applicationId);
+      const allCases = await this.deps.repository.listCasesByApplication(
+        tx,
+        ctx.principal.tenantId,
+        applicationId,
+      );
       const allTerminal = allCases.every(
         (c) => c.status === 'REJECTED' || c.status === 'WITHDRAWN' || c.status === 'CLOSED',
       );
@@ -1172,7 +1192,10 @@ export class LenderCaseService {
     let targetQueryId = queryId;
     if (queryId.startsWith('lcs_')) {
       const queries = await this.deps.repository.listQueriesByCase(tx, tenantId, queryId);
-      const openQuery = queries.slice().reverse().find((q) => !q.responded_at);
+      const openQuery = queries
+        .slice()
+        .reverse()
+        .find((q) => !q.responded_at);
       if (!openQuery) {
         throw AppError.of('NOT_FOUND', `No pending lender query found for lender case '${queryId}'.`);
       }
@@ -1207,12 +1230,17 @@ export class LenderCaseService {
     const now = ctx.now ?? new Date();
 
     if (!this.deps.applicationPort) {
-      throw AppError.of('DEPENDENCY_UNAVAILABLE', 'The document checklist is not available to answer the query.');
+      throw AppError.of(
+        'DEPENDENCY_UNAVAILABLE',
+        'The document checklist is not available to answer the query.',
+      );
     }
     // The documents cited must be this application's own checklist documents. The manifest records each one's hash.
     const checklist = await this.deps.applicationPort.getSubmissionDocuments(tx, ctx, row.application_id);
     const references = [...new Set(input.documentReferences)];
-    const known = new Map(checklist.documents.flatMap((d) => (d.documentId ? [[d.documentId, d] as const] : [])));
+    const known = new Map(
+      checklist.documents.flatMap((d) => (d.documentId ? [[d.documentId, d] as const] : [])),
+    );
     const unknown = references.filter((ref) => !known.has(ref));
     if (unknown.length > 0) {
       throw AppError.of(

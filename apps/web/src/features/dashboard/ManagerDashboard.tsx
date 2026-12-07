@@ -70,9 +70,7 @@ export function ManagerDashboard() {
   const applications: Application[] = appPages?.pages?.flatMap((p) => p.data ?? []) ?? [];
 
   // Pipeline stage metrics
-  const newAppsCount = applications.filter(
-    (a) => a.status === 'DRAFT' || a.status === 'SUBMITTED',
-  ).length;
+  const newAppsCount = applications.filter((a) => a.status === 'DRAFT' || a.status === 'SUBMITTED').length;
   const underReviewCount = applications.filter((a) => a.status === 'UNDER_REVIEW').length;
   const sanctionedCount = applications.filter((a) => a.status === 'SANCTIONED').length;
   const disbursedCount = applications.filter(
@@ -81,7 +79,9 @@ export function ManagerDashboard() {
 
   // Total sanctioned/disbursed volume
   const disbursedTotal = applications
-    .filter((a) => a.status === 'DISBURSED' || a.status === 'SANCTIONED' || a.status === 'PARTIALLY_DISBURSED')
+    .filter(
+      (a) => a.status === 'DISBURSED' || a.status === 'SANCTIONED' || a.status === 'PARTIALLY_DISBURSED',
+    )
     .reduce((sum, a) => sum + (Number(a.requestedAmount) || 0), 0);
 
   // Map tasks to TaskWorkQueue items
@@ -128,7 +128,13 @@ export function ManagerDashboard() {
         <Stack direction="row" spacing={1.5} alignItems="center" flexWrap="wrap">
           <DashboardDateFilter value={dateScope} onChange={setDateScope} />
           <Can action="lead.assign">
-            <Button variant="contained" color="primary" component={RouterLink} to="/leads" sx={{ fontWeight: 700 }}>
+            <Button
+              variant="contained"
+              color="primary"
+              component={RouterLink}
+              to="/leads"
+              sx={{ fontWeight: 700 }}
+            >
               Lead Allocation
             </Button>
           </Can>
@@ -258,10 +264,18 @@ export function ManagerDashboard() {
             <Table size="small">
               <TableHead>
                 <TableRow>
-                  <TableCell sx={{ fontWeight: 700, fontSize: 11, textTransform: 'uppercase' }}>Borrower</TableCell>
-                  <TableCell sx={{ fontWeight: 700, fontSize: 11, textTransform: 'uppercase' }}>Product</TableCell>
-                  <TableCell sx={{ fontWeight: 700, fontSize: 11, textTransform: 'uppercase' }}>Mobile</TableCell>
-                  <TableCell align="right" sx={{ fontWeight: 700, fontSize: 11, textTransform: 'uppercase' }}>Action</TableCell>
+                  <TableCell sx={{ fontWeight: 700, fontSize: 11, textTransform: 'uppercase' }}>
+                    Borrower
+                  </TableCell>
+                  <TableCell sx={{ fontWeight: 700, fontSize: 11, textTransform: 'uppercase' }}>
+                    Product
+                  </TableCell>
+                  <TableCell sx={{ fontWeight: 700, fontSize: 11, textTransform: 'uppercase' }}>
+                    Mobile
+                  </TableCell>
+                  <TableCell align="right" sx={{ fontWeight: 700, fontSize: 11, textTransform: 'uppercase' }}>
+                    Action
+                  </TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>

@@ -29,7 +29,7 @@ const targetBaseUrl = process.env.PLAYWRIGHT_BASE_URL || cliBaseUrl || 'https://
 const isRemote = Boolean(
   process.env.PLAYWRIGHT_BASE_URL ||
   cliBaseUrl ||
-  (targetBaseUrl && !targetBaseUrl.includes('localhost') && !targetBaseUrl.includes('127.0.0.1'))
+  (targetBaseUrl && !targetBaseUrl.includes('localhost') && !targetBaseUrl.includes('127.0.0.1')),
 );
 
 export default defineConfig({

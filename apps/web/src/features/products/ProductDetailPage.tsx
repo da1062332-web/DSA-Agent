@@ -193,14 +193,21 @@ export function ProductDetailPage() {
               size="small"
               color={product.secured ? 'primary' : 'default'}
             />
-            <Chip label={product.status} size="small" color={product.status === 'ACTIVE' ? 'success' : 'default'} />
+            <Chip
+              label={product.status}
+              size="small"
+              color={product.status === 'ACTIVE' ? 'success' : 'default'}
+            />
           </Stack>
         }
         subtitle={
           <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5 }}>
             <span>Lender: </span>
             <LenderName id={product.lenderId} fallback={product.lenderName || product.lenderId} />
-            <span> | In force: {product.activeVersionNo ? `v${product.activeVersionNo}` : 'no version yet'}</span>
+            <span>
+              {' '}
+              | In force: {product.activeVersionNo ? `v${product.activeVersionNo}` : 'no version yet'}
+            </span>
           </Box>
         }
       />
@@ -214,9 +221,11 @@ export function ProductDetailPage() {
                 Loan Amount Limits
               </Typography>
               <Typography variant="body1" fontWeight={600}>
-                {product.activeVersion
-                  ? `₹${Number(product.activeVersion.amountMin).toLocaleString('en-IN')} – ₹${Number(product.activeVersion.amountMax).toLocaleString('en-IN')}`
-                  : <NotSet />}
+                {product.activeVersion ? (
+                  `₹${Number(product.activeVersion.amountMin).toLocaleString('en-IN')} – ₹${Number(product.activeVersion.amountMax).toLocaleString('en-IN')}`
+                ) : (
+                  <NotSet />
+                )}
               </Typography>
             </Grid>
             <Grid item xs={12} sm={3}>
@@ -224,9 +233,11 @@ export function ProductDetailPage() {
                 Tenure Limits
               </Typography>
               <Typography variant="body1" fontWeight={600}>
-                {product.activeVersion
-                  ? `${product.activeVersion.tenureMin} – ${product.activeVersion.tenureMax} Months`
-                  : <NotSet />}
+                {product.activeVersion ? (
+                  `${product.activeVersion.tenureMin} – ${product.activeVersion.tenureMax} Months`
+                ) : (
+                  <NotSet />
+                )}
               </Typography>
             </Grid>
             <Grid item xs={12} sm={3}>
@@ -291,17 +302,29 @@ export function ProductDetailPage() {
                 />
               ),
             },
-            { id: 'effective', header: 'Effective From', render: (ver) => new Date(ver.effectiveFrom).toLocaleDateString() },
+            {
+              id: 'effective',
+              header: 'Effective From',
+              render: (ver) => new Date(ver.effectiveFrom).toLocaleDateString(),
+            },
             {
               id: 'amount',
               header: 'Amount Range (₹)',
               render: (ver) =>
                 `₹${Number(ver.amountMin).toLocaleString('en-IN')} – ₹${Number(ver.amountMax).toLocaleString('en-IN')}`,
             },
-            { id: 'tenure', header: 'Tenure Range', render: (ver) => `${ver.tenureMin} – ${ver.tenureMax} mos` },
+            {
+              id: 'tenure',
+              header: 'Tenure Range',
+              render: (ver) => `${ver.tenureMin} – ${ver.tenureMax} mos`,
+            },
             { id: 'rate', header: 'Rate Terms', render: (ver) => ver.illustrativeRateText || <NotSet /> },
             { id: 'fee', header: 'Fee Terms', render: (ver) => ver.feeText || <NotSet /> },
-            { id: 'doc', header: 'Document Profile', render: (ver) => ver.documentProfileId || 'Default Master' },
+            {
+              id: 'doc',
+              header: 'Document Profile',
+              render: (ver) => ver.documentProfileId || 'Default Master',
+            },
             {
               id: 'status',
               header: 'Status',
@@ -363,7 +386,9 @@ export function ProductDetailPage() {
                   value={verAmountMin}
                   onChange={(e) => setVerAmountMin(Math.max(0, Number(e.target.value)))}
                   inputProps={{ min: 0 }}
-                  onKeyDown={(e) => { if (e.key === '-' || e.key === 'e' || e.key === 'E') e.preventDefault(); }}
+                  onKeyDown={(e) => {
+                    if (e.key === '-' || e.key === 'e' || e.key === 'E') e.preventDefault();
+                  }}
                 />
               </Grid>
               <Grid item xs={12} sm={6}>
@@ -375,7 +400,9 @@ export function ProductDetailPage() {
                   value={verAmountMax}
                   onChange={(e) => setVerAmountMax(Math.max(0, Number(e.target.value)))}
                   inputProps={{ min: 0 }}
-                  onKeyDown={(e) => { if (e.key === '-' || e.key === 'e' || e.key === 'E') e.preventDefault(); }}
+                  onKeyDown={(e) => {
+                    if (e.key === '-' || e.key === 'e' || e.key === 'E') e.preventDefault();
+                  }}
                 />
               </Grid>
               <Grid item xs={12} sm={6}>
@@ -387,7 +414,9 @@ export function ProductDetailPage() {
                   value={verTenureMin}
                   onChange={(e) => setVerTenureMin(Math.max(1, Number(e.target.value)))}
                   inputProps={{ min: 1 }}
-                  onKeyDown={(e) => { if (e.key === '-' || e.key === 'e' || e.key === 'E') e.preventDefault(); }}
+                  onKeyDown={(e) => {
+                    if (e.key === '-' || e.key === 'e' || e.key === 'E') e.preventDefault();
+                  }}
                 />
               </Grid>
               <Grid item xs={12} sm={6}>
@@ -399,7 +428,9 @@ export function ProductDetailPage() {
                   value={verTenureMax}
                   onChange={(e) => setVerTenureMax(Math.max(1, Number(e.target.value)))}
                   inputProps={{ min: 1 }}
-                  onKeyDown={(e) => { if (e.key === '-' || e.key === 'e' || e.key === 'E') e.preventDefault(); }}
+                  onKeyDown={(e) => {
+                    if (e.key === '-' || e.key === 'e' || e.key === 'E') e.preventDefault();
+                  }}
                 />
               </Grid>
               <Grid item xs={12} sm={6}>

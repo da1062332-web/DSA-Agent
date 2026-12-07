@@ -34,11 +34,7 @@ export class CommissionPage extends BasePage {
    * Adds one volume band. The rate is typed the way a rate card is written — "1.25" for 1.25% — and the
    * screen converts it to the basis points the API takes. An empty volumeTo means the open-ended top band.
    */
-  async addSlabBand(band: {
-    volumeFrom: string;
-    volumeTo: string;
-    ratePercent: string;
-  }): Promise<void> {
+  async addSlabBand(band: { volumeFrom: string; volumeTo: string; ratePercent: string }): Promise<void> {
     await this.page.getByTestId('commission.slab-volume-from').fill(band.volumeFrom);
     await this.page.getByTestId('commission.slab-volume-to').fill(band.volumeTo);
     await this.page.getByTestId('commission.slab-rate-percent').fill(band.ratePercent);

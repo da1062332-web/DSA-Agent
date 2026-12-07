@@ -38,7 +38,8 @@ describe('P3-02 installable PWA', () => {
   });
 
   it('TEST-PWA-INSTALL-002 every icon file exists and is a PNG of the size the manifest says', () => {
-    for (const icon of manifest.icons) expect(pngSize(path.join(WEB, 'public', icon.src)), icon.src).toBe(icon.sizes);
+    for (const icon of manifest.icons)
+      expect(pngSize(path.join(WEB, 'public', icon.src)), icon.src).toBe(icon.sizes);
     expect(pngSize(path.join(WEB, 'public/icons/apple-touch-icon.png'))).toBe('180x180');
   });
 
@@ -66,7 +67,9 @@ describe('P3-02 installable PWA', () => {
     expect(a).toContain('const PRECACHE = ["/assets/a.js"];');
     expect(a).not.toContain("'__PWA_BUILD__'");
     expect(a).not.toMatch(/= __PWA_PRECACHE__/);
-    expect(a.match(/const BUILD = "([0-9a-f]{12})"/)?.[1]).not.toBe(b.match(/const BUILD = "([0-9a-f]{12})"/)?.[1]);
+    expect(a.match(/const BUILD = "([0-9a-f]{12})"/)?.[1]).not.toBe(
+      b.match(/const BUILD = "([0-9a-f]{12})"/)?.[1],
+    );
 
     const emitted: { fileName: string; source: string }[] = [];
     const plugin = pwaServiceWorker();

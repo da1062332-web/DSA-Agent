@@ -7,8 +7,6 @@ export const routes: RouteObject[] = [
   {
     path: '/settings',
     element: <SettingsLayout />,
-    children: [
-      { index: true, element: <SettingsOverviewPage /> },
-    ],
+    children: [{ index: true, element: <SettingsOverviewPage /> }],
   },
 ];

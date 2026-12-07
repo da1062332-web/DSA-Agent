@@ -71,7 +71,9 @@ function formatCurrency(amount: number): string {
   }).format(amount);
 }
 
-type LeaderboardEntry = NonNullable<NonNullable<ReturnType<typeof useLeaderboardDashboard>['data']>['entries']>[number];
+type LeaderboardEntry = NonNullable<
+  NonNullable<ReturnType<typeof useLeaderboardDashboard>['data']>['entries']
+>[number];
 
 export function LeaderboardPage() {
   const [filters, setFilters] = useState<DashboardFilterState>({
@@ -86,7 +88,12 @@ export function LeaderboardPage() {
       id: 'rank',
       header: 'Rank',
       render: () => (
-        <Chip size="small" label="Pending" variant="outlined" sx={{ color: 'text.secondary', borderStyle: 'dashed' }} />
+        <Chip
+          size="small"
+          label="Pending"
+          variant="outlined"
+          sx={{ color: 'text.secondary', borderStyle: 'dashed' }}
+        />
       ),
     },
     {
@@ -97,9 +104,7 @@ export function LeaderboardPage() {
     {
       id: 'branch',
       header: 'Branch',
-      render: (row) => (
-        <Typography color="text.secondary">{row.branchName || 'Unassigned'}</Typography>
-      ),
+      render: (row) => <Typography color="text.secondary">{row.branchName || 'Unassigned'}</Typography>,
     },
     { id: 'volume', header: 'Lead Volume', align: 'right', render: (row) => row.volume },
     { id: 'sanctions', header: 'Sanctions', align: 'right', render: (row) => row.sanctionCount },
@@ -107,7 +112,9 @@ export function LeaderboardPage() {
       id: 'disbursed',
       header: 'Disbursed Amount',
       align: 'right',
-      render: (row) => <Typography sx={{ fontWeight: 600 }}>{formatCurrency(row.disbursementAmount)}</Typography>,
+      render: (row) => (
+        <Typography sx={{ fontWeight: 600 }}>{formatCurrency(row.disbursementAmount)}</Typography>
+      ),
     },
     { id: 'conversion', header: 'Conversion %', align: 'right', render: (row) => `${row.conversionRate}%` },
     {
@@ -191,11 +198,10 @@ export function LeaderboardPage() {
           Competitive Ranking Calculation Blocked Pending Business-Rule Sign-Off
         </AlertTitle>
         <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-          In accordance with the Master Implementation Prompt and NBFC domain governance,
-          leaderboard scoring formulas, weights, and quality guardrails must not be invented.
-          Participant operational volumes are tracked below, but competitive scores and ordinal
-          ranks remain blocked until product leadership approves the following 9 governance
-          decisions:
+          In accordance with the Master Implementation Prompt and NBFC domain governance, leaderboard scoring
+          formulas, weights, and quality guardrails must not be invented. Participant operational volumes are
+          tracked below, but competitive scores and ordinal ranks remain blocked until product leadership
+          approves the following 9 governance decisions:
         </Typography>
 
         <Collapse in={isBannerExpanded}>
@@ -213,7 +219,9 @@ export function LeaderboardPage() {
               ) : (
                 <ListItem disableGutters>
                   <ListItemText
-                    primary={<Typography variant="caption">Loading unresolved business decisions...</Typography>}
+                    primary={
+                      <Typography variant="caption">Loading unresolved business decisions...</Typography>
+                    }
                   />
                 </ListItem>
               )}

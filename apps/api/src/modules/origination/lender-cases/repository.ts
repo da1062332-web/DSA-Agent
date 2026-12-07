@@ -46,7 +46,13 @@ export interface LenderCaseRepository {
   listAllCases(
     tx: Tx,
     tenantId: string,
-    filter?: { status?: string; lenderId?: string; applicationId?: string; limit?: number; after?: { createdAt: string; id: string } },
+    filter?: {
+      status?: string;
+      lenderId?: string;
+      applicationId?: string;
+      limit?: number;
+      after?: { createdAt: string; id: string };
+    },
   ): Promise<LenderCaseRow[]>;
   getNextAttemptNo(tx: Tx, tenantId: string, applicationId: string): Promise<number>;
   updateCase(
@@ -203,7 +209,13 @@ export class SqlLenderCaseRepository implements LenderCaseRepository {
   async listAllCases(
     tx: Tx,
     tenantId: string,
-    filter?: { status?: string; lenderId?: string; applicationId?: string; limit?: number; after?: { createdAt: string; id: string } },
+    filter?: {
+      status?: string;
+      lenderId?: string;
+      applicationId?: string;
+      limit?: number;
+      after?: { createdAt: string; id: string };
+    },
   ): Promise<LenderCaseRow[]> {
     const limit = Math.min(filter?.limit ?? 100, 201);
     const status = filter?.status ?? null;
@@ -543,7 +555,13 @@ export class InMemoryLenderCaseRepository implements LenderCaseRepository {
   async listAllCases(
     _tx: Tx,
     tenantId: string,
-    filter?: { status?: string; lenderId?: string; applicationId?: string; limit?: number; after?: { createdAt: string; id: string } },
+    filter?: {
+      status?: string;
+      lenderId?: string;
+      applicationId?: string;
+      limit?: number;
+      after?: { createdAt: string; id: string };
+    },
   ): Promise<LenderCaseRow[]> {
     if (!tenantId) return [];
     const limit = Math.min(filter?.limit ?? 100, 201);

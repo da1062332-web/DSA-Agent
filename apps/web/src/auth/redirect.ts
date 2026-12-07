@@ -39,10 +39,7 @@ function extractTenantIdFromJwt(jwt: string): string | null {
     );
     const payload = JSON.parse(jsonStr);
     return (
-      payload?.app_metadata?.tenant_id ||
-      payload?.tenant_id ||
-      payload?.user_metadata?.tenant_id ||
-      null
+      payload?.app_metadata?.tenant_id || payload?.tenant_id || payload?.user_metadata?.tenant_id || null
     );
   } catch {
     return null;
@@ -61,8 +58,7 @@ export function resolveSafeRedirect(
     return '/';
   }
 
-  const cleanPath =
-    requestedPath.startsWith('/') && !requestedPath.startsWith('//') ? requestedPath : '/';
+  const cleanPath = requestedPath.startsWith('/') && !requestedPath.startsWith('//') ? requestedPath : '/';
 
   const isPlatformPath =
     cleanPath === '/platform-admin' ||

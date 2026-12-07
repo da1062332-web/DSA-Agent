@@ -1,6 +1,16 @@
 // The one second-factor screen, shown on the sign-in page. It sets up an authenticator (QR code and secret key) when the account has none,
 // and asks for a code when it has one. The fixed test code and the test sign-in exist only in test builds.
-import { Alert, Box, Button, CircularProgress, Dialog, DialogContent, Stack, TextField, Typography } from '@mui/material';
+import {
+  Alert,
+  Box,
+  Button,
+  CircularProgress,
+  Dialog,
+  DialogContent,
+  Stack,
+  TextField,
+  Typography,
+} from '@mui/material';
 import { useState, type FormEvent } from 'react';
 import { readConfig } from '../config';
 import { isMfaDisabledError, setMfaProjectState } from './mfa-project';
@@ -137,7 +147,12 @@ export function SecondFactorDialog({ state, email, from, onVerified, onCancel }:
               mb: 2,
             }}
           >
-            <Box component="img" src="/logo.png" alt="DSA Logo" sx={{ width: 32, height: 32, objectFit: 'contain' }} />
+            <Box
+              component="img"
+              src="/logo.png"
+              alt="DSA Logo"
+              sx={{ width: 32, height: 32, objectFit: 'contain' }}
+            />
           </Box>
           <Typography
             variant="h5"
@@ -202,7 +217,14 @@ export function SecondFactorDialog({ state, email, from, onVerified, onCancel }:
               <Box
                 component="code"
                 data-testid="auth.mfa.secret"
-                sx={{ bgcolor: '#f1f5f9', px: 1, py: 0.5, borderRadius: 1, fontWeight: 600, color: '#1e293b' }}
+                sx={{
+                  bgcolor: '#f1f5f9',
+                  px: 1,
+                  py: 0.5,
+                  borderRadius: 1,
+                  fontWeight: 600,
+                  color: '#1e293b',
+                }}
               >
                 {enrolment?.secret ?? ''}
               </Box>
@@ -211,7 +233,11 @@ export function SecondFactorDialog({ state, email, from, onVerified, onCancel }:
         )}
 
         {error && (
-          <Alert severity="error" sx={{ mb: 2.5, borderRadius: 2, fontSize: '0.85rem' }} onClose={() => setError(null)}>
+          <Alert
+            severity="error"
+            sx={{ mb: 2.5, borderRadius: 2, fontSize: '0.85rem' }}
+            onClose={() => setError(null)}
+          >
             {error}
           </Alert>
         )}
@@ -222,7 +248,14 @@ export function SecondFactorDialog({ state, email, from, onVerified, onCancel }:
               <Typography
                 component="label"
                 htmlFor="mfa-auth-code-input"
-                sx={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, color: '#334155', mb: 1, textAlign: 'center' }}
+                sx={{
+                  display: 'block',
+                  fontSize: '0.82rem',
+                  fontWeight: 600,
+                  color: '#334155',
+                  mb: 1,
+                  textAlign: 'center',
+                }}
               >
                 Security Code
               </Typography>

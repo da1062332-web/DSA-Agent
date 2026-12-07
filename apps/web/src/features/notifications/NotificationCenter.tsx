@@ -229,7 +229,6 @@ export function NotificationCenter(_props: NotificationCenterProps) {
     }
   };
 
-
   /** Marks every unread notification of the user as read on the server, not only the ones loaded here. */
   const handleMarkAllAsRead = async () => {
     try {

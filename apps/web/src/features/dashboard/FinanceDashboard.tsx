@@ -40,12 +40,20 @@ export function FinanceDashboard() {
   // Check if current user is Checker (holds payout.approve)
   const isChecker = hasPermission(me.data, 'payout.approve');
 
-  const { data: payoutsData, isLoading: payoutsLoading, isError: payoutsError } = useQuery({
+  const {
+    data: payoutsData,
+    isLoading: payoutsLoading,
+    isError: payoutsError,
+  } = useQuery({
     queryKey: ['finance-dashboard-payouts', dateScope],
     queryFn: () => fetchPayoutRequests({ limit: 50 }),
   });
 
-  const { data: plansData, isLoading: plansLoading, isError: plansError } = useQuery({
+  const {
+    data: plansData,
+    isLoading: plansLoading,
+    isError: plansError,
+  } = useQuery({
     queryKey: ['finance-dashboard-plans', dateScope],
     queryFn: () => fetchCommissionPlans({ limit: 50 }),
   });
@@ -54,17 +62,12 @@ export function FinanceDashboard() {
   const plans = plansData?.data ?? [];
 
   // Payout status counts
-  const pendingPayouts = payouts.filter(
-    (p) => p.status === 'SUBMITTED' || p.status === 'DRAFT',
-  );
+  const pendingPayouts = payouts.filter((p) => p.status === 'SUBMITTED' || p.status === 'DRAFT');
   const pendingPayoutsCount = pendingPayouts.length;
   const approvedPayoutsCount = payouts.filter((p) => p.status === 'APPROVED').length;
   const activePlansCount = plans.filter((p) => p.status === 'ACTIVE').length;
 
-  const totalPendingAmount = pendingPayouts.reduce(
-    (sum, p) => sum + (parseFloat(p.total) || 0),
-    0,
-  );
+  const totalPendingAmount = pendingPayouts.reduce((sum, p) => sum + (parseFloat(p.total) || 0), 0);
   const totalApprovedAmount = payouts
     .filter((p) => p.status === 'APPROVED')
     .reduce((sum, p) => sum + (parseFloat(p.total) || 0), 0);
@@ -117,8 +120,9 @@ export function FinanceDashboard() {
       {/* 4-Eye SOD Notice Banner for Checkers */}
       {isChecker && (
         <Alert severity="warning" sx={{ mb: 2.5, borderRadius: 2.5, fontWeight: 500 }}>
-          <strong>Segregation of Duties (SOD-09 Active):</strong> You are logged in with Checker authorization privileges.
-          Batches submitted by your own account are locked from self-approval. Dual-control verification required before bank disbursement.
+          <strong>Segregation of Duties (SOD-09 Active):</strong> You are logged in with Checker authorization
+          privileges. Batches submitted by your own account are locked from self-approval. Dual-control
+          verification required before bank disbursement.
         </Alert>
       )}
 
@@ -160,7 +164,13 @@ export function FinanceDashboard() {
         <Stack direction="row" spacing={1.5} alignItems="center" flexWrap="wrap">
           <DashboardDateFilter value={dateScope} onChange={setDateScope} />
           <Can action="commission.calculate">
-            <Button variant="contained" color="primary" component={RouterLink} to="/commission" sx={{ fontWeight: 700 }}>
+            <Button
+              variant="contained"
+              color="primary"
+              component={RouterLink}
+              to="/commission"
+              sx={{ fontWeight: 700 }}
+            >
               Calculate Commissions
             </Button>
           </Can>
@@ -295,11 +305,21 @@ export function FinanceDashboard() {
             <Table size="small">
               <TableHead>
                 <TableRow>
-                  <TableCell sx={{ fontWeight: 700, fontSize: 11, textTransform: 'uppercase' }}>Batch Ref</TableCell>
-                  <TableCell sx={{ fontWeight: 700, fontSize: 11, textTransform: 'uppercase' }}>Connector</TableCell>
-                  <TableCell sx={{ fontWeight: 700, fontSize: 11, textTransform: 'uppercase' }}>Amount</TableCell>
-                  <TableCell sx={{ fontWeight: 700, fontSize: 11, textTransform: 'uppercase' }}>Status</TableCell>
-                  <TableCell align="right" sx={{ fontWeight: 700, fontSize: 11, textTransform: 'uppercase' }}>Action</TableCell>
+                  <TableCell sx={{ fontWeight: 700, fontSize: 11, textTransform: 'uppercase' }}>
+                    Batch Ref
+                  </TableCell>
+                  <TableCell sx={{ fontWeight: 700, fontSize: 11, textTransform: 'uppercase' }}>
+                    Connector
+                  </TableCell>
+                  <TableCell sx={{ fontWeight: 700, fontSize: 11, textTransform: 'uppercase' }}>
+                    Amount
+                  </TableCell>
+                  <TableCell sx={{ fontWeight: 700, fontSize: 11, textTransform: 'uppercase' }}>
+                    Status
+                  </TableCell>
+                  <TableCell align="right" sx={{ fontWeight: 700, fontSize: 11, textTransform: 'uppercase' }}>
+                    Action
+                  </TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -316,7 +336,13 @@ export function FinanceDashboard() {
                       <Chip
                         label={p.status}
                         size="small"
-                        color={p.status === 'APPROVED' ? 'success' : p.status === 'SUBMITTED' ? 'warning' : 'default'}
+                        color={
+                          p.status === 'APPROVED'
+                            ? 'success'
+                            : p.status === 'SUBMITTED'
+                              ? 'warning'
+                              : 'default'
+                        }
                         sx={{ height: 22, fontSize: 11, fontWeight: 700 }}
                       />
                     </TableCell>

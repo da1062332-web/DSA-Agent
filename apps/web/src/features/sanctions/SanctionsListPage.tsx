@@ -301,11 +301,7 @@ export function SanctionsListPage(): React.ReactElement {
 
       {/* Metrics Row */}
       <StatCardGrid columns={{ xs: 12, sm: 6, md: 3 }} sx={{ mb: 3 }}>
-        <StatCard
-          title="Total Sanctions"
-          value={totalSanctions}
-          subtext="Recorded credit facilities"
-        />
+        <StatCard title="Total Sanctions" value={totalSanctions} subtext="Recorded credit facilities" />
         <StatCard
           title="Active Sanctions"
           value={activeSanctions}

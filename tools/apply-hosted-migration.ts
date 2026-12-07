@@ -71,7 +71,10 @@ const directUrl = process.env.VERIFY_DATABASE_URL;
  * goes with it. The verify script itself is unchanged and stays readable on its own.
  */
 function assertionWrapper(verify: string): string {
-  const body = verify.replace(/^\s*SET\s+search_path[^;]*;/im, '').trim().replace(/;\s*$/, '');
+  const body = verify
+    .replace(/^\s*SET\s+search_path[^;]*;/im, '')
+    .trim()
+    .replace(/;\s*$/, '');
   return `
 DO $assert$
 DECLARE
@@ -162,13 +165,19 @@ try {
   if (failed.length > 0) {
     // Should be unreachable: the assertion above aborts first. If it ever prints, the assertion wrapper is wrong
     // and the migration IS committed, so say that plainly rather than implying nothing happened.
-    console.error(`\n${failed.length} check(s) FAILED after a commit that the assertion should have stopped.`);
-    console.error(`Treat the migration as applied and inspect it: tools/sql/${numberArg}/rollback.sql undoes it.`);
+    console.error(
+      `\n${failed.length} check(s) FAILED after a commit that the assertion should have stopped.`,
+    );
+    console.error(
+      `Treat the migration as applied and inspect it: tools/sql/${numberArg}/rollback.sql undoes it.`,
+    );
     process.exit(1);
   }
 
   console.log(`\nAll ${after.length} checks PASSED and the migration is committed.`);
-  console.log(`\nRecord in supabase/MANIFEST.md: **Applied to hosted ${new Date().toISOString().slice(0, 10)}**`);
+  console.log(
+    `\nRecord in supabase/MANIFEST.md: **Applied to hosted ${new Date().toISOString().slice(0, 10)}**`,
+  );
 } catch (err) {
   console.error('\nFailed. The migration and its checks ran as one batch, so nothing was committed.\n');
   console.error(err instanceof Error ? err.message : err);

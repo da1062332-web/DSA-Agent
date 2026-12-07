@@ -16,12 +16,12 @@ These were approved for this round. The public `/upload/:token` route stays clos
 
 ## 2. The lifecycle as built
 
-| Step | Who | What is checked | What is stored | Failure |
-|---|---|---|---|---|
-| 1. Issue an intent | Staff `POST /v1/documents/upload-intents`, or partner `POST /portal/v1/referrals/:leadId/documents/upload-intents` | Permission and application scope. Item status. Type MIME and size. **Size ≤ 20 MB** (new). **Scanner ready** (new) | An `upload_intent` row. The token is stored only as its SHA-256 hash. Declared size, SHA-256, MIME, and expiry 15 minutes ahead | 422 for a file over the cap. **503 `DEPENDENCY_UNAVAILABLE` when the scanner is not ready** (new). No row, no URL |
-| 2. Upload the bytes | Anyone holding the URL. `PUT /public/v1/document-uploads/:token` | Token resolves to one intent (server side). Status is `PENDING` (single use). Not expired. Length and SHA-256 match the declaration. **Scanner ready** (new). Rate limit 30 per minute per caller (new). Body cap 20 MB (new) | **The bytes go to the quarantine store** (new). Status becomes `UPLOADED` and the row keeps the quarantine key | 410 `LINK_EXPIRED`. 409 `INVALID_STATE` on replay. 422 on a mismatch. 400 over the body cap. **503 when the scanner is not ready; nothing is stored** (new) |
-| 3. Complete | Staff `POST /v1/upload-intents/:id/completion`, or partner `POST /portal/v1/upload-intents/:id/completion` | Tenant scope through row-level security. The partner must be the connector user who started the intent and own the referral. **Scanner ready** (new). The stored bytes match the SHA-256 | A version is written. **Only a clean file is promoted** from quarantine to the store that serves files (new). An infected file stays in quarantine | **503 with no verdict. The intent stays `UPLOADED` and can be completed later** (fail closed). Infected: the version is `QUARANTINED`, the item is not submitted |
-| 4. Serve | View link, download link, review, archive, signed file route | Every one requires a `CLEAN` version (already in place; confirmed in section 4) | Nothing new | 409 `DOCUMENT_QUARANTINED` |
+| Step                | Who                                                                                                                | What is checked                                                                                                                                                                                                               | What is stored                                                                                                                                     | Failure                                                                                                                                                          |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1. Issue an intent  | Staff `POST /v1/documents/upload-intents`, or partner `POST /portal/v1/referrals/:leadId/documents/upload-intents` | Permission and application scope. Item status. Type MIME and size. **Size ≤ 20 MB** (new). **Scanner ready** (new)                                                                                                            | An `upload_intent` row. The token is stored only as its SHA-256 hash. Declared size, SHA-256, MIME, and expiry 15 minutes ahead                    | 422 for a file over the cap. **503 `DEPENDENCY_UNAVAILABLE` when the scanner is not ready** (new). No row, no URL                                                |
+| 2. Upload the bytes | Anyone holding the URL. `PUT /public/v1/document-uploads/:token`                                                   | Token resolves to one intent (server side). Status is `PENDING` (single use). Not expired. Length and SHA-256 match the declaration. **Scanner ready** (new). Rate limit 30 per minute per caller (new). Body cap 20 MB (new) | **The bytes go to the quarantine store** (new). Status becomes `UPLOADED` and the row keeps the quarantine key                                     | 410 `LINK_EXPIRED`. 409 `INVALID_STATE` on replay. 422 on a mismatch. 400 over the body cap. **503 when the scanner is not ready; nothing is stored** (new)      |
+| 3. Complete         | Staff `POST /v1/upload-intents/:id/completion`, or partner `POST /portal/v1/upload-intents/:id/completion`         | Tenant scope through row-level security. The partner must be the connector user who started the intent and own the referral. **Scanner ready** (new). The stored bytes match the SHA-256                                      | A version is written. **Only a clean file is promoted** from quarantine to the store that serves files (new). An infected file stays in quarantine | **503 with no verdict. The intent stays `UPLOADED` and can be completed later** (fail closed). Infected: the version is `QUARANTINED`, the item is not submitted |
+| 4. Serve            | View link, download link, review, archive, signed file route                                                       | Every one requires a `CLEAN` version (already in place; confirmed in section 4)                                                                                                                                               | Nothing new                                                                                                                                        | 409 `DOCUMENT_QUARANTINED`                                                                                                                                       |
 
 ### Where the bytes are
 
@@ -38,26 +38,26 @@ The check that quarantine is isolated is structural, and the code was searched f
 
 ### 3.1 Regression and isolation tests
 
-| Test | What it proves |
-|---|---|
-| TEST-LC-01 | Without a working scanner (the production default), no intent is issued and no row is written |
-| TEST-LC-02 | A scanner that does not answer refuses a new intent |
-| TEST-LC-03 | The PUT stores the bytes only in quarantine; the clean store is untouched; the row keeps a tenant-prefixed quarantine key |
-| TEST-LC-04 | A clean verdict promotes the bytes; the version becomes available only then |
-| TEST-LC-05 | An infected file stays in quarantine; the item is not submitted; the view link, the review and the signed route refuse it |
-| TEST-LC-06 | A scanner that stops answering at completion leaves no version; a retry after recovery is accepted |
-| TEST-LC-07 | A scanner that is down at the link stores nothing; the intent stays pending for a later upload |
-| TEST-LC-08 | A replayed upload is refused and stores nothing more |
-| TEST-LC-09 | An expired link is refused with 410 and stores nothing |
-| TEST-LC-10 | Bytes that differ from the declared file are refused and not kept |
-| TEST-LC-11 | A file over the cap is refused when the intent is issued |
-| TEST-LC-12 | The link belongs to the issuing tenant; another tenant cannot complete the intent |
-| TEST-LC-13 | The upload link is rate limited (30 per minute) |
-| TEST-LC-14 | A body over the cap is refused by the parser and nothing is stored |
-| TEST-LOG-01, TEST-LOG-02 | Upload, signed-file and public upload tokens are removed from logged paths; other paths are unchanged |
-| TEST-DOC-INT-01 to 09 | The staff flow still works end to end, with a ready test double and in-memory stores |
-| TEST-CPT-DOC-01 to 10, TEST-CPT-DOCL-01 to 03 | The partner flow still works against a real ClamAV client on a fake clamd; partner and tenant isolation hold |
-| partner-api.spec assertion | The partner session URL uses `/public/v1/document-uploads/` and never the closed route |
+| Test                                          | What it proves                                                                                                            |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| TEST-LC-01                                    | Without a working scanner (the production default), no intent is issued and no row is written                             |
+| TEST-LC-02                                    | A scanner that does not answer refuses a new intent                                                                       |
+| TEST-LC-03                                    | The PUT stores the bytes only in quarantine; the clean store is untouched; the row keeps a tenant-prefixed quarantine key |
+| TEST-LC-04                                    | A clean verdict promotes the bytes; the version becomes available only then                                               |
+| TEST-LC-05                                    | An infected file stays in quarantine; the item is not submitted; the view link, the review and the signed route refuse it |
+| TEST-LC-06                                    | A scanner that stops answering at completion leaves no version; a retry after recovery is accepted                        |
+| TEST-LC-07                                    | A scanner that is down at the link stores nothing; the intent stays pending for a later upload                            |
+| TEST-LC-08                                    | A replayed upload is refused and stores nothing more                                                                      |
+| TEST-LC-09                                    | An expired link is refused with 410 and stores nothing                                                                    |
+| TEST-LC-10                                    | Bytes that differ from the declared file are refused and not kept                                                         |
+| TEST-LC-11                                    | A file over the cap is refused when the intent is issued                                                                  |
+| TEST-LC-12                                    | The link belongs to the issuing tenant; another tenant cannot complete the intent                                         |
+| TEST-LC-13                                    | The upload link is rate limited (30 per minute)                                                                           |
+| TEST-LC-14                                    | A body over the cap is refused by the parser and nothing is stored                                                        |
+| TEST-LOG-01, TEST-LOG-02                      | Upload, signed-file and public upload tokens are removed from logged paths; other paths are unchanged                     |
+| TEST-DOC-INT-01 to 09                         | The staff flow still works end to end, with a ready test double and in-memory stores                                      |
+| TEST-CPT-DOC-01 to 10, TEST-CPT-DOCL-01 to 03 | The partner flow still works against a real ClamAV client on a fake clamd; partner and tenant isolation hold              |
+| partner-api.spec assertion                    | The partner session URL uses `/public/v1/document-uploads/` and never the closed route                                    |
 
 The lifecycle spec is `apps/api/test/document-upload-lifecycle.int.spec.ts`. It runs against a real database, with the production routes. The scanner is the real ClamAV client, pointed at a fake clamd (`apps/api/test/support/fake-clamd.ts`), so the fail-closed cases exercise the real network path.
 
@@ -131,15 +131,15 @@ This is a blocker for the partner API, and it needs the owner's decision on the 
 
 ## 7. Results
 
-| Check | Result |
-|---|---|
-| Typecheck, all workspaces (`npm run typecheck`) | Pass (exit 0) |
-| Focused integration, guarded local Testcontainers config: the new lifecycle spec, the staff and partner document specs, and the payout, reconciliation, connector, sharing and MFA specs | 15 files, 115 tests passed |
-| Full API unit suite (`npx vitest run` in `apps/api`) | 101 files, 1,488 tests passed |
-| Isolation sweep (`npm run test:isolation`) | 18 files, 549 tests passed. The document cases now provide a ready test double, since the production default refuses uploads |
-| API build (`npm run build -w @dsa/api`) | Pass |
-| Web build (`npm run build:web`) | Pass |
-| Lint, repository (`npx eslint .`) | 958 problems: 1 error, 957 warnings. The same total as before this change. The error is in `e2e/helpers/mock-session.ts` and predates this work |
-| Formatting | New files formatted. `redact.ts` and `error-handler.ts` were already unformatted at HEAD and were left in their existing style |
+| Check                                                                                                                                                                                    | Result                                                                                                                                          |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Typecheck, all workspaces (`npm run typecheck`)                                                                                                                                          | Pass (exit 0)                                                                                                                                   |
+| Focused integration, guarded local Testcontainers config: the new lifecycle spec, the staff and partner document specs, and the payout, reconciliation, connector, sharing and MFA specs | 15 files, 115 tests passed                                                                                                                      |
+| Full API unit suite (`npx vitest run` in `apps/api`)                                                                                                                                     | 101 files, 1,488 tests passed                                                                                                                   |
+| Isolation sweep (`npm run test:isolation`)                                                                                                                                               | 18 files, 549 tests passed. The document cases now provide a ready test double, since the production default refuses uploads                    |
+| API build (`npm run build -w @dsa/api`)                                                                                                                                                  | Pass                                                                                                                                            |
+| Web build (`npm run build:web`)                                                                                                                                                          | Pass                                                                                                                                            |
+| Lint, repository (`npx eslint .`)                                                                                                                                                        | 958 problems: 1 error, 957 warnings. The same total as before this change. The error is in `e2e/helpers/mock-session.ts` and predates this work |
+| Formatting                                                                                                                                                                               | New files formatted. `redact.ts` and `error-handler.ts` were already unformatted at HEAD and were left in their existing style                  |
 
 Not run: the Playwright e2e suite (it needs a browser and the public URL). The e2e specs that use the closed `/upload/` route will fail by design.

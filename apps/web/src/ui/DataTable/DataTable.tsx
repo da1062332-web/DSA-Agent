@@ -103,7 +103,10 @@ export function DataTable<T>({
 }: DataTableProps<T>) {
   const effectiveLoading = isLoading || loading;
   const effectiveEmptyTitle = emptyMessage || emptyTitle;
-  const getKey = keyExtractor ?? ((item: any, idx?: number) => item?.id ?? item?.key ?? (idx !== undefined ? `row-${idx}` : JSON.stringify(item)));
+  const getKey =
+    keyExtractor ??
+    ((item: any, idx?: number) =>
+      item?.id ?? item?.key ?? (idx !== undefined ? `row-${idx}` : JSON.stringify(item)));
   if (isError) {
     return (
       <Box sx={{ my: 2 }}>
@@ -207,7 +210,11 @@ export function DataTable<T>({
                           }}
                         >
                           {isBlankCell(content) ? (
-                            <Typography component="span" variant="body2" sx={{ color: 'text.disabled', fontStyle: 'italic' }}>
+                            <Typography
+                              component="span"
+                              variant="body2"
+                              sx={{ color: 'text.disabled', fontStyle: 'italic' }}
+                            >
                               Not set
                             </Typography>
                           ) : isLink ? (

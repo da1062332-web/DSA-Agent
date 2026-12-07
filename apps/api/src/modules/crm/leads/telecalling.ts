@@ -14,6 +14,9 @@
 //     idempotency key carries the lead version the handover started from, so a double press creates one task.
 // Every change writes the lead history (when the state moves), an outbox event and an audit event in the same transaction.
 import {
+  CONTACT_HOURS_DEFAULT_TIMEZONE,
+  CONTACT_HOURS_TEXT,
+  isOutsideContactHours,
   AppError,
   CallOutcomeInputSchema,
   handoverFollowUpDueAt,
@@ -331,6 +334,19 @@ export function registerTelecallingRoutes(
           'This lead has no active consent to be contacted, so the number is not shown.',
           [{ field: 'consent', issue: 'CONTACT_CONSENT_MISSING' }],
         );
+      }
+      // RBI 101N (from 1 January 2027): customers are contacted only between 09:00 and 19:00 in the tenant's time zone. The number is shown
+      // to place a call from the agent's own phone, so outside those hours it is not shown (click-to-call refuses the same way).
+      const tz = await sql<{
+        timezone: string | null;
+      }>`select timezone from app.tenant where id = ${ctx.principal.tenantId} limit 1`
+        .execute(tx)
+        .then((r) => r.rows[0]?.timezone || CONTACT_HOURS_DEFAULT_TIMEZONE)
+        .catch(() => CONTACT_HOURS_DEFAULT_TIMEZONE);
+      if (isOutsideContactHours(ctx.now, tz)) {
+        throw AppError.of('INVALID_STATE', `${CONTACT_HOURS_TEXT} The number is shown again from 9:00 AM.`, [
+          { field: 'time', issue: 'OUTSIDE_CONTACT_HOURS' },
+        ]);
       }
       await deps.audit.record(tx, ctx, {
         action: 'lead.phone_revealed',

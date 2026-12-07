@@ -50,14 +50,19 @@ export async function createRuleSet(input: CreateRuleSetInput): Promise<RuleSetR
   return apiFetch<RuleSetResponse>('/v1/rule-sets', { method: 'POST', body: input });
 }
 
-export async function fetchRuleSet(ruleSetId: string): Promise<{ data: RuleSetResponse; etag?: string | null }> {
+export async function fetchRuleSet(
+  ruleSetId: string,
+): Promise<{ data: RuleSetResponse; etag?: string | null }> {
   return apiRequest<RuleSetResponse>(`/v1/rule-sets/${encodeURIComponent(ruleSetId)}`);
 }
 
 // ---------------- Rule Set Versions ----------------
 export async function fetchRuleSetVersions(ruleSetId: string): Promise<RuleSetVersionResponse[]> {
-  return (await apiFetch<{ data: RuleSetVersionResponse[] }>(`/v1/rule-sets/${encodeURIComponent(ruleSetId)}/versions`))
-    .data;
+  return (
+    await apiFetch<{ data: RuleSetVersionResponse[] }>(
+      `/v1/rule-sets/${encodeURIComponent(ruleSetId)}/versions`,
+    )
+  ).data;
 }
 
 export async function createRuleSetVersion(
@@ -90,9 +95,12 @@ export async function updateRuleSetVersion(
 
 // ---------------- Validation & Simulation ----------------
 export async function validateRuleSetVersion(versionId: string): Promise<ValidationReportResponse> {
-  return apiFetch<ValidationReportResponse>(`/v1/rule-set-versions/${encodeURIComponent(versionId)}/validate`, {
-    method: 'POST',
-  });
+  return apiFetch<ValidationReportResponse>(
+    `/v1/rule-set-versions/${encodeURIComponent(versionId)}/validate`,
+    {
+      method: 'POST',
+    },
+  );
 }
 
 export async function simulateRuleSetVersion(
@@ -107,11 +115,15 @@ export async function simulateRuleSetVersion(
 
 // ---------------- Test Cases ----------------
 export async function fetchTestCases(ruleSetId: string): Promise<TestCaseResponse[]> {
-  return (await apiFetch<{ data: TestCaseResponse[] }>(`/v1/rule-sets/${encodeURIComponent(ruleSetId)}/test-cases`))
-    .data;
+  return (
+    await apiFetch<{ data: TestCaseResponse[] }>(`/v1/rule-sets/${encodeURIComponent(ruleSetId)}/test-cases`)
+  ).data;
 }
 
-export async function createTestCase(ruleSetId: string, input: CreateTestCaseInput): Promise<TestCaseResponse> {
+export async function createTestCase(
+  ruleSetId: string,
+  input: CreateTestCaseInput,
+): Promise<TestCaseResponse> {
   return apiFetch<TestCaseResponse>(`/v1/rule-sets/${encodeURIComponent(ruleSetId)}/test-cases`, {
     method: 'POST',
     body: input,
@@ -119,22 +131,34 @@ export async function createTestCase(ruleSetId: string, input: CreateTestCaseInp
 }
 
 // ---------------- Lifecycle Actions ----------------
-const lifecycle = <I>(action: string) => (versionId: string, input: I) =>
-  apiFetch<RuleSetVersionResponse>(`/v1/rule-set-versions/${encodeURIComponent(versionId)}/${action}`, {
-    method: 'POST',
-    body: input,
-  });
+const lifecycle =
+  <I>(action: string) =>
+  (versionId: string, input: I) =>
+    apiFetch<RuleSetVersionResponse>(`/v1/rule-set-versions/${encodeURIComponent(versionId)}/${action}`, {
+      method: 'POST',
+      body: input,
+    });
 
-export const submitVersion: (versionId: string, input: SubmitVersionInput) => Promise<RuleSetVersionResponse> =
-  lifecycle<SubmitVersionInput>('submit');
-export const reviewVersion: (versionId: string, input: ReviewVersionInput) => Promise<RuleSetVersionResponse> =
-  lifecycle<ReviewVersionInput>('reviews');
-export const publishVersion: (versionId: string, input: PublishVersionInput) => Promise<RuleSetVersionResponse> =
-  lifecycle<PublishVersionInput>('publish');
-export const suspendVersion: (versionId: string, input: SuspendVersionInput) => Promise<RuleSetVersionResponse> =
-  lifecycle<SuspendVersionInput>('suspend');
-export const reinstateVersion: (versionId: string, input: ReinstateVersionInput) => Promise<RuleSetVersionResponse> =
-  lifecycle<ReinstateVersionInput>('reinstate');
+export const submitVersion: (
+  versionId: string,
+  input: SubmitVersionInput,
+) => Promise<RuleSetVersionResponse> = lifecycle<SubmitVersionInput>('submit');
+export const reviewVersion: (
+  versionId: string,
+  input: ReviewVersionInput,
+) => Promise<RuleSetVersionResponse> = lifecycle<ReviewVersionInput>('reviews');
+export const publishVersion: (
+  versionId: string,
+  input: PublishVersionInput,
+) => Promise<RuleSetVersionResponse> = lifecycle<PublishVersionInput>('publish');
+export const suspendVersion: (
+  versionId: string,
+  input: SuspendVersionInput,
+) => Promise<RuleSetVersionResponse> = lifecycle<SuspendVersionInput>('suspend');
+export const reinstateVersion: (
+  versionId: string,
+  input: ReinstateVersionInput,
+) => Promise<RuleSetVersionResponse> = lifecycle<ReinstateVersionInput>('reinstate');
 
 export async function retireVersion(versionId: string, reason: string): Promise<RuleSetVersionResponse> {
   return lifecycle<{ reason: string }>('retire')(versionId, { reason });

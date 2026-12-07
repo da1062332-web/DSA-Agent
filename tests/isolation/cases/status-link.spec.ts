@@ -72,19 +72,25 @@ afterAll(async () => {
 
 describe('TEST-SEC-001 customer status link: tenants never cross', () => {
   it('TEST-SEC-001 tenant B cannot create a status link for tenant A application (404)', async () => {
-    const res = await request(env.appAs(env.B, ['application.read'])).post(`/v1/applications/${APP_A}/status-link`);
+    const res = await request(env.appAs(env.B, ['application.read'])).post(
+      `/v1/applications/${APP_A}/status-link`,
+    );
     expect(res.status).toBe(404);
   });
 
   it('TEST-SEC-001 tenant A creates a link, and the customer view shows the stage and the pending salary slip', async () => {
-    const created = await request(env.appAs(env.A, ['application.read'])).post(`/v1/applications/${APP_A}/status-link`);
+    const created = await request(env.appAs(env.A, ['application.read'])).post(
+      `/v1/applications/${APP_A}/status-link`,
+    );
     expect(created.status).toBe(201);
     const token = String(created.body.url).slice('/status/'.length);
 
     const view = await request(env.anonymousApp()).get(`/public/v1/status/${token}`);
     expect(view.status).toBe(200);
     expect(view.body.stage).toBe('Under processing');
-    expect(view.body.pendingDocuments).toEqual([{ name: 'Salary slip', status: 'PENDING', label: 'Pending' }]);
+    expect(view.body.pendingDocuments).toEqual([
+      { name: 'Salary slip', status: 'PENDING', label: 'Pending' },
+    ]);
     expect(Object.keys(view.body).sort()).toEqual([
       'application',
       'expiresAt',

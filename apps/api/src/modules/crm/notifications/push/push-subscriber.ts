@@ -54,7 +54,12 @@ export async function pushNoticesFor(
       return [
         {
           userId: owner,
-          payload: { title: 'New lead assigned', body: 'A lead has been assigned to you.', deepLink: `/leads/${event.subject.id}`, tag: `lead-${event.subject.id}` },
+          payload: {
+            title: 'New lead assigned',
+            body: 'A lead has been assigned to you.',
+            deepLink: `/leads/${event.subject.id}`,
+            tag: `lead-${event.subject.id}`,
+          },
         },
       ];
     }

@@ -1,5 +1,8 @@
 // Dedicated background worker process (owner: Dev 1). Runs outbox relay, platform jobs and storage cleanup.
-import { BANK_ANALYSIS_POLL_JOB, createBankAnalysisPollHandler } from './modules/origination/applications/bank-analyses';
+import {
+  BANK_ANALYSIS_POLL_JOB,
+  createBankAnalysisPollHandler,
+} from './modules/origination/applications/bank-analyses';
 import dns from 'node:dns';
 
 try {
@@ -23,8 +26,7 @@ import {
   FallbackSignatureFileScanner,
   documentBackendsFromConfig,
 } from './modules/origination/applications/document-backends';
-import {
-} from './modules/origination/applications/documents';
+import {} from './modules/origination/applications/documents';
 import { globalJobQueue } from './modules/platform/job-queue';
 import { STAGE_MESSAGE_JOB, createStageMessageJobHandler } from './modules/crm/messaging/stage-messages';
 import { DRIP_STEP_JOB, createDripStepJobHandler } from './modules/crm/messaging/drip-engine';
@@ -134,10 +136,7 @@ const worker = startBackgroundWorker({
   outboxRelay: new OutboxRelay({ txRunner, subscribers: createOutboxSubscribers(deps) }),
   onWarning: (message) => logger.warn(`Background worker: ${message}`),
   onError: (stage, err) =>
-    logger.error(
-      { stage, error: redactSecrets(formatWorkerError(err)) },
-      'background worker tick failed',
-    ),
+    logger.error({ stage, error: redactSecrets(formatWorkerError(err)) }, 'background worker tick failed'),
 });
 
 logger.info('Dedicated background worker is running (interval: 2 seconds)');

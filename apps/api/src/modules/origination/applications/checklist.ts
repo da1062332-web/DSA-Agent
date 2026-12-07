@@ -69,7 +69,12 @@ export function registerChecklistRoutes(router: Router, deps: ApiDeps): void {
          order by party_id, document_type_code, ordinal`.execute(tx);
 
       // Auto-generate if application is in active lifecycle state and checklist items are missing
-      if (rows.rows.length === 0 && app.status !== 'DRAFT' && app.status !== 'CANCELLED' && app.status !== 'WITHDRAWN') {
+      if (
+        rows.rows.length === 0 &&
+        app.status !== 'DRAFT' &&
+        app.status !== 'CANCELLED' &&
+        app.status !== 'WITHDRAWN'
+      ) {
         if (deps.decisionPort) {
           try {
             await generateChecklist(tx, ctx, deps as any, app);

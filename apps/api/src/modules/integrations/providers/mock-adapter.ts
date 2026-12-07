@@ -99,7 +99,8 @@ function simulatedKycCheck(
     if (outcome === 'MISMATCH') reason = 'NAME_MISMATCH';
   }
 
-  const verificationResult = outcome === 'VERIFIED' ? 'VERIFIED' : outcome === 'MISMATCH' ? 'REJECTED' : 'INCONCLUSIVE';
+  const verificationResult =
+    outcome === 'VERIFIED' ? 'VERIFIED' : outcome === 'MISMATCH' ? 'REJECTED' : 'INCONCLUSIVE';
   const subject = KYC_SUBJECT[capability] ?? 'Identifier';
   return {
     outcome,
@@ -331,7 +332,11 @@ export class MockTestAdapter implements BaseAdapter<MockConfig> {
     }
 
     // A simulated PAN, GST or penny-drop answer (DEF-28). It never echoes the input: only a masked identifier and a score.
-    if (capability === 'VERIFICATION.PAN' || capability === 'VERIFICATION.GST' || capability === 'VERIFICATION.BANK') {
+    if (
+      capability === 'VERIFICATION.PAN' ||
+      capability === 'VERIFICATION.GST' ||
+      capability === 'VERIFICATION.BANK'
+    ) {
       const reference = `MOCK_KYC_${metadata.correlationId.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40)}`;
       return {
         success: true,

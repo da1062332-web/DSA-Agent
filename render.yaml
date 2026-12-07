@@ -17,9 +17,9 @@ services:
       - key: LOG_LEVEL
         value: info
       - key: BACKGROUND_WORKER_ENABLED
-        value: "false"
+        value: 'false'
       - key: PRINCIPAL_CACHE_TTL_MS
-        value: "30000"
+        value: '30000'
       - key: CORS_ALLOWED_ORIGINS
         sync: false
       - key: DATABASE_URL

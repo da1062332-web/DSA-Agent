@@ -176,30 +176,33 @@ export function createRouter(deps: ApiDeps): Router {
    * POST /verifications/:id/complete
    * Complete verification assessment (positive/negative outcome)
    */
-  router.post('/verification-requests/:id/complete', async (req: Request, res: Response, next: NextFunction) => {
-    try {
-      const ctx = getContext(req);
-      requirePermission(ctx, 'verification.complete');
+  router.post(
+    '/verification-requests/:id/complete',
+    async (req: Request, res: Response, next: NextFunction) => {
+      try {
+        const ctx = getContext(req);
+        requirePermission(ctx, 'verification.complete');
 
-      const id = extractId(req);
+        const id = extractId(req);
 
-      let ifMatch: number | null = null;
-      if (req.header('If-Match')) {
-        ifMatch = parseIfMatch(req);
+        let ifMatch: number | null = null;
+        if (req.header('If-Match')) {
+          ifMatch = parseIfMatch(req);
+        }
+
+        const body = CompleteVerificationRequestSchema.parse(req.body);
+
+        const completed = await deps.txRunner.withTenantTx(ctx, async (tx) => {
+          return completeVerification(tx, ctx, id, ifMatch, body);
+        });
+
+        res.setHeader('ETag', `"${completed.lockVersion}"`);
+        res.status(200).json(completed);
+      } catch (err) {
+        next(err);
       }
-
-      const body = CompleteVerificationRequestSchema.parse(req.body);
-
-      const completed = await deps.txRunner.withTenantTx(ctx, async (tx) => {
-        return completeVerification(tx, ctx, id, ifMatch, body);
-      });
-
-      res.setHeader('ETag', `"${completed.lockVersion}"`);
-      res.status(200).json(completed);
-    } catch (err) {
-      next(err);
-    }
-  });
+    },
+  );
 
   /**
    * POST /verifications/:id/checklist-review

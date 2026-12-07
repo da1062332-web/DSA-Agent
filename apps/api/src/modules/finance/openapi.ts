@@ -105,7 +105,10 @@ export function registerOpenApi(registry: OpenAPIRegistry): void {
     tags: ['MOD-COM Commission'],
     request: {
       params: z.object({ planId: z.string() }),
-      body: { content: { 'application/json': { schema: CreateCommissionPlanSlabInputSchema } }, required: true },
+      body: {
+        content: { 'application/json': { schema: CreateCommissionPlanSlabInputSchema } },
+        required: true,
+      },
     },
     responses: {
       201: {
@@ -164,7 +167,10 @@ export function registerOpenApi(registry: OpenAPIRegistry): void {
     request: {
       headers: z.object({ 'If-Match': z.string() }),
       params: z.object({ planId: z.string(), slabId: z.string() }),
-      body: { content: { 'application/json': { schema: UpdateCommissionPlanSlabInputSchema } }, required: true },
+      body: {
+        content: { 'application/json': { schema: UpdateCommissionPlanSlabInputSchema } },
+        required: true,
+      },
     },
     responses: {
       200: {

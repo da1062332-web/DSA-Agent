@@ -74,7 +74,9 @@ export function createApplicationPort(deps: ApplicationPortDeps): ApplicationPor
         : await sql<Row>`
             select id, branch_id, customer_id, product_category, status, sub_status, lock_version, sales_owner_id, lead_id,
                    (select l.connector_id from lead l where l.tenant_id = loan_application.tenant_id and l.id = loan_application.lead_id) as connector_id
-              from loan_application where id = ${applicationId} and tenant_id = ${ctx.principal.tenantId}`.execute(tx);
+              from loan_application where id = ${applicationId} and tenant_id = ${ctx.principal.tenantId}`.execute(
+            tx,
+          );
       return r.rows[0] ? toSummary(r.rows[0]) : null;
     },
 
@@ -176,7 +178,9 @@ export async function advanceWhenDocumentsComplete(
   applicationId: string,
 ): Promise<{ advanced: boolean }> {
   // Lock the row: two reviews that finish the checklist together must not both move the file.
-  const current = (await sql<Row>`select * from loan_application where id = ${applicationId} for update`.execute(tx)).rows[0];
+  const current = (
+    await sql<Row>`select * from loan_application where id = ${applicationId} for update`.execute(tx)
+  ).rows[0];
   if (!current || current.status !== 'DOCUMENTS_PENDING' || current.on_hold) return { advanced: false };
 
   const items = await sql<{ mandatory: boolean; status: string }>`
@@ -218,9 +222,13 @@ export async function advanceForChecklistItem(
   deps: ApplicationPortDeps,
   checklistItemId: string,
 ): Promise<{ advanced: boolean }> {
-  const r = await sql<Row>`select application_id from checklist_item where id = ${checklistItemId}`.execute(tx);
+  const r = await sql<Row>`select application_id from checklist_item where id = ${checklistItemId}`.execute(
+    tx,
+  );
   const applicationId = r.rows[0]?.application_id;
-  return applicationId ? advanceWhenDocumentsComplete(tx, ctx, deps, String(applicationId)) : { advanced: false };
+  return applicationId
+    ? advanceWhenDocumentsComplete(tx, ctx, deps, String(applicationId))
+    : { advanced: false };
 }
 
 /**
@@ -297,7 +305,10 @@ export async function generateChecklist(
     select id, role, party_type from application_party
      where application_id = ${applicationId} and removed_at is null order by created_at, id`.execute(tx);
   if (parties.rows.length === 0 && application.customer_id) {
-    const cust = await sql<Row>`select party_type from customer where id = ${String(application.customer_id)}`.execute(tx);
+    const cust =
+      await sql<Row>`select party_type from customer where id = ${String(application.customer_id)}`.execute(
+        tx,
+      );
     const partyType = (cust.rows[0]?.party_type as string) ?? 'INDIVIDUAL';
     const newPartyId = deps.ids.next('pty');
     await sql`

@@ -1,13 +1,4 @@
-import {
-  Box,
-  Card,
-  CardContent,
-  Chip,
-  Skeleton,
-  Stack,
-  Tooltip,
-  Typography,
-} from '@mui/material';
+import { Box, Card, CardContent, Chip, Skeleton, Stack, Tooltip, Typography } from '@mui/material';
 import React from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 import { useRouteAllowed } from '../../../shell/RouteAccess';
@@ -214,7 +205,15 @@ export function PipelineFunnelChart({
 }
 
 /** What the tooltip of a funnel band says: the stage, its count, and its conversion from the first and previous stage. */
-function FunnelTooltip({ stage, index, stages }: { stage: FunnelStage; index: number; stages: FunnelStage[] }) {
+function FunnelTooltip({
+  stage,
+  index,
+  stages,
+}: {
+  stage: FunnelStage;
+  index: number;
+  stages: FunnelStage[];
+}) {
   const first = stages[0]?.count ?? 0;
   const previous = index > 0 ? (stages[index - 1]?.count ?? 0) : null;
   const ofFirst = first > 0 ? Math.round((stage.count / first) * 100) : null;
@@ -256,7 +255,13 @@ function axisStep(peak: number): number {
 }
 
 /** The stages as vertical columns on a count axis, with each stage's label and share of the first stage under its column. */
-function ColumnsVisual({ stages, onStageClick }: { stages: FunnelStage[]; onStageClick?: (stage: FunnelStage) => void }) {
+function ColumnsVisual({
+  stages,
+  onStageClick,
+}: {
+  stages: FunnelStage[];
+  onStageClick?: (stage: FunnelStage) => void;
+}) {
   const count = stages.length;
   const peak = Math.max(...stages.map((s) => s.count), 1);
   const step = axisStep(peak);
@@ -289,7 +294,15 @@ function ColumnsVisual({ stages, onStageClick }: { stages: FunnelStage[]; onStag
           ))}
         </Box>
 
-        <Box sx={{ position: 'relative', flex: 1, height: PLOT_HEIGHT, borderBottom: '1px solid', borderColor: 'grey.400' }}>
+        <Box
+          sx={{
+            position: 'relative',
+            flex: 1,
+            height: PLOT_HEIGHT,
+            borderBottom: '1px solid',
+            borderColor: 'grey.400',
+          }}
+        >
           {ticks.slice(1).map((tick) => (
             <Box
               key={tick}
@@ -386,7 +399,12 @@ function ColumnsVisual({ stages, onStageClick }: { stages: FunnelStage[]; onStag
         })}
       </Box>
 
-      <Stack direction="row" justifyContent="center" spacing={3} sx={{ mt: 1.5, pt: 1.5, borderTop: '1px solid', borderColor: 'divider' }}>
+      <Stack
+        direction="row"
+        justifyContent="center"
+        spacing={3}
+        sx={{ mt: 1.5, pt: 1.5, borderTop: '1px solid', borderColor: 'divider' }}
+      >
         <Typography variant="caption" color="text.secondary">
           Overall conversion:{' '}
           <Box component="span" sx={{ fontWeight: 700, color: 'text.primary' }}>

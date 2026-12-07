@@ -51,7 +51,10 @@ export function StepUpProvider({ children }: { children: ReactNode }) {
             return;
           }
           // Second factors are off for this project, so there is no code to ask for. The request fails as it would without a dialog.
-          if (!secondFactorPromptAllowed(authConfigSnapshot()?.mfaEnabled ?? null) || mfaProjectState() === 'disabled') {
+          if (
+            !secondFactorPromptAllowed(authConfigSnapshot()?.mfaEnabled ?? null) ||
+            mfaProjectState() === 'disabled'
+          ) {
             resolve(false);
             return;
           }

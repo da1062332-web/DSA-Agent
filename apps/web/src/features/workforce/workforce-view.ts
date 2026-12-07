@@ -24,7 +24,9 @@ export function accuracyLabel(accuracyM: number | null | undefined): string | nu
  * What the Location column shows. Three distinct states, because they mean different things to whoever reads the log:
  * a coordinate, a consent that produced no fix, and no consent at all.
  */
-export function locationLabel(row: Pick<AttendanceRecord, 'latitude' | 'longitude' | 'accuracyM' | 'locationConsentAt'>): string {
+export function locationLabel(
+  row: Pick<AttendanceRecord, 'latitude' | 'longitude' | 'accuracyM' | 'locationConsentAt'>,
+): string {
   if (row.latitude === null || row.longitude === null) {
     return row.locationConsentAt ? 'Shared, no fix' : 'Not shared';
   }

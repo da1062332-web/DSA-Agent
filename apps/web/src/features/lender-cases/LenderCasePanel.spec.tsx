@@ -72,7 +72,9 @@ describe('Module 18 — LenderCasePanel Frontend Component (UI-LCS-001)', () => 
   });
 
   it('TEST-LCS-UI-LOAD-01 a 403 on the list says the role cannot view lender attempts, as information, not a failure', () => {
-    const msg = lenderCasesLoadError(new ApiError('FORBIDDEN', 'Permission denied: lender_case.read required.', 403));
+    const msg = lenderCasesLoadError(
+      new ApiError('FORBIDDEN', 'Permission denied: lender_case.read required.', 403),
+    );
     expect(msg.severity).toBe('info');
     expect(msg.text).toContain('Your role cannot view lender attempts');
     expect(msg.text).not.toContain('lender_case.read');

@@ -27,7 +27,9 @@ export function RoleDashboardRouter() {
 
   // Read initial role preference from URL param or localStorage
   const urlRole = searchParams.get('role') as DashboardRole | null;
-  const storedRole = (typeof window !== 'undefined' ? localStorage.getItem(ACTIVE_ROLE_KEY) : null) as DashboardRole | null;
+  const storedRole = (
+    typeof window !== 'undefined' ? localStorage.getItem(ACTIVE_ROLE_KEY) : null
+  ) as DashboardRole | null;
 
   const [activeRole, setActiveRole] = useState<DashboardRole>(() => {
     if (urlRole && availableRoles.includes(urlRole)) return urlRole;

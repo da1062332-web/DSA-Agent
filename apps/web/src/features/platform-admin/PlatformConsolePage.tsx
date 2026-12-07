@@ -293,7 +293,12 @@ export function PlatformConsolePage() {
               sx={{ fontWeight: 700 }}
             />
             <Tooltip title="Refresh All Feeds">
-              <IconButton onClick={handleRefreshAll} color="primary" aria-label="Refresh All Feeds" sx={{ border: '1px solid #e0e0e0' }}>
+              <IconButton
+                onClick={handleRefreshAll}
+                color="primary"
+                aria-label="Refresh All Feeds"
+                sx={{ border: '1px solid #e0e0e0' }}
+              >
                 <RefreshIcon />
               </IconButton>
             </Tooltip>
@@ -371,12 +376,20 @@ export function PlatformConsolePage() {
                       header: 'Type',
                       render: (t) => <Chip label={t.tenantType} size="small" variant="outlined" />,
                     },
-                    { id: 'region', header: 'Region / Timezone', render: (t) => `${t.dataRegion} / ${t.timezone}` },
+                    {
+                      id: 'region',
+                      header: 'Region / Timezone',
+                      render: (t) => `${t.dataRegion} / ${t.timezone}`,
+                    },
                     {
                       id: 'health',
                       header: 'Health Status',
                       render: (t) => (
-                        <Chip label={t.healthStatus} size="small" color={t.healthStatus === 'HEALTHY' ? 'success' : 'warning'} />
+                        <Chip
+                          label={t.healthStatus}
+                          size="small"
+                          color={t.healthStatus === 'HEALTHY' ? 'success' : 'warning'}
+                        />
                       ),
                     },
                     { id: 'users', header: 'Active Users', render: (t) => `${t.activeUsersCount} users` },
@@ -389,7 +402,11 @@ export function PlatformConsolePage() {
                             <Chip key={e} label={e} size="small" sx={{ fontSize: '0.65rem' }} />
                           ))}
                           {t.entitlements.length > 3 && (
-                            <Chip label={`+${t.entitlements.length - 3}`} size="small" sx={{ fontSize: '0.65rem' }} />
+                            <Chip
+                              label={`+${t.entitlements.length - 3}`}
+                              size="small"
+                              sx={{ fontSize: '0.65rem' }}
+                            />
                           )}
                         </Box>
                       ),
@@ -398,7 +415,11 @@ export function PlatformConsolePage() {
                       id: 'status',
                       header: 'Status',
                       render: (t) => (
-                        <Chip label={t.status} size="small" color={t.status === 'ACTIVE' ? 'primary' : 'default'} />
+                        <Chip
+                          label={t.status}
+                          size="small"
+                          color={t.status === 'ACTIVE' ? 'primary' : 'default'}
+                        />
                       ),
                     },
                     {
@@ -699,7 +720,8 @@ export function PlatformConsolePage() {
                 header: 'Duration Window',
                 render: (grant) => (
                   <Typography variant="caption">
-                    {new Date(grant.startsAt).toLocaleTimeString()} - {new Date(grant.endsAt).toLocaleTimeString()}
+                    {new Date(grant.startsAt).toLocaleTimeString()} -{' '}
+                    {new Date(grant.endsAt).toLocaleTimeString()}
                   </Typography>
                 ),
               },
@@ -709,7 +731,13 @@ export function PlatformConsolePage() {
                 render: (grant) => (
                   <Chip
                     label={grant.status}
-                    color={grant.status === 'APPROVED' ? 'success' : grant.status === 'PENDING' ? 'warning' : 'default'}
+                    color={
+                      grant.status === 'APPROVED'
+                        ? 'success'
+                        : grant.status === 'PENDING'
+                          ? 'warning'
+                          : 'default'
+                    }
                     size="small"
                   />
                 ),

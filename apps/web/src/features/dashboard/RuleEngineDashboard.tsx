@@ -20,11 +20,7 @@ import {
 import { GuardedRouterLink as RouterLink } from '../../shell/GuardedRouterLink';
 import { useMe } from '../../api/useMe';
 import { Can } from '../../shell/Can';
-import {
-  fetchDecisionDefinitions,
-  fetchDecisionRecords,
-  fetchRuleSets,
-} from '../rules/api';
+import { fetchDecisionDefinitions, fetchDecisionRecords, fetchRuleSets } from '../rules/api';
 import type { RuleSetResponse } from '../rules/types';
 import {
   DashboardDateFilter,
@@ -162,7 +158,13 @@ export function RuleEngineDashboard({ mode }: RuleEngineDashboardProps) {
         <Stack direction="row" spacing={1.5} alignItems="center" flexWrap="wrap">
           <DashboardDateFilter value={dateScope} onChange={setDateScope} />
           <Can action="rule.author">
-            <Button variant="contained" color="primary" component={RouterLink} to="/rules" sx={{ fontWeight: 700 }}>
+            <Button
+              variant="contained"
+              color="primary"
+              component={RouterLink}
+              to="/rules"
+              sx={{ fontWeight: 700 }}
+            >
               Rules Studio
             </Button>
           </Can>
@@ -290,12 +292,24 @@ export function RuleEngineDashboard({ mode }: RuleEngineDashboardProps) {
             <Table size="small">
               <TableHead>
                 <TableRow>
-                  <TableCell sx={{ fontWeight: 700, fontSize: 11, textTransform: 'uppercase' }}>Rule Set Name</TableCell>
-                  <TableCell sx={{ fontWeight: 700, fontSize: 11, textTransform: 'uppercase' }}>Decision Key</TableCell>
-                  <TableCell sx={{ fontWeight: 700, fontSize: 11, textTransform: 'uppercase' }}>Scope</TableCell>
-                  <TableCell sx={{ fontWeight: 700, fontSize: 11, textTransform: 'uppercase' }}>Status</TableCell>
-                  <TableCell sx={{ fontWeight: 700, fontSize: 11, textTransform: 'uppercase' }}>Drafts</TableCell>
-                  <TableCell align="right" sx={{ fontWeight: 700, fontSize: 11, textTransform: 'uppercase' }}>Action</TableCell>
+                  <TableCell sx={{ fontWeight: 700, fontSize: 11, textTransform: 'uppercase' }}>
+                    Rule Set Name
+                  </TableCell>
+                  <TableCell sx={{ fontWeight: 700, fontSize: 11, textTransform: 'uppercase' }}>
+                    Decision Key
+                  </TableCell>
+                  <TableCell sx={{ fontWeight: 700, fontSize: 11, textTransform: 'uppercase' }}>
+                    Scope
+                  </TableCell>
+                  <TableCell sx={{ fontWeight: 700, fontSize: 11, textTransform: 'uppercase' }}>
+                    Status
+                  </TableCell>
+                  <TableCell sx={{ fontWeight: 700, fontSize: 11, textTransform: 'uppercase' }}>
+                    Drafts
+                  </TableCell>
+                  <TableCell align="right" sx={{ fontWeight: 700, fontSize: 11, textTransform: 'uppercase' }}>
+                    Action
+                  </TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>

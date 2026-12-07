@@ -8,13 +8,13 @@ Written for: the operations owner and the security owner.
 
 The API refuses to start in production (`NODE_ENV=production`) unless each variable below is set and is at least 32 characters. The error names the variable, never the value.
 
-| Variable | Protects | Used by |
-|---|---|---|
-| `ENCRYPTION_KEY` | Connector PAN and bank account encryption; finance payment references when `FINANCE_ENCRYPTION_KEY` is unset | `connector-service.ts`, `finance/crypto.ts` |
-| `HMAC_SECRET` | Connector blind indexes (PAN, mobile, e-mail, account) | `connector-service.ts` |
-| `MOBILE_HMAC_SECRET` | Lead, customer and import blind indexes (mobile, e-mail) | `crm/*/normalizer.ts`, `platform/imports/service.ts` |
-| `REC_HMAC_SALT` | Loan-account hashes used in reconciliation matching | `reconciliation/crypto.ts` |
-| `DOCUMENT_UPLOAD_SESSION_SECRET` | Upload-session token signing (the public upload route is still closed) | `document-sharing-service.ts` |
+| Variable                         | Protects                                                                                                     | Used by                                              |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------- |
+| `ENCRYPTION_KEY`                 | Connector PAN and bank account encryption; finance payment references when `FINANCE_ENCRYPTION_KEY` is unset | `connector-service.ts`, `finance/crypto.ts`          |
+| `HMAC_SECRET`                    | Connector blind indexes (PAN, mobile, e-mail, account)                                                       | `connector-service.ts`                               |
+| `MOBILE_HMAC_SECRET`             | Lead, customer and import blind indexes (mobile, e-mail)                                                     | `crm/*/normalizer.ts`, `platform/imports/service.ts` |
+| `REC_HMAC_SALT`                  | Loan-account hashes used in reconciliation matching                                                          | `reconciliation/crypto.ts`                           |
+| `DOCUMENT_UPLOAD_SESSION_SECRET` | Upload-session token signing (the public upload route is still closed)                                       | `document-sharing-service.ts`                        |
 
 `FINANCE_ENCRYPTION_KEY` is optional and, when set, takes precedence for finance payment references, as before. `APP_SIGNING_SECRET` was already required.
 

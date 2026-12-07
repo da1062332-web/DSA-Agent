@@ -118,11 +118,7 @@ export function TeamsPage() {
             {
               id: 'name',
               header: 'Name',
-              render: (t) => (
-                <RecordLink to={`/admin/teams/${t.id}`}>
-                  {t.name}
-                </RecordLink>
-              ),
+              render: (t) => <RecordLink to={`/admin/teams/${t.id}`}>{t.name}</RecordLink>,
             },
             { id: 'branch', header: 'Branch', render: (t) => names.branch(t.branchId) },
             { id: 'manager', header: 'Manager', render: (t) => names.user(t.managerUserId) },
@@ -302,7 +298,9 @@ export function TeamDetailPage() {
           setConfirmDeactivate(false);
           patch.reset();
         }}
-        onConfirm={() => patch.mutate({ status: 'INACTIVE' }, { onSuccess: () => setConfirmDeactivate(false) })}
+        onConfirm={() =>
+          patch.mutate({ status: 'INACTIVE' }, { onSuccess: () => setConfirmDeactivate(false) })
+        }
       />
 
       <Card>

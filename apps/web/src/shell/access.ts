@@ -70,16 +70,16 @@ export const NAV_GROUPS: NavGroup[] = [
       {
         label: 'Approvals',
         to: '/approvals',
-        anyOf: [
-          'config.manage',
-          'commission.plan.approve',
-          'payout.approve',
-        ],
+        anyOf: ['config.manage', 'commission.plan.approve', 'payout.approve'],
       },
       { label: 'Activity', to: '/activities', anyOf: opens('activity.read') },
       { label: 'Notifications', to: '/notifications' },
       // P4-12 (Dipanshu): the problems I reported to the support desk, and the desk queue for managers.
-      { label: 'My support tickets', to: '/support', anyOf: ['support_ticket.create', 'support_ticket.manage'] },
+      {
+        label: 'My support tickets',
+        to: '/support',
+        anyOf: ['support_ticket.create', 'support_ticket.manage'],
+      },
       { label: 'Support desk', to: '/support-desk', anyOf: ['support_ticket.manage'] },
     ],
   },
@@ -228,7 +228,11 @@ export const NAV_GROUPS: NavGroup[] = [
         anyOf: ['integration.read', 'integration.manage', 'config.manage'],
       },
       // P4-02: ad-platform webhooks (Facebook, Google Ads, JustDial) that create scored leads.
-      { label: 'Lead sources', to: '/settings/lead-sources', anyOf: ['integration.manage', 'integration.read'] },
+      {
+        label: 'Lead sources',
+        to: '/settings/lead-sources',
+        anyOf: ['integration.manage', 'integration.read'],
+      },
       // P4-14: the phone each user takes calls on (API-TEL-006/007 answer 403 without settings.manage or config.manage).
       { label: 'Telephony', to: '/settings/telephony', anyOf: ['settings.manage', 'config.manage'] },
       {
@@ -380,11 +384,7 @@ export const ALL_SEARCHABLE_ITEMS: SearchableItem[] = [
     label: 'Approvals',
     category: 'Workspace',
     to: '/approvals',
-    anyOf: [
-      'config.manage',
-      'commission.plan.approve',
-      'payout.approve',
-    ],
+    anyOf: ['config.manage', 'commission.plan.approve', 'payout.approve'],
     description: 'Pending approvals for support access, payouts and plans',
     keywords: ['review', 'approve', 'signoff', 'support access', 'payout review'],
   },

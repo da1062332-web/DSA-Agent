@@ -57,7 +57,14 @@ import { TelecallerActions } from './TelecallerActions';
 import { CallPanel } from '../telephony/CallPanel'; // P4-14
 import { useToast } from '../../shell/toast';
 import { UserSelect } from '../../shell/selectors';
-import { CustomerName, ConnectorName, LeadName, UserName, displayEmail, displayMobile } from '../../shell/display';
+import {
+  CustomerName,
+  ConnectorName,
+  LeadName,
+  UserName,
+  displayEmail,
+  displayMobile,
+} from '../../shell/display';
 import { duplicateCandidates } from './duplicate-text';
 import { leadStateToast } from './lead-toast';
 import { PageHeader, AppButton } from '../../ui';
@@ -68,7 +75,11 @@ import { RecordLink } from '../../ui/RecordLink';
 import { ReportProblemButton } from '../support/ReportProblemButton'; // P4-12 (Dipanshu)
 
 /** "Created 1 Dec 2026", or null when the value is missing or not a date. */
-function readableDate(value: string | null | undefined, format: Intl.DateTimeFormatOptions, label: string): string | null {
+function readableDate(
+  value: string | null | undefined,
+  format: Intl.DateTimeFormatOptions,
+  label: string,
+): string | null {
   if (!value) return null;
   const d = new Date(value);
   return Number.isNaN(d.getTime()) ? null : `${label} ${d.toLocaleString('en-IN', format)}`;
@@ -92,7 +103,9 @@ export function LeadDetail() {
   const [qualTenure, setQualTenure] = useState('');
   const [qualAmount, setQualAmount] = useState('');
   const [qualError, setQualError] = useState<string | null>(null);
-  const [qualifyErrors, setQualifyErrors] = useState<{ tenure?: string; amount?: string; income?: string }>({});
+  const [qualifyErrors, setQualifyErrors] = useState<{ tenure?: string; amount?: string; income?: string }>(
+    {},
+  );
 
   const [disqualifyOpen, setDisqualifyOpen] = useState(false);
   // P4-01: the reason comes from the tenant's lists (Disqualified or Not interested); the API derives the coarse code.
@@ -222,7 +235,12 @@ export function LeadDetail() {
         old
           ? {
               ...old,
-              lead: { ...old.lead, state: 'CONVERTED', customerId: result.customerId, applicationId: result.applicationId },
+              lead: {
+                ...old.lead,
+                state: 'CONVERTED',
+                customerId: result.customerId,
+                applicationId: result.applicationId,
+              },
             }
           : old,
       );
@@ -252,7 +270,9 @@ export function LeadDetail() {
       queryClient.invalidateQueries({ queryKey: ['lead', id] });
     },
     onError: (err) =>
-      setErrorMessage(err instanceof ApiError ? plainErrorMessage(err.code, err.message) : (err as Error).message),
+      setErrorMessage(
+        err instanceof ApiError ? plainErrorMessage(err.code, err.message) : (err as Error).message,
+      ),
   });
 
   const rerouteMutation = useMutation({
@@ -267,7 +287,9 @@ export function LeadDetail() {
       queryClient.invalidateQueries({ queryKey: ['lead', id] });
     },
     onError: (err) =>
-      setErrorMessage(err instanceof ApiError ? plainErrorMessage(err.code, err.message) : (err as Error).message),
+      setErrorMessage(
+        err instanceof ApiError ? plainErrorMessage(err.code, err.message) : (err as Error).message,
+      ),
   });
 
   if (isLoading) {
@@ -303,7 +325,8 @@ export function LeadDetail() {
   const applicationId = conversionResult?.applicationId ?? lead.applicationId ?? null;
   // The state decides which actions apply; the user's permissions decide which of those are offered (audit F-12).
   const actions = leadActions(lead.state, (code) => hasPermission(me.data, code));
-  const latestAssignment = assignmentsQuery.data && assignmentsQuery.data.length > 0 ? assignmentsQuery.data[0] : null;
+  const latestAssignment =
+    assignmentsQuery.data && assignmentsQuery.data.length > 0 ? assignmentsQuery.data[0] : null;
 
   return (
     <Container maxWidth={false} disableGutters>
@@ -338,7 +361,13 @@ export function LeadDetail() {
                 .join(' · ')}
             </Typography>
             {lead.duplicateFlag !== 'NONE' && (
-              <Typography component="span" display="block" variant="body2" color="warning.main" data-testid="lead.duplicate-candidates">
+              <Typography
+                component="span"
+                display="block"
+                variant="body2"
+                color="warning.main"
+                data-testid="lead.duplicate-candidates"
+              >
                 May duplicate:{' '}
                 {/* One link per distinct lead, named (DEF-17, manual test report 2026-12-02: two "Possible match" links opened the same
                     lead). */}
@@ -359,9 +388,7 @@ export function LeadDetail() {
                 {canMerge && (
                   <>
                     {' · '}
-                    <RecordLink to="/leads/duplicates">
-                      Review duplicates
-                    </RecordLink>
+                    <RecordLink to="/leads/duplicates">Review duplicates</RecordLink>
                   </>
                 )}
               </Typography>
@@ -603,7 +630,13 @@ export function LeadDetail() {
       >
         <Grid container spacing={2} alignItems="center">
           <Grid item xs={12} sm={6} md={3.5}>
-            <Typography variant="caption" color="text.secondary" fontWeight={600} sx={{ letterSpacing: '0.04em', textTransform: 'uppercase' }} display="block">
+            <Typography
+              variant="caption"
+              color="text.secondary"
+              fontWeight={600}
+              sx={{ letterSpacing: '0.04em', textTransform: 'uppercase' }}
+              display="block"
+            >
               Assigned To
             </Typography>
             <Box sx={{ mt: 0.5, display: 'flex', alignItems: 'center', gap: 1 }}>
@@ -621,7 +654,13 @@ export function LeadDetail() {
           </Grid>
 
           <Grid item xs={12} sm={6} md={3}>
-            <Typography variant="caption" color="text.secondary" fontWeight={600} sx={{ letterSpacing: '0.04em', textTransform: 'uppercase' }} display="block">
+            <Typography
+              variant="caption"
+              color="text.secondary"
+              fontWeight={600}
+              sx={{ letterSpacing: '0.04em', textTransform: 'uppercase' }}
+              display="block"
+            >
               Assigned By
             </Typography>
             <Typography variant="body1" fontWeight={600} sx={{ mt: 0.5 }}>
@@ -636,7 +675,13 @@ export function LeadDetail() {
           </Grid>
 
           <Grid item xs={12} sm={6} md={3.5}>
-            <Typography variant="caption" color="text.secondary" fontWeight={600} sx={{ letterSpacing: '0.04em', textTransform: 'uppercase' }} display="block">
+            <Typography
+              variant="caption"
+              color="text.secondary"
+              fontWeight={600}
+              sx={{ letterSpacing: '0.04em', textTransform: 'uppercase' }}
+              display="block"
+            >
               Assigned Time & Reason
             </Typography>
             <Box sx={{ mt: 0.5, display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
@@ -648,12 +693,22 @@ export function LeadDetail() {
                     : '—'}
               </Typography>
               {latestAssignment?.reasonCode && (
-                <Chip size="small" label={sentenceCase(latestAssignment.reasonCode)} sx={{ height: 20, fontSize: '0.7rem' }} />
+                <Chip
+                  size="small"
+                  label={sentenceCase(latestAssignment.reasonCode)}
+                  sx={{ height: 20, fontSize: '0.7rem' }}
+                />
               )}
             </Box>
           </Grid>
 
-          <Grid item xs={12} sm={6} md={2} sx={{ display: 'flex', justifyContent: { xs: 'flex-start', md: 'flex-end' } }}>
+          <Grid
+            item
+            xs={12}
+            sm={6}
+            md={2}
+            sx={{ display: 'flex', justifyContent: { xs: 'flex-start', md: 'flex-end' } }}
+          >
             {actions.assign && (
               <Can permission="lead.assign">
                 <Button
@@ -686,9 +741,15 @@ export function LeadDetail() {
                 <Typography variant="body1" fontWeight="medium">
                   {/* The conversion answer carries ids only: the customer is shown by name, the application by its number. */}
                   {conversionResult.customerNumber ? (
-                    <RecordLink to={`/customers/${conversionResult.customerId}`}>{conversionResult.customerNumber}</RecordLink>
+                    <RecordLink to={`/customers/${conversionResult.customerId}`}>
+                      {conversionResult.customerNumber}
+                    </RecordLink>
                   ) : (
-                    <CustomerName id={conversionResult.customerId} linkToProfile typographyProps={{ fontWeight: 'bold' }} />
+                    <CustomerName
+                      id={conversionResult.customerId}
+                      linkToProfile
+                      typographyProps={{ fontWeight: 'bold' }}
+                    />
                   )}
                 </Typography>
                 <Button
@@ -725,7 +786,8 @@ export function LeadDetail() {
             </Typography>
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems={{ sm: 'center' }}>
               <Typography variant="body1">
-                Linked Customer: <CustomerName id={lead.customerId} linkToProfile typographyProps={{ fontWeight: 'bold' }} />
+                Linked Customer:{' '}
+                <CustomerName id={lead.customerId} linkToProfile typographyProps={{ fontWeight: 'bold' }} />
               </Typography>
               <Button
                 component={RouterLink}
@@ -794,7 +856,8 @@ export function LeadDetail() {
                   </Typography>
                   <Typography variant="body1" data-testid="lead.preferred-language">
                     {lead.preferredLanguage ? (
-                      (PREFERRED_LANGUAGE_LABELS[lead.preferredLanguage as PreferredLanguage] ?? lead.preferredLanguage)
+                      (PREFERRED_LANGUAGE_LABELS[lead.preferredLanguage as PreferredLanguage] ??
+                      lead.preferredLanguage)
                     ) : (
                       <NotSet />
                     )}
@@ -824,9 +887,7 @@ export function LeadDetail() {
                   <Typography variant="caption" color="text.secondary">
                     Indicative Amount
                   </Typography>
-                  <Typography variant="body1">
-                    {moneyLabel(lead.indicativeAmount) ?? <NotSet />}
-                  </Typography>
+                  <Typography variant="body1">{moneyLabel(lead.indicativeAmount) ?? <NotSet />}</Typography>
                 </Box>
                 <Box>
                   <Typography variant="caption" color="text.secondary">
@@ -847,9 +908,7 @@ export function LeadDetail() {
                     <Typography variant="caption" color="text.secondary">
                       Requested Amount (Qualified)
                     </Typography>
-                    <Typography variant="body1">
-                      {moneyLabel(lead.qualRequestedAmount)}
-                    </Typography>
+                    <Typography variant="body1">{moneyLabel(lead.qualRequestedAmount)}</Typography>
                   </Box>
                 )}
                 {lead.qualTenureMonths && (
@@ -902,7 +961,11 @@ export function LeadDetail() {
                       Connector / Partner
                     </Typography>
                     <Box sx={{ mt: 0.5 }}>
-                      <ConnectorName id={lead.connectorId} fallback="Direct / Organic" typographyProps={{ variant: 'body1' }} />
+                      <ConnectorName
+                        id={lead.connectorId}
+                        fallback="Direct / Organic"
+                        typographyProps={{ variant: 'body1' }}
+                      />
                     </Box>
                   </Box>
                 )}
@@ -933,7 +996,11 @@ export function LeadDetail() {
                     Current Assignee
                   </Typography>
                   <Box sx={{ mt: 0.5 }}>
-                    <UserName id={lead.ownerUserId} fallback={lead.ownerQueueId ? 'Team queue' : 'Unassigned'} typographyProps={{ variant: 'body1', fontWeight: 600 }} />
+                    <UserName
+                      id={lead.ownerUserId}
+                      fallback={lead.ownerQueueId ? 'Team queue' : 'Unassigned'}
+                      typographyProps={{ variant: 'body1', fontWeight: 600 }}
+                    />
                   </Box>
                 </Box>
                 {latestAssignment && (
@@ -943,25 +1010,25 @@ export function LeadDetail() {
                         Assigned By (Actor)
                       </Typography>
                       <Box sx={{ mt: 0.5 }}>
-                        <UserName id={latestAssignment.actor} fallback="System" typographyProps={{ variant: 'body1' }} />
+                        <UserName
+                          id={latestAssignment.actor}
+                          fallback="System"
+                          typographyProps={{ variant: 'body1' }}
+                        />
                       </Box>
                     </Box>
                     <Box>
                       <Typography variant="caption" color="text.secondary">
                         Last Assigned At
                       </Typography>
-                      <Typography variant="body1">
-                        {istDateTime(latestAssignment.assignedAt)}
-                      </Typography>
+                      <Typography variant="body1">{istDateTime(latestAssignment.assignedAt)}</Typography>
                     </Box>
                     {latestAssignment.reasonCode && (
                       <Box>
                         <Typography variant="caption" color="text.secondary">
                           Assignment Reason
                         </Typography>
-                        <Typography variant="body1">
-                          {sentenceCase(latestAssignment.reasonCode)}
-                        </Typography>
+                        <Typography variant="body1">{sentenceCase(latestAssignment.reasonCode)}</Typography>
                       </Box>
                     )}
                   </>
@@ -1015,15 +1082,23 @@ export function LeadDetail() {
                     >
                       <Box>
                         <Typography variant="body1" fontWeight="medium">
-                          Assigned To: <UserName id={asg.toUserId} fallback={asg.toQueueId ? 'Team queue' : 'Unassigned'} />
+                          Assigned To:{' '}
+                          <UserName
+                            id={asg.toUserId}
+                            fallback={asg.toQueueId ? 'Team queue' : 'Unassigned'}
+                          />
                           {asg.fromUserId && (
                             <Typography component="span" variant="body2" color="text.secondary">
-                              {' '}(reassigned from <UserName id={asg.fromUserId} fallback="Unassigned" />)
+                              {' '}
+                              (reassigned from <UserName id={asg.fromUserId} fallback="Unassigned" />)
                             </Typography>
                           )}
                         </Typography>
                         <Typography variant="caption" color="text.secondary" display="block">
-                          Assigned by: <strong><UserName id={asg.actor} fallback="System" /></strong>
+                          Assigned by:{' '}
+                          <strong>
+                            <UserName id={asg.actor} fallback="System" />
+                          </strong>
                           {asg.reasonCode ? ` · Reason: ${sentenceCase(asg.reasonCode)}` : ''}
                         </Typography>
                       </Box>
@@ -1159,7 +1234,9 @@ export function LeadDetail() {
                 setQualMonthlyIncome(e.target.value.replace(/[^0-9.]/g, ''));
                 if (qualifyErrors.income) setQualifyErrors((prev) => ({ ...prev, income: undefined }));
               }}
-              onKeyDown={(e) => { if (e.key === '-' || e.key === 'e' || e.key === 'E') e.preventDefault(); }}
+              onKeyDown={(e) => {
+                if (e.key === '-' || e.key === 'e' || e.key === 'E') e.preventDefault();
+              }}
               placeholder="e.g. 75000"
               data-testid="qualify.monthlyIncome"
             />
@@ -1176,7 +1253,9 @@ export function LeadDetail() {
                   setQualifyErrors((prev) => ({ ...prev, amount: undefined }));
                 }
               }}
-              onKeyDown={(e) => { if (e.key === '-' || e.key === 'e' || e.key === 'E') e.preventDefault(); }}
+              onKeyDown={(e) => {
+                if (e.key === '-' || e.key === 'e' || e.key === 'E') e.preventDefault();
+              }}
               placeholder="e.g. 500000"
               data-testid="qualify.amount"
               inputProps={{ 'data-testid': 'qualify.requestedAmount' }}

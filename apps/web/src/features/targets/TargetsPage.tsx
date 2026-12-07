@@ -260,7 +260,11 @@ export function TargetsPage() {
         keyExtractor={(item) => item.id}
         emptyMessage="No targets found matching the current filters."
         columns={[
-          { id: 'period', header: 'Period', render: (item) => <Box sx={{ fontWeight: 600 }}>{item.period}</Box> },
+          {
+            id: 'period',
+            header: 'Period',
+            render: (item) => <Box sx={{ fontWeight: 600 }}>{item.period}</Box>,
+          },
           { id: 'dimension', header: 'Dimension', render: (item) => DIMENSION_LABELS[item.dimensionType] },
           {
             id: 'dimensionId',
@@ -283,7 +287,9 @@ export function TargetsPage() {
             id: 'target',
             header: 'Target Value',
             align: 'right',
-            render: (item) => <Box sx={{ fontWeight: 600 }}>{formatTargetValue(item.targetValue, item.unit)}</Box>,
+            render: (item) => (
+              <Box sx={{ fontWeight: 600 }}>{formatTargetValue(item.targetValue, item.unit)}</Box>
+            ),
           },
           {
             id: 'actuals',
@@ -296,7 +302,12 @@ export function TargetsPage() {
               </Tooltip>
             ),
           },
-          { id: 'version', header: 'Ver', align: 'center', render: (item) => <Chip label={`v${item.version}`} size="small" /> },
+          {
+            id: 'version',
+            header: 'Ver',
+            align: 'center',
+            render: (item) => <Chip label={`v${item.version}`} size="small" />,
+          },
           { id: 'status', header: 'Status', render: (item) => getStatusChip(item.status) },
           {
             id: 'createdBy',
@@ -314,17 +325,31 @@ export function TargetsPage() {
                 <Stack direction="row" spacing={1} justifyContent="center">
                   <RowAction
                     allowed={item.status === 'PENDING_APPROVAL' && hasManage && !isCreator}
-                    reason={isCreator ? 'Creator cannot self-approve target (Dual-Control SOD-04)' : undefined}
+                    reason={
+                      isCreator ? 'Creator cannot self-approve target (Dual-Control SOD-04)' : undefined
+                    }
                   >
-                    <Button size="small" variant="contained" color="success" onClick={() => handleApprove(item)}>
+                    <Button
+                      size="small"
+                      variant="contained"
+                      color="success"
+                      onClick={() => handleApprove(item)}
+                    >
                       Approve
                     </Button>
                   </RowAction>
                   <RowAction
                     allowed={item.status === 'PENDING_APPROVAL' && hasManage && !isCreator}
-                    reason={isCreator ? 'Creator cannot self-approve target (Dual-Control SOD-04)' : undefined}
+                    reason={
+                      isCreator ? 'Creator cannot self-approve target (Dual-Control SOD-04)' : undefined
+                    }
                   >
-                    <Button size="small" variant="outlined" color="error" onClick={() => setRejectTarget(item)}>
+                    <Button
+                      size="small"
+                      variant="outlined"
+                      color="error"
+                      onClick={() => setRejectTarget(item)}
+                    >
                       Reject
                     </Button>
                   </RowAction>
@@ -441,7 +466,9 @@ export function TargetsPage() {
                 if (val === '' || Number(val) >= 0) setTargetValue(val);
               }}
               inputProps={{ min: 0, step: 'any' }}
-              onKeyDown={(e) => { if (e.key === '-' || e.key === 'e' || e.key === 'E') e.preventDefault(); }}
+              onKeyDown={(e) => {
+                if (e.key === '-' || e.key === 'e' || e.key === 'E') e.preventDefault();
+              }}
               fullWidth
               required
             />
@@ -518,11 +545,27 @@ export function TargetsPage() {
               keyExtractor={(h) => h.id}
               emptyMessage="No revision history recorded."
               columns={[
-                { id: 'version', header: 'Version', render: (h) => <Box sx={{ fontWeight: 600 }}>v{h.version}</Box> },
-                { id: 'target', header: 'Target Value', render: (h) => formatTargetValue(h.targetValue, h.unit) },
+                {
+                  id: 'version',
+                  header: 'Version',
+                  render: (h) => <Box sx={{ fontWeight: 600 }}>v{h.version}</Box>,
+                },
+                {
+                  id: 'target',
+                  header: 'Target Value',
+                  render: (h) => formatTargetValue(h.targetValue, h.unit),
+                },
                 { id: 'status', header: 'Status', render: (h) => getStatusChip(h.status) },
-                { id: 'approvedBy', header: 'Approved By', render: (h) => (h.approvedBy ? <UserName id={h.approvedBy} /> : <NotSet />) },
-                { id: 'approvedAt', header: 'Approved Date', render: (h) => (h.approvedAt ? h.approvedAt.slice(0, 10) : <NotSet />) },
+                {
+                  id: 'approvedBy',
+                  header: 'Approved By',
+                  render: (h) => (h.approvedBy ? <UserName id={h.approvedBy} /> : <NotSet />),
+                },
+                {
+                  id: 'approvedAt',
+                  header: 'Approved Date',
+                  render: (h) => (h.approvedAt ? h.approvedAt.slice(0, 10) : <NotSet />),
+                },
                 { id: 'reason', header: 'Rejection Reason', render: (h) => h.rejectionReason ?? <NotSet /> },
               ]}
             />

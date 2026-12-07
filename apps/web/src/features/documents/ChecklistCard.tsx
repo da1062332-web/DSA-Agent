@@ -89,7 +89,9 @@ export function ChecklistCard({ applicationId }: { applicationId: string }) {
                       render: (i) => (
                         <Stack direction="row" spacing={1} alignItems="center">
                           <Chip size="small" color={statusTone(i.status)} label={STATUS_LABELS[i.status]} />
-                          {i.rejectReason && <Typography variant="caption">{readable(i.rejectReason)}</Typography>}
+                          {i.rejectReason && (
+                            <Typography variant="caption">{readable(i.rejectReason)}</Typography>
+                          )}
                         </Stack>
                       ),
                     },
@@ -132,7 +134,8 @@ export function ChecklistCard({ applicationId }: { applicationId: string }) {
               {(hasPermission(me.data, 'document.upload') || hasPermission(me.data, 'share.create')) && (
                 <RouterLink to="/document-sharing">Document sharing</RouterLink>
               )}
-              {(hasPermission(me.data, 'verification.read') || hasPermission(me.data, 'verification.perform')) && (
+              {(hasPermission(me.data, 'verification.read') ||
+                hasPermission(me.data, 'verification.perform')) && (
                 <RouterLink to="/verifications">Verification</RouterLink>
               )}
             </Stack>

@@ -14,12 +14,7 @@ import {
 } from '@mui/material';
 import { Link as RouterLink } from 'react-router-dom';
 import { fetchPermissions } from './api';
-import {
-  FilterToolbar,
-  PageHeader,
-  StatCard,
-  StatCardGrid,
-} from '../../ui';
+import { FilterToolbar, PageHeader, StatCard, StatCardGrid } from '../../ui';
 import type { Permission } from './types';
 
 export function PermissionsCatalogPage() {

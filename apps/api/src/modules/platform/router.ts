@@ -133,7 +133,6 @@ function formatUserRow(row: RawUserRow) {
   };
 }
 
-
 /**
  * DEF-R11-04: the standard roles every tenant gets (seeded or provisioned) are system roles even where the tenant's copy has
  * is_template = false (tenant provisioning, M-083, and the demo seed create them that way). They are never renamed, re-permissioned or

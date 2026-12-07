@@ -105,10 +105,7 @@ describe('sidebar visibility by permission', () => {
 
 describe('platform realm in the sidebar', () => {
   it('TEST-REALM-WEB-001 a tenant administrator (no platform permission) sees Approvals but not the Platform Console', () => {
-    const tenantAdmin = new Set([
-      'config.manage',
-      'user.manage',
-    ]);
+    const tenantAdmin = new Set(['config.manage', 'user.manage']);
     const shown = labels((c) => tenantAdmin.has(c), true);
     expect(shown).toContain('Approvals');
     expect(shown).not.toContain('Platform Console');

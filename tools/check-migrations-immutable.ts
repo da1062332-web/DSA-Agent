@@ -51,7 +51,8 @@ function main(): void {
       writeFileSync(lockPath, `${JSON.stringify(sorted, null, 2)}\n`);
       console.log(`recorded ${result.unrecorded.length} new migration(s): ${result.unrecorded.join(', ')}`);
     } else {
-      for (const f of result.unrecorded) console.error(`not recorded: ${f} (run with --record once it is final)`);
+      for (const f of result.unrecorded)
+        console.error(`not recorded: ${f} (run with --record once it is final)`);
       process.exit(1);
     }
   }

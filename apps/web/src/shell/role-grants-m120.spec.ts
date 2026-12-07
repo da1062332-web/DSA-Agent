@@ -33,7 +33,12 @@ const M105_GRANTS: Record<string, string[]> = {
     'verification.complete',
   ],
 };
-const M105_RETIRED = ['ROLE-DOC-VERIFIER', 'ROLE-RULE-AUTHOR', 'ROLE-RULE-APPROVER', 'ROLE-COMMISSION-APPROVER'];
+const M105_RETIRED = [
+  'ROLE-DOC-VERIFIER',
+  'ROLE-RULE-AUTHOR',
+  'ROLE-RULE-APPROVER',
+  'ROLE-COMMISSION-APPROVER',
+];
 
 /** Grants per role after M-120, built from the snapshot and the migrations in the order they run. */
 const CURRENT: Record<string, Set<string>> = (() => {

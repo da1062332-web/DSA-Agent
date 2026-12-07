@@ -97,8 +97,12 @@ describe('Module 18 — Lender Cases Frontend API Client', () => {
   });
 
   it('fetchLenderCaseQueries reads the query history of a case and unwraps data', async () => {
-    const queries = [{ id: 'qry_01', text: 'Salary slip?', responseText: 'Uploaded', respondedAt: '2026-10-26T10:00:00Z' }];
-    global.fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ data: queries }), headers: new Headers() });
+    const queries = [
+      { id: 'qry_01', text: 'Salary slip?', responseText: 'Uploaded', respondedAt: '2026-10-26T10:00:00Z' },
+    ];
+    global.fetch = vi
+      .fn()
+      .mockResolvedValue({ ok: true, json: async () => ({ data: queries }), headers: new Headers() });
 
     const res = await fetchLenderCaseQueries('lcs_01');
     expect(res).toEqual(queries);
@@ -110,7 +114,9 @@ describe('Module 18 — Lender Cases Frontend API Client', () => {
 
   it('fetchLenderCaseHistory reads the status history of a case', async () => {
     const history = [{ id: 'lcsh_01', fromStatus: null, toStatus: 'DRAFT' }];
-    global.fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ data: history }), headers: new Headers() });
+    global.fetch = vi
+      .fn()
+      .mockResolvedValue({ ok: true, json: async () => ({ data: history }), headers: new Headers() });
 
     const res = await fetchLenderCaseHistory('lcs_01');
     expect(res).toEqual(history);

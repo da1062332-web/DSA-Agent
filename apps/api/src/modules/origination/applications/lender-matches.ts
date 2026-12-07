@@ -445,7 +445,9 @@ export function registerLenderMatchRoutes(router: Router, deps: ApiDeps): void {
         },
         async () => {
           // The application is locked first, so two overrides on one application run one after the other.
-          const app = await loadScopedApplication(tx, ctx, 'eligibility.override', applicationId, { lock: true });
+          const app = await loadScopedApplication(tx, ctx, 'eligibility.override', applicationId, {
+            lock: true,
+          });
           if (isTerminal(String(app.status))) {
             throw AppError.of(
               'INVALID_STATE',
@@ -453,7 +455,9 @@ export function registerLenderMatchRoutes(router: Router, deps: ApiDeps): void {
             );
           }
           const runRow = await sql<Row>`
-            select * from lender_match_run where id = ${runId} and application_id = ${String(app.id)}`.execute(tx);
+            select * from lender_match_run where id = ${runId} and application_id = ${String(app.id)}`.execute(
+            tx,
+          );
           if (!runRow.rows[0]) throw AppError.of('NOT_FOUND', 'Lender match run not found.');
           const latest = await sql<Row>`
             select id from lender_match_run where application_id = ${String(app.id)}
@@ -465,7 +469,9 @@ export function registerLenderMatchRoutes(router: Router, deps: ApiDeps): void {
             );
           }
           const target = await sql<Row>`
-            select outcome from lender_match_result where run_id = ${runId} and policy_id = ${input.policyId}`.execute(tx);
+            select outcome from lender_match_result where run_id = ${runId} and policy_id = ${input.policyId}`.execute(
+            tx,
+          );
           if (!target.rows[0]) {
             throw AppError.of('VALIDATION_ERROR', 'That lender policy is not part of this match.', [
               { field: 'policyId', issue: 'NOT_FOUND' },
@@ -475,7 +481,9 @@ export function registerLenderMatchRoutes(router: Router, deps: ApiDeps): void {
             throw AppError.of('INVALID_STATE', 'Only a Not eligible result can be overridden.');
           }
           const prior = await sql<Row>`
-            select id from lender_match_override where run_id = ${runId} and policy_id = ${input.policyId}`.execute(tx);
+            select id from lender_match_override where run_id = ${runId} and policy_id = ${input.policyId}`.execute(
+            tx,
+          );
           if (prior.rows[0]) {
             throw AppError.of('INVALID_STATE', 'This result already has an override.');
           }

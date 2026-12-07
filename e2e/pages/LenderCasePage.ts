@@ -32,7 +32,10 @@ export class LenderCasePage extends BasePage {
   async openStage(stage: 'draft' | 'documents' | 'review' | 'ready' | 'lender'): Promise<void> {
     const continueBtn = this.page.getByTestId('application.continue');
     // Wait until the page has rendered either mode, so the check below does not race the first load.
-    await continueBtn.or(this.page.getByTestId('application.step-footer')).first().waitFor({ state: 'visible' });
+    await continueBtn
+      .or(this.page.getByTestId('application.step-footer'))
+      .first()
+      .waitFor({ state: 'visible' });
     if (await continueBtn.isVisible()) await this.click(continueBtn, 600);
     await this.click(this.page.getByTestId(`application.stage-${stage}`), 600);
   }

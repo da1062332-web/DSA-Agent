@@ -26,7 +26,10 @@ export function createDb(connectionString: string, opts: { poolMax?: number } = 
   // Handle errors directly on client instances so that dropped/reset connections (ECONNRESET) never throw unhandled 'error' events
   pool.on('connect', (client) => {
     client.on('error', (err) => {
-      console.warn('[pg client] Unexpected error on client:', redactSecrets(String((err as Error)?.message || err)));
+      console.warn(
+        '[pg client] Unexpected error on client:',
+        redactSecrets(String((err as Error)?.message || err)),
+      );
     });
   });
 

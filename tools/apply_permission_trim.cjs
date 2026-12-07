@@ -24,42 +24,12 @@ const TRIM_MAP = {
     'activity.read',
     'privacy.read',
   ],
-  'ROLE-RM': [
-    'lender_case.read',
-    'connector.read',
-    'attendance.read',
-    'lender.read',
-    'product.read',
-  ],
-  'ROLE-SALES-EXEC': [
-    'connector.read',
-    'attendance.read',
-    'lender.read',
-    'product.read',
-    'privacy.read',
-  ],
-  'ROLE-FINANCE-EXEC': [
-    'connector.read',
-    'attendance.read',
-    'lender.read',
-    'product.read',
-  ],
-  'ROLE-COMMISSION-APPROVER': [
-    'connector.read',
-    'attendance.read',
-    'lender.read',
-    'product.read',
-  ],
-  'ROLE-RULE-AUTHOR': [
-    'attendance.read',
-    'lender.read',
-    'product.read',
-  ],
-  'ROLE-RULE-APPROVER': [
-    'attendance.read',
-    'lender.read',
-    'product.read',
-  ],
+  'ROLE-RM': ['lender_case.read', 'connector.read', 'attendance.read', 'lender.read', 'product.read'],
+  'ROLE-SALES-EXEC': ['connector.read', 'attendance.read', 'lender.read', 'product.read', 'privacy.read'],
+  'ROLE-FINANCE-EXEC': ['connector.read', 'attendance.read', 'lender.read', 'product.read'],
+  'ROLE-COMMISSION-APPROVER': ['connector.read', 'attendance.read', 'lender.read', 'product.read'],
+  'ROLE-RULE-AUTHOR': ['attendance.read', 'lender.read', 'product.read'],
+  'ROLE-RULE-APPROVER': ['attendance.read', 'lender.read', 'product.read'],
   'ROLE-COMPLIANCE': [
     'connector.read',
     'attendance.read',
@@ -68,13 +38,7 @@ const TRIM_MAP = {
     'lender.read',
     'product.read',
   ],
-  'ROLE-TEAM-MGR': [
-    'connector.read',
-    'lender_case.read',
-    'lender.read',
-    'product.read',
-    'privacy.read',
-  ],
+  'ROLE-TEAM-MGR': ['connector.read', 'lender_case.read', 'lender.read', 'product.read', 'privacy.read'],
 };
 
 async function applyTrim() {

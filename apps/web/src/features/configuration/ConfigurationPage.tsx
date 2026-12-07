@@ -392,7 +392,9 @@ export function ConfigurationPage() {
                       value={defaultSla}
                       onChange={(e) => setDefaultSla(Math.max(1, Math.min(1440, Number(e.target.value))))}
                       inputProps={{ min: 1, max: 1440 }}
-                      onKeyDown={(e) => { if (e.key === '-' || e.key === 'e' || e.key === 'E') e.preventDefault(); }}
+                      onKeyDown={(e) => {
+                        if (e.key === '-' || e.key === 'e' || e.key === 'E') e.preventDefault();
+                      }}
                       helperText="Response SLA for new leads (1-1440 min)"
                     />
                   </Grid>
@@ -438,7 +440,9 @@ export function ConfigurationPage() {
                       value={retentionDays}
                       onChange={(e) => setRetentionDays(Math.max(30, Number(e.target.value)))}
                       inputProps={{ min: 30 }}
-                      onKeyDown={(e) => { if (e.key === '-' || e.key === 'e' || e.key === 'E') e.preventDefault(); }}
+                      onKeyDown={(e) => {
+                        if (e.key === '-' || e.key === 'e' || e.key === 'E') e.preventDefault();
+                      }}
                       helperText="Compliance archive retention window (min 30 days)"
                     />
                   </Grid>
@@ -479,14 +483,20 @@ export function ConfigurationPage() {
             keyExtractor={(b) => b.id}
             emptyMessage="No branches found for this tenant."
             columns={[
-              { id: 'code', header: 'Branch Code', render: (b) => <Box sx={{ fontWeight: 600, fontFamily: 'monospace' }}>{b.code}</Box> },
+              {
+                id: 'code',
+                header: 'Branch Code',
+                render: (b) => <Box sx={{ fontWeight: 600, fontFamily: 'monospace' }}>{b.code}</Box>,
+              },
               { id: 'name', header: 'Branch Name', render: (b) => b.name },
               { id: 'pincode', header: 'Pincode', render: (b) => b.pincode || <NotSet /> },
               { id: 'timezone', header: 'Timezone', render: (b) => b.timezone },
               {
                 id: 'status',
                 header: 'Status',
-                render: (b) => <Chip label={b.status} color={b.status === 'ACTIVE' ? 'success' : 'default'} size="small" />,
+                render: (b) => (
+                  <Chip label={b.status} color={b.status === 'ACTIVE' ? 'success' : 'default'} size="small" />
+                ),
               },
               {
                 id: 'actions',

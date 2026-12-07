@@ -185,9 +185,9 @@ export function MisMappingEditor({
           Stage words
         </Typography>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
-          The bank&apos;s own word for a stage, and the status it means here. Matched ignoring case and spacing, so
-          &quot;Disb Done&quot; covers &quot;DISB DONE&quot; too. A word that is not listed becomes an exception
-          naming itself, rather than being guessed at.
+          The bank&apos;s own word for a stage, and the status it means here. Matched ignoring case and
+          spacing, so &quot;Disb Done&quot; covers &quot;DISB DONE&quot; too. A word that is not listed
+          becomes an exception naming itself, rather than being guessed at.
         </Typography>
         <Stack spacing={1.5} sx={{ mb: 3 }}>
           {statuses.map((pair, i) => (

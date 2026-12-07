@@ -55,15 +55,23 @@ function load(precache: string[] = ['/assets/index-abc.js']) {
     Object.defineProperty(res, 'type', { value: 'basic' });
     return res;
   };
-  let exposed: { routeOf: (r: unknown, o: string) => string; safeLink: (l: unknown) => string; SHELL: string } | null =
-    null;
+  let exposed: {
+    routeOf: (r: unknown, o: string) => string;
+    safeLink: (l: unknown) => string;
+    SHELL: string;
+  } | null = null;
   const self = {
     location: { origin: ORIGIN },
     addEventListener: (type: string, fn: (e: unknown) => void) => (handlers[type] = fn),
     skipWaiting: async () => undefined,
-    clients: { claim: async () => undefined, matchAll: async () => [], openWindow: async (u: string) => opened.push(u) },
+    clients: {
+      claim: async () => undefined,
+      matchAll: async () => [],
+      openWindow: async (u: string) => opened.push(u),
+    },
     registration: {
-      showNotification: async (title: string, options: Record<string, unknown>) => shown.push({ title, options }),
+      showNotification: async (title: string, options: Record<string, unknown>) =>
+        shown.push({ title, options }),
     },
     __PWA_TEST__: { expose: (x: typeof exposed) => (exposed = x) },
   };
@@ -105,14 +113,27 @@ describe('P3-02 service worker', () => {
     expect(name).toMatch(/^dsa-shell-[0-9a-f]{12}$/);
     const urls = (await cache.keys()).map((r) => new URL(r.url).pathname).sort();
     expect(urls).toEqual(
-      ['/assets/index-abc.js', '/assets/vendor-def.js', '/icons/icon-192.png', '/icons/icon-512.png', '/index.html', '/manifest.webmanifest'].sort(),
+      [
+        '/assets/index-abc.js',
+        '/assets/vendor-def.js',
+        '/icons/icon-192.png',
+        '/icons/icon-512.png',
+        '/index.html',
+        '/manifest.webmanifest',
+      ].sort(),
     );
   });
 
   it('TEST-PWA-SW-002 API, auth and portal requests are never answered from or put in a cache', async () => {
     const sw = load();
     await sw.fire('install');
-    for (const p of ['/v1/me', '/v1/leads?limit=20', '/auth/v1/token', '/public/v1/auth/config', '/portal/v1/referrals']) {
+    for (const p of [
+      '/v1/me',
+      '/v1/leads?limit=20',
+      '/auth/v1/token',
+      '/public/v1/auth/config',
+      '/portal/v1/referrals',
+    ]) {
       expect(sw.api().routeOf(sw.request(p), ORIGIN), p).toBe('network');
       expect(await sw.fire('fetch', { request: sw.request(p) }), p).toBeUndefined();
     }
@@ -169,12 +190,21 @@ describe('P3-02 service worker', () => {
 
   it('TEST-PWA-SW-007 a push shows its title and body, and tapping it opens a path in this app only', async () => {
     const sw = load();
-    const payload = { title: 'New lead assigned', body: 'A lead has been assigned to you.', deepLink: '/leads/lead_1', tag: 'lead-1' };
+    const payload = {
+      title: 'New lead assigned',
+      body: 'A lead has been assigned to you.',
+      deepLink: '/leads/lead_1',
+      tag: 'lead-1',
+    };
     await sw.fire('push', { data: { json: () => payload } });
     expect(sw.shown).toEqual([
       {
         title: 'New lead assigned',
-        options: expect.objectContaining({ body: payload.body, tag: 'lead-1', data: { deepLink: '/leads/lead_1' } }),
+        options: expect.objectContaining({
+          body: payload.body,
+          tag: 'lead-1',
+          data: { deepLink: '/leads/lead_1' },
+        }),
       },
     ]);
     for (const [link, expected] of [
@@ -183,7 +213,9 @@ describe('P3-02 service worker', () => {
       ['//evil.example/x', '/'],
       [undefined, '/'],
     ] as const) {
-      await sw.fire('notificationclick', { notification: { close: () => undefined, data: { deepLink: link } } });
+      await sw.fire('notificationclick', {
+        notification: { close: () => undefined, data: { deepLink: link } },
+      });
       expect(sw.opened.at(-1), String(link)).toBe(expected);
     }
   });

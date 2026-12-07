@@ -18,15 +18,15 @@ Sign-out clears the session, the cached data and the page, then returns to `/log
 
 ## 2. Sign in and second factor (what happens in the code)
 
-| Step | What happens | Where |
-|---|---|---|
-| Type email and password, press Sign in | Supabase `signInWithPassword`. Times out after 15 seconds. | `auth/LoginPage.tsx` |
-| Wrong password | "Invalid email or password." | same |
-| Password accepted | The app stores the email as "pending" and opens the code box. | same |
-| Enter 6-digit code | Checks the authenticator factor, then goes to the page the user came from. | same |
-| No authenticator yet | Set-up page with a QR code and a key. | `auth/MfaPage.tsx` |
-| Forgot password | Email with a one-time link. The confirmation says the same thing whether or not the email exists. | `auth/PasswordPages.tsx` |
-| Reset link opened | Set a new password, then go to sign-in. | same |
+| Step                                   | What happens                                                                                      | Where                    |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------- | ------------------------ |
+| Type email and password, press Sign in | Supabase `signInWithPassword`. Times out after 15 seconds.                                        | `auth/LoginPage.tsx`     |
+| Wrong password                         | "Invalid email or password."                                                                      | same                     |
+| Password accepted                      | The app stores the email as "pending" and opens the code box.                                     | same                     |
+| Enter 6-digit code                     | Checks the authenticator factor, then goes to the page the user came from.                        | same                     |
+| No authenticator yet                   | Set-up page with a QR code and a key.                                                             | `auth/MfaPage.tsx`       |
+| Forgot password                        | Email with a one-time link. The confirmation says the same thing whether or not the email exists. | `auth/PasswordPages.tsx` |
+| Reset link opened                      | Set a new password, then go to sign-in.                                                           | same                     |
 
 **Important:** if the password check fails, the login page also tries a **test login** at `/public/v1/auth/test-login` with a fixed code (default `000000`). See section 6, item 1.
 
@@ -38,21 +38,21 @@ Fourteen roles exist in the tenant. Thirteen are assigned to the test users belo
 
 ### 3.1 Live test users (`@qloax.com`)
 
-| Person | Login | Role(s) | Home screen |
-|---|---|---|---|
-| Asha Admin | admin@qloax.com | Org Owner + Tenant Admin | Admin dashboard |
-| Omkar Owner | owner@qloax.com | Org Owner | Admin dashboard |
-| Bhavna Branch Mgr | branchmgr@qloax.com | Branch Manager | Manager dashboard |
-| Tarun Team Mgr | teammgr@qloax.com | Team Manager | Manager dashboard |
-| Riya RM | rm@qloax.com | Relationship Manager | RM dashboard |
-| Sameer Sales | sales@qloax.com | Sales Executive | Sales dashboard |
-| Lata Loan Ops | loanops@qloax.com | Loan Operations | Loan Ops dashboard |
-| Vikram Verifier | verifier@qloax.com | Document Verifier | Verifier dashboard |
-| Chetan Compliance | compliance@qloax.com | Compliance Officer | Compliance dashboard |
-| Farhan Finance | finance@qloax.com | Finance Executive | Finance dashboard |
-| Charu Commission | commission@qloax.com | Commission Approver | Finance dashboard |
-| Rekha Rule Author | ruleauthor@qloax.com | Rule Author | Rule engine dashboard (author) |
-| Ravi Rule Approver | ruleapprover@qloax.com | Rule Approver | Rule engine dashboard (approver) |
+| Person             | Login                  | Role(s)                  | Home screen                      |
+| ------------------ | ---------------------- | ------------------------ | -------------------------------- |
+| Asha Admin         | admin@qloax.com        | Org Owner + Tenant Admin | Admin dashboard                  |
+| Omkar Owner        | owner@qloax.com        | Org Owner                | Admin dashboard                  |
+| Bhavna Branch Mgr  | branchmgr@qloax.com    | Branch Manager           | Manager dashboard                |
+| Tarun Team Mgr     | teammgr@qloax.com      | Team Manager             | Manager dashboard                |
+| Riya RM            | rm@qloax.com           | Relationship Manager     | RM dashboard                     |
+| Sameer Sales       | sales@qloax.com        | Sales Executive          | Sales dashboard                  |
+| Lata Loan Ops      | loanops@qloax.com      | Loan Operations          | Loan Ops dashboard               |
+| Vikram Verifier    | verifier@qloax.com     | Document Verifier        | Verifier dashboard               |
+| Chetan Compliance  | compliance@qloax.com   | Compliance Officer       | Compliance dashboard             |
+| Farhan Finance     | finance@qloax.com      | Finance Executive        | Finance dashboard                |
+| Charu Commission   | commission@qloax.com   | Commission Approver      | Finance dashboard                |
+| Rekha Rule Author  | ruleauthor@qloax.com   | Rule Author              | Rule engine dashboard (author)   |
+| Ravi Rule Approver | ruleapprover@qloax.com | Rule Approver            | Rule engine dashboard (approver) |
 
 If a user holds several roles, the switcher lets them change between dashboards.
 
@@ -63,19 +63,23 @@ If a user holds several roles, the switcher lets them change between dashboards.
 Each block gives the purpose in one line, the day-to-day flow, and the menu the role sees.
 
 ### 4.1 Sales Executive (Sameer Sales)
+
 **Purpose:** find and work new leads.
 **Flow:**
+
 1. Dashboard shows new inbound leads, leads awaiting first contact, follow-ups, and urgent tasks.
 2. Open **Leads**, then a lead. Record each call or visit under **Activity** (outcome, duration, note).
-3. Move the lead to *In progress*, then *Qualified* when it passes the checks. The sales role can qualify and disqualify, but cannot convert or assign.
+3. Move the lead to _In progress_, then _Qualified_ when it passes the checks. The sales role can qualify and disqualify, but cannot convert or assign.
 4. A qualified lead goes to the RM (converted by the RM, section 4.4).
 5. Log messages under **Messaging**. Consent and quiet hours are checked.
 
 **Menu:** Home, Tasks, Activity, Notifications · Leads, Customers, Messaging · Lenders, Products · Workforce · Privacy and consent, Security.
 
 ### 4.2 Branch Manager (Bhavna Branch Mgr)
+
 **Purpose:** run the branch: allocate leads, watch the pipeline, approve disbursements.
 **Flow:**
+
 1. Dashboard: unassigned inbound leads, team queue backlog, branch originations, sanctioned volume.
 2. **Leads**: assign leads to sales officers (the branch manager can assign; sales cannot).
 3. **Applications** and **Lender cases**: follow files through to sanction and disbursement.
@@ -86,8 +90,10 @@ Each block gives the purpose in one line, the day-to-day flow, and the menu the 
 **Menu:** Home, Tasks, Approvals, Activity, Notifications · Leads, Customers, Messaging · Applications, Documents, Document sharing, Verifications, Lender cases, Sanctions, Eligibility, Lenders, Products · Commission, Payouts, Ledger, Invoices, Reconciliation · Connectors, Workforce, Connector portal · Automation, Users, Access control, Privacy, Security, Integrations, API management, Import/export.
 
 ### 4.3 Team Manager (Tarun Team Mgr)
+
 **Purpose:** lead a sales team and keep its files moving.
 **Flow:**
+
 1. Dashboard: team queue backlog and team tasks.
 2. Watch the team's leads and applications; help move stuck files.
 3. Check **Workforce** capacity before allocating more work.
@@ -96,8 +102,10 @@ Each block gives the purpose in one line, the day-to-day flow, and the menu the 
 **Menu:** Home, Tasks, Activity, Notifications · Leads, Customers, Messaging · Applications, Documents, Lender cases, Eligibility, Lenders, Products · Workforce · Privacy, Security.
 
 ### 4.4 Relationship Manager (Riya RM)
+
 **Purpose:** own the customer relationship and take files to sanction.
 **Flow:**
+
 1. Dashboard: qualified leads ready to convert, active origination files, pipeline value.
 2. Open a qualified lead and **convert** it to an application.
 3. Collect documents (checklist on the application). Request verification.
@@ -107,8 +115,10 @@ Each block gives the purpose in one line, the day-to-day flow, and the menu the 
 **Menu:** Home, Tasks, Activity, Notifications · Leads, Customers, Messaging · Applications, Documents, Verifications, Verification workbench, Lender cases, Eligibility, Lenders, Products · Workforce · Privacy, Security.
 
 ### 4.5 Loan Operations (Lata Loan Ops)
+
 **Purpose:** underwrite, submit to lenders, record sanctions and disbursements.
 **Flow:**
+
 1. Dashboard: applications in review, applications on hold, sanctioned files ready for tranche disbursal.
 2. Work the **Applications** queue. Put files on hold with a reason, or release them.
 3. Submit to a lender: **Lender cases**, then build the package, submit, and handle queries.
@@ -118,8 +128,10 @@ Each block gives the purpose in one line, the day-to-day flow, and the menu the 
 **Menu:** Home, Tasks, Approvals, Activity, Notifications · Messaging · Applications, Documents, Document sharing, Verifications, Verification workbench, Lender cases, Sanctions, Eligibility, Lenders, Products · Connectors, Workforce, Connector portal · Automation, Security.
 
 ### 4.6 Document Verifier (Vikram Verifier)
+
 **Purpose:** check each document and attest the verification.
 **Flow:**
+
 1. Dashboard: pending verifications, verified cases, rejected or discrepant cases, the priority queue.
 2. Open **Verification workbench**. Review each document version: accept or reject with a reason.
 3. Complete the verification. A verifier cannot upload or waive documents.
@@ -128,8 +140,10 @@ Each block gives the purpose in one line, the day-to-day flow, and the menu the 
 **Menu:** Home, Activity, Notifications · Applications, Documents, Verifications, Verification workbench, Lender cases, Eligibility, Lenders, Products · Workforce · Security.
 
 ### 4.7 Compliance Officer (Chetan Compliance)
+
 **Purpose:** watch the audit trail, DPDP obligations and security incidents.
 **Flow:**
+
 1. Dashboard: open incidents, audit events, high-severity items, resolution rate.
 2. **Security events and incidents**: record an incident, then move it through response to closure. Record the authority notice when personal data is involved.
 3. **Audit**: search the immutable log and export evidence.
@@ -139,8 +153,10 @@ Each block gives the purpose in one line, the day-to-day flow, and the menu the 
 **Menu:** Home, Activity, Notifications · Leads, Customers · Applications, Documents, Verifications, Verification workbench, Lender cases, Eligibility, Lenders, Products · Workforce · Audit, Privacy, Security events, Security.
 
 ### 4.8 Finance Executive (Farhan Finance)
+
 **Purpose:** keep the ledger and reconciliation right.
 **Flow:**
+
 1. Dashboard: awaiting approval, pending payout value, calculated commissions.
 2. **Reconciliation**: match lender statements to commission lines, resolve variances, and raise disputes.
 3. **Invoices**: create and manage invoices.
@@ -150,8 +166,10 @@ Each block gives the purpose in one line, the day-to-day flow, and the menu the 
 **Menu:** Home, Notifications · Lenders, Products · Commission, Payouts, Ledger, Invoices, Reconciliation · Workforce · Security.
 
 ### 4.9 Commission Approver (Charu Commission)
+
 **Purpose:** approve commission adjustments and payout batches.
 **Flow:**
+
 1. Dashboard shares the finance view: payout batches waiting approval, ready for bank dispatch.
 2. **Approvals**: approve or reject commission adjustments.
 3. **Payouts**: approve batches. A second person must record the bank payment (dual control).
@@ -160,8 +178,10 @@ Each block gives the purpose in one line, the day-to-day flow, and the menu the 
 **Menu:** Home, Approvals, Notifications · Lenders, Products · Commission, Payouts, Ledger, Invoices, Reconciliation · Workforce · Security.
 
 ### 4.10 Rule Author (Rekha Rule Author)
+
 **Purpose:** write decision rules and the decision tables the platform runs.
 **Flow:**
+
 1. Dashboard: total rule sets, decision definitions, rule lifecycle.
 2. **Rule sets**: create a new draft version, edit rules, run validation and test cases.
 3. Submit the version for approval. Cannot approve their own version.
@@ -170,8 +190,10 @@ Each block gives the purpose in one line, the day-to-day flow, and the menu the 
 **Menu:** Home, Notifications · Lenders, Products · Workforce · Rule sets, Decisions, Security.
 
 ### 4.11 Rule Approver (Ravi Rule Approver)
+
 **Purpose:** approve or send back rule versions before they go live.
 **Flow:**
+
 1. Dashboard: rule versions waiting approval.
 2. Open a version, check its rules, validation and simulations.
 3. Approve, request changes, or reject with a comment. Approval is recorded.
@@ -180,8 +202,10 @@ Each block gives the purpose in one line, the day-to-day flow, and the menu the 
 **Menu:** Home, Notifications · Lenders, Products · Workforce · Rule sets, Decisions, Security.
 
 ### 4.12 Organisation Owner (Omkar Owner)
+
 **Purpose:** run the whole organisation: configuration, people, branches, reports.
 **Flow:**
+
 1. Dashboard: operating branches, active staff, total originations, disbursed volume, pipeline.
 2. **Organisation, Branches, Teams, Work queues, Configuration**: set up the business (SLAs, business hours, lead routing).
 3. **Access control**: role and permission assignment. The owner can manage roles but not users (see section 6).
@@ -191,8 +215,10 @@ Each block gives the purpose in one line, the day-to-day flow, and the menu the 
 **Menu:** everything in the tenant menu (see the Tenant Admin list below, with the same items).
 
 ### 4.13 Tenant Administrator (Asha Admin)
+
 **Purpose:** administer the tenant: users, configuration, audit, integrations.
 **Flow:**
+
 1. Dashboard: same as the Org Owner.
 2. **Users**: create and manage staff accounts and their roles.
 3. **Configuration, Audit, Import/export**: change settings, review the audit trail, bulk-import leads or customers.
@@ -234,4 +260,3 @@ Each block gives the purpose in one line, the day-to-day flow, and the menu the 
 2. Check the sidebar against section 4.
 3. Open each screen the role should not see by typing its address. It should show "Forbidden".
 4. Run the matching specs: `npm run --workspace @dsa/web test -- src/shell`.
-    

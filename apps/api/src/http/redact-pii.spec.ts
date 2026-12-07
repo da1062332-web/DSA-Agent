@@ -47,7 +47,9 @@ describe('TEST-SECRETS-04 each identity pattern is masked where it is written', 
   });
 
   it('TEST-SECRETS-04 masks a date of birth written with an equals sign inside a message', () => {
-    expect(redactSecrets('lookup failed for dob=01/01/1990 (retry)')).toBe('lookup failed for dob=[redacted] (retry)');
+    expect(redactSecrets('lookup failed for dob=01/01/1990 (retry)')).toBe(
+      'lookup failed for dob=[redacted] (retry)',
+    );
   });
 
   it('TEST-SECRETS-04 masks a date of birth after a dob-style key followed by a space and a date', () => {

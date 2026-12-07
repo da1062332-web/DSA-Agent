@@ -1,6 +1,11 @@
 // OpenAPI registration for P4-04 product variants (owner: Dipanshu). The variant fields on create and edit are part of the
 // ApplicationCreate and ApplicationPatch schemas; these are the variant's own endpoints.
-import { InsuranceLineInputSchema, InsuranceLineListSchema, InsuranceLineSchema, TopUpCandidateSchema } from '@dsa/contracts';
+import {
+  InsuranceLineInputSchema,
+  InsuranceLineListSchema,
+  InsuranceLineSchema,
+  TopUpCandidateSchema,
+} from '@dsa/contracts';
 import type { OpenAPIRegistry } from '@dsa/contracts/openapi';
 import { z } from 'zod';
 import { registerOperation } from '../../../http/openapi-op';
@@ -23,7 +28,8 @@ export function registerVariantOpenApi(registry: OpenAPIRegistry): void {
     method: 'get',
     path: '/v1/applications/:id/insurance-lines',
     operationId: 'API-APP-VAR-002',
-    summary: 'Insurance sold with the loan, each with the commission category it is paid under (application.read)',
+    summary:
+      'Insurance sold with the loan, each with the commission category it is paid under (application.read)',
     tag,
     response: InsuranceLineListSchema,
   });

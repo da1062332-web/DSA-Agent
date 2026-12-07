@@ -47,14 +47,14 @@ describe('Rehearsal for migration 0141: commission slabs, plan tax treatment, in
 
   it('TEST-MIG-0141-02 adds every new column with ADD COLUMN IF NOT EXISTS (plan section 12.3)', () => {
     for (const [table, column] of NEW_COLUMNS) {
-      expect(migrationSql).toMatch(
-        new RegExp(`ALTER TABLE ${table} ADD COLUMN IF NOT EXISTS ${column}\\b`),
-      );
+      expect(migrationSql).toMatch(new RegExp(`ALTER TABLE ${table} ADD COLUMN IF NOT EXISTS ${column}\\b`));
     }
   });
 
   it('TEST-MIG-0141-03 grants dsa_app read and write but never DELETE', () => {
-    expect(migrationSql).toContain('GRANT SELECT, INSERT, UPDATE ON commission_plan_slab, invoice_number_series');
+    expect(migrationSql).toContain(
+      'GRANT SELECT, INSERT, UPDATE ON commission_plan_slab, invoice_number_series',
+    );
     expect(migrationSql).not.toMatch(/GRANT[^;]*DELETE/);
   });
 
@@ -119,7 +119,10 @@ describe('Rehearsal for migration 0141: commission slabs, plan tax treatment, in
     // 'app.x'::regclass RAISES 42P01 when the relation does not exist. The whole point of verify.sql is to run
     // both before and after, and before is exactly when the table is absent — so the cast makes the script throw
     // instead of reporting FAIL. to_regclass returns NULL. This cost a failed hosted dry run on 0141.
-    const code = verifySql.split('\n').filter((line) => !line.trim().startsWith('--')).join('\n');
+    const code = verifySql
+      .split('\n')
+      .filter((line) => !line.trim().startsWith('--'))
+      .join('\n');
     expect(code).not.toMatch(/::regclass/);
   });
 
@@ -128,7 +131,14 @@ describe('Rehearsal for migration 0141: commission slabs, plan tax treatment, in
     // with 42703 and takes the whole verify script down — on the one run that matters, the one BEFORE the apply.
     // Quoted text is stripped first: a column name inside a check's label, or inside an information_schema
     // comparison, is a string, not a reference. What is left is real SQL, where the name must not appear.
-    const NEW_COLUMNS = ['slab_id', 'product_category', 'tax_treatment', 'gst_rate_bps', 'tds_rate_bps', 'period_month'];
+    const NEW_COLUMNS = [
+      'slab_id',
+      'product_category',
+      'tax_treatment',
+      'gst_rate_bps',
+      'tds_rate_bps',
+      'period_month',
+    ];
     const offenders = verifySql
       .split('\n')
       .filter((line) => !line.trim().startsWith('--'))
@@ -141,7 +151,10 @@ describe('Rehearsal for migration 0141: commission slabs, plan tax treatment, in
     // information_schema.role_table_grants only shows grants where the querying role is the grantor, the grantee
     // or a member of it, so the same correct grant reports PASS under one role and FAIL under another. That cost
     // a false FAIL on the hosted apply of 0141. pg_class.relacl via aclexplode is visible to everyone.
-    const code = verifySql.split('\n').filter((line) => !line.trim().startsWith('--')).join('\n');
+    const code = verifySql
+      .split('\n')
+      .filter((line) => !line.trim().startsWith('--'))
+      .join('\n');
     expect(code).not.toMatch(/role_table_grants/);
     expect(code).toMatch(/aclexplode/);
   });

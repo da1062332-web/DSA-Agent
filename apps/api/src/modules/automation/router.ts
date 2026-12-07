@@ -407,7 +407,9 @@ export function createRouter(deps: ApiDeps): Router {
 
     const definitionId = paramStr(req.params.id);
     const result = await deps.txRunner.withTenantTx(ctx, async (tx) => {
-      return repository.getDefinitionAndVersion(tx, ctx.principal.tenantId, definitionId, { latestIfUnpinned: true });
+      return repository.getDefinitionAndVersion(tx, ctx.principal.tenantId, definitionId, {
+        latestIfUnpinned: true,
+      });
     });
 
     res.setHeader('ETag', `"${result.definition.lockVersion}"`);
@@ -440,12 +442,18 @@ export function createRouter(deps: ApiDeps): Router {
       // would look live while nothing ever runs.
       if (update.status === 'ACTIVE') {
         if (!existing.pinnedVersionId) {
-          throw AppError.of('INVALID_STATE', 'This rule has no approved version yet. Add the steps as a new version, get it approved, then activate.');
+          throw AppError.of(
+            'INVALID_STATE',
+            'This rule has no approved version yet. Add the steps as a new version, get it approved, then activate.',
+          );
         }
         if (existing.triggerType === 'EVENT') {
           const pinned = await repository.getDefinitionAndVersion(tx, ctx.principal.tenantId, definitionId);
           if (!pinned.version.triggerConfig.eventType) {
-            throw AppError.of('INVALID_STATE', 'The approved version does not say which event starts this rule. Add a new version that names the event, get it approved, then activate.');
+            throw AppError.of(
+              'INVALID_STATE',
+              'The approved version does not say which event starts this rule. Add a new version that names the event, get it approved, then activate.',
+            );
           }
         }
       }
@@ -525,14 +533,18 @@ export function createRouter(deps: ApiDeps): Router {
         throw AppError.of('FORBIDDEN', 'Cannot add versions to system automations.');
       }
       if (def.triggerType === 'EVENT' && !input.triggerConfig.eventType) {
-        throw AppError.of('VALIDATION_ERROR', 'Choose the event that starts this rule, for example lead.created.', [
-          { field: 'triggerConfig.eventType', issue: 'REQUIRED' },
-        ]);
+        throw AppError.of(
+          'VALIDATION_ERROR',
+          'Choose the event that starts this rule, for example lead.created.',
+          [{ field: 'triggerConfig.eventType', issue: 'REQUIRED' }],
+        );
       }
       if (input.steps.every((st) => st.type === 'END')) {
-        throw AppError.of('VALIDATION_ERROR', 'Add at least one action (notify or task) before End the run.', [
-          { field: 'steps', issue: 'NO_ACTION' },
-        ]);
+        throw AppError.of(
+          'VALIDATION_ERROR',
+          'Add at least one action (notify or task) before End the run.',
+          [{ field: 'steps', issue: 'NO_ACTION' }],
+        );
       }
 
       const existingVersions = await repository.listVersions(tx, ctx.principal.tenantId, definitionId);

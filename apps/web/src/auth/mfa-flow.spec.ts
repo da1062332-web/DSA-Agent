@@ -20,22 +20,40 @@ describe('sign-in with second factors OFF (SUPABASE_MFA_ENABLED=false)', () => {
     for (const aal of ['aal1', 'aal2', null, undefined] as const) {
       for (const addAuthenticator of [false, true]) {
         expect(
-          secondFactorDialogAllowed({ session: true, mfaEnabled: OFF, aal, developerSkip: false, addAuthenticator }),
+          secondFactorDialogAllowed({
+            session: true,
+            mfaEnabled: OFF,
+            aal,
+            developerSkip: false,
+            addAuthenticator,
+          }),
         ).toBe(false);
       }
     }
   });
 
   it('a signed-in person is sent to the dashboard', () => {
-    expect(loginRedirect({ session: true, mfaEnabled: OFF, aal: 'aal1', developerSkip: false, addAuthenticator: false })).toBe(
-      'home',
-    );
+    expect(
+      loginRedirect({
+        session: true,
+        mfaEnabled: OFF,
+        aal: 'aal1',
+        developerSkip: false,
+        addAuthenticator: false,
+      }),
+    ).toBe('home');
   });
 
   it('a signed-in person adding an authenticator is sent back to the page that asked for it', () => {
-    expect(loginRedirect({ session: true, mfaEnabled: OFF, aal: 'aal1', developerSkip: false, addAuthenticator: true })).toBe(
-      'from',
-    );
+    expect(
+      loginRedirect({
+        session: true,
+        mfaEnabled: OFF,
+        aal: 'aal1',
+        developerSkip: false,
+        addAuthenticator: true,
+      }),
+    ).toBe('from');
   });
 
   it('the shell skips the second step', () => {
@@ -50,40 +68,86 @@ describe('sign-in with second factors ON (SUPABASE_MFA_ENABLED=true)', () => {
 
   it('the dialog opens for a signed-in session that has not passed the second factor', () => {
     expect(
-      secondFactorDialogAllowed({ session: true, mfaEnabled: ON, aal: 'aal1', developerSkip: false, addAuthenticator: false }),
+      secondFactorDialogAllowed({
+        session: true,
+        mfaEnabled: ON,
+        aal: 'aal1',
+        developerSkip: false,
+        addAuthenticator: false,
+      }),
     ).toBe(true);
   });
 
   it('the dialog stays closed once the second factor has passed', () => {
     expect(
-      secondFactorDialogAllowed({ session: true, mfaEnabled: ON, aal: 'aal2', developerSkip: false, addAuthenticator: false }),
+      secondFactorDialogAllowed({
+        session: true,
+        mfaEnabled: ON,
+        aal: 'aal2',
+        developerSkip: false,
+        addAuthenticator: false,
+      }),
     ).toBe(false);
   });
 
   it('adding an authenticator opens the dialog even after a second factor has passed', () => {
     expect(
-      secondFactorDialogAllowed({ session: true, mfaEnabled: ON, aal: 'aal2', developerSkip: false, addAuthenticator: true }),
+      secondFactorDialogAllowed({
+        session: true,
+        mfaEnabled: ON,
+        aal: 'aal2',
+        developerSkip: false,
+        addAuthenticator: true,
+      }),
     ).toBe(true);
   });
 
   it('nothing opens without a session', () => {
     expect(
-      secondFactorDialogAllowed({ session: false, mfaEnabled: ON, aal: 'aal1', developerSkip: false, addAuthenticator: false }),
+      secondFactorDialogAllowed({
+        session: false,
+        mfaEnabled: ON,
+        aal: 'aal1',
+        developerSkip: false,
+        addAuthenticator: false,
+      }),
     ).toBe(false);
   });
 
   it('a signed-in person with the second factor passed goes to the dashboard', () => {
-    expect(loginRedirect({ session: true, mfaEnabled: ON, aal: 'aal2', developerSkip: false, addAuthenticator: false })).toBe(
-      'home',
-    );
+    expect(
+      loginRedirect({
+        session: true,
+        mfaEnabled: ON,
+        aal: 'aal2',
+        developerSkip: false,
+        addAuthenticator: false,
+      }),
+    ).toBe('home');
   });
 
   it('a signed-in person without the second factor stays on the form', () => {
-    expect(loginRedirect({ session: true, mfaEnabled: ON, aal: 'aal1', developerSkip: false, addAuthenticator: false })).toBeNull();
+    expect(
+      loginRedirect({
+        session: true,
+        mfaEnabled: ON,
+        aal: 'aal1',
+        developerSkip: false,
+        addAuthenticator: false,
+      }),
+    ).toBeNull();
   });
 
   it('adding an authenticator stays on the security flow', () => {
-    expect(loginRedirect({ session: true, mfaEnabled: ON, aal: 'aal1', developerSkip: false, addAuthenticator: true })).toBeNull();
+    expect(
+      loginRedirect({
+        session: true,
+        mfaEnabled: ON,
+        aal: 'aal1',
+        developerSkip: false,
+        addAuthenticator: true,
+      }),
+    ).toBeNull();
   });
 
   it('the shell keeps the second step on', () => {
@@ -108,9 +172,23 @@ describe('authenticator code prompts (step-up dialog and set-up controls)', () =
 describe('setting not yet known, and the developer switch', () => {
   it('an unknown setting opens no dialog and sends no one home on its own', () => {
     expect(
-      secondFactorDialogAllowed({ session: true, mfaEnabled: null, aal: 'aal1', developerSkip: false, addAuthenticator: false }),
+      secondFactorDialogAllowed({
+        session: true,
+        mfaEnabled: null,
+        aal: 'aal1',
+        developerSkip: false,
+        addAuthenticator: false,
+      }),
     ).toBe(false);
-    expect(loginRedirect({ session: true, mfaEnabled: null, aal: 'aal1', developerSkip: false, addAuthenticator: false })).toBeNull();
+    expect(
+      loginRedirect({
+        session: true,
+        mfaEnabled: null,
+        aal: 'aal1',
+        developerSkip: false,
+        addAuthenticator: false,
+      }),
+    ).toBeNull();
   });
 
   it('an unknown setting keeps the shell gate on', () => {
@@ -119,9 +197,23 @@ describe('setting not yet known, and the developer switch', () => {
 
   it('the developer switch skips the second step in the shell and at the login', () => {
     expect(shellSkipsSecondFactor(null, true)).toBe(true);
-    expect(loginRedirect({ session: true, mfaEnabled: ON, aal: 'aal1', developerSkip: true, addAuthenticator: false })).toBe('home');
     expect(
-      secondFactorDialogAllowed({ session: true, mfaEnabled: ON, aal: 'aal1', developerSkip: true, addAuthenticator: false }),
+      loginRedirect({
+        session: true,
+        mfaEnabled: ON,
+        aal: 'aal1',
+        developerSkip: true,
+        addAuthenticator: false,
+      }),
+    ).toBe('home');
+    expect(
+      secondFactorDialogAllowed({
+        session: true,
+        mfaEnabled: ON,
+        aal: 'aal1',
+        developerSkip: true,
+        addAuthenticator: false,
+      }),
     ).toBe(false);
   });
 });

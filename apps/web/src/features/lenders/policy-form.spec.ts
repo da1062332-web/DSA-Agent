@@ -119,7 +119,9 @@ describe('P1-04 the policy document profile', () => {
     expect(formToCreate(LENDER, withProfile).body?.documentProfileId).toBe('PL-SALARIED-DOCS');
     expect(formToPatch(withProfile).body?.documentProfileId).toBe('PL-SALARIED-DOCS');
     expect(formToPatch(filled).body?.documentProfileId).toBeNull();
-    expect(formToPatch({ ...filled, documentProfileId: 'x'.repeat(65) }).errors.documentProfileId).toBeTruthy();
+    expect(
+      formToPatch({ ...filled, documentProfileId: 'x'.repeat(65) }).errors.documentProfileId,
+    ).toBeTruthy();
     expect(formToPatch({ ...filled, documentProfileId: 'ABCDE1234F' }).errors.documentProfileId).toBeTruthy();
   });
 });
