@@ -1,5 +1,5 @@
-// P4-12 migration 0124 static checks (owner: Dipanshu). No database: runs in `npm test`. The rehearsal on a throwaway Postgres is in
-// support-tickets.int.spec.ts.
+// P4-12 migration 0124 static checks (owner: Dipanshu). No database: runs in `npm test`. The rehearsal on a throwaway Postgres,
+// rollback included, is in migration-0124-support-tickets.int.spec.ts.
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
