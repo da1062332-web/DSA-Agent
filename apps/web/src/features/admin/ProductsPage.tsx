@@ -1,6 +1,7 @@
 // /products (owner: Dev 3; DSA Notion MODULE 15, SUB-PRD.01 to .03). List and create loan products under a lender.
 // Writes need config.manage; the list is visible to any signed-in staff, as the API allows.
 import {
+  Box,
   Button,
   Checkbox,
   Dialog,
@@ -21,7 +22,7 @@ import { useCommand, useList, useLookup } from './api';
 import { ErrorAlert, LoadMore, PageHeader, StatusChip } from './components';
 import { DataTable, FilterToolbar, type ColumnDef } from '../../ui';
 import type { Lender } from './LendersPage';
-import { RecordLink } from '../../ui/RecordLink';
+import { ViewButton } from '../../ui/ViewButton';
 
 export interface Product {
   id: string;
@@ -109,9 +110,9 @@ export function ProductsPage() {
       id: 'name',
       header: 'Name',
       accessor: (p) => (
-        <RecordLink to={`/products/${p.id}`} data-testid="admin.product.open" sx={{ fontWeight: 600 }}>
+        <Box component="span" sx={{ fontWeight: 600 }}>
           {p.name}
-        </RecordLink>
+        </Box>
       ),
     },
     {
@@ -138,6 +139,12 @@ export function ProductsPage() {
       id: 'status',
       header: 'Status',
       accessor: (p) => <StatusChip active={p.status === 'ACTIVE'} label={p.status} />,
+    },
+    {
+      id: 'actions',
+      header: 'Actions',
+      align: 'right',
+      accessor: (p) => <ViewButton to={`/products/${p.id}`} data-testid={`admin.product.view.${p.id}`} />,
     },
   ];
 

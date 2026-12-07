@@ -259,7 +259,7 @@ export function LenderListPage() {
             id: 'name',
             header: 'Lender Name',
             render: (lender) => (
-              <Typography component={RouterLink} to={`/lenders/${lender.id}`} sx={{ fontWeight: 600, color: 'primary.main', textDecoration: 'none' }}>
+              <Typography sx={{ fontWeight: 600 }}>
                 {lender.name}
               </Typography>
             ),
@@ -278,8 +278,8 @@ export function LenderListPage() {
             align: 'right',
             render: (lender) => (
               <Stack direction="row" spacing={1} justifyContent="flex-end">
-                <Button size="small" component={RouterLink} to={`/lenders/${lender.id}`} variant="outlined">
-                  Manage
+                <Button size="small" component={RouterLink} to={`/lenders/${lender.id}`} variant="outlined" data-testid={`lenders.view.${lender.id}`}>
+                  View
                 </Button>
                 <RowAction allowed={canManage && lender.status === 'ACTIVE'}>
                   <Button size="small" color="warning" onClick={() => handleOpenStatusDialog(lender, 'PAUSED')}>

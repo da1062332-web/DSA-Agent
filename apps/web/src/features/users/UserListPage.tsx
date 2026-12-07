@@ -253,7 +253,7 @@ export function UserListPage() {
             data-testid={`users.view.${user.id}`}
             sx={{ textTransform: 'none', borderRadius: 1.5 }}
           >
-            View & Edit
+            View
           </Button>
           {/* Only the actions the API accepts (user-actions.ts): no Activate for invited users, nothing for deleted ones. */}
           {userActions(user).suspend && (

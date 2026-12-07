@@ -70,14 +70,7 @@ export function CustomerListPage() {
       header: 'Customer Name',
       accessor: (c) => (
         <Box>
-          <Typography
-            component={RouterLink}
-            to={`/customers/${c.id}`}
-            variant="body2"
-            fontWeight={600}
-            color="primary.main"
-            sx={{ textDecoration: 'none', '&:hover': { textDecoration: 'underline' } }}
-          >
+          <Typography variant="body2" fontWeight={600}>
             {c.fullName}
           </Typography>
         </Box>
@@ -138,8 +131,9 @@ export function CustomerListPage() {
             component={RouterLink}
             to={`/customers/${c.id}`}
             sx={{ borderRadius: 1.5, textTransform: 'none', fontWeight: 600, fontSize: 12 }}
+            data-testid={`customers.view.${c.id}`}
           >
-            Profile
+            View
           </Button>
           <Button
             size="small"

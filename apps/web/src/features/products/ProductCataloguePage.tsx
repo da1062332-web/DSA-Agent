@@ -321,7 +321,7 @@ export function ProductCataloguePage() {
             id: 'name',
             header: 'Product Name',
             render: (p) => (
-              <Typography component={RouterLink} to={`/products/${p.id}`} sx={{ fontWeight: 600, color: 'primary.main', textDecoration: 'none' }}>
+              <Typography sx={{ fontWeight: 600 }}>
                 {p.name}
               </Typography>
             ),
@@ -358,8 +358,8 @@ export function ProductCataloguePage() {
             align: 'right',
             render: (p) => (
               <Stack direction="row" spacing={1} justifyContent="flex-end">
-                <Button size="small" component={RouterLink} to={`/products/${p.id}`} variant="outlined">
-                  Versions
+                <Button size="small" component={RouterLink} to={`/products/${p.id}`} variant="outlined" data-testid={`products.view.${p.id}`}>
+                  View
                 </Button>
                 <RowAction allowed={canManage}>
                   <Button size="small" color={p.status === 'ACTIVE' ? 'warning' : 'success'} onClick={() => handleToggleStatus(p)}>

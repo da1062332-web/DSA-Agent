@@ -1470,10 +1470,6 @@ export function ConnectorPage() {
                 dataTestId="con.table.connectors"
                 data={connectorRows}
                 keyExtractor={(con) => con.id}
-                onRowClick={(con) => {
-                  setSelectedConnector(con);
-                  setActiveConnectorTab('overview');
-                }}
                 columns={[
                   {
                     id: 'connector',
@@ -1546,8 +1542,9 @@ export function ConnectorPage() {
                             setSelectedConnector(con);
                             setActiveConnectorTab('overview');
                           }}
+                          data-testid={`con.view.${con.id}`}
                         >
-                          Manage Details →
+                          View
                         </Button>
                         <RowAction allowed={con.status === 'DRAFT'} action="connector.manage">
                           <Button

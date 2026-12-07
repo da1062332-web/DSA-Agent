@@ -150,7 +150,7 @@ export function VerificationListPage() {
           data-testid={`verification.row.view.${row.id}`}
           sx={{ borderRadius: 1.5, textTransform: 'none', fontWeight: 600, fontSize: 12 }}
         >
-          View Case
+          View
         </Button>
       ),
     },
@@ -292,7 +292,6 @@ export function VerificationListPage() {
         columns={columns}
         data={data}
         keyExtractor={(row) => row.id}
-        onRowClick={(row) => navigate(`/verifications/${row.id}`)}
         isLoading={loading}
         isError={Boolean(error)}
         error={error}

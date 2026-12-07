@@ -149,8 +149,9 @@ export function DecisionRecordsListPage() {
             navigate(`/decisions/${r.id}`);
           }}
           sx={{ textTransform: 'none', borderRadius: 1.5 }}
+          data-testid={`decisions.view.${r.id}`}
         >
-          View Trace
+          View
         </Button>
       ),
     },
@@ -248,7 +249,6 @@ export function DecisionRecordsListPage() {
         data={records}
         loading={loading}
         emptyTitle="No decision execution records found"
-        onRowClick={(r) => navigate(`/decisions/${r.id}`)}
       />
     </Container>
   );
