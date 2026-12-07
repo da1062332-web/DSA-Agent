@@ -76,6 +76,19 @@ export function visibility(ctx: RequestContext): RawBuilder<unknown> {
   return sql`AND (${sql.join(conditions, sql` OR `)})`;
 }
 
+/** A KYC check of one connector, as GET /v1/connectors/{id}/kyc-checks returns it. */
+export interface ConnectorKycCheck {
+  id: string;
+  subjectType: 'CONNECTOR';
+  subjectId: string;
+  checkType: string;
+  result: string;
+  performedBy: string;
+  performedAt: string;
+  validityExpiresAt: string | null;
+  minimalResult: { statusDescription?: string; maskedIdentifier?: string };
+}
+
 /** Another connector, outside what the principal may see, is reported as not found, as an invisible record is everywhere else. */
 export async function assertVisible(tx: Tx, ctx: RequestContext, id: string): Promise<void> {
   const found = await sql<{ id: string }>`
@@ -1371,6 +1384,55 @@ export class ConnectorService {
         ]);
       }
       return consent;
+    });
+  }
+
+  /**
+   * GET /v1/connectors/{id}/kyc-checks (CON-GET-CONNECTORS-BY-ID-KYC-CHECKS). The KYC checks recorded about this connector, newest first.
+   * Whoever may activate a connector (connector.manage) must be able to see the check to activate on, without the general verification
+   * screen (verification.read, which the tenant administrator does not hold: migration 0104). Only checks whose subject is this connector
+   * are returned, with the same fields GET /v1/verifications gives; the check's consent, evidence reference and notes are not.
+   */
+  async listKycChecks(ctx: RequestContext, connectorId: string): Promise<{ data: ConnectorKycCheck[] }> {
+    this.deps.authz.requirePermission(ctx, 'connector.manage');
+    return this.deps.txRunner.withTenantTx(ctx, async (tx) => {
+      await assertVisible(tx, ctx, connectorId);
+      const rows = (
+        await sql<{
+          id: string;
+          check_type: string;
+          result: string;
+          performed_by: string;
+          performed_at: Date;
+          validity_expires_at: Date | null;
+          minimal_result: Record<string, unknown> | null;
+        }>`
+          SELECT id, check_type, result, performed_by, performed_at, validity_expires_at, minimal_result
+            FROM app.verification
+           WHERE tenant_id = ${ctx.principal.tenantId} AND subject_type = 'CONNECTOR' AND connector_id = ${connectorId}
+           ORDER BY id DESC
+           LIMIT 200`.execute(tx)
+      ).rows;
+      return {
+        data: rows.map((r) => ({
+          id: r.id,
+          subjectType: 'CONNECTOR',
+          subjectId: connectorId,
+          checkType: r.check_type,
+          result: r.result,
+          performedBy: r.performed_by,
+          performedAt: new Date(r.performed_at).toISOString(),
+          validityExpiresAt: r.validity_expires_at ? new Date(r.validity_expires_at).toISOString() : null,
+          minimalResult: {
+            ...(typeof r.minimal_result?.statusDescription === 'string'
+              ? { statusDescription: r.minimal_result.statusDescription }
+              : {}),
+            ...(typeof r.minimal_result?.maskedIdentifier === 'string'
+              ? { maskedIdentifier: r.minimal_result.maskedIdentifier }
+              : {}),
+          },
+        })),
+      };
     });
   }
 

@@ -303,4 +303,45 @@ describe('connector KYC consent and check (TEST-CKYC)', () => {
       /consent_record_connector_fk/,
     );
   });
+  it('TEST-CKYC-08 whoever may activate (connector.manage) lists the connector’s own checks without verification.read; others are refused', async () => {
+    // The tenant administrator holds connector.manage but no verification.read (migration 0104).
+    const admin = as('usr_ck_admin', ['connector.manage', 'connector.read']);
+    const res = await request(admin).get(`/v1/connectors/${CK_A}/kyc-checks`);
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    expect(res.body.data.length).toBeGreaterThan(0);
+    for (const c of res.body.data) {
+      expect(c).toMatchObject({
+        subjectType: 'CONNECTOR',
+        subjectId: CK_A,
+        result: 'VERIFIED',
+        checkType: 'PAN',
+      });
+      expect(Object.keys(c).sort()).toEqual([
+        'checkType',
+        'id',
+        'minimalResult',
+        'performedAt',
+        'performedBy',
+        'result',
+        'subjectId',
+        'subjectType',
+        'validityExpiresAt',
+      ]);
+    }
+    // The route returns what activation accepts: the listed check activates the connector for a second user.
+    expect(res.body.data[0].performedBy).toBe(RECORDER);
+
+    // Another connector has no check of its own, and none of CK_A's is listed on it.
+    const none = await request(admin).get(`/v1/connectors/${CK_B}/kyc-checks`);
+    expect(none.status).toBe(200);
+    expect(none.body.data).toEqual([]);
+
+    // verification.read without connector.manage is not enough here (the general list serves that), and an unknown connector is 404.
+    const readOnly = await request(as('usr_ck_reader', ['connector.read', 'verification.read'])).get(
+      `/v1/connectors/${CK_A}/kyc-checks`,
+    );
+    expect(readOnly.status).toBe(403);
+    const missing = await request(admin).get('/v1/connectors/con_ck_missing/kyc-checks');
+    expect(missing.status).toBe(404);
+  });
 });

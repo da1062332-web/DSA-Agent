@@ -158,6 +158,14 @@ export function registerPaths(registry: OpenAPIRegistry): void {
     response: ConnectorKycConsentSchema,
   });
   registerOperation(registry, {
+    method: 'get',
+    path: '/v1/connectors/:id/kyc-checks',
+    operationId: 'CON-GET-CONNECTORS-BY-ID-KYC-CHECKS',
+    summary:
+      'GET /v1/connectors/:id/kyc-checks (the KYC checks recorded about this connector; connector.manage)',
+    tag,
+  });
+  registerOperation(registry, {
     method: 'post',
     path: '/v1/connectors/:id/users',
     operationId: 'API-CON-011',
