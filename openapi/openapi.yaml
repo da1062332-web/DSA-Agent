@@ -4035,6 +4035,7 @@ paths:
                             - verification.complete
                             - connector.manage
                             - connector.read
+                            - connector.read_all
                             - connector.bank_change_approve
                             - connector.attribution_change
                             - connector.dispute_resolve

@@ -312,6 +312,7 @@ export const PERMISSION_GROUPS: readonly PermissionModuleGroup[] = [
         label: 'Connectors',
         codes: [
           'connector.read',
+          'connector.read_all',
           'connector.manage',
           'connector.bank_account_manage',
           'connector.agreement_manage',

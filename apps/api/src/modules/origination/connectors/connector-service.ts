@@ -52,21 +52,23 @@ const managesConnectors = (ctx: RequestContext): boolean =>
 
 /**
  * The connectors this principal may see and change, as a SQL condition on app.connector (empty when it sees the whole tenant).
- *   - Tenant-wide: connector.manage at TENANT scope (tenant administration) and bank_change_approve at TENANT scope (the approvers).
+ *   - Tenant-wide: connector.manage at TENANT scope (tenant administration), connector.bank_change_approve at TENANT scope (the approvers)
+ *     and connector.read_all at TENANT scope (read-only reviewers such as compliance; it widens what is seen, never what may be changed).
  *   - Otherwise, the connectors it is the relationship owner of, plus the connectors of each branch it manages (connector.manage at
- *     BRANCH scope). A relationship manager (connector.read only) therefore sees only its own connectors.
+ *     BRANCH scope) or reviews (connector.read_all at BRANCH scope). A relationship manager (connector.read only) therefore sees only
+ *     its own connectors.
  * Permission and scope decide it, not the name of the role. The owner clause is what a relationship manager is left with.
  */
+const WIDE_VIEW_CODES = ['connector.manage', 'connector.bank_change_approve', 'connector.read_all'];
 export function visibility(ctx: RequestContext): RawBuilder<unknown> {
   const grants = ctx.principal.grants;
-  const tenantWide = grants.some(
-    (g) =>
-      (g.code === 'connector.manage' || g.code === 'connector.bank_change_approve') && g.scope === 'TENANT',
-  );
+  const tenantWide = grants.some((g) => WIDE_VIEW_CODES.includes(g.code) && g.scope === 'TENANT');
   if (tenantWide) return sql``;
   const branchIds = [
     ...new Set(
-      grants.filter((g) => g.code === 'connector.manage' && g.scope === 'BRANCH').flatMap((g) => g.branchIds),
+      grants
+        .filter((g) => (g.code === 'connector.manage' || g.code === 'connector.read_all') && g.scope === 'BRANCH')
+        .flatMap((g) => g.branchIds),
     ),
   ];
   const conditions = [sql`relationship_owner_user_id = ${ctx.principal.id}`];
