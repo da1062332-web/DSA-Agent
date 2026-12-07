@@ -369,6 +369,16 @@ export function createRouter(deps: ApiDeps, serviceOverride?: ConnectorService):
     }
   });
 
+  // GET /v1/connectors/:id/kyc-checks: the KYC checks recorded about this connector, for whoever may activate it (connector.manage)
+  router.get('/connectors/:id/kyc-checks', async (req: Request, res: Response, next) => {
+    try {
+      const ctx = requireContext(req);
+      res.status(200).json(await service.listKycChecks(ctx, String(req.params.id)));
+    } catch (err) {
+      next(err);
+    }
+  });
+
   // ==========================================
   // API-CON-011: POST /v1/connectors/:id/users
   // ==========================================

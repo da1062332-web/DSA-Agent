@@ -21,6 +21,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ConnectorActivityResource, ConnectorKycConsent, ConnectorResource } from '@dsa/contracts';
 import { ApiError, apiFetch, errorText, newIdempotencyKey } from '../../api/client';
 import { DataTable, StatusBadge, type ColumnDef } from '../../ui';
+import { UserName } from '../../shell/display';
 import { activityLabel, verificationHistory } from './connector-workspace-model';
 import {
   checkBody,
@@ -83,13 +84,16 @@ export function ConnectorVerificationTab({
   });
   const checks = useQuery<KycCheckRow[]>({
     queryKey: ['connector-kyc-checks', connector.id],
+    // Whoever may activate the connector reads its checks from the connector route (no verification.read needed); others use the list.
     queryFn: async () =>
       (
         await apiFetch<{ data: KycCheckRow[] }>(
-          `/v1/verifications?subjectType=CONNECTOR&subjectId=${encodeURIComponent(connector.id)}&limit=200`,
+          canManage
+            ? `/v1/connectors/${encodeURIComponent(connector.id)}/kyc-checks`
+            : `/v1/verifications?subjectType=CONNECTOR&subjectId=${encodeURIComponent(connector.id)}&limit=200`,
         )
       ).data,
-    enabled: canReadChecks,
+    enabled: canReadChecks || canManage,
   });
 
   const refresh = () => {
@@ -259,7 +263,7 @@ export function ConnectorVerificationTab({
       <Typography variant="subtitle2" fontWeight={700}>
         KYC checks
       </Typography>
-      {!canReadChecks ? (
+      {!(canReadChecks || canManage) ? (
         <Typography variant="body2" color="text.secondary">
           Reading the checks needs verification.read.
         </Typography>
@@ -283,7 +287,11 @@ export function ConnectorVerificationTab({
               },
               { id: 'masked', header: 'Identifier', render: (c) => c.minimalResult?.maskedIdentifier ?? '—' },
               { id: 'valid', header: 'Valid until', render: (c) => day(c.validityExpiresAt) },
-              { id: 'by', header: 'Recorded by', render: (c) => c.performedBy },
+              {
+                id: 'by',
+                header: 'Recorded by',
+                render: (c) => <UserName id={c.performedBy} fallback="Name not available" />,
+              },
             ]}
             keyExtractor={(c) => c.id}
             emptyMessage="No KYC check is recorded for this connector yet."

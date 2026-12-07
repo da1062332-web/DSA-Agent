@@ -81,4 +81,11 @@ describe('TEST-SEC-001 connector KYC consent: tenants never cross', () => {
       });
     expect(check.status).toBe(404);
   });
+
+  it('CON-GET-CONNECTORS-BY-ID-KYC-CHECKS: tenant B finds tenant A’s connector unknown', async () => {
+    const own = await request(env.appAs(env.A, codes)).get('/v1/connectors/con_iso_kyc_a/kyc-checks');
+    expect(own.status).toBe(200);
+    const other = await request(env.appAs(env.B, codes)).get('/v1/connectors/con_iso_kyc_a/kyc-checks');
+    expect(other.status).toBe(404);
+  });
 });
