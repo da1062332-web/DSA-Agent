@@ -278,7 +278,10 @@ export function LenderCasePanel({ applicationId: propAppId }: LenderCasePanelPro
     mutationFn: () => {
       if (!activeCase) throw new Error('No active case');
       if (!openQuery) throw new Error('There is no open lender query to answer.');
-      return recordQueryResponse(openQuery.id, { text: responseText, documentReferences: responseDocumentIds });
+      return recordQueryResponse(openQuery.id, {
+        text: responseText,
+        documentReferences: responseDocumentIds,
+      });
     },
     onSuccess: () => {
       refreshCaseViews();
@@ -374,8 +377,16 @@ export function LenderCasePanel({ applicationId: propAppId }: LenderCasePanelPro
             data={cases}
             keyExtractor={(c) => c.id}
             columns={[
-              { id: 'attempt', header: 'Attempt', render: (c) => <Chip label={`#${c.attemptNo}`} size="small" variant="outlined" /> },
-              { id: 'lender', header: 'Lender', render: (c) => <LenderName id={c.lenderId} typographyProps={{ fontWeight: 500 }} /> },
+              {
+                id: 'attempt',
+                header: 'Attempt',
+                render: (c) => <Chip label={`#${c.attemptNo}`} size="small" variant="outlined" />,
+              },
+              {
+                id: 'lender',
+                header: 'Lender',
+                render: (c) => <LenderName id={c.lenderId} typographyProps={{ fontWeight: 500 }} />,
+              },
               {
                 id: 'status',
                 header: 'Status',
@@ -404,78 +415,97 @@ export function LenderCasePanel({ applicationId: propAppId }: LenderCasePanelPro
                 render: (c) => (
                   <Stack direction="row" spacing={1} justifyContent="flex-end">
                     <RowAction allowed={c.status === 'DRAFT'} action="lender_case.submit">
-                        <Button size="small" variant="outlined" onClick={() => packageMutation.mutate(c)} disabled={packageMutation.isPending}>
-                          Build Package
-                        </Button>
+                      <Button
+                        size="small"
+                        variant="outlined"
+                        onClick={() => packageMutation.mutate(c)}
+                        disabled={packageMutation.isPending}
+                      >
+                        Build Package
+                      </Button>
                     </RowAction>
                     <RowAction allowed={c.status === 'PACKAGE_READY'} action="lender_case.submit">
-                        <Button
-                          size="small"
-                          variant="contained"
-                          color="primary"
-                          onClick={() => {
-                            setActiveCase(c);
-                            setSubmitDialogOpen(true);
-                          }}
-                        >
-                          Submit
-                        </Button>
-                    </RowAction>
-                    <RowAction allowed={['SUBMITTED', 'UNDER_PROCESSING', 'QUERY_RESPONDED'].includes(c.status)} action="lender_case.update_status">
-                        <Button
-                          size="small"
-                          variant="outlined"
-                          onClick={() => {
-                            setActiveCase(c);
-                            setNewStatus('UNDER_PROCESSING');
-                            setStatusDialogOpen(true);
-                          }}
-                        >
-                          Update Status
-                        </Button>
-                    </RowAction>
-                    <RowAction allowed={['SUBMITTED', 'UNDER_PROCESSING', 'QUERY_RESPONDED'].includes(c.status)} action="lender_case.update_status">
-                        <Button
-                          size="small"
-                          variant="outlined"
-                          color="warning"
-                          onClick={() => {
-                            setActiveCase(c);
-                            setQueryDialogOpen(true);
-                          }}
-                        >
-                          Query
-                        </Button>
-                    </RowAction>
-                    <RowAction allowed={c.status === 'QUERY_RAISED'} action="lender_case.update_status">
-                        <Button
-                          size="small"
-                          variant="contained"
-                          color="warning"
-                          onClick={() => {
-                            setActiveCase(c);
-                            setResponseDialogOpen(true);
-                          }}
-                        >
-                          Respond to Query
-                        </Button>
-                    </RowAction>
-                    <RowAction allowed={c.status === 'SANCTIONED'} action="disbursement.record">
-                        <Button
-                          size="small"
-                          variant="outlined"
-                          color="success"
-                          onClick={() => {
-                            setActiveCase(c);
-                            setNewStatus('DISBURSED');
-                            setStatusDialogOpen(true);
-                          }}
-                        >
-                          Disbursement
-                        </Button>
+                      <Button
+                        size="small"
+                        variant="contained"
+                        color="primary"
+                        onClick={() => {
+                          setActiveCase(c);
+                          setSubmitDialogOpen(true);
+                        }}
+                      >
+                        Submit
+                      </Button>
                     </RowAction>
                     <RowAction
-                      allowed={['DRAFT', 'PACKAGE_READY', 'SUBMITTED', 'UNDER_PROCESSING', 'QUERY_RAISED', 'QUERY_RESPONDED', 'SANCTIONED'].includes(c.status)}
+                      allowed={['SUBMITTED', 'UNDER_PROCESSING', 'QUERY_RESPONDED'].includes(c.status)}
+                      action="lender_case.update_status"
+                    >
+                      <Button
+                        size="small"
+                        variant="outlined"
+                        onClick={() => {
+                          setActiveCase(c);
+                          setNewStatus('UNDER_PROCESSING');
+                          setStatusDialogOpen(true);
+                        }}
+                      >
+                        Update Status
+                      </Button>
+                    </RowAction>
+                    <RowAction
+                      allowed={['SUBMITTED', 'UNDER_PROCESSING', 'QUERY_RESPONDED'].includes(c.status)}
+                      action="lender_case.update_status"
+                    >
+                      <Button
+                        size="small"
+                        variant="outlined"
+                        color="warning"
+                        onClick={() => {
+                          setActiveCase(c);
+                          setQueryDialogOpen(true);
+                        }}
+                      >
+                        Query
+                      </Button>
+                    </RowAction>
+                    <RowAction allowed={c.status === 'QUERY_RAISED'} action="lender_case.update_status">
+                      <Button
+                        size="small"
+                        variant="contained"
+                        color="warning"
+                        onClick={() => {
+                          setActiveCase(c);
+                          setResponseDialogOpen(true);
+                        }}
+                      >
+                        Respond to Query
+                      </Button>
+                    </RowAction>
+                    <RowAction allowed={c.status === 'SANCTIONED'} action="disbursement.record">
+                      <Button
+                        size="small"
+                        variant="outlined"
+                        color="success"
+                        onClick={() => {
+                          setActiveCase(c);
+                          setNewStatus('DISBURSED');
+                          setStatusDialogOpen(true);
+                        }}
+                      >
+                        Disbursement
+                      </Button>
+                    </RowAction>
+                    <RowAction
+                      allowed={[
+                        'DRAFT',
+                        'PACKAGE_READY',
+                        'SUBMITTED',
+                        'UNDER_PROCESSING',
+                        'QUERY_RAISED',
+                        'QUERY_RESPONDED',
+                        'SANCTIONED',
+                      ].includes(c.status)}
                       action="lender_case.update_status"
                     >
                       <Button
@@ -489,7 +519,9 @@ export function LenderCasePanel({ applicationId: propAppId }: LenderCasePanelPro
                       </Button>
                     </RowAction>
                     <RowAction
-                      allowed={['SUBMITTED', 'UNDER_PROCESSING', 'QUERY_RESPONDED', 'SANCTIONED'].includes(c.status)}
+                      allowed={['SUBMITTED', 'UNDER_PROCESSING', 'QUERY_RESPONDED', 'SANCTIONED'].includes(
+                        c.status,
+                      )}
                       action="sanction.record"
                     >
                       <Button
@@ -693,7 +725,12 @@ export function LenderCasePanel({ applicationId: propAppId }: LenderCasePanelPro
                   {openQuery.requestedItems.length > 0 && (
                     <Stack direction="row" spacing={0.5} sx={{ mt: 1, flexWrap: 'wrap' }}>
                       {openQuery.requestedItems.map((item) => (
-                        <Chip key={item} label={item.replace(/_/g, ' ').toLowerCase()} size="small" variant="outlined" />
+                        <Chip
+                          key={item}
+                          label={item.replace(/_/g, ' ').toLowerCase()}
+                          size="small"
+                          variant="outlined"
+                        />
                       ))}
                     </Stack>
                   )}
@@ -724,7 +761,8 @@ export function LenderCasePanel({ applicationId: propAppId }: LenderCasePanelPro
                   {(applicationDocumentsQuery.data ?? []).map((d) => (
                     <MenuItem key={d.documentId} value={d.documentId}>
                       <Checkbox checked={responseDocumentIds.includes(d.documentId)} />
-                      {d.documentTypeCode.replace(/_/g, ' ').toLowerCase()} · {d.status.replace(/_/g, ' ').toLowerCase()}
+                      {d.documentTypeCode.replace(/_/g, ' ').toLowerCase()} ·{' '}
+                      {d.status.replace(/_/g, ' ').toLowerCase()}
                     </MenuItem>
                   ))}
                 </Select>

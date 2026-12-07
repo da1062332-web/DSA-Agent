@@ -259,19 +259,33 @@ export function LenderListPage() {
             id: 'name',
             header: 'Lender Name',
             render: (lender) => (
-              <Typography component={RouterLink} to={`/lenders/${lender.id}`} sx={{ fontWeight: 600, color: 'primary.main', textDecoration: 'none' }}>
+              <Typography
+                component={RouterLink}
+                to={`/lenders/${lender.id}`}
+                sx={{ fontWeight: 600, color: 'primary.main', textDecoration: 'none' }}
+              >
                 {lender.name}
               </Typography>
             ),
           },
-          { id: 'type', header: 'Type', render: (lender) => <Chip label={lender.lenderType} size="small" variant="outlined" /> },
+          {
+            id: 'type',
+            header: 'Type',
+            render: (lender) => <Chip label={lender.lenderType} size="small" variant="outlined" />,
+          },
           { id: 'regulator', header: 'Regulator Ref', render: (lender) => lender.regulatorRef || <NotSet /> },
           {
             id: 'status',
             header: 'Status',
-            render: (lender) => <Chip label={lender.status} size="small" color={getStatusChipColor(lender.status)} />,
+            render: (lender) => (
+              <Chip label={lender.status} size="small" color={getStatusChipColor(lender.status)} />
+            ),
           },
-          { id: 'empanelments', header: 'Empanelments', render: (lender) => lender.activeEmpanelments ?? lender.empanelments?.length ?? 0 },
+          {
+            id: 'empanelments',
+            header: 'Empanelments',
+            render: (lender) => lender.activeEmpanelments ?? lender.empanelments?.length ?? 0,
+          },
           {
             id: 'actions',
             header: 'Actions',
@@ -282,12 +296,20 @@ export function LenderListPage() {
                   Manage
                 </Button>
                 <RowAction allowed={canManage && lender.status === 'ACTIVE'}>
-                  <Button size="small" color="warning" onClick={() => handleOpenStatusDialog(lender, 'PAUSED')}>
+                  <Button
+                    size="small"
+                    color="warning"
+                    onClick={() => handleOpenStatusDialog(lender, 'PAUSED')}
+                  >
                     Pause
                   </Button>
                 </RowAction>
                 <RowAction allowed={canManage && lender.status === 'PAUSED'}>
-                  <Button size="small" color="success" onClick={() => handleOpenStatusDialog(lender, 'ACTIVE')}>
+                  <Button
+                    size="small"
+                    color="success"
+                    onClick={() => handleOpenStatusDialog(lender, 'ACTIVE')}
+                  >
                     Activate
                   </Button>
                 </RowAction>

@@ -13,10 +13,7 @@ export function overdueCount(data: Pick<PostSanctionTabData, 'conditions' | 'ite
   return data.conditions.filter((c) => c.overdue).length + data.items.filter((i) => i.overdue).length;
 }
 
-export function statusColour(
-  status: string,
-  overdue: boolean,
-): 'error' | 'success' | 'warning' | 'default' {
+export function statusColour(status: string, overdue: boolean): 'error' | 'success' | 'warning' | 'default' {
   if (overdue) return 'error';
   if (status === 'MET' || status === 'RECEIVED') return 'success';
   if (status === 'WAIVED') return 'default';

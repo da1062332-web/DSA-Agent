@@ -1,6 +1,12 @@
 // Validation for the Create Workflow Automation Rule form. These limits mirror CreateAutomationDefinitionSchema.
 import { describe, expect, it } from 'vitest';
-import { createFailureMessage, isRuleValid, tidyRuleCode, validateNewRule, validateRuleDetails } from './create-rule';
+import {
+  createFailureMessage,
+  isRuleValid,
+  tidyRuleCode,
+  validateNewRule,
+  validateRuleDetails,
+} from './create-rule';
 
 const ok = { code: 'auto_lead_welcome', name: 'Lead welcome', description: '' };
 
@@ -40,7 +46,9 @@ describe('Create automation rule: field checks', () => {
   });
 
   it('turns a duplicate-code answer into a message the person can act on', () => {
-    expect(createFailureMessage(new Error('Automation with this code already exists'))).toContain('different code');
+    expect(createFailureMessage(new Error('Automation with this code already exists'))).toContain(
+      'different code',
+    );
     expect(createFailureMessage(new Error('no permission for this'))).toContain('permission');
     expect(createFailureMessage(new Error(''))).toContain('could not be created');
   });
@@ -57,6 +65,8 @@ describe('Edit automation rule details', () => {
   });
 
   it('checks the description length', () => {
-    expect(validateRuleDetails({ name: 'Lead welcome', description: 'x'.repeat(1001) }).description).toContain('1000');
+    expect(
+      validateRuleDetails({ name: 'Lead welcome', description: 'x'.repeat(1001) }).description,
+    ).toContain('1000');
   });
 });

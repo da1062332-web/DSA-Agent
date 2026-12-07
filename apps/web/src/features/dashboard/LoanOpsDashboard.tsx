@@ -35,10 +35,7 @@ export function LoanOpsDashboard() {
   const applications = data?.pages.flatMap((p) => p.data) ?? [];
 
   const inReviewCount = applications.filter(
-    (a) =>
-      a.status === 'UNDER_REVIEW' ||
-      a.status === 'READY_FOR_SUBMISSION' ||
-      a.status === 'SUBMITTED',
+    (a) => a.status === 'UNDER_REVIEW' || a.status === 'READY_FOR_SUBMISSION' || a.status === 'SUBMITTED',
   ).length;
   const onHoldCount = applications.filter((a) => a.onHold).length;
   const sanctionedCount = applications.filter(
@@ -122,12 +119,7 @@ export function LoanOpsDashboard() {
             <Typography variant="h5" fontWeight={700} sx={{ letterSpacing: '-0.02em' }}>
               Loan Operations Workbench
             </Typography>
-            <Chip
-              label="Loan Ops"
-              color="primary"
-              size="small"
-              sx={{ fontWeight: 700, fontSize: 11 }}
-            />
+            <Chip label="Loan Ops" color="primary" size="small" sx={{ fontWeight: 700, fontSize: 11 }} />
             <Chip
               label="● Underwriting Engine"
               color="success"
@@ -142,7 +134,13 @@ export function LoanOpsDashboard() {
         </Box>
         <Stack direction="row" spacing={1.5} alignItems="center" flexWrap="wrap">
           <DashboardDateFilter value={dateScope} onChange={setDateScope} />
-          <Button variant="contained" color="primary" component={RouterLink} to="/applications" sx={{ fontWeight: 700 }}>
+          <Button
+            variant="contained"
+            color="primary"
+            component={RouterLink}
+            to="/applications"
+            sx={{ fontWeight: 700 }}
+          >
             Origination Queue
           </Button>
           <Button variant="outlined" component={RouterLink} to="/verifications">
@@ -272,11 +270,21 @@ export function LoanOpsDashboard() {
             <Table size="small">
               <TableHead>
                 <TableRow>
-                  <TableCell sx={{ fontWeight: 700, fontSize: 11, textTransform: 'uppercase' }}>File ID</TableCell>
-                  <TableCell sx={{ fontWeight: 700, fontSize: 11, textTransform: 'uppercase' }}>Borrower Category</TableCell>
-                  <TableCell sx={{ fontWeight: 700, fontSize: 11, textTransform: 'uppercase' }}>Amount</TableCell>
-                  <TableCell sx={{ fontWeight: 700, fontSize: 11, textTransform: 'uppercase' }}>Status</TableCell>
-                  <TableCell align="right" sx={{ fontWeight: 700, fontSize: 11, textTransform: 'uppercase' }}>Action</TableCell>
+                  <TableCell sx={{ fontWeight: 700, fontSize: 11, textTransform: 'uppercase' }}>
+                    File ID
+                  </TableCell>
+                  <TableCell sx={{ fontWeight: 700, fontSize: 11, textTransform: 'uppercase' }}>
+                    Borrower Category
+                  </TableCell>
+                  <TableCell sx={{ fontWeight: 700, fontSize: 11, textTransform: 'uppercase' }}>
+                    Amount
+                  </TableCell>
+                  <TableCell sx={{ fontWeight: 700, fontSize: 11, textTransform: 'uppercase' }}>
+                    Status
+                  </TableCell>
+                  <TableCell align="right" sx={{ fontWeight: 700, fontSize: 11, textTransform: 'uppercase' }}>
+                    Action
+                  </TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -284,7 +292,9 @@ export function LoanOpsDashboard() {
                   <TableRow key={app.id} hover>
                     <TableCell sx={{ fontWeight: 600 }}>#{app.id.slice(0, 8)}</TableCell>
                     <TableCell>{app.applicantType?.replace(/_/g, ' ') || 'INDIVIDUAL'}</TableCell>
-                    <TableCell sx={{ fontWeight: 600 }}>₹{(parseFloat(app.requestedAmount) / 100000).toFixed(2)}L</TableCell>
+                    <TableCell sx={{ fontWeight: 600 }}>
+                      ₹{(parseFloat(app.requestedAmount) / 100000).toFixed(2)}L
+                    </TableCell>
                     <TableCell>
                       <Chip
                         label={app.status}
@@ -293,8 +303,8 @@ export function LoanOpsDashboard() {
                           app.status === 'SANCTIONED' || app.status === 'DISBURSED'
                             ? 'success'
                             : app.onHold
-                            ? 'error'
-                            : 'primary'
+                              ? 'error'
+                              : 'primary'
                         }
                         sx={{ height: 22, fontSize: 11, fontWeight: 700 }}
                       />

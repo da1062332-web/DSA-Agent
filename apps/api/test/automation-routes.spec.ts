@@ -204,8 +204,20 @@ describe('Module 24: Workflow Automation (MOD-WFA) Phase 4 HTTP APIs', () => {
       auth: fakeAuth(authorPrincipal),
       deps: { txRunner: store.runner, auditPort: store.mockAuditPort, audit: store.mockAuditPort },
     });
-    const notify = { id: 'step_n', name: 'Notify', type: 'NOTIFY', isSkippable: false, config: { title: 'New lead', category: 'LEAD' } };
-    const end = { id: 'step_e', name: 'End', type: 'END', isSkippable: false, config: { outcomeStatus: 'SUCCEEDED' } };
+    const notify = {
+      id: 'step_n',
+      name: 'Notify',
+      type: 'NOTIFY',
+      isSkippable: false,
+      config: { title: 'New lead', category: 'LEAD' },
+    };
+    const end = {
+      id: 'step_e',
+      name: 'End',
+      type: 'END',
+      isSkippable: false,
+      config: { outcomeStatus: 'SUCCEEDED' },
+    };
 
     const noEvent = await request(app)
       .post('/v1/automations/wfd_01JTESTWFD0000000000000001/versions')

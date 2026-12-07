@@ -2,7 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import { qrImageSource } from './qr-image';
 
-const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><path d="M0 0h10v10H0z" fill="#000"/></svg>';
+const svg =
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><path d="M0 0h10v10H0z" fill="#000"/></svg>';
 
 describe('qrImageSource', () => {
   it('TEST-QR-01 SVG markup from Supabase becomes an SVG data URI that decodes to the same markup', () => {
@@ -32,7 +33,8 @@ describe('qrImageSource', () => {
   });
 
   it('TEST-QR-05 the auth client returns the SVG unencoded in a data URI; a "#" in it must not end the image early', () => {
-    const coloured = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10" fill="#0f172a"/></svg>';
+    const coloured =
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10" fill="#0f172a"/></svg>';
     const fromClient = `data:image/svg+xml;utf-8,${coloured}`;
     const src = qrImageSource(fromClient);
     expect(src.startsWith('data:image/svg+xml;utf-8,')).toBe(true);

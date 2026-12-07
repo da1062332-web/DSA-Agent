@@ -19,17 +19,17 @@ import {
 } from '@mui/material';
 import { GuardedRouterLink as RouterLink } from '../../shell/GuardedRouterLink';
 import { searchAuditEvents } from '../audit/api';
-import {
-  DashboardDateFilter,
-  type DateRangeScope,
-  KpiMetricCard,
-} from './components';
+import { DashboardDateFilter, type DateRangeScope, KpiMetricCard } from './components';
 import { NotSet } from '../../ui/NotSet';
 
 export function ComplianceDashboard() {
   const [dateScope, setDateScope] = useState<DateRangeScope>('month');
 
-  const { data: auditData, isLoading: auditLoading, isError: auditError } = useQuery({
+  const {
+    data: auditData,
+    isLoading: auditLoading,
+    isError: auditError,
+  } = useQuery({
     queryKey: ['compliance-dashboard-audit', dateScope],
     queryFn: () => searchAuditEvents({ limit: 50 }),
   });
@@ -80,7 +80,13 @@ export function ComplianceDashboard() {
         </Box>
         <Stack direction="row" spacing={1.5} alignItems="center" flexWrap="wrap">
           <DashboardDateFilter value={dateScope} onChange={setDateScope} />
-          <Button variant="contained" color="primary" component={RouterLink} to="/audit" sx={{ fontWeight: 700 }}>
+          <Button
+            variant="contained"
+            color="primary"
+            component={RouterLink}
+            to="/audit"
+            sx={{ fontWeight: 700 }}
+          >
             Audit Trail
           </Button>
           <Button variant="outlined" component={RouterLink} to="/privacy">
@@ -144,10 +150,18 @@ export function ComplianceDashboard() {
             <Table size="small">
               <TableHead>
                 <TableRow>
-                  <TableCell sx={{ fontWeight: 700, fontSize: 11, textTransform: 'uppercase' }}>Action</TableCell>
-                  <TableCell sx={{ fontWeight: 700, fontSize: 11, textTransform: 'uppercase' }}>Entity Type</TableCell>
-                  <TableCell sx={{ fontWeight: 700, fontSize: 11, textTransform: 'uppercase' }}>Actor User</TableCell>
-                  <TableCell align="right" sx={{ fontWeight: 700, fontSize: 11, textTransform: 'uppercase' }}>Timestamp</TableCell>
+                  <TableCell sx={{ fontWeight: 700, fontSize: 11, textTransform: 'uppercase' }}>
+                    Action
+                  </TableCell>
+                  <TableCell sx={{ fontWeight: 700, fontSize: 11, textTransform: 'uppercase' }}>
+                    Entity Type
+                  </TableCell>
+                  <TableCell sx={{ fontWeight: 700, fontSize: 11, textTransform: 'uppercase' }}>
+                    Actor User
+                  </TableCell>
+                  <TableCell align="right" sx={{ fontWeight: 700, fontSize: 11, textTransform: 'uppercase' }}>
+                    Timestamp
+                  </TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -155,10 +169,16 @@ export function ComplianceDashboard() {
                   <TableRow key={evt.id} hover>
                     <TableCell sx={{ fontWeight: 600 }}>{evt.action || 'MUTATION'}</TableCell>
                     <TableCell>{evt.entityType || evt.resourceType || 'SYSTEM'}</TableCell>
-                    <TableCell>{evt.actorUserId ? `User #${evt.actorUserId.slice(0, 6)}` : 'System Daemon'}</TableCell>
+                    <TableCell>
+                      {evt.actorUserId ? `User #${evt.actorUserId.slice(0, 6)}` : 'System Daemon'}
+                    </TableCell>
                     <TableCell align="right">
                       <Typography variant="caption" color="text.secondary" fontWeight={500}>
-                        {evt.createdAt || evt.occurredAt ? new Date(evt.createdAt || evt.occurredAt).toLocaleTimeString() : <NotSet />}
+                        {evt.createdAt || evt.occurredAt ? (
+                          new Date(evt.createdAt || evt.occurredAt).toLocaleTimeString()
+                        ) : (
+                          <NotSet />
+                        )}
                       </Typography>
                     </TableCell>
                   </TableRow>

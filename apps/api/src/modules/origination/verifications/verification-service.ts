@@ -34,8 +34,10 @@ export function checkTypeIsListed(definitions: readonly string[], checkType: str
  * (owner decision 2026-12-07, option A), null for every other subject. The consent gate has already proved the connector exists in this
  * tenant (its CONNECTOR consent names it through a foreign key), and the database checks subject_id = connector_id.
  */
-export const connectorIdOf = (input: { subjectType: VerificationSubjectType; subjectId: string }): string | null =>
-  input.subjectType === 'CONNECTOR' ? input.subjectId : null;
+export const connectorIdOf = (input: {
+  subjectType: VerificationSubjectType;
+  subjectId: string;
+}): string | null => (input.subjectType === 'CONNECTOR' ? input.subjectId : null);
 
 export class VerificationService {
   constructor(private readonly deps: ApiDeps) {}

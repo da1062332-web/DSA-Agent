@@ -271,7 +271,11 @@ export function registerUserLifecycleRoutes(router: Router, deps: ApiDeps): void
                   ${input.displayName.trim()}, 'STAFF', 'INVITED', 'OFF_DUTY', ${input.primaryBranchId},
                   ${ctx.principal.id}, ${ctx.principal.id})`.execute(tx);
           for (const roleId of input.roleIds ?? []) {
-            const role = await sql<{ code: string }>`select code from role where id = ${roleId} and tenant_id = ${ctx.principal.tenantId}`.execute(tx);
+            const role = await sql<{
+              code: string;
+            }>`select code from role where id = ${roleId} and tenant_id = ${ctx.principal.tenantId}`.execute(
+              tx,
+            );
             if (!role.rows.length) {
               throw AppError.of('VALIDATION_ERROR', 'The role was not found.', [
                 { field: 'roleIds', issue: 'NOT_FOUND' },
@@ -705,7 +709,11 @@ export function registerUserLifecycleRoutes(router: Router, deps: ApiDeps): void
       for (const [k, a] of wanted) {
         // Every wanted role is checked, held or new: an assignment that is already in place but no longer allowed is refused here,
         // not carried over. Only the insert is skipped for a held one.
-        const role = await sql<{ code: string }>`select code from role where id = ${a.roleId} and tenant_id = ${ctx.principal.tenantId}`.execute(tx);
+        const role = await sql<{
+          code: string;
+        }>`select code from role where id = ${a.roleId} and tenant_id = ${ctx.principal.tenantId}`.execute(
+          tx,
+        );
         if (!role.rows.length) {
           throw AppError.of('VALIDATION_ERROR', 'The role was not found.', [
             { field: 'assignments', issue: 'ROLE_NOT_FOUND' },

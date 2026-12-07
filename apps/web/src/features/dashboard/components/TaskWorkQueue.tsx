@@ -62,11 +62,15 @@ function getPriorityColor(priority: TaskWorkQueueItem['priority']): 'error' | 'w
 
 function renderSlaBadge(item: TaskWorkQueueItem) {
   if (item.isOverdue) {
-    return <Chip label="Overdue" size="small" color="error" sx={{ height: 20, fontSize: 10, fontWeight: 700 }} />;
+    return (
+      <Chip label="Overdue" size="small" color="error" sx={{ height: 20, fontSize: 10, fontWeight: 700 }} />
+    );
   }
   if (item.slaMinutesRemaining !== undefined) {
     if (item.slaMinutesRemaining <= 0) {
-      return <Chip label="Overdue" size="small" color="error" sx={{ height: 20, fontSize: 10, fontWeight: 700 }} />;
+      return (
+        <Chip label="Overdue" size="small" color="error" sx={{ height: 20, fontSize: 10, fontWeight: 700 }} />
+      );
     }
     if (item.slaMinutesRemaining <= 120) {
       return (
@@ -178,19 +182,65 @@ export function TaskWorkQueue({
             <Table size="small">
               <TableHead>
                 <TableRow>
-                  <TableCell sx={{ fontWeight: 700, fontSize: 11, textTransform: 'uppercase', letterSpacing: 0.5, py: 0.75, px: 1 }}>
+                  <TableCell
+                    sx={{
+                      fontWeight: 700,
+                      fontSize: 11,
+                      textTransform: 'uppercase',
+                      letterSpacing: 0.5,
+                      py: 0.75,
+                      px: 1,
+                    }}
+                  >
                     Task / Action
                   </TableCell>
-                  <TableCell sx={{ fontWeight: 700, fontSize: 11, textTransform: 'uppercase', letterSpacing: 0.5, py: 0.75, px: 1 }}>
+                  <TableCell
+                    sx={{
+                      fontWeight: 700,
+                      fontSize: 11,
+                      textTransform: 'uppercase',
+                      letterSpacing: 0.5,
+                      py: 0.75,
+                      px: 1,
+                    }}
+                  >
                     Priority
                   </TableCell>
-                  <TableCell sx={{ fontWeight: 700, fontSize: 11, textTransform: 'uppercase', letterSpacing: 0.5, py: 0.75, px: 1 }}>
+                  <TableCell
+                    sx={{
+                      fontWeight: 700,
+                      fontSize: 11,
+                      textTransform: 'uppercase',
+                      letterSpacing: 0.5,
+                      py: 0.75,
+                      px: 1,
+                    }}
+                  >
                     Entity
                   </TableCell>
-                  <TableCell sx={{ fontWeight: 700, fontSize: 11, textTransform: 'uppercase', letterSpacing: 0.5, py: 0.75, px: 1 }}>
+                  <TableCell
+                    sx={{
+                      fontWeight: 700,
+                      fontSize: 11,
+                      textTransform: 'uppercase',
+                      letterSpacing: 0.5,
+                      py: 0.75,
+                      px: 1,
+                    }}
+                  >
                     SLA / Due
                   </TableCell>
-                  <TableCell align="right" sx={{ fontWeight: 700, fontSize: 11, textTransform: 'uppercase', letterSpacing: 0.5, py: 0.75, px: 1 }}>
+                  <TableCell
+                    align="right"
+                    sx={{
+                      fontWeight: 700,
+                      fontSize: 11,
+                      textTransform: 'uppercase',
+                      letterSpacing: 0.5,
+                      py: 0.75,
+                      px: 1,
+                    }}
+                  >
                     Action
                   </TableCell>
                 </TableRow>
@@ -206,7 +256,12 @@ export function TaskWorkQueue({
                     }}
                   >
                     <TableCell sx={{ py: 1, px: 1 }}>
-                      <Typography variant="body2" fontWeight={600} color="text.primary" sx={{ lineHeight: 1.25 }}>
+                      <Typography
+                        variant="body2"
+                        fontWeight={600}
+                        color="text.primary"
+                        sx={{ lineHeight: 1.25 }}
+                      >
                         {item.title}
                       </Typography>
                       {item.category && (

@@ -1,6 +1,13 @@
 // Checks for the steps built in a new automation version. Mirrors the rules the API applies to each step.
 import { describe, expect, it } from 'vitest';
-import { defaultTitle, newStep, toApiStep, validateSteps, withEndLast, type EditableStep } from './step-editor';
+import {
+  defaultTitle,
+  newStep,
+  toApiStep,
+  validateSteps,
+  withEndLast,
+  type EditableStep,
+} from './step-editor';
 
 const notify = (over: Partial<EditableStep> = {}): EditableStep => ({
   id: 'step_1',
@@ -11,7 +18,14 @@ const notify = (over: Partial<EditableStep> = {}): EditableStep => ({
   deepLink: '/leads',
   ...over,
 });
-const end = (): EditableStep => ({ id: 'step_2', name: 'End the run', type: 'END', title: '', category: 'LEAD', deepLink: '' });
+const end = (): EditableStep => ({
+  id: 'step_2',
+  name: 'End the run',
+  type: 'END',
+  title: '',
+  category: 'LEAD',
+  deepLink: '',
+});
 
 describe('Automation version steps', () => {
   it('accepts a notify step followed by an end step', () => {
@@ -30,7 +44,9 @@ describe('Automation version steps', () => {
   });
 
   it('accepts only a page inside this app as the link', () => {
-    expect(validateSteps([notify({ deepLink: 'https://example.com' }), end()]).step_1).toContain('page in this app');
+    expect(validateSteps([notify({ deepLink: 'https://example.com' }), end()]).step_1).toContain(
+      'page in this app',
+    );
     expect(validateSteps([notify({ deepLink: '/leads/new' }), end()])).toEqual({});
   });
 

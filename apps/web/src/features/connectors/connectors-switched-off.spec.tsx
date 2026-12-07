@@ -56,7 +56,9 @@ describe('TEST-UI-CON-OFF connectors switched off for the tenant', () => {
   it('TEST-UI-CON-OFF-01 the connector pickers render nothing when MOD-CON is off', () => {
     mockMe(['MOD-CON', 'MOD-CPT']);
     expect(render(<ConnectorSelect value={null} onChange={() => {}} testId="x.connector" />)).toBe('');
-    expect(render(<ShellConnectorSelect value={null} onChange={() => {}} data-testid="y.connector" />)).toBe('');
+    expect(render(<ShellConnectorSelect value={null} onChange={() => {}} data-testid="y.connector" />)).toBe(
+      '',
+    );
   });
 
   it('TEST-UI-CON-OFF-02 a connector name shows the fallback and makes no lookup when MOD-CON is off', () => {
@@ -75,6 +77,8 @@ describe('TEST-UI-CON-OFF connectors switched off for the tenant', () => {
 
   it('TEST-UI-CON-OFF-04 the pickers still render when connectors are on', () => {
     mockMe([]);
-    expect(render(<ConnectorSelect value={null} onChange={() => {}} testId="x.connector" />)).toContain('x.connector');
+    expect(render(<ConnectorSelect value={null} onChange={() => {}} testId="x.connector" />)).toContain(
+      'x.connector',
+    );
   });
 });

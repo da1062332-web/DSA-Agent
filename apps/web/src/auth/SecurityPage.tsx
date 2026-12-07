@@ -76,7 +76,10 @@ export function SecurityPage() {
       setMessage(error ? { ok: false, text: error.message } : { ok: true, text: 'Authenticator removed.' });
     } catch {
       // Re-test 2 2026-12-03 (AUTH-03 review): a failure here was reported as "Authenticator removed.".
-      setMessage({ ok: false, text: 'The authenticator could not be removed. Check your connection and try again.' });
+      setMessage({
+        ok: false,
+        text: 'The authenticator could not be removed. Check your connection and try again.',
+      });
     } finally {
       setBusy(false);
     }
@@ -120,7 +123,8 @@ export function SecurityPage() {
           </Stack>
           {!setupOffered ? (
             <Alert severity="info">
-              Two-step verification is switched off for this project, so there is no authenticator app to set up.
+              Two-step verification is switched off for this project, so there is no authenticator app to set
+              up.
             </Alert>
           ) : factors === null ? (
             <CircularProgress size={24} />

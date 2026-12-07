@@ -39,7 +39,9 @@ export function WorkforcePage() {
   const queryClient = useQueryClient();
   const { data: me } = useMe();
   const canManageAttendance =
-    hasPermission(me, 'attendance.manage') || hasPermission(me, 'user.manage') || hasPermission(me, 'config.manage');
+    hasPermission(me, 'attendance.manage') ||
+    hasPermission(me, 'user.manage') ||
+    hasPermission(me, 'config.manage');
 
   const [toastMessage, setToastMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [attendanceNote, setAttendanceNote] = useState<string>('');
@@ -73,7 +75,9 @@ export function WorkforcePage() {
         if (attempt.ok) {
           payload.location = attempt.location;
           const label = accuracyLabel(attempt.location.accuracyM);
-          text = label ? `Checked in. Location recorded to within ${label}.` : 'Checked in. Location recorded.';
+          text = label
+            ? `Checked in. Location recorded to within ${label}.`
+            : 'Checked in. Location recorded.';
         } else {
           text = attemptMessage(attempt.reason);
         }
@@ -113,17 +117,31 @@ export function WorkforcePage() {
   // The annotation has to sit on the array literal, not on the result of .filter(): a literal that feeds a method
   // call is inferred bottom-up, so every `row` below would be implicitly any. Hence two declarations.
   const allAttendanceColumns: ColumnDef<AttendanceRecord>[] = [
-    { id: 'employee', header: 'Employee', render: (row) => <Box sx={{ fontWeight: 500 }}>{row.userName || row.userId}</Box> },
+    {
+      id: 'employee',
+      header: 'Employee',
+      render: (row) => <Box sx={{ fontWeight: 500 }}>{row.userName || row.userId}</Box>,
+    },
     { id: 'date', header: 'Date', render: (row) => row.date },
     {
       id: 'in',
       header: 'In',
-      render: (row) => (row.checkIn ? new Date(row.checkIn).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : <NotSet />),
+      render: (row) =>
+        row.checkIn ? (
+          new Date(row.checkIn).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        ) : (
+          <NotSet />
+        ),
     },
     {
       id: 'out',
       header: 'Out',
-      render: (row) => (row.checkOut ? new Date(row.checkOut).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : <NotSet />),
+      render: (row) =>
+        row.checkOut ? (
+          new Date(row.checkOut).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        ) : (
+          <NotSet />
+        ),
     },
     {
       id: 'location',
@@ -157,7 +175,6 @@ export function WorkforcePage() {
   // Employee says nothing on a tab that shows only your own rows.
   const attendanceColumns = allAttendanceColumns.filter((c) => tab === 'team' || c.id !== 'employee');
 
-
   return (
     <Box>
       <PageHeader title="Workforce Management" subtitle="Daily attendance and check-in." />
@@ -167,9 +184,19 @@ export function WorkforcePage() {
         onChange={(_e, next) => setTab(next as 'mine' | 'team')}
         sx={{ mb: 3, borderBottom: '1px solid #e2e8f0' }}
       >
-        <Tab value="mine" label="My attendance" data-testid="workforce.tab-mine" sx={{ textTransform: 'none', fontWeight: 600 }} />
+        <Tab
+          value="mine"
+          label="My attendance"
+          data-testid="workforce.tab-mine"
+          sx={{ textTransform: 'none', fontWeight: 600 }}
+        />
         {canManageAttendance && (
-          <Tab value="team" label="Team" data-testid="workforce.tab-team" sx={{ textTransform: 'none', fontWeight: 600 }} />
+          <Tab
+            value="team"
+            label="Team"
+            data-testid="workforce.tab-team"
+            sx={{ textTransform: 'none', fontWeight: 600 }}
+          />
         )}
       </Tabs>
 
@@ -189,122 +216,158 @@ export function WorkforcePage() {
           {/* Action Card: Check In / Out. Only on the own-attendance tab: a manager reading the team's log is not
               checking themselves in. */}
           {tab === 'mine' && (
-          <Grid item xs={12} md={5}>
-            <Card sx={{ borderRadius: 3, border: '1px solid #e2e8f0', boxShadow: '0 4px 12px rgba(0,0,0,0.03)' }}>
-              <CardContent sx={{ p: 3 }}>
-                <Typography variant="subtitle2" sx={{ color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                  Today's Attendance
-                </Typography>
-                <Typography variant="h5" fontWeight={700} sx={{ color: '#0f172a', mt: 0.5, mb: 2 }}>
-                  {new Date().toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
-                </Typography>
+            <Grid item xs={12} md={5}>
+              <Card
+                sx={{
+                  borderRadius: 3,
+                  border: '1px solid #e2e8f0',
+                  boxShadow: '0 4px 12px rgba(0,0,0,0.03)',
+                }}
+              >
+                <CardContent sx={{ p: 3 }}>
+                  <Typography
+                    variant="subtitle2"
+                    sx={{ color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em' }}
+                  >
+                    Today's Attendance
+                  </Typography>
+                  <Typography variant="h5" fontWeight={700} sx={{ color: '#0f172a', mt: 0.5, mb: 2 }}>
+                    {new Date().toLocaleDateString(undefined, {
+                      weekday: 'long',
+                      year: 'numeric',
+                      month: 'long',
+                      day: 'numeric',
+                    })}
+                  </Typography>
 
-                {/* Status Banner */}
-                <Box
-                  sx={{
-                    p: 2,
-                    borderRadius: 2,
-                    bgcolor: todayRecord?.checkOut ? '#f1f5f9' : todayRecord?.checkIn ? '#ecfdf5' : '#fffbeb',
-                    border: '1px solid',
-                    borderColor: todayRecord?.checkOut ? '#e2e8f0' : todayRecord?.checkIn ? '#a7f3d0' : '#fde68a',
-                    mb: 2.5,
-                  }}
-                >
-                  <Typography variant="caption" fontWeight={600} sx={{ color: '#475569', textTransform: 'uppercase' }}>
-                    Status:
-                  </Typography>
-                  <Typography variant="h6" fontWeight={700} sx={{ color: '#0f172a' }}>
-                    {todayRecord?.checkOut
-                      ? 'Completed for today'
-                      : todayRecord?.checkIn
-                      ? 'Clocked In'
-                      : 'Not Checked In'}
-                  </Typography>
-                  {todayRecord?.checkIn && (
-                    <Typography variant="caption" sx={{ color: '#059669', display: 'block', mt: 0.5 }}>
-                      Check In: {new Date(todayRecord.checkIn).toLocaleTimeString()}
-                    </Typography>
-                  )}
-                  {todayRecord?.checkOut && (
-                    <Typography variant="caption" sx={{ color: '#64748b', display: 'block' }}>
-                      Check Out: {new Date(todayRecord.checkOut).toLocaleTimeString()}
-                    </Typography>
-                  )}
-                  {todayRecord?.checkIn && (
+                  {/* Status Banner */}
+                  <Box
+                    sx={{
+                      p: 2,
+                      borderRadius: 2,
+                      bgcolor: todayRecord?.checkOut
+                        ? '#f1f5f9'
+                        : todayRecord?.checkIn
+                          ? '#ecfdf5'
+                          : '#fffbeb',
+                      border: '1px solid',
+                      borderColor: todayRecord?.checkOut
+                        ? '#e2e8f0'
+                        : todayRecord?.checkIn
+                          ? '#a7f3d0'
+                          : '#fde68a',
+                      mb: 2.5,
+                    }}
+                  >
                     <Typography
                       variant="caption"
-                      data-testid="workforce.today-location"
-                      sx={{
-                        color: fixQuality(todayRecord.accuracyM) === 'rough' ? '#b45309' : '#64748b',
-                        display: 'block',
-                        mt: 0.5,
-                      }}
+                      fontWeight={600}
+                      sx={{ color: '#475569', textTransform: 'uppercase' }}
                     >
-                      Location: {locationLabel(todayRecord)}
+                      Status:
                     </Typography>
-                  )}
-                </Box>
-
-                {/* Notes input */}
-                <TextField
-                  fullWidth
-                  size="small"
-                  label="Attendance Notes (Optional)"
-                  placeholder="e.g. Work from home, client visits..."
-                  value={attendanceNote}
-                  onChange={(e) => setAttendanceNote(e.target.value)}
-                  inputProps={{ 'data-testid': 'workforce.note' }}
-                  sx={{ mb: 2 }}
-                />
-
-                {/* P3-04 consent. Plain words, no default, and the check-in works either way. */}
-                <FormControlLabel
-                  control={
-                    <Checkbox
-                      size="small"
-                      checked={shareLocation}
-                      onChange={(e) => setShareLocation(e.target.checked)}
-                      disabled={Boolean(todayRecord?.checkIn)}
-                      data-testid="workforce.share-location"
-                    />
-                  }
-                  label={
-                    <Typography variant="caption" sx={{ color: '#475569' }}>
-                      Share my location with this check-in, so the visit can be verified. Your browser will ask for
-                      permission. You can check in without it.
+                    <Typography variant="h6" fontWeight={700} sx={{ color: '#0f172a' }}>
+                      {todayRecord?.checkOut
+                        ? 'Completed for today'
+                        : todayRecord?.checkIn
+                          ? 'Clocked In'
+                          : 'Not Checked In'}
                     </Typography>
-                  }
-                  sx={{ mb: 1.5, alignItems: 'flex-start' }}
-                />
+                    {todayRecord?.checkIn && (
+                      <Typography variant="caption" sx={{ color: '#059669', display: 'block', mt: 0.5 }}>
+                        Check In: {new Date(todayRecord.checkIn).toLocaleTimeString()}
+                      </Typography>
+                    )}
+                    {todayRecord?.checkOut && (
+                      <Typography variant="caption" sx={{ color: '#64748b', display: 'block' }}>
+                        Check Out: {new Date(todayRecord.checkOut).toLocaleTimeString()}
+                      </Typography>
+                    )}
+                    {todayRecord?.checkIn && (
+                      <Typography
+                        variant="caption"
+                        data-testid="workforce.today-location"
+                        sx={{
+                          color: fixQuality(todayRecord.accuracyM) === 'rough' ? '#b45309' : '#64748b',
+                          display: 'block',
+                          mt: 0.5,
+                        }}
+                      >
+                        Location: {locationLabel(todayRecord)}
+                      </Typography>
+                    )}
+                  </Box>
 
-                {/* Buttons */}
-                <Stack direction="row" spacing={2}>
-                  <Button
+                  {/* Notes input */}
+                  <TextField
                     fullWidth
-                    variant="contained"
-                    color="success"
-                    disabled={Boolean(todayRecord?.checkIn) || checkInMutation.isPending}
-                    onClick={() => checkInMutation.mutate(attendanceNote || undefined)}
-                    data-testid="workforce.check-in"
-                    sx={{ py: 1.2, fontWeight: 600, textTransform: 'none', borderRadius: 2 }}
-                  >
-                    {checkInMutation.isPending ? <CircularProgress size={20} color="inherit" /> : 'Check In'}
-                  </Button>
-                  <Button
-                    fullWidth
-                    variant="contained"
-                    color="warning"
-                    disabled={!todayRecord?.checkIn || Boolean(todayRecord?.checkOut) || checkOutMutation.isPending}
-                    onClick={() => checkOutMutation.mutate(attendanceNote || undefined)}
-                    data-testid="workforce.check-out"
-                    sx={{ py: 1.2, fontWeight: 600, textTransform: 'none', borderRadius: 2 }}
-                  >
-                    {checkOutMutation.isPending ? <CircularProgress size={20} color="inherit" /> : 'Check Out'}
-                  </Button>
-                </Stack>
-              </CardContent>
-            </Card>
-          </Grid>
+                    size="small"
+                    label="Attendance Notes (Optional)"
+                    placeholder="e.g. Work from home, client visits..."
+                    value={attendanceNote}
+                    onChange={(e) => setAttendanceNote(e.target.value)}
+                    inputProps={{ 'data-testid': 'workforce.note' }}
+                    sx={{ mb: 2 }}
+                  />
+
+                  {/* P3-04 consent. Plain words, no default, and the check-in works either way. */}
+                  <FormControlLabel
+                    control={
+                      <Checkbox
+                        size="small"
+                        checked={shareLocation}
+                        onChange={(e) => setShareLocation(e.target.checked)}
+                        disabled={Boolean(todayRecord?.checkIn)}
+                        data-testid="workforce.share-location"
+                      />
+                    }
+                    label={
+                      <Typography variant="caption" sx={{ color: '#475569' }}>
+                        Share my location with this check-in, so the visit can be verified. Your browser will
+                        ask for permission. You can check in without it.
+                      </Typography>
+                    }
+                    sx={{ mb: 1.5, alignItems: 'flex-start' }}
+                  />
+
+                  {/* Buttons */}
+                  <Stack direction="row" spacing={2}>
+                    <Button
+                      fullWidth
+                      variant="contained"
+                      color="success"
+                      disabled={Boolean(todayRecord?.checkIn) || checkInMutation.isPending}
+                      onClick={() => checkInMutation.mutate(attendanceNote || undefined)}
+                      data-testid="workforce.check-in"
+                      sx={{ py: 1.2, fontWeight: 600, textTransform: 'none', borderRadius: 2 }}
+                    >
+                      {checkInMutation.isPending ? (
+                        <CircularProgress size={20} color="inherit" />
+                      ) : (
+                        'Check In'
+                      )}
+                    </Button>
+                    <Button
+                      fullWidth
+                      variant="contained"
+                      color="warning"
+                      disabled={
+                        !todayRecord?.checkIn || Boolean(todayRecord?.checkOut) || checkOutMutation.isPending
+                      }
+                      onClick={() => checkOutMutation.mutate(attendanceNote || undefined)}
+                      data-testid="workforce.check-out"
+                      sx={{ py: 1.2, fontWeight: 600, textTransform: 'none', borderRadius: 2 }}
+                    >
+                      {checkOutMutation.isPending ? (
+                        <CircularProgress size={20} color="inherit" />
+                      ) : (
+                        'Check Out'
+                      )}
+                    </Button>
+                  </Stack>
+                </CardContent>
+              </Card>
+            </Grid>
           )}
 
           {/* Attendance log */}

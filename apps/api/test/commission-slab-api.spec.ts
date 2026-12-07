@@ -60,9 +60,9 @@ const band = (over: Record<string, unknown> = {}) => ({
 describe('P2-01 commission plan slabs (API)', () => {
   it('TC-COM-SLAB-API-01 editing the grid needs commission.plan.edit', async () => {
     const { service } = harness();
-    await expect(
-      service.createCommissionPlanSlab(tx, viewer(), PLAN, band()),
-    ).rejects.toThrowError(/commission\.plan\.edit/);
+    await expect(service.createCommissionPlanSlab(tx, viewer(), PLAN, band())).rejects.toThrowError(
+      /commission\.plan\.edit/,
+    );
   });
 
   it('TC-COM-SLAB-API-02 a band can be added to a DRAFT plan and read back', async () => {
@@ -86,7 +86,12 @@ describe('P2-01 commission plan slabs (API)', () => {
 
   it('TC-COM-SLAB-API-04 adjacent bands are fine, because volumeTo is exclusive', async () => {
     const { service } = harness();
-    await service.createCommissionPlanSlab(tx, editor(), PLAN, band({ volumeFrom: '0', volumeTo: '500000.00' }));
+    await service.createCommissionPlanSlab(
+      tx,
+      editor(),
+      PLAN,
+      band({ volumeFrom: '0', volumeTo: '500000.00' }),
+    );
     const upper = await service.createCommissionPlanSlab(
       tx,
       editor(),
@@ -98,10 +103,20 @@ describe('P2-01 commission plan slabs (API)', () => {
 
   it('TC-COM-SLAB-API-05 overlapping bands are refused', async () => {
     const { service } = harness();
-    await service.createCommissionPlanSlab(tx, editor(), PLAN, band({ volumeFrom: '0', volumeTo: '500000.00' }));
+    await service.createCommissionPlanSlab(
+      tx,
+      editor(),
+      PLAN,
+      band({ volumeFrom: '0', volumeTo: '500000.00' }),
+    );
 
     await expect(
-      service.createCommissionPlanSlab(tx, editor(), PLAN, band({ volumeFrom: '400000.00', volumeTo: '900000.00' })),
+      service.createCommissionPlanSlab(
+        tx,
+        editor(),
+        PLAN,
+        band({ volumeFrom: '400000.00', volumeTo: '900000.00' }),
+      ),
     ).rejects.toThrowError(/overlaps/i);
   });
 
@@ -126,9 +141,16 @@ describe('P2-01 commission plan slabs (API)', () => {
     const { service } = harness();
     const created = await service.createCommissionPlanSlab(tx, editor(), PLAN, band());
 
-    const updated = await service.updateCommissionPlanSlab(tx, editor(), PLAN, created.id, created.lockVersion, {
-      rateBps: 125,
-    });
+    const updated = await service.updateCommissionPlanSlab(
+      tx,
+      editor(),
+      PLAN,
+      created.id,
+      created.lockVersion,
+      {
+        rateBps: 125,
+      },
+    );
     expect(updated.rateBps).toBe(125);
     expect(updated.lockVersion).toBe(created.lockVersion + 1);
 
@@ -139,7 +161,12 @@ describe('P2-01 commission plan slabs (API)', () => {
 
   it('TC-COM-SLAB-API-09 the preview shows the band a volume would land in, and what it pays', async () => {
     const { service } = harness();
-    await service.createCommissionPlanSlab(tx, editor(), PLAN, band({ volumeFrom: '0', volumeTo: '500000.00' }));
+    await service.createCommissionPlanSlab(
+      tx,
+      editor(),
+      PLAN,
+      band({ volumeFrom: '0', volumeTo: '500000.00' }),
+    );
     await service.createCommissionPlanSlab(
       tx,
       editor(),
@@ -161,7 +188,12 @@ describe('P2-01 commission plan slabs (API)', () => {
 
   it('TC-COM-SLAB-API-10 a volume no band covers previews as unmatched, not as zero', async () => {
     const { service } = harness();
-    await service.createCommissionPlanSlab(tx, editor(), PLAN, band({ volumeFrom: '0', volumeTo: '100000.00' }));
+    await service.createCommissionPlanSlab(
+      tx,
+      editor(),
+      PLAN,
+      band({ volumeFrom: '0', volumeTo: '100000.00' }),
+    );
 
     const preview = await service.previewCommissionSlab(tx, viewer(), PLAN, {
       productCategory: 'PL',

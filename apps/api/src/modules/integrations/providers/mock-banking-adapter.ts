@@ -51,7 +51,12 @@ export interface BankAnalysisSummary {
 
 export type BankAnalysisOutcome =
   | { status: 'SUBMITTED'; vendorReference: string }
-  | { status: 'COMPLETED'; vendorReference: string; summary: BankAnalysisSummary; report?: { fileName: string; contentBase64: string } }
+  | {
+      status: 'COMPLETED';
+      vendorReference: string;
+      summary: BankAnalysisSummary;
+      report?: { fileName: string; contentBase64: string };
+    }
   | { status: 'FAILED'; vendorReference: string; failureCode: BankAnalysisFailureCode };
 
 export interface MockBankingConfig {
@@ -74,7 +79,10 @@ const VendorReport = z.object({
       from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
       to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
       averageBalance: z.string().regex(/^\d+(\.\d{1,2})?$/),
-      averageSalary: z.string().regex(/^\d+(\.\d{1,2})?$/).nullable(),
+      averageSalary: z
+        .string()
+        .regex(/^\d+(\.\d{1,2})?$/)
+        .nullable(),
       emiDebits: z.string().regex(/^\d+(\.\d{1,2})?$/),
       bounces: z.number().int().min(0),
       cashDepositPercent: z.number().min(0).max(100),
@@ -106,7 +114,11 @@ export function toAnalysisOutcome(raw: unknown): BankAnalysisOutcome | null {
   const v = parsed.data;
   if (v.state === 'PROCESSING') return { status: 'SUBMITTED', vendorReference: v.reference };
   if (v.state === 'ERROR') {
-    return { status: 'FAILED', vendorReference: v.reference, failureCode: VENDOR_FAILURES[v.errorCode ?? ''] ?? 'UNRECOGNIZED_RESPONSE' };
+    return {
+      status: 'FAILED',
+      vendorReference: v.reference,
+      failureCode: VENDOR_FAILURES[v.errorCode ?? ''] ?? 'UNRECOGNIZED_RESPONSE',
+    };
   }
   if (!v.report || v.report.from > v.report.to) return null;
   const r = v.report;
@@ -171,7 +183,14 @@ export function buildMockWebhook(
   const raw = JSON.stringify(report);
   const timestamp = Math.floor(now.getTime() / 1000).toString();
   const signature = `v1=${crypto.createHmac('sha256', secret).update(`${timestamp}.`).update(raw).digest('hex')}`;
-  return { raw, headers: { 'X-Webhook-Id': webhookId, 'X-Webhook-Timestamp': timestamp, 'X-Webhook-Signature': signature } };
+  return {
+    raw,
+    headers: {
+      'X-Webhook-Id': webhookId,
+      'X-Webhook-Timestamp': timestamp,
+      'X-Webhook-Signature': signature,
+    },
+  };
 }
 
 const SubmitInput = z.object({
@@ -198,15 +217,22 @@ export class MockBankingAdapter implements BaseAdapter<MockBankingConfig> {
   constructor(private readonly nodeEnv: () => string | undefined = () => process.env.NODE_ENV) {}
 
   validateConfig(config: unknown): { valid: boolean; errors?: string[] } {
-    return typeof config === 'object' && config !== null ? { valid: true } : { valid: false, errors: ['config must be an object'] };
+    return typeof config === 'object' && config !== null
+      ? { valid: true }
+      : { valid: false, errors: ['config must be an object'] };
   }
 
-  async checkHealth(_config: MockBankingConfig, _credentials: ResolvedCredentials): Promise<HealthCheckResult> {
+  async checkHealth(
+    _config: MockBankingConfig,
+    _credentials: ResolvedCredentials,
+  ): Promise<HealthCheckResult> {
     const refused = this.nodeEnv() === 'production';
     return {
       healthy: !refused,
       latencyMs: 0,
-      message: refused ? 'The simulated banking provider is not allowed in production.' : 'Simulated banking provider',
+      message: refused
+        ? 'The simulated banking provider is not allowed in production.'
+        : 'Simulated banking provider',
       checkedAt: new Date().toISOString(),
       statusCode: refused ? 500 : 200,
     };
@@ -227,17 +253,32 @@ export class MockBankingAdapter implements BaseAdapter<MockBankingConfig> {
       httpStatus,
       ...(externalTransactionId ? { externalTransactionId } : {}),
     });
-    const fail = (code: string, message: string, retryable: boolean, httpStatus: number): AdapterResult<TOutput> => ({
+    const fail = (
+      code: string,
+      message: string,
+      retryable: boolean,
+      httpStatus: number,
+    ): AdapterResult<TOutput> => ({
       success: false,
       error: { code, message, retryable },
       metadata: meta(httpStatus),
     });
 
     if (this.nodeEnv() === 'production' || metadata.environment === 'PRODUCTION') {
-      return fail('INTERNAL_ERROR', 'The simulated banking provider is not allowed in production.', false, 500);
+      return fail(
+        'INTERNAL_ERROR',
+        'The simulated banking provider is not allowed in production.',
+        false,
+        500,
+      );
     }
     if (capability !== BANKING_ANALYSE) {
-      return fail('VALIDATION_ERROR', `Capability ${capability} is not supported by ${this.providerId}.`, false, 422);
+      return fail(
+        'VALIDATION_ERROR',
+        `Capability ${capability} is not supported by ${this.providerId}.`,
+        false,
+        422,
+      );
     }
     const parsed = Input.safeParse(input);
     if (!parsed.success) return fail('VALIDATION_ERROR', 'Bank analysis input is not valid.', false, 422);
@@ -255,7 +296,13 @@ export class MockBankingAdapter implements BaseAdapter<MockBankingConfig> {
         outcome = toAnalysisOutcome(syntheticReport(parsed.data.vendorReference, config?.pollResult));
       }
       // INTERNAL_ERROR, not a retryable code: an answer this file cannot read is a permanent failure, never a summary.
-      if (!outcome) return fail('INTERNAL_ERROR', 'The banking provider returned a response that was not recognised.', false, 502);
+      if (!outcome)
+        return fail(
+          'INTERNAL_ERROR',
+          'The banking provider returned a response that was not recognised.',
+          false,
+          502,
+        );
       return { success: true, data: outcome as TOutput, metadata: meta(200, outcome.vendorReference) };
     } catch (err) {
       const n = normalizeExternalError(err);

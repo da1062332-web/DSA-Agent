@@ -68,3 +68,15 @@ describe('Messaging Contracts', () => {
     expect(parsed.recipient.mobile).toBe('+919876543210');
   });
 });
+
+describe('RBI 101O sender name in templates (from 1 January 2027)', () => {
+  it('TEST-MSG-RBI-101O-001 a template names the DSA only through {{companyName}}, spaces inside the braces allowed', async () => {
+    const { templateNamesSender, SENDER_IDENTITY_VARIABLES } = await import('./messaging');
+    expect(templateNamesSender('Hello {{applicantName}}, this is {{companyName}}.')).toBe(true);
+    expect(templateNamesSender('From {{ companyName }} for {{lenderName}}')).toBe(true);
+    expect(templateNamesSender('Hello {{applicantName}}, your status is {{status}}.')).toBe(false);
+    expect(templateNamesSender('From Qloax')).toBe(false);
+    expect(templateNamesSender('{{companyNameX}}')).toBe(false);
+    expect([...SENDER_IDENTITY_VARIABLES]).toEqual(['companyName', 'lenderName']);
+  });
+});

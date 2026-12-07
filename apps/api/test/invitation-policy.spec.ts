@@ -32,7 +32,9 @@ describe('invitation state', () => {
   });
 
   it('TEST-INVPOL-03 an accepted invitation stays ACCEPTED, and a missing or revoked one is NONE', () => {
-    expect(invitationState(record({ status: 'ACCEPTED' }), new Date(invitationExpiry(NOW).getTime() + 1))).toBe('ACCEPTED');
+    expect(
+      invitationState(record({ status: 'ACCEPTED' }), new Date(invitationExpiry(NOW).getTime() + 1)),
+    ).toBe('ACCEPTED');
     expect(invitationState(undefined, NOW)).toBe('NONE');
     expect(invitationState(record({ status: 'REVOKED' }), NOW)).toBe('NONE');
   });

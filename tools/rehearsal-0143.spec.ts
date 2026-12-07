@@ -89,9 +89,7 @@ describe('Rehearsal for migration 0143: lender fee tracking', () => {
 
   it('TEST-MIG-0143-06 dates exactly the fees that reached the lender', () => {
     // PAID and REFUNDED both moved money on a day; EXPECTED and WAIVED never did.
-    expect(migrationSql).toMatch(
-      /CHECK \(\(status IN \('PAID', 'REFUNDED'\)\) = \(paid_on IS NOT NULL\)\)/,
-    );
+    expect(migrationSql).toMatch(/CHECK \(\(status IN \('PAID', 'REFUNDED'\)\) = \(paid_on IS NOT NULL\)\)/);
     expect(migrationSql).toMatch(/paid_on\s+date/);
     expect(verifySql).toContain('a paid or refunded fee is dated, an expected one is not');
   });

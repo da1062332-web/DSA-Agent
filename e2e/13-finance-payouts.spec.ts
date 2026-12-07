@@ -28,11 +28,16 @@ test.describe('Persona 13: Finance & Payout Management (ROLE-FINANCE-EXEC & ROLE
   // No Notion role holds both payout.request and payout.approve, so the QA plan's own case is used: the Commission
   // Approver holds payout.approve, a request it submitted is locked, and a request from the Finance Executive is not.
   // =========================================================================
-  test('TC-FIN-01 QA-CA-001: SOD-03 approver cannot approve a payout request they submitted', async ({ page }) => {
+  test('TC-FIN-01 QA-CA-001: SOD-03 approver cannot approve a payout request they submitted', async ({
+    page,
+  }) => {
     const authPage = new AuthPage(page);
     const payoutPage = new PayoutPage(page);
 
-    await payoutPage.showBanner('Enforcing Payout Maker-Checker', 'The approver holds payout.approve but submitted one request');
+    await payoutPage.showBanner(
+      'Enforcing Payout Maker-Checker',
+      'The approver holds payout.approve but submitted one request',
+    );
 
     const ownRequest = {
       ...mockPayoutRequest,
@@ -47,7 +52,10 @@ test.describe('Persona 13: Finance & Payout Management (ROLE-FINANCE-EXEC & ROLE
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
-        body: JSON.stringify({ data: [mockPayoutRequest, ownRequest], meta: { nextCursor: null, limit: 50 } }),
+        body: JSON.stringify({
+          data: [mockPayoutRequest, ownRequest],
+          meta: { nextCursor: null, limit: 50 },
+        }),
       });
     });
 
@@ -56,7 +64,10 @@ test.describe('Persona 13: Finance & Payout Management (ROLE-FINANCE-EXEC & ROLE
     await payoutPage.switchToApprovalQueue();
 
     const decideIn = (requestId: string) =>
-      page.getByRole('row').filter({ hasText: requestId }).getByRole('button', { name: /Review & Decide \(SOD-03\)/i });
+      page
+        .getByRole('row')
+        .filter({ hasText: requestId })
+        .getByRole('button', { name: /Review & Decide \(SOD-03\)/i });
 
     // 1. The approver's own request is locked although the approver holds payout.approve
     await payoutPage.showBanner('Own Request Locked', 'Submitter cannot approve their own payout (SOD-03)');
@@ -77,7 +88,10 @@ test.describe('Persona 13: Finance & Payout Management (ROLE-FINANCE-EXEC & ROLE
     const authPage = new AuthPage(page);
     const payoutPage = new PayoutPage(page);
 
-    await payoutPage.showBanner('Authorizing Payout as Independent Checker', 'To review payout calculations and approve bank disbursement independently');
+    await payoutPage.showBanner(
+      'Authorizing Payout as Independent Checker',
+      'To review payout calculations and approve bank disbursement independently',
+    );
 
     let currentRequest = { ...mockPayoutRequest };
 
@@ -113,16 +127,25 @@ test.describe('Persona 13: Finance & Payout Management (ROLE-FINANCE-EXEC & ROLE
     await payoutPage.pause(1500);
 
     // 1. Go to "Approval Queue" tab
-    await payoutPage.showBanner('Approval Queue Tab', 'Independent checker reviewing pending payout requests');
+    await payoutPage.showBanner(
+      'Approval Queue Tab',
+      'Independent checker reviewing pending payout requests',
+    );
     await payoutPage.switchToApprovalQueue();
 
     // 2. Approver is NOT the maker (usr_cfo_01 !== usr_finance_01), so button is enabled
-    await payoutPage.showBanner('Open Approval Review', 'Checker opening independent maker-checker payout review');
+    await payoutPage.showBanner(
+      'Open Approval Review',
+      'Checker opening independent maker-checker payout review',
+    );
     await expect(payoutPage.reviewAndDecideBtn).toBeVisible();
     await expect(payoutPage.reviewAndDecideBtn).toBeEnabled();
 
     // 3. Dialog opens and approve
-    await payoutPage.showBanner('Justification Entry', 'Entering decision comment: Verified against lender remittance');
+    await payoutPage.showBanner(
+      'Justification Entry',
+      'Entering decision comment: Verified against lender remittance',
+    );
     await payoutPage.approvePayout('Verified against lender remittance statement; approved for payment.');
 
     // 4. Verify confirmation message
@@ -138,7 +161,10 @@ test.describe('Persona 13: Finance & Payout Management (ROLE-FINANCE-EXEC & ROLE
     const authPage = new AuthPage(page);
     const payoutPage = new PayoutPage(page);
 
-    await payoutPage.showBanner('Recording Bank Settlement & UTR', 'To record official bank reference numbers and mark partner payouts settled');
+    await payoutPage.showBanner(
+      'Recording Bank Settlement & UTR',
+      'To record official bank reference numbers and mark partner payouts settled',
+    );
 
     const approvedRequest = {
       ...mockPayoutRequest,
@@ -176,7 +202,10 @@ test.describe('Persona 13: Finance & Payout Management (ROLE-FINANCE-EXEC & ROLE
     await payoutPage.pause(1500);
 
     // 1. Go to "Payment Recording & Batches" tab
-    await payoutPage.showBanner('Payment Operations Tab', 'Reviewing approved payouts ready for bank dispatch');
+    await payoutPage.showBanner(
+      'Payment Operations Tab',
+      'Reviewing approved payouts ready for bank dispatch',
+    );
     await payoutPage.switchToPaymentTab();
     await expect(page.getByText('pay_req_001')).toBeVisible();
     await payoutPage.pause(1200);
@@ -200,7 +229,10 @@ test.describe('Persona 13: Finance & Payout Management (ROLE-FINANCE-EXEC & ROLE
     await payoutPage.click(payoutPage.submitPaymentBtn, 2000);
 
     // 5. Verify success toast / feedback
-    await payoutPage.showBanner('Payment Recorded', 'Settlement confirmed & encrypted NEFT/RTGS batch generated');
+    await payoutPage.showBanner(
+      'Payment Recorded',
+      'Settlement confirmed & encrypted NEFT/RTGS batch generated',
+    );
     await expect(page.getByText(/Payment recorded for payout/i)).toBeVisible();
     await payoutPage.pause(2500);
     await authPage.logout();
@@ -210,7 +242,10 @@ test.describe('Persona 13: Finance & Payout Management (ROLE-FINANCE-EXEC & ROLE
     const authPage = new AuthPage(page);
     const commissionPage = new CommissionPage(page);
 
-    await commissionPage.showBanner('Governing Commission Plans Dual Control', 'To ensure lender commission schemes require independent checker sign-off before activation');
+    await commissionPage.showBanner(
+      'Governing Commission Plans Dual Control',
+      'To ensure lender commission schemes require independent checker sign-off before activation',
+    );
 
     const mockPlan = {
       id: 'cplan_qa_001',
@@ -287,20 +322,29 @@ test.describe('Persona 13: Finance & Payout Management (ROLE-FINANCE-EXEC & ROLE
     await commissionPage.pause(1500);
 
     // 1. Verify Commission Dashboard loaded
-    await commissionPage.showBanner('Commission Hub Loaded', 'Reviewing lender plans with maker-checker governance');
+    await commissionPage.showBanner(
+      'Commission Hub Loaded',
+      'Reviewing lender plans with maker-checker governance',
+    );
     await expect(page.getByText('Commission Management Hub')).toBeVisible();
     await expect(page.getByText('HDFC Bank').first()).toBeVisible();
     await expect(page.getByText('rset_hl_01').first()).toBeVisible();
     await commissionPage.pause(1200);
 
     // 2. Checker (usr_cfo_01) sees enabled "Approve (SOD-02)" button
-    await commissionPage.showBanner('Independent Plan Review', 'Checker authorizing draft commission plan under SOD-02');
+    await commissionPage.showBanner(
+      'Independent Plan Review',
+      'Checker authorizing draft commission plan under SOD-02',
+    );
     await expect(commissionPage.approvePlanBtn).toBeVisible();
     await expect(commissionPage.approvePlanBtn).toBeEnabled();
     await commissionPage.approvePlan(2000);
 
     // 3. Verify success message and ACTIVE state transition
-    await commissionPage.showBanner('Commission Plan ACTIVE', 'Plan approved and active for tranche calculations');
+    await commissionPage.showBanner(
+      'Commission Plan ACTIVE',
+      'Plan approved and active for tranche calculations',
+    );
     await expect(page.getByText(/approved and marked ACTIVE/i)).toBeVisible();
     await commissionPage.pause(2500);
     await authPage.logout();
@@ -357,13 +401,25 @@ test.describe('Persona 13: Finance & Payout Management (ROLE-FINANCE-EXEC & ROLE
     let slabList = [existingSlab];
 
     await page.route('**/v1/commission-calculations**', async (route) => {
-      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: [], meta: { total: 0 } }) });
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ data: [], meta: { total: 0 } }),
+      });
     });
     await page.route('**/v1/commission-payables**', async (route) => {
-      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: [], meta: { total: 0 } }) });
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ data: [], meta: { total: 0 } }),
+      });
     });
     await page.route('**/v1/recalculation-proposals**', async (route) => {
-      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: [] }) });
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ data: [] }),
+      });
     });
     await page.route('**/v1/lenders**', async (route) => {
       await route.fulfill({
@@ -429,7 +485,10 @@ test.describe('Persona 13: Finance & Payout Management (ROLE-FINANCE-EXEC & ROLE
     await expect(page.getByText('Commission Management Hub')).toBeVisible();
 
     // 1. Open the grid for the draft plan
-    await commissionPage.showBanner('Lender Payout Grid', 'Volume bands decide the rate a tranche is priced at');
+    await commissionPage.showBanner(
+      'Lender Payout Grid',
+      'Volume bands decide the rate a tranche is priced at',
+    );
     await commissionPage.openSlabTab();
     await commissionPage.selectSlabPlan('HDFC Bank');
     await expect(page.getByText('₹0 – ₹5,00,000')).toBeVisible();
@@ -503,7 +562,9 @@ test.describe('Persona 13: Finance & Payout Management (ROLE-FINANCE-EXEC & ROLE
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
-        body: JSON.stringify({ data: [{ id: 'lnd_hdfc', name: 'HDFC Bank', active: true, status: 'ACTIVE' }] }),
+        body: JSON.stringify({
+          data: [{ id: 'lnd_hdfc', name: 'HDFC Bank', active: true, status: 'ACTIVE' }],
+        }),
       });
     });
 

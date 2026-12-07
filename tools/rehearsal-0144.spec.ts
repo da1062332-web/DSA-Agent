@@ -20,12 +20,7 @@ describe('Rehearsal for migration 0144: post-sanction conditions, OTC/PDD items 
   const rollbackSql = readFileSync(path.join(root, 'tools/sql/0144/rollback.sql'), 'utf8');
 
   const NEW_TABLES = ['sanction_condition', 'otc_pdd_item', 'sanction_offer'] as const;
-  const NEW_COLUMNS = [
-    'mandate_status',
-    'mandate_reference',
-    'esign_status',
-    'esign_completed_at',
-  ] as const;
+  const NEW_COLUMNS = ['mandate_status', 'mandate_reference', 'esign_status', 'esign_completed_at'] as const;
 
   /** Statement text only: a rule about SQL should not be satisfied or broken by a comment. */
   const code = (sql: string) =>

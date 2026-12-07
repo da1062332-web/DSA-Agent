@@ -13,9 +13,7 @@ import {
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { fetchVerifications } from './api';
-import type {
-  VerificationRequest,
-} from './types';
+import type { VerificationRequest } from './types';
 import { VerificationCreateDialog } from './VerificationCreateDialog';
 import { FILTER_TYPE_OPTIONS } from './verification-types';
 import { Can } from '../../shell/Can';
@@ -124,7 +122,11 @@ export function VerificationListPage() {
       header: 'Assignee / Branch',
       accessor: (row) => (
         <Box>
-          <UserName id={row.assignedToUserId} fallback="Unassigned" typographyProps={{ fontWeight: 500, variant: 'body2' }} />
+          <UserName
+            id={row.assignedToUserId}
+            fallback="Unassigned"
+            typographyProps={{ fontWeight: 500, variant: 'body2' }}
+          />
           <Typography variant="caption" color="text.secondary" display="block">
             <BranchName id={row.branchId} />
           </Typography>

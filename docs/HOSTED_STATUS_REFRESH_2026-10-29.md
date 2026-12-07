@@ -6,13 +6,13 @@
 
 ## Results
 
-| File | What it checks | Result |
-|---|---|---|
-| `tools/sql/batch/94.verify.sql` | Migration 0094 (eligibility inputs) | 7 of 7 PASS |
-| `tools/sql/batch/95.verify.sql` | Migration 0095 (routine execute hardening) | 3 PASS; INFO: 43 routines executable by `dsa_app` |
-| `tools/sql/batch/96.verify.sql` | Migration 0096 (drop test-login lookups) | 2 of 2 PASS |
-| `tools/sql/batch/97.verify.sql` | Migration 0097 (connector role guard) | Expected FAIL: the three guard triggers and their functions are absent. One open connector-login role assignment. Informational: 0 reserved roles. |
-| `tools/sql/remediation/connector-containment.post-check.sql` | Partner login containment state | Not contained (see below) |
+| File                                                         | What it checks                             | Result                                                                                                                                             |
+| ------------------------------------------------------------ | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tools/sql/batch/94.verify.sql`                              | Migration 0094 (eligibility inputs)        | 7 of 7 PASS                                                                                                                                        |
+| `tools/sql/batch/95.verify.sql`                              | Migration 0095 (routine execute hardening) | 3 PASS; INFO: 43 routines executable by `dsa_app`                                                                                                  |
+| `tools/sql/batch/96.verify.sql`                              | Migration 0096 (drop test-login lookups)   | 2 of 2 PASS                                                                                                                                        |
+| `tools/sql/batch/97.verify.sql`                              | Migration 0097 (connector role guard)      | Expected FAIL: the three guard triggers and their functions are absent. One open connector-login role assignment. Informational: 0 reserved roles. |
+| `tools/sql/remediation/connector-containment.post-check.sql` | Partner login containment state            | Not contained (see below)                                                                                                                          |
 
 ## Partner login state (containment not done)
 

@@ -423,7 +423,9 @@ export function SidebarContent({
                 } else if (e.key === 'ArrowUp') {
                   e.preventDefault();
                   setIsFocused(true);
-                  setHighlightedIndex((prev) => (prev - 1 + suggestions.length) % Math.max(1, suggestions.length));
+                  setHighlightedIndex(
+                    (prev) => (prev - 1 + suggestions.length) % Math.max(1, suggestions.length),
+                  );
                 } else if (e.key === 'Enter') {
                   e.preventDefault();
                   if (suggestions[highlightedIndex]) {
@@ -471,10 +473,7 @@ export function SidebarContent({
           >
             <ClickAwayListener
               onClickAway={(event) => {
-                if (
-                  searchContainerRef.current &&
-                  searchContainerRef.current.contains(event.target as Node)
-                ) {
+                if (searchContainerRef.current && searchContainerRef.current.contains(event.target as Node)) {
                   return;
                 }
                 setIsFocused(false);
@@ -488,7 +487,8 @@ export function SidebarContent({
                   overflowY: 'auto',
                   borderRadius: 2,
                   border: '1px solid #e2e8f0',
-                  boxShadow: '0 12px 30px -4px rgba(15, 23, 42, 0.12), 0 4px 12px -2px rgba(15, 23, 42, 0.08)',
+                  boxShadow:
+                    '0 12px 30px -4px rgba(15, 23, 42, 0.12), 0 4px 12px -2px rgba(15, 23, 42, 0.08)',
                   p: 0.75,
                   bgcolor: '#ffffff',
                 }}
@@ -564,7 +564,9 @@ export function SidebarContent({
                           </ListItemIcon>
                           <ListItemText
                             primary={
-                              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, flexWrap: 'wrap' }}>
+                              <Box
+                                sx={{ display: 'flex', alignItems: 'center', gap: 0.75, flexWrap: 'wrap' }}
+                              >
                                 <Typography
                                   variant="body2"
                                   sx={{ fontWeight: 600, fontSize: 13, color: '#334155' }}
@@ -952,67 +954,114 @@ export function SidebarContent({
 
       {/* Fixed Settings Row at bottom (Always fixed, both in expanded and collapsed modes). Shown to administrators and platform operators only. */}
       {!connectorLogin && (isAdmin || platformRealm) && (
-      <Box
-        sx={{
-          borderTop: '1px solid',
-          borderColor: 'divider',
-          bgcolor: '#ffffff',
-          px: collapsed ? 0.5 : 1.25,
-          py: collapsed ? 0.75 : 0.85,
-          display: 'flex',
-          justifyContent: 'center',
-          alignItems: 'center',
-          flexShrink: 0,
-        }}
-      >
-        {collapsed ? (
-          <Tooltip
-            title={
-              <Box sx={{ p: 0.5, maxWidth: 220 }}>
-                <Typography
-                  variant="caption"
-                  sx={{ fontWeight: 700, color: '#FFFFFF', display: 'block', mb: 0.25 }}
+        <Box
+          sx={{
+            borderTop: '1px solid',
+            borderColor: 'divider',
+            bgcolor: '#ffffff',
+            px: collapsed ? 0.5 : 1.25,
+            py: collapsed ? 0.75 : 0.85,
+            display: 'flex',
+            justifyContent: 'center',
+            alignItems: 'center',
+            flexShrink: 0,
+          }}
+        >
+          {collapsed ? (
+            <Tooltip
+              title={
+                <Box sx={{ p: 0.5, maxWidth: 220 }}>
+                  <Typography
+                    variant="caption"
+                    sx={{ fontWeight: 700, color: '#FFFFFF', display: 'block', mb: 0.25 }}
+                  >
+                    Settings Hub
+                  </Typography>
+                  <Typography
+                    variant="caption"
+                    sx={{ display: 'block', color: '#CBD5E1', fontSize: 11, lineHeight: 1.4 }}
+                  >
+                    Organization, users, access control, system config & security
+                  </Typography>
+                </Box>
+              }
+              placement="right"
+              arrow
+            >
+              <ListItemButton
+                component={NavLink}
+                to="/settings"
+                data-testid="shell.nav.category.settings"
+                onClick={() => onNavigate?.()}
+                sx={{
+                  width: 52,
+                  height: 52,
+                  minHeight: 52,
+                  maxWidth: 52,
+                  p: 0,
+                  justifyContent: 'center',
+                  alignItems: 'center',
+                  borderRadius: '12px',
+                  bgcolor: isSettingsActive ? '#EEF4FA' : 'transparent',
+                  position: 'relative',
+                  transition: 'all 0.15s ease',
+                  '&:hover': {
+                    bgcolor: isSettingsActive ? '#E2ECF6' : '#F1F5F9',
+                  },
+                  ...(isSettingsActive && {
+                    '&::before': {
+                      content: '""',
+                      position: 'absolute',
+                      left: 3,
+                      top: '20%',
+                      bottom: '20%',
+                      width: 3.5,
+                      borderRadius: 2,
+                      bgcolor: '#215988',
+                    },
+                  }),
+                }}
+              >
+                <ListItemIcon
+                  sx={{
+                    minWidth: 0,
+                    justifyContent: 'center',
+                    color: isSettingsActive ? '#215988' : '#64748b',
+                  }}
                 >
-                  Settings Hub
-                </Typography>
-                <Typography
-                  variant="caption"
-                  sx={{ display: 'block', color: '#CBD5E1', fontSize: 11, lineHeight: 1.4 }}
-                >
-                  Organization, users, access control, system config & security
-                </Typography>
-              </Box>
-            }
-            placement="right"
-            arrow
-          >
+                  <SettingsIcon sx={{ fontSize: 24 }} />
+                </ListItemIcon>
+              </ListItemButton>
+            </Tooltip>
+          ) : (
             <ListItemButton
               component={NavLink}
               to="/settings"
-              data-testid="shell.nav.category.settings"
+              data-testid="shell.nav.settings"
               onClick={() => onNavigate?.()}
               sx={{
-                width: 52,
-                height: 52,
-                minHeight: 52,
-                maxWidth: 52,
-                p: 0,
-                justifyContent: 'center',
-                alignItems: 'center',
-                borderRadius: '12px',
-                bgcolor: isSettingsActive ? '#EEF4FA' : 'transparent',
-                position: 'relative',
+                width: '100%',
+                borderRadius: 2,
+                py: 0.75,
+                px: 1.25,
+                bgcolor: isSettingsActive ? '#EEF4FA' : '#ffffff',
+                border: isSettingsActive ? '1px solid #B8D5E7' : '1px solid #e2e8f0',
                 transition: 'all 0.15s ease',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 1.25,
+                position: 'relative',
                 '&:hover': {
-                  bgcolor: isSettingsActive ? '#E2ECF6' : '#F1F5F9',
+                  bgcolor: isSettingsActive ? '#E2ECF6' : '#F8FAFC',
+                  borderColor: isSettingsActive ? '#B8D5E7' : '#CBD5E1',
                 },
                 ...(isSettingsActive && {
                   '&::before': {
                     content: '""',
                     position: 'absolute',
-                    left: 3,
-                    top: '20%',
-                    bottom: '20%',
+                    left: 0,
+                    top: '18%',
+                    bottom: '18%',
                     width: 3.5,
                     borderRadius: 2,
                     bgcolor: '#215988',
@@ -1020,75 +1069,28 @@ export function SidebarContent({
                 }),
               }}
             >
-              <ListItemIcon
-                sx={{
-                  minWidth: 0,
-                  justifyContent: 'center',
-                  color: isSettingsActive ? '#215988' : '#64748b',
-                }}
-              >
-                <SettingsIcon sx={{ fontSize: 24 }} />
+              <ListItemIcon sx={{ minWidth: 26, color: isSettingsActive ? '#215988' : '#64748b' }}>
+                <SettingsIcon sx={{ fontSize: 20 }} />
               </ListItemIcon>
+              <ListItemText
+                primary="Settings"
+                secondary="Admin, RBAC & Configuration"
+                primaryTypographyProps={{
+                  fontWeight: isSettingsActive ? 700 : 600,
+                  fontSize: 13,
+                  color: isSettingsActive ? '#215988' : '#1e293b',
+                }}
+                secondaryTypographyProps={{
+                  fontSize: 10.5,
+                  color: '#64748b',
+                  whiteSpace: 'nowrap',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                }}
+              />
             </ListItemButton>
-          </Tooltip>
-        ) : (
-          <ListItemButton
-            component={NavLink}
-            to="/settings"
-            data-testid="shell.nav.settings"
-            onClick={() => onNavigate?.()}
-            sx={{
-              width: '100%',
-              borderRadius: 2,
-              py: 0.75,
-              px: 1.25,
-              bgcolor: isSettingsActive ? '#EEF4FA' : '#ffffff',
-              border: isSettingsActive ? '1px solid #B8D5E7' : '1px solid #e2e8f0',
-              transition: 'all 0.15s ease',
-              display: 'flex',
-              alignItems: 'center',
-              gap: 1.25,
-              position: 'relative',
-              '&:hover': {
-                bgcolor: isSettingsActive ? '#E2ECF6' : '#F8FAFC',
-                borderColor: isSettingsActive ? '#B8D5E7' : '#CBD5E1',
-              },
-              ...(isSettingsActive && {
-                '&::before': {
-                  content: '""',
-                  position: 'absolute',
-                  left: 0,
-                  top: '18%',
-                  bottom: '18%',
-                  width: 3.5,
-                  borderRadius: 2,
-                  bgcolor: '#215988',
-                },
-              }),
-            }}
-          >
-            <ListItemIcon sx={{ minWidth: 26, color: isSettingsActive ? '#215988' : '#64748b' }}>
-              <SettingsIcon sx={{ fontSize: 20 }} />
-            </ListItemIcon>
-            <ListItemText
-              primary="Settings"
-              secondary="Admin, RBAC & Configuration"
-              primaryTypographyProps={{
-                fontWeight: isSettingsActive ? 700 : 600,
-                fontSize: 13,
-                color: isSettingsActive ? '#215988' : '#1e293b',
-              }}
-              secondaryTypographyProps={{
-                fontSize: 10.5,
-                color: '#64748b',
-                whiteSpace: 'nowrap',
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-              }}
-            />
-          </ListItemButton>
-        )}
-      </Box>
+          )}
+        </Box>
       )}
     </Box>
   );

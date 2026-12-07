@@ -704,8 +704,9 @@ describe('DSA CRM — Comprehensive End-to-End Demo Data Verification for All Pi
           code: 'disbursal_notice',
           channel: 'EMAIL',
           category: 'TRANSACTIONAL',
-          body: 'Dear {{customerName}}, your loan of Rs. {{amount}} under Account {{loanAccount}} is disbursed.',
+          body: 'Dear {{customerName}}, {{companyName}} here: your loan of Rs. {{amount}} under Account {{loanAccount}} is disbursed.',
           variables: [
+            { name: 'companyName', required: false },
             { name: 'customerName', required: true },
             { name: 'amount', required: true },
             { name: 'loanAccount', required: true },
@@ -720,7 +721,15 @@ describe('DSA CRM — Comprehensive End-to-End Demo Data Verification for All Pi
       // Step 1b: a different person approves the draft (independent review). The author cannot approve it.
       const checkerApp = express();
       checkerApp.use(express.json());
-      checkerApp.use(fakeAuth(testPrincipal({ id: 'usr_demo_checker', tenantId: DEMO_TENANT_ID, grants: [{ code: 'config.manage', scope: 'TENANT', branchIds: [] }] })));
+      checkerApp.use(
+        fakeAuth(
+          testPrincipal({
+            id: 'usr_demo_checker',
+            tenantId: DEMO_TENANT_ID,
+            grants: [{ code: 'config.manage', scope: 'TENANT', branchIds: [] }],
+          }),
+        ),
+      );
       checkerApp.use('/v1', createMessagingRouter(createTestDeps({ txRunner: dummyTxRunner }), msgService));
       checkerApp.use(errorHandler());
       const approveRes = await request(checkerApp).post(`/v1/message-templates/${tplRes.body.id}/approval`);
@@ -780,7 +789,10 @@ describe('DSA CRM — Comprehensive End-to-End Demo Data Verification for All Pi
         .post('/public/v1/webhooks/messaging/TEST_SES/conn_default')
         .set(
           'x-provider-signature',
-          crypto.createHmac('sha256', MessagingService.TEST_DEFAULT_SIGNING_SECRET).update(JSON.stringify(receipt)).digest('hex'),
+          crypto
+            .createHmac('sha256', MessagingService.TEST_DEFAULT_SIGNING_SECRET)
+            .update(JSON.stringify(receipt))
+            .digest('hex'),
         )
         .send(receipt);
 

@@ -180,7 +180,11 @@ const EnvSchema = z
         'DOCUMENT_S3_SECRET_ACCESS_KEY',
       ] as const) {
         if (!env[name]) {
-          ctx.addIssue({ code: z.ZodIssueCode.custom, path: [name], message: 'is required when DOCUMENT_STORE is s3' });
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: [name],
+            message: 'is required when DOCUMENT_STORE is s3',
+          });
         }
       }
     }

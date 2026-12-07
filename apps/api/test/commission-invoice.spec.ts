@@ -3,7 +3,14 @@
 // The acceptance criterion in the spec is "expected equals invoiced to the paisa", so every total here is asserted
 // exactly. The other two things under test are statutory: the invoice number must satisfy CGST Rule 46(b), and TDS
 // must never reduce the invoice value.
-import { AppError, type Authz, type CommissionPort, type EarnedCommissionLine, type RequestContext, type Tx } from '@dsa/contracts';
+import {
+  AppError,
+  type Authz,
+  type CommissionPort,
+  type EarnedCommissionLine,
+  type RequestContext,
+  type Tx,
+} from '@dsa/contracts';
 import { describe, expect, it } from 'vitest';
 import { InMemoryInvoiceRepository } from '../src/modules/invoices/repository';
 import { financialYearLabel, InvoiceService } from '../src/modules/invoices/service';
@@ -21,7 +28,7 @@ const authz: Authz = {
   },
   requireOnRecord() {},
   requireStepUp() {},
-  scopeFilter: (<QB,>(_c: unknown, _p: unknown, qb: QB) => qb) as Authz['scopeFilter'],
+  scopeFilter: (<QB>(_c: unknown, _p: unknown, qb: QB) => qb) as Authz['scopeFilter'],
 };
 
 const ctx = (): RequestContext => ({
@@ -50,7 +57,9 @@ const line = (over: Partial<EarnedCommissionLine> = {}): EarnedCommissionLine =>
   ...over,
 });
 
-function harness(opts: { lines?: EarnedCommissionLine[]; treatment?: 'FORWARD_CHARGE' | 'RCM_RECIPIENT_PAYS' } = {}) {
+function harness(
+  opts: { lines?: EarnedCommissionLine[]; treatment?: 'FORWARD_CHARGE' | 'RCM_RECIPIENT_PAYS' } = {},
+) {
   const repository = new InMemoryInvoiceRepository();
   const commissionPort: CommissionPort = {
     async listEarnedForMonth() {
@@ -71,7 +80,10 @@ function harness(opts: { lines?: EarnedCommissionLine[]; treatment?: 'FORWARD_CH
 describe('P2-01 monthly commission invoice', () => {
   it('TC-COM-INV-01 the spec example: 4,000 commission, 18% GST added, 2% TDS shown but not subtracted', async () => {
     const { service } = harness();
-    const invoice = await service.buildLenderCommissionInvoice(tx, ctx(), { lenderId: LENDER, month: '2026-11' });
+    const invoice = await service.buildLenderCommissionInvoice(tx, ctx(), {
+      lenderId: LENDER,
+      month: '2026-11',
+    });
 
     expect(invoice.amount).toBe(4000);
     expect(invoice.taxFields?.gstAmount).toBe(720); // 18% of 4,000
@@ -83,7 +95,10 @@ describe('P2-01 monthly commission invoice', () => {
   it('TC-COM-INV-02 under reverse charge the invoice carries no GST at all', async () => {
     // Notification 13/2017-CT(R) Sl. No. 11: an individual or proprietorship DSA billing a bank or NBFC.
     const { service } = harness({ treatment: 'RCM_RECIPIENT_PAYS' });
-    const invoice = await service.buildLenderCommissionInvoice(tx, ctx(), { lenderId: LENDER, month: '2026-11' });
+    const invoice = await service.buildLenderCommissionInvoice(tx, ctx(), {
+      lenderId: LENDER,
+      month: '2026-11',
+    });
 
     expect(invoice.taxFields?.gstAmount).toBe(0);
     expect(invoice.taxFields?.taxTreatment).toBe('RCM_RECIPIENT_PAYS');
@@ -93,7 +108,10 @@ describe('P2-01 monthly commission invoice', () => {
 
   it('TC-COM-INV-03 the number satisfies CGST Rule 46(b)', async () => {
     const { service } = harness();
-    const invoice = await service.buildLenderCommissionInvoice(tx, ctx(), { lenderId: LENDER, month: '2026-11' });
+    const invoice = await service.buildLenderCommissionInvoice(tx, ctx(), {
+      lenderId: LENDER,
+      month: '2026-11',
+    });
 
     expect(invoice.number).toBe('CI/26-27/000001');
     expect(invoice.number.length).toBeLessThanOrEqual(16);
@@ -103,8 +121,14 @@ describe('P2-01 monthly commission invoice', () => {
 
   it('TC-COM-INV-04 numbers run consecutively within a financial year', async () => {
     const { service } = harness();
-    const first = await service.buildLenderCommissionInvoice(tx, ctx(), { lenderId: LENDER, month: '2026-11' });
-    const second = await service.buildLenderCommissionInvoice(tx, ctx(), { lenderId: 'lnd_other', month: '2026-11' });
+    const first = await service.buildLenderCommissionInvoice(tx, ctx(), {
+      lenderId: LENDER,
+      month: '2026-11',
+    });
+    const second = await service.buildLenderCommissionInvoice(tx, ctx(), {
+      lenderId: 'lnd_other',
+      month: '2026-11',
+    });
 
     expect(first.number).toBe('CI/26-27/000001');
     expect(second.number).toBe('CI/26-27/000002');
@@ -144,7 +168,10 @@ describe('P2-01 monthly commission invoice', () => {
         line({ grossAmount: '7891.01' }),
       ],
     });
-    const invoice = await service.buildLenderCommissionInvoice(tx, ctx(), { lenderId: LENDER, month: '2026-11' });
+    const invoice = await service.buildLenderCommissionInvoice(tx, ctx(), {
+      lenderId: LENDER,
+      month: '2026-11',
+    });
 
     expect(invoice.amount).toBe(9125.87);
     expect(invoice.taxFields?.gstAmount).toBe(1642.66); // 18% of 9,125.87 = 1642.6566, half-up
@@ -153,7 +180,10 @@ describe('P2-01 monthly commission invoice', () => {
   it('TC-COM-INV-09 the invoice records every calculation it bills, so the export can trace it', async () => {
     const lines = [line(), line(), line()];
     const { service } = harness({ lines });
-    const invoice = await service.buildLenderCommissionInvoice(tx, ctx(), { lenderId: LENDER, month: '2026-11' });
+    const invoice = await service.buildLenderCommissionInvoice(tx, ctx(), {
+      lenderId: LENDER,
+      month: '2026-11',
+    });
 
     expect(invoice.calculationIds).toEqual(lines.map((l) => l.calculationId));
     expect(invoice.periodMonth).toBe('2026-11');

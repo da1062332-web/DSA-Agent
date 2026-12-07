@@ -3,7 +3,6 @@ import { PERSONAS, apiErrorBody } from './helpers/mock-session';
 import { AuthPage, VerificationPage } from './pages';
 
 test.describe('Persona 09: Document Verifier (ROLE-DOC-VERIFIER)', () => {
-
   // =========================================================================
   // TC-DV-01: Verification Case Initiation & Checklist Attestation
   // (Notion QA Plan Module 09 Steps 1-4, MOD-VRF, CMP-VRF.01)
@@ -55,7 +54,10 @@ test.describe('Persona 09: Document Verifier (ROLE-DOC-VERIFIER)', () => {
 
     // 1. Visit Verifications queue via Page Object
     await authPage.loginAs(PERSONAS.docVerifier, '/verifications');
-    await vrfPage.showBanner('Reviewing Document Verification Queue', 'To inspect applicant documents and record checklist item verifications');
+    await vrfPage.showBanner(
+      'Reviewing Document Verification Queue',
+      'To inspect applicant documents and record checklist item verifications',
+    );
     await vrfPage.pause(1500);
     await expect(page.getByText('vrf_case_001')).toBeVisible();
 
@@ -92,7 +94,9 @@ test.describe('Persona 09: Document Verifier (ROLE-DOC-VERIFIER)', () => {
   // rejected, and allowed once every mandatory item is resolved
   // (Notion QA Plan Module 09 steps 3-7: "mandatory checks gate completion as specified")
   // =========================================================================
-  test('TC-DV-02 QA-DV-001: completion blocked while a mandatory checklist item is rejected', async ({ page }) => {
+  test('TC-DV-02 QA-DV-001: completion blocked while a mandatory checklist item is rejected', async ({
+    page,
+  }) => {
     const authPage = new AuthPage(page);
     const vrfPage = new VerificationPage(page);
 
@@ -182,7 +186,12 @@ test.describe('Persona 09: Document Verifier (ROLE-DOC-VERIFIER)', () => {
 
     // 5. Reject the unreadable document with a structured reason code
     await vrfPage.showBanner('Reject Invalid Document', 'Verdict REJECTED with reason code ILLEGIBLE');
-    await vrfPage.attestChecklistItem(INVALID, 'REJECTED', 'Document is unreadable and blurry', 'Illegible / Blurry');
+    await vrfPage.attestChecklistItem(
+      INVALID,
+      'REJECTED',
+      'Document is unreadable and blurry',
+      'Illegible / Blurry',
+    );
     await expect(page.getByText(`Checklist item ${INVALID} marked as REJECTED!`)).toBeVisible();
     expect(attestations.get(INVALID)).toEqual({ status: 'REJECTED', rejectReason: 'ILLEGIBLE' });
 
@@ -197,7 +206,9 @@ test.describe('Persona 09: Document Verifier (ROLE-DOC-VERIFIER)', () => {
     await vrfPage.showBanner('Completion Gate', 'Finalizing with a rejected mandatory document must fail');
     await vrfPage.type(vrfPage.findingsField, 'Address and income proofs verified; one document unreadable.');
     await vrfPage.click(vrfPage.submitVerdictBtn, 2000);
-    await expect(page.getByText(`Mandatory checklist item ${INVALID} is not accepted or waived.`)).toBeVisible();
+    await expect(
+      page.getByText(`Mandatory checklist item ${INVALID} is not accepted or waived.`),
+    ).toBeVisible();
     await expect(page.getByText(/successfully finalized/i)).toHaveCount(0);
     expect(completeCalls).toBe(1);
     await vrfPage.click(page.getByRole('dialog').getByRole('button', { name: 'Cancel' }), 800);
@@ -224,7 +235,10 @@ test.describe('Persona 09: Document Verifier (ROLE-DOC-VERIFIER)', () => {
     const vrfPage = new VerificationPage(page);
 
     await authPage.loginAs(PERSONAS.docVerifier, '/sanctions');
-    await vrfPage.showBanner('Enforcing Document Verifier Boundaries', 'To ensure Verifiers cannot record sanctions, configure commission, or approve payouts');
+    await vrfPage.showBanner(
+      'Enforcing Document Verifier Boundaries',
+      'To ensure Verifiers cannot record sanctions, configure commission, or approve payouts',
+    );
     await vrfPage.pause(1200);
 
     // 1. Verify Document Verifier cannot access Sanctions & Disbursements

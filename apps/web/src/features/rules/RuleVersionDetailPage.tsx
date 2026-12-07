@@ -382,7 +382,12 @@ export function RuleVersionDetailPage() {
 
             {isReview && (
               <Can action="rule.approve">
-                <Button variant="contained" color="warning" disabled={ownVersion} onClick={() => setReviewOpen(true)}>
+                <Button
+                  variant="contained"
+                  color="warning"
+                  disabled={ownVersion}
+                  onClick={() => setReviewOpen(true)}
+                >
                   Review / Approve (SOD-01)
                 </Button>
               </Can>
@@ -573,7 +578,11 @@ export function RuleVersionDetailPage() {
                 Version Audit & Lineage
               </Typography>
               <Typography variant="caption" color="text.secondary" display="block">
-                Created By: <UserName id={version.createdBy} typographyProps={{ variant: 'caption', color: 'text.secondary' }} />
+                Created By:{' '}
+                <UserName
+                  id={version.createdBy}
+                  typographyProps={{ variant: 'caption', color: 'text.secondary' }}
+                />
               </Typography>
               {(version.editors || []).length > 0 && (
                 <Typography variant="caption" color="text.secondary" display="block">
@@ -588,17 +597,30 @@ export function RuleVersionDetailPage() {
               )}
               {version.submittedBy && (
                 <Typography variant="caption" color="text.secondary" display="block">
-                  Submitted By: <UserName id={version.submittedBy} typographyProps={{ variant: 'caption', color: 'text.secondary' }} />
+                  Submitted By:{' '}
+                  <UserName
+                    id={version.submittedBy}
+                    typographyProps={{ variant: 'caption', color: 'text.secondary' }}
+                  />
                 </Typography>
               )}
               {version.publishedBy && (
                 <Typography variant="caption" color="text.secondary" display="block">
-                  Published By: <UserName id={version.publishedBy} typographyProps={{ variant: 'caption', color: 'text.secondary' }} />
+                  Published By:{' '}
+                  <UserName
+                    id={version.publishedBy}
+                    typographyProps={{ variant: 'caption', color: 'text.secondary' }}
+                  />
                 </Typography>
               )}
               {version.suspendedBy && (
                 <Typography variant="caption" color="error" display="block">
-                  Suspended By: <UserName id={version.suspendedBy} typographyProps={{ variant: 'caption', color: 'error' }} /> (Reason: {version.suspendReason})
+                  Suspended By:{' '}
+                  <UserName
+                    id={version.suspendedBy}
+                    typographyProps={{ variant: 'caption', color: 'error' }}
+                  />{' '}
+                  (Reason: {version.suspendReason})
                 </Typography>
               )}
             </CardContent>

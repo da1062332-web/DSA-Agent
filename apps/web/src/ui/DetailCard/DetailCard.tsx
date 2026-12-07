@@ -10,14 +10,7 @@ export interface DetailCardProps {
   dataTestId?: string;
 }
 
-export function DetailCard({
-  title,
-  subtitle,
-  actions,
-  badge,
-  children,
-  dataTestId,
-}: DetailCardProps) {
+export function DetailCard({ title, subtitle, actions, badge, children, dataTestId }: DetailCardProps) {
   const hasHeader = Boolean(title || actions || badge);
 
   return (
@@ -35,7 +28,9 @@ export function DetailCard({
     >
       {hasHeader && (
         <>
-          <Box sx={{ px: 2.5, py: 2, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Box
+            sx={{ px: 2.5, py: 2, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}
+          >
             <Box>
               <Stack direction="row" spacing={1.5} alignItems="center">
                 {typeof title === 'string' ? (

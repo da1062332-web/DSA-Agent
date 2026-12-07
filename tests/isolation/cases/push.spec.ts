@@ -37,7 +37,9 @@ describe('TEST-SEC-001 P3-02 push subscriptions', () => {
 
   it("TEST-SEC-001-PUSH-02 tenant B deleting tenant A's subscription is 404 and the row stays", async () => {
     expect((await request(b()).delete(`/v1/me/push-subscriptions/${aSubId}`)).status).toBe(404);
-    const { rows } = await env.admin.query(`select tenant_id from app.push_subscription where id = $1`, [aSubId]);
+    const { rows } = await env.admin.query(`select tenant_id from app.push_subscription where id = $1`, [
+      aSubId,
+    ]);
     expect(rows).toEqual([{ tenant_id: env.A.tenantId }]);
   });
 

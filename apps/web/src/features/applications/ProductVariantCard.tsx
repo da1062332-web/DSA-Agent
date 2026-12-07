@@ -10,7 +10,14 @@ import { useCommand } from '../admin/api';
 import { ErrorAlert } from '../admin/components';
 import type { Application } from './ApplicationsPage';
 import { VariantFields } from './VariantFields';
-import { VARIANT_LABELS, inr, variantBody, variantFormOf, variantProblems, type VariantForm } from './variants';
+import {
+  VARIANT_LABELS,
+  inr,
+  variantBody,
+  variantFormOf,
+  variantProblems,
+  type VariantForm,
+} from './variants';
 
 /** Variant edits follow the loan fields: only while the file is Draft or Documents pending (API EDITABLE_STATUSES). */
 export const canEditVariant = (status: string) => status === 'DRAFT' || status === 'DOCUMENTS_PENDING';
@@ -63,7 +70,11 @@ export function ProductVariantCard({ app }: { app: Application }) {
               disabled={save.isPending}
             />
             <Stack direction="row" spacing={1} justifyContent="flex-end" sx={{ mt: 2 }}>
-              <AppButton variant="ghost" onClick={() => (setForm(null), setTried(false))} disabled={save.isPending}>
+              <AppButton
+                variant="ghost"
+                onClick={() => (setForm(null), setTried(false))}
+                disabled={save.isPending}
+              >
                 Cancel
               </AppButton>
               <AppButton

@@ -73,7 +73,19 @@ describe('audit payload redaction (TASK-105 / MOD-AUD)', () => {
     expect(r.authorizedBy).toBe('usr_01');
     expect(r.companyName).toBe('Synthetic Pvt Ltd');
     expect(r.spanCount).toBe(3);
-    for (const k of ['pin', 'pinHash', 'authToken', 'accessToken', 'refresh_token', 'apiKey', 'private_key', 'accountNumber', 'card_number', 'panMasked', 'clientSecret']) {
+    for (const k of [
+      'pin',
+      'pinHash',
+      'authToken',
+      'accessToken',
+      'refresh_token',
+      'apiKey',
+      'private_key',
+      'accountNumber',
+      'card_number',
+      'panMasked',
+      'clientSecret',
+    ]) {
       expect(r[k], k).toBe('[REDACTED]');
     }
   });

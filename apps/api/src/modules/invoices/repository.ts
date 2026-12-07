@@ -92,7 +92,12 @@ export interface InvoiceRepository {
   /** P0-06 accounting export: every invoice dated in the month, both directions. */
   listInvoicesBetween(tx: Tx, tenantId: string, fromDate: string, toDate: string): Promise<InvoiceRecord[]>;
   /** P0-06 accounting export: partner payouts in the month, from the connector statement ledger. */
-  listPayoutEntriesBetween(tx: Tx, tenantId: string, fromDate: string, toDate: string): Promise<LedgerEntryRecord[]>;
+  listPayoutEntriesBetween(
+    tx: Tx,
+    tenantId: string,
+    fromDate: string,
+    toDate: string,
+  ): Promise<LedgerEntryRecord[]>;
   getOpeningBalance(tx: Tx, tenantId: string, connectorId: string, beforeDate: string): Promise<number>;
   getConnectorCommissionPayables(
     tx: Tx,

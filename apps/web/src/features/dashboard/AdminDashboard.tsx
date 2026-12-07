@@ -1,16 +1,6 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import {
-  Box,
-  Button,
-  Card,
-  CardContent,
-  Chip,
-  Grid,
-  Paper,
-  Stack,
-  Typography,
-} from '@mui/material';
+import { Box, Button, Card, CardContent, Chip, Grid, Paper, Stack, Typography } from '@mui/material';
 import { GuardedRouterLink as RouterLink } from '../../shell/GuardedRouterLink';
 import { hasPermission, useMe } from '../../api/useMe';
 import { PLATFORM_TENANT_ID } from '@dsa/contracts';
@@ -20,12 +10,7 @@ import type { Application } from '../applications/ApplicationsPage';
 import { fetchBranches, fetchUsers } from '../users/api';
 import { fetchLeads } from '../leads/api';
 import { searchAuditEvents } from '../audit/api';
-import {
-  DashboardDateFilter,
-  type DateRangeScope,
-  KpiMetricCard,
-  PipelineFunnelChart,
-} from './components';
+import { DashboardDateFilter, type DateRangeScope, KpiMetricCard, PipelineFunnelChart } from './components';
 import { NotSet } from '../../ui/NotSet';
 import { DsaDashboardCards } from './dsa/DsaDashboardCards';
 
@@ -106,9 +91,7 @@ export function AdminDashboard({ role }: AdminDashboardProps) {
   const auditEvents = auditData?.data ?? [];
 
   // Funnel calculations
-  const newAppsCount = applications.filter(
-    (a) => a.status === 'DRAFT' || a.status === 'SUBMITTED',
-  ).length;
+  const newAppsCount = applications.filter((a) => a.status === 'DRAFT' || a.status === 'SUBMITTED').length;
   const underReviewCount = applications.filter((a) => a.status === 'UNDER_REVIEW').length;
   const sanctionedCount = applications.filter((a) => a.status === 'SANCTIONED').length;
   const disbursedCount = applications.filter(
@@ -116,7 +99,9 @@ export function AdminDashboard({ role }: AdminDashboardProps) {
   ).length;
 
   const disbursedTotal = applications
-    .filter((a) => a.status === 'DISBURSED' || a.status === 'SANCTIONED' || a.status === 'PARTIALLY_DISBURSED')
+    .filter(
+      (a) => a.status === 'DISBURSED' || a.status === 'SANCTIONED' || a.status === 'PARTIALLY_DISBURSED',
+    )
     .reduce((sum, a) => sum + (Number(a.requestedAmount) || 0), 0);
 
   // Administration module cards (preserving complete operational access for executives)
@@ -247,12 +232,7 @@ export function AdminDashboard({ role }: AdminDashboardProps) {
             <Typography variant="h5" fontWeight={700} sx={{ letterSpacing: '-0.02em' }}>
               {roleTitle} Command Center
             </Typography>
-            <Chip
-              label={roleTitle}
-              color="primary"
-              size="small"
-              sx={{ fontWeight: 700, fontSize: 11 }}
-            />
+            <Chip label={roleTitle} color="primary" size="small" sx={{ fontWeight: 700, fontSize: 11 }} />
             <Chip
               label="● Tenant Active"
               color="success"
@@ -262,12 +242,19 @@ export function AdminDashboard({ role }: AdminDashboardProps) {
             />
           </Stack>
           <Typography variant="body2" color="text.secondary">
-            Comprehensive tenant governance, branch network oversight, staff access control, and operational metrics.
+            Comprehensive tenant governance, branch network oversight, staff access control, and operational
+            metrics.
           </Typography>
         </Box>
         <Stack direction="row" spacing={1.5} alignItems="center" flexWrap="wrap">
           <DashboardDateFilter value={dateScope} onChange={setDateScope} />
-          <Button variant="contained" color="primary" component={RouterLink} to="/users" sx={{ fontWeight: 700 }}>
+          <Button
+            variant="contained"
+            color="primary"
+            component={RouterLink}
+            to="/users"
+            sx={{ fontWeight: 700 }}
+          >
             Manage Staff
           </Button>
           <Button variant="outlined" component={RouterLink} to="/admin/branches">
@@ -435,11 +422,18 @@ export function AdminDashboard({ role }: AdminDashboardProps) {
                 }}
               >
                 <CardContent sx={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
-                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 1 }}>
+                  <Box
+                    sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 1 }}
+                  >
                     <Typography variant="subtitle1" fontWeight={700}>
                       {card.title}
                     </Typography>
-                    <Chip label={card.badge} size="small" variant="outlined" sx={{ fontWeight: 600, fontSize: 11 }} />
+                    <Chip
+                      label={card.badge}
+                      size="small"
+                      variant="outlined"
+                      sx={{ fontWeight: 600, fontSize: 11 }}
+                    />
                   </Box>
                   <Typography variant="body2" color="text.secondary" sx={{ flex: 1, mb: 2 }}>
                     {card.desc}

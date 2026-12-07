@@ -137,10 +137,7 @@ function DetailsCard({
           Details
         </Typography>
         <Typography variant="body2" sx={{ mb: 2 }}>
-          <strong>Lender:</strong>{' '}
-          <RecordLink to={`/lenders/${product.lenderId}`}>
-            {lenderName}
-          </RecordLink>
+          <strong>Lender:</strong> <RecordLink to={`/lenders/${product.lenderId}`}>{lenderName}</RecordLink>
         </Typography>
         <ErrorAlert error={save.error} />
         <FieldGrid minColumnWidth={260} spanNonFields>
@@ -343,9 +340,21 @@ function VersionsCard({
             columns={[
               { id: 'no', header: 'No.', render: (v) => v.versionNo },
               { id: 'effective', header: 'Effective from', render: (v) => formatDate(v.effectiveFrom) },
-              { id: 'amount', header: 'Amount', render: (v) => `${v.currency} ${v.amountMin} – ${v.amountMax}` },
-              { id: 'tenure', header: 'Tenure', render: (v) => `${v.tenureMinMonths}–${v.tenureMaxMonths} months` },
-              { id: 'rate', header: 'Illustrative rate', render: (v) => v.illustrativeRateText ?? <NotSet /> },
+              {
+                id: 'amount',
+                header: 'Amount',
+                render: (v) => `${v.currency} ${v.amountMin} – ${v.amountMax}`,
+              },
+              {
+                id: 'tenure',
+                header: 'Tenure',
+                render: (v) => `${v.tenureMinMonths}–${v.tenureMaxMonths} months`,
+              },
+              {
+                id: 'rate',
+                header: 'Illustrative rate',
+                render: (v) => v.illustrativeRateText ?? <NotSet />,
+              },
               { id: 'fee', header: 'Fee', render: (v) => v.feeText ?? <NotSet /> },
               {
                 id: 'status',
@@ -434,7 +443,9 @@ function NewVersionDialog({ productId, onClose }: { productId: string; onClose: 
               value={tenureMin}
               onChange={(e) => setTenureMin(e.target.value.replace(/[^0-9]/g, ''))}
               inputProps={{ min: 1 }}
-              onKeyDown={(e) => { if (e.key === '-' || e.key === 'e' || e.key === 'E') e.preventDefault(); }}
+              onKeyDown={(e) => {
+                if (e.key === '-' || e.key === 'e' || e.key === 'E') e.preventDefault();
+              }}
               fullWidth
             />
             <TextField
@@ -443,7 +454,9 @@ function NewVersionDialog({ productId, onClose }: { productId: string; onClose: 
               value={tenureMax}
               onChange={(e) => setTenureMax(e.target.value.replace(/[^0-9]/g, ''))}
               inputProps={{ min: 1 }}
-              onKeyDown={(e) => { if (e.key === '-' || e.key === 'e' || e.key === 'E') e.preventDefault(); }}
+              onKeyDown={(e) => {
+                if (e.key === '-' || e.key === 'e' || e.key === 'E') e.preventDefault();
+              }}
               error={tenureMax !== '' && tMax < tMin}
               helperText={tenureMax !== '' && tMax < tMin ? 'Must be at least the minimum.' : undefined}
               fullWidth

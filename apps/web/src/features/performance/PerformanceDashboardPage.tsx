@@ -92,7 +92,9 @@ export function PerformanceDashboardPage() {
       id: 'disbursed',
       header: 'Disbursed Amount',
       align: 'right',
-      render: (row) => <Typography sx={{ fontWeight: 600 }}>{formatCurrency(row.disbursementAmount)}</Typography>,
+      render: (row) => (
+        <Typography sx={{ fontWeight: 600 }}>{formatCurrency(row.disbursementAmount)}</Typography>
+      ),
     },
     {
       id: 'target',
@@ -125,12 +127,13 @@ export function PerformanceDashboardPage() {
       id: 'action',
       header: 'Action',
       align: 'center',
-      render: (row) =>
+      render: (row) => (
         <RowAction allowed={row.dimensionType === 'BRANCH'}>
           <Button size="small" variant="text" onClick={() => handleBranchFilter(row.dimensionId)}>
             Drill Down
           </Button>
-        </RowAction>,
+        </RowAction>
+      ),
     },
   ];
 
@@ -200,20 +203,28 @@ export function PerformanceDashboardPage() {
               value={dashboard.summary.leads.actual.toLocaleString()}
               format="raw"
               subtext={`Target: ${
-                dashboard.summary.leads.target !== null ? dashboard.summary.leads.target.toLocaleString() : 'None'
+                dashboard.summary.leads.target !== null
+                  ? dashboard.summary.leads.target.toLocaleString()
+                  : 'None'
               }${
                 dashboard.summary.leads.achievementPercentage !== null
                   ? ` · ${dashboard.summary.leads.achievementPercentage}%`
                   : ''
               }`}
-              status={achievementStatus(dashboard.summary.leads.achievementPercentage) === 'success' ? 'success' : 'primary'}
+              status={
+                achievementStatus(dashboard.summary.leads.achievementPercentage) === 'success'
+                  ? 'success'
+                  : 'primary'
+              }
             />
             <StatCard
               title="SANCTIONS ISSUED"
               value={dashboard.summary.sanctions.count}
               format="number"
               subtext={`Value: ${formatCurrency(dashboard.summary.sanctions.amount)} · Target: ${
-                dashboard.summary.sanctions.targetCount !== null ? dashboard.summary.sanctions.targetCount : 'None'
+                dashboard.summary.sanctions.targetCount !== null
+                  ? dashboard.summary.sanctions.targetCount
+                  : 'None'
               }${
                 dashboard.summary.sanctions.achievementPercentage !== null
                   ? ` · ${dashboard.summary.sanctions.achievementPercentage}%`

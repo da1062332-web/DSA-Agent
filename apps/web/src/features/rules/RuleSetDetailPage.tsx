@@ -292,8 +292,16 @@ export function RuleSetDetailPage() {
                 </>
               ),
             },
-            { id: 'status', header: 'Status', render: (ver) => <Chip size="small" label={ver.status} color={getStatusColor(ver.status)} /> },
-            { id: 'hit', header: 'Hit Policy', render: (ver) => <Chip size="small" label={ver.hitPolicy} variant="outlined" /> },
+            {
+              id: 'status',
+              header: 'Status',
+              render: (ver) => <Chip size="small" label={ver.status} color={getStatusColor(ver.status)} />,
+            },
+            {
+              id: 'hit',
+              header: 'Hit Policy',
+              render: (ver) => <Chip size="small" label={ver.hitPolicy} variant="outlined" />,
+            },
             {
               id: 'hash',
               header: 'Content Hash',
@@ -322,9 +330,11 @@ export function RuleSetDetailPage() {
               header: 'Effective Range',
               render: (ver) => (
                 <Typography variant="caption">
-                  {ver.effectiveFrom
-                    ? `${ver.effectiveFrom.slice(0, 10)} → ${ver.effectiveTo ? ver.effectiveTo.slice(0, 10) : 'active'}`
-                    : <NotSet />}
+                  {ver.effectiveFrom ? (
+                    `${ver.effectiveFrom.slice(0, 10)} → ${ver.effectiveTo ? ver.effectiveTo.slice(0, 10) : 'active'}`
+                  ) : (
+                    <NotSet />
+                  )}
                 </Typography>
               ),
             },
@@ -386,7 +396,9 @@ export function RuleSetDetailPage() {
                 {
                   id: 'expected',
                   header: 'Expected Status',
-                  render: (tc) => <Chip size="small" label={tc.expectedStatus} color="primary" variant="outlined" />,
+                  render: (tc) => (
+                    <Chip size="small" label={tc.expectedStatus} color="primary" variant="outlined" />
+                  ),
                 },
                 {
                   id: 'output',
@@ -400,12 +412,20 @@ export function RuleSetDetailPage() {
                 {
                   id: 'active',
                   header: 'Active',
-                  render: (tc) => <Chip size="small" label={tc.active ? 'YES' : 'NO'} color={tc.active ? 'success' : 'default'} />,
+                  render: (tc) => (
+                    <Chip
+                      size="small"
+                      label={tc.active ? 'YES' : 'NO'}
+                      color={tc.active ? 'success' : 'default'}
+                    />
+                  ),
                 },
                 {
                   id: 'created',
                   header: 'Created',
-                  render: (tc) => <Typography variant="caption">{new Date(tc.createdAt).toLocaleDateString()}</Typography>,
+                  render: (tc) => (
+                    <Typography variant="caption">{new Date(tc.createdAt).toLocaleDateString()}</Typography>
+                  ),
                 },
               ]}
             />

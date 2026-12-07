@@ -317,7 +317,9 @@ export function LogActivityForm({
             error={Boolean(fieldErrors.duration)}
             helperText={fieldErrors.duration || 'Optional duration'}
             inputProps={{ min: 0 }}
-            onKeyDown={(e) => { if (e.key === '-' || e.key === 'e' || e.key === 'E') e.preventDefault(); }}
+            onKeyDown={(e) => {
+              if (e.key === '-' || e.key === 'e' || e.key === 'E') e.preventDefault();
+            }}
             data-testid="activity.log-form.duration"
           />
         </Grid>

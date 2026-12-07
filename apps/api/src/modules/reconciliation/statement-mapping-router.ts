@@ -92,8 +92,8 @@ export function registerStatementMappingOpenApi(registry: OpenAPIRegistry): void
     operationId: 'API-REC-020',
     summary: "API-REC-020: Read a lender's statement column mapping",
     description:
-      'How this lender’s remittance statement is read: which column holds what, how it writes dates and how it '
-      + 'writes a reversal. A lender with no mapping is parsed the old way, by inferring columns from the header row.',
+      'How this lender’s remittance statement is read: which column holds what, how it writes dates and how it ' +
+      'writes a reversal. A lender with no mapping is parsed the old way, by inferring columns from the header row.',
     tags: [TAG],
     security: [{ bearerAuth: [] }],
     request: { params: z.object({ lenderId: z.string() }) },
@@ -109,8 +109,8 @@ export function registerStatementMappingOpenApi(registry: OpenAPIRegistry): void
     operationId: 'API-REC-021',
     summary: "API-REC-021: Create or replace a lender's statement column mapping",
     description:
-      'If-Match is required only once a mapping exists; the first save has no version to match. The map must name '
-      + 'every field a statement line cannot be built without, and must not point two columns at the same field.',
+      'If-Match is required only once a mapping exists; the first save has no version to match. The map must name ' +
+      'every field a statement line cannot be built without, and must not point two columns at the same field.',
     tags: [TAG],
     security: [{ bearerAuth: [] }],
     request: {

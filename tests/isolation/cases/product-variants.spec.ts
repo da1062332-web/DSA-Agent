@@ -58,7 +58,11 @@ beforeAll(async () => {
   const line = await request(a)
     .post(`/v1/applications/${draftId}/insurance-lines`)
     .set('Idempotency-Key', 'iso-var-line-0001')
-    .send({ insuranceType: 'CREDIT_LIFE', premium: { amount: '8500.00', currency: 'INR' }, provider: 'Iso Life' });
+    .send({
+      insuranceType: 'CREDIT_LIFE',
+      premium: { amount: '8500.00', currency: 'INR' },
+      provider: 'Iso Life',
+    });
   lineId = line.body.id;
 }, 240_000);
 
@@ -72,8 +76,13 @@ describe('TEST-SEC-001 P4-04 product variants', () => {
   it("TEST-SEC-001-VAR-01 tenant B can neither list nor remove tenant A's insurance line", async () => {
     expect(lineId).toMatch(/^ins_/);
     expect((await request(b()).get(`/v1/applications/${draftId}/insurance-lines`)).status).toBe(404);
-    expect((await request(b()).delete(`/v1/applications/${draftId}/insurance-lines/${lineId}`)).status).toBe(404);
-    const { rows } = await env.admin.query(`select removed_at from app.application_insurance_line where id = $1`, [lineId]);
+    expect((await request(b()).delete(`/v1/applications/${draftId}/insurance-lines/${lineId}`)).status).toBe(
+      404,
+    );
+    const { rows } = await env.admin.query(
+      `select removed_at from app.application_insurance_line where id = $1`,
+      [lineId],
+    );
     expect(rows).toEqual([{ removed_at: null }]);
   });
 

@@ -21,7 +21,12 @@ export const DOB_IN_TEXT = new RegExp(
 );
 
 /** Patterns that identify S3 data in free text. */
-export const S3_FREE_TEXT_PATTERNS: readonly RegExp[] = [PAN_IN_TEXT, AADHAAR_IN_TEXT, ACCOUNT_IN_TEXT, DOB_IN_TEXT];
+export const S3_FREE_TEXT_PATTERNS: readonly RegExp[] = [
+  PAN_IN_TEXT,
+  AADHAAR_IN_TEXT,
+  ACCOUNT_IN_TEXT,
+  DOB_IN_TEXT,
+];
 
 /** True when the text contains a PAN. */
 export const containsPan = (text: string): boolean => PAN_IN_TEXT.test(text);

@@ -9,6 +9,7 @@ import { createApp } from '../src/app';
 import { createTxRunner } from '../src/kernel-min/tx-runner';
 import { createProductionDeps } from '../src/wiring';
 import { startIsolationEnv, type IsolationEnv } from '../../../tests/isolation/harness';
+import { seedActivationCompliance } from './support/connector-compliance';
 import { fakeAuth, testPrincipal } from './support/fake-auth';
 
 let env: IsolationEnv;
@@ -110,6 +111,8 @@ beforeAll(async () => {
   await connector(CK_B, 2);
   await connector(CK_C, 3);
   await connector(CK_T, 4, 'TERMINATED');
+  // RBI 101F (migration 0172): activation also needs a signed undertaking and an agreement in force.
+  await seedActivationCompliance(env.admin, env.A.tenantId, CK_A);
   await q(
     `insert into app.customer (id, tenant_id, party_type, full_name, home_branch_id, created_by, updated_by)
      values ($1, $2, 'INDIVIDUAL', 'KYC Customer', $3, $4, $4)`,

@@ -49,9 +49,7 @@ export async function fetchSupportTenantView(tenantId: string): Promise<SupportT
 }
 
 /** Who has viewed this tenant's set-up through the support view, newest first (platform operators only). */
-export async function fetchSupportViewLog(
-  tenantId: string,
-): Promise<{ data: SupportViewLogEntry[] }> {
+export async function fetchSupportViewLog(tenantId: string): Promise<{ data: SupportViewLogEntry[] }> {
   return apiFetch<{ data: SupportViewLogEntry[] }>(
     `/platform/v1/tenants/${needTenant(tenantId)}/support-view-log`,
   );

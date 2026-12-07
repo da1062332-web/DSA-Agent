@@ -16,7 +16,7 @@ import {
 
 /**
  * Spec 16: Master End-to-End Demonstration Suite
- * 
+ *
  * Demonstrates the complete real-world operational lifecycle for Vaibhav Finserv Private Limited:
  * from Platform Super Admin multi-tenant organisation setup, to staff governance, sales intake,
  * branch queue allocation, RM qualification & atomic conversion, loan operations document sharing,
@@ -24,7 +24,6 @@ import {
  * commission payout approval, and cryptographic audit chain verification.
  */
 test.describe('Master E2E Demonstration Suite: Vaibhav Finserv Lifecycle', () => {
-
   const TENANT_ID = 'ten_01M5V9DW51908MVT3D6P4M7NDA';
   const TENANT_SLUG = 'vaibhav-finserv';
   const LEAD_ID = 'led_demo_kavya_001';
@@ -270,13 +269,55 @@ test.describe('Master E2E Demonstration Suite: Vaibhav Finserv Lifecycle', () =>
         contentType: 'application/json',
         body: JSON.stringify({
           data: [
-            { id: 'rol_admin', code: 'ROLE-TENANT-ADMIN', name: 'Tenant Administrator', isTemplate: true, permissions: ['user.manage'] },
-            { id: 'rol_owner', code: 'ROLE-ORG-OWNER', name: 'Organisation Owner', isTemplate: true, permissions: ['lead.read'] },
-            { id: 'rol_branchmgr', code: 'ROLE-BRANCH-MGR', name: 'Branch Manager', isTemplate: true, permissions: ['lead.read'] },
-            { id: 'rol_rm', code: 'ROLE-RM', name: 'Relationship Manager', isTemplate: true, permissions: ['lead.read'] },
-            { id: 'rol_sales', code: 'ROLE-SALES-EXEC', name: 'Sales Executive', isTemplate: true, permissions: ['lead.create'] },
-            { id: 'rol_loanops', code: 'ROLE-LOAN-OPS', name: 'Loan Operations', isTemplate: true, permissions: ['application.read'] },
-            { id: 'rol_verifier', code: 'ROLE-DOC-VERIFIER', name: 'Document Verifier', isTemplate: true, permissions: ['verification.read'] },
+            {
+              id: 'rol_admin',
+              code: 'ROLE-TENANT-ADMIN',
+              name: 'Tenant Administrator',
+              isTemplate: true,
+              permissions: ['user.manage'],
+            },
+            {
+              id: 'rol_owner',
+              code: 'ROLE-ORG-OWNER',
+              name: 'Organisation Owner',
+              isTemplate: true,
+              permissions: ['lead.read'],
+            },
+            {
+              id: 'rol_branchmgr',
+              code: 'ROLE-BRANCH-MGR',
+              name: 'Branch Manager',
+              isTemplate: true,
+              permissions: ['lead.read'],
+            },
+            {
+              id: 'rol_rm',
+              code: 'ROLE-RM',
+              name: 'Relationship Manager',
+              isTemplate: true,
+              permissions: ['lead.read'],
+            },
+            {
+              id: 'rol_sales',
+              code: 'ROLE-SALES-EXEC',
+              name: 'Sales Executive',
+              isTemplate: true,
+              permissions: ['lead.create'],
+            },
+            {
+              id: 'rol_loanops',
+              code: 'ROLE-LOAN-OPS',
+              name: 'Loan Operations',
+              isTemplate: true,
+              permissions: ['application.read'],
+            },
+            {
+              id: 'rol_verifier',
+              code: 'ROLE-DOC-VERIFIER',
+              name: 'Document Verifier',
+              isTemplate: true,
+              permissions: ['verification.read'],
+            },
           ],
         }),
       });
@@ -501,7 +542,11 @@ test.describe('Master E2E Demonstration Suite: Vaibhav Finserv Lifecycle', () =>
     });
 
     await page.route('**/v1/shares**', async (route) => {
-      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: [] }) });
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ data: [] }),
+      });
     });
 
     let generatedUploadLink: any = null;
@@ -559,7 +604,9 @@ test.describe('Master E2E Demonstration Suite: Vaibhav Finserv Lifecycle', () =>
       'Inspecting modular licenses: MOD-LEAD, MOD-APP, MOD-DOC, MOD-SAN',
     );
     await platformPage.click(page.getByRole('link', { name: TENANT_SLUG }).first(), 1000);
-    await expect(page.getByRole('heading', { name: /Vaibhav Finserv Private Limited/i }).first()).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: /Vaibhav Finserv Private Limited/i }).first(),
+    ).toBeVisible();
     await expect(page.getByText('ap-south-1').first()).toBeVisible();
     await platformPage.pause(1000);
 
@@ -611,7 +658,10 @@ test.describe('Master E2E Demonstration Suite: Vaibhav Finserv Lifecycle', () =>
     await expect(leadPage.heading).toContainText('Create New Lead');
 
     // Test form validations: empty submit & invalid mobile
-    await leadPage.showBanner('Client-Side Validation Checks', 'Testing required field and format validations');
+    await leadPage.showBanner(
+      'Client-Side Validation Checks',
+      'Testing required field and format validations',
+    );
     await leadPage.click(leadPage.submitLeadBtn, 800);
     await expect(page.getByText('Enter the full name (at least 2 characters).')).toBeVisible();
     await leadPage.type(leadPage.mobileInput, '55555');
@@ -620,7 +670,10 @@ test.describe('Master E2E Demonstration Suite: Vaibhav Finserv Lifecycle', () =>
     await leadPage.pause(1000);
 
     // Fill valid applicant details for Kavya Deshmukh
-    await leadPage.showBanner('Entering Synthetic Lead Data', 'Kavya Deshmukh, ₹3,00,000 Personal Loan, Mumbai Central');
+    await leadPage.showBanner(
+      'Entering Synthetic Lead Data',
+      'Kavya Deshmukh, ₹3,00,000 Personal Loan, Mumbai Central',
+    );
     await leadPage.fillLeadForm({
       fullName: 'Kavya Deshmukh',
       mobile: '9876501234',
@@ -640,7 +693,10 @@ test.describe('Master E2E Demonstration Suite: Vaibhav Finserv Lifecycle', () =>
     await leadPage.pause(1200);
 
     // Register Customer Contact Attempt (T-LEAD-01 & T-LEAD-02)
-    await leadPage.showBanner('Registering Customer Contact Attempt', 'Advancing lead state to CONTACT_ATTEMPTED');
+    await leadPage.showBanner(
+      'Registering Customer Contact Attempt',
+      'Advancing lead state to CONTACT_ATTEMPTED',
+    );
     await leadPage.attemptContact(1200);
     await expect(page.getByText('CONTACT_ATTEMPTED', { exact: true })).toBeVisible();
 
@@ -683,7 +739,10 @@ test.describe('Master E2E Demonstration Suite: Vaibhav Finserv Lifecycle', () =>
     await expect(leadPage.heading).toContainText('Kavya Deshmukh');
 
     // Verify duplicate badge is clean
-    await leadPage.showBanner('Verifying Duplicate Check', 'Zero duplicate conflicts detected (Duplicate: NONE)');
+    await leadPage.showBanner(
+      'Verifying Duplicate Check',
+      'Zero duplicate conflicts detected (Duplicate: NONE)',
+    );
     await expect(page.getByTestId('lead.duplicate-flag')).toHaveCount(0);
     await leadPage.pause(1000);
 
@@ -724,7 +783,10 @@ test.describe('Master E2E Demonstration Suite: Vaibhav Finserv Lifecycle', () =>
     await expect(sharingPage.linkItemChips).toHaveCount(1);
     await sharingPage.click(sharingPage.linkItemChips.first(), 800);
 
-    await sharingPage.showBanner('Authorizing Secure Link', 'Attaching PAN Card requirement with OTP protection');
+    await sharingPage.showBanner(
+      'Authorizing Secure Link',
+      'Attaching PAN Card requirement with OTP protection',
+    );
     await sharingPage.click(sharingPage.generateLinkBtn, 1500);
 
     // Verify public upload URL is displayed
@@ -814,7 +876,10 @@ test.describe('Master E2E Demonstration Suite: Vaibhav Finserv Lifecycle', () =>
     await portalPage.pause(1000);
 
     // Submit Valid OTP
-    await portalPage.showBanner('Entering Valid 6-Digit OTP', 'Verifying code "123456" to unlock upload portal');
+    await portalPage.showBanner(
+      'Entering Valid 6-Digit OTP',
+      'Verifying code "123456" to unlock upload portal',
+    );
     await portalPage.verifyOtp('123456', 1500);
 
     // Verify upload portal unlocked
@@ -834,11 +899,17 @@ test.describe('Master E2E Demonstration Suite: Vaibhav Finserv Lifecycle', () =>
     await portalPage.pause(1000);
 
     // Submit upload
-    await portalPage.showBanner('Submitting Encrypted Upload', 'Sending document to server with SHA-256 integrity hash');
+    await portalPage.showBanner(
+      'Submitting Encrypted Upload',
+      'Sending document to server with SHA-256 integrity hash',
+    );
     await portalPage.submitUpload(2000);
 
     // Verify upload success
-    await portalPage.showBanner('Document Upload Successful!', 'Receipt generated & attached to application checklist');
+    await portalPage.showBanner(
+      'Document Upload Successful!',
+      'Receipt generated & attached to application checklist',
+    );
     await expect(customerPage.getByText(/Successfully uploaded/i).first()).toBeVisible();
     await portalPage.pause(2000);
 
@@ -1012,9 +1083,17 @@ test.describe('Master E2E Demonstration Suite: Vaibhav Finserv Lifecycle', () =>
           createdAt: new Date().toISOString(),
         };
         mockSanctions.push(newSanction);
-        await route.fulfill({ status: 201, contentType: 'application/json', body: JSON.stringify({ data: newSanction }) });
+        await route.fulfill({
+          status: 201,
+          contentType: 'application/json',
+          body: JSON.stringify({ data: newSanction }),
+        });
       } else {
-        await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: mockSanctions }) });
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ data: mockSanctions }),
+        });
       }
     });
 
@@ -1035,20 +1114,35 @@ test.describe('Master E2E Demonstration Suite: Vaibhav Finserv Lifecycle', () =>
           createdAt: new Date().toISOString(),
         };
         mockTranches.push(newTranche);
-        await route.fulfill({ status: 201, contentType: 'application/json', body: JSON.stringify({ data: newTranche }) });
+        await route.fulfill({
+          status: 201,
+          contentType: 'application/json',
+          body: JSON.stringify({ data: newTranche }),
+        });
       } else {
-        await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: mockTranches }) });
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ data: mockTranches }),
+        });
       }
     });
 
-    await page.route(new RegExp(`/v1/(sanctions/)?tranches/${TRANCHE_ID}/(verification|verify)`), async (route) => {
-      const tranche = mockTranches[0];
-      if (tranche) {
-        tranche.status = 'VERIFIED';
-        tranche.verifiedBy = 'usr_vaibhav_branchmgr_01';
-      }
-      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: tranche }) });
-    });
+    await page.route(
+      new RegExp(`/v1/(sanctions/)?tranches/${TRANCHE_ID}/(verification|verify)`),
+      async (route) => {
+        const tranche = mockTranches[0];
+        if (tranche) {
+          tranche.status = 'VERIFIED';
+          tranche.verifiedBy = 'usr_vaibhav_branchmgr_01';
+        }
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ data: tranche }),
+        });
+      },
+    );
 
     // -----------------------------------------------------------------------
     // Mock Finance Payouts APIs (SOD-03 Maker-Checker)
@@ -1076,7 +1170,11 @@ test.describe('Master E2E Demonstration Suite: Vaibhav Finserv Lifecycle', () =>
       const url = route.request().url();
       if (url.includes('/approval')) {
         mockPayout.status = 'APPROVED';
-        await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: mockPayout }) });
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ data: mockPayout }),
+        });
       } else {
         await route.fulfill({
           status: 200,
@@ -1222,7 +1320,10 @@ test.describe('Master E2E Demonstration Suite: Vaibhav Finserv Lifecycle', () =>
     await expect(sanctionPage.sanctionsPanel).toBeVisible();
 
     // Record Sanction
-    await sanctionPage.showBanner('Recording Sanction Terms', 'Approved: ₹2,80,000, 36 months, 11.5% fixed rate');
+    await sanctionPage.showBanner(
+      'Recording Sanction Terms',
+      'Approved: ₹2,80,000, 36 months, 11.5% fixed rate',
+    );
     await sanctionPage.recordSanction({
       amount: '280000',
       tenureMonths: '36',
@@ -1231,7 +1332,10 @@ test.describe('Master E2E Demonstration Suite: Vaibhav Finserv Lifecycle', () =>
     await sanctionPage.pause(1200);
 
     // Record Disbursement Tranche #1
-    await sanctionPage.showBanner('Recording Tranche #1 Disbursal', 'Tranche: ₹1,40,000, UTR: UTR-DEMO-20261026-001');
+    await sanctionPage.showBanner(
+      'Recording Tranche #1 Disbursal',
+      'Tranche: ₹1,40,000, UTR: UTR-DEMO-20261026-001',
+    );
     await sanctionPage.recordTranche({
       amount: '140000',
       utr: 'UTR-DEMO-20261026-001',
@@ -1254,7 +1358,10 @@ test.describe('Master E2E Demonstration Suite: Vaibhav Finserv Lifecycle', () =>
 
     const verifyTrancheBtn = sanctionPage.getVerifyTrancheBtn(TRANCHE_ID);
     if (await verifyTrancheBtn.isVisible()) {
-      await sanctionPage.showBanner('Authorizing Tranche Verification', 'Dual-control confirmation on ₹1,40,000 disbursal');
+      await sanctionPage.showBanner(
+        'Authorizing Tranche Verification',
+        'Dual-control confirmation on ₹1,40,000 disbursal',
+      );
       await sanctionPage.click(verifyTrancheBtn, 1000);
       const submitDecisionBtn = page.getByRole('button', { name: 'Submit Decision' });
       if (await submitDecisionBtn.isVisible()) {
@@ -1278,12 +1385,21 @@ test.describe('Master E2E Demonstration Suite: Vaibhav Finserv Lifecycle', () =>
     await expect(page.getByText('Payouts & Settlement Hub')).toBeVisible();
 
     await payoutPage.switchToApprovalQueue();
-    const decideBtn = page.getByRole('row').filter({ hasText: 'pay_req_kavya_001' }).getByRole('button', { name: /Review & Decide/i });
+    const decideBtn = page
+      .getByRole('row')
+      .filter({ hasText: 'pay_req_kavya_001' })
+      .getByRole('button', { name: /Review & Decide/i });
     if (await decideBtn.isVisible()) {
-      await payoutPage.showBanner('Approving Commission Payout', 'Authorizing ₹1,400.00 payout for Kavya Deshmukh tranche');
+      await payoutPage.showBanner(
+        'Approving Commission Payout',
+        'Authorizing ₹1,400.00 payout for Kavya Deshmukh tranche',
+      );
       await payoutPage.click(decideBtn, 1000);
       if (await payoutPage.decisionCommentInput.isVisible()) {
-        await payoutPage.type(payoutPage.decisionCommentInput, 'Approved: Validated against Demo Bank scheduled disbursement tranche');
+        await payoutPage.type(
+          payoutPage.decisionCommentInput,
+          'Approved: Validated against Demo Bank scheduled disbursement tranche',
+        );
       }
       await payoutPage.click(payoutPage.confirmApprovedBtn, 1500);
     }
@@ -1304,11 +1420,17 @@ test.describe('Master E2E Demonstration Suite: Vaibhav Finserv Lifecycle', () =>
     await expect(page.getByText('LOAN_APPLICATION')).toBeVisible();
 
     // Verify cryptographic audit chain integrity
-    await auditPage.showBanner('Executing Merkle Root Verification', 'Cryptographic verification across all events');
+    await auditPage.showBanner(
+      'Executing Merkle Root Verification',
+      'Cryptographic verification across all events',
+    );
     await auditPage.verifyChainIntegrity(1500);
 
     // Verify modal rendered with VERIFIED status
-    await auditPage.showBanner('Audit Integrity Confirmed', '100% Tamper-Evident: Cryptographic status VERIFIED');
+    await auditPage.showBanner(
+      'Audit Integrity Confirmed',
+      '100% Tamper-Evident: Cryptographic status VERIFIED',
+    );
     await expect(page.getByText(/Chain Status:/i)).toBeVisible();
     await expect(page.getByText('VERIFIED', { exact: true }).first()).toBeVisible();
     await auditPage.pause(1500);
@@ -1316,14 +1438,20 @@ test.describe('Master E2E Demonstration Suite: Vaibhav Finserv Lifecycle', () =>
     await auditPage.closeModal();
 
     // Export evidence pack
-    await auditPage.showBanner('Exporting Regulatory Evidence Pack', 'Sealing cryptographic evidence for statutory audit');
+    await auditPage.showBanner(
+      'Exporting Regulatory Evidence Pack',
+      'Sealing cryptographic evidence for statutory audit',
+    );
     await auditPage.exportEvidencePack('RBI Statutory Audit & DPDP Compliance Inspection', 2000);
     await expect(page.getByText(/export requested/i)).toBeVisible();
     await auditPage.closeModal();
     await auditPage.pause(1000);
 
     await authPage.logout();
-    await auditPage.showBanner('E2E Demonstration Complete!', 'Unbroken lifecycle from organisation setup to audit complete');
+    await auditPage.showBanner(
+      'E2E Demonstration Complete!',
+      'Unbroken lifecycle from organisation setup to audit complete',
+    );
     await auditPage.pause(2000);
   });
 });

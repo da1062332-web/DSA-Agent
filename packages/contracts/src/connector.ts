@@ -2,6 +2,7 @@
 import { z } from 'zod';
 import { containsS2SensitiveData } from './activity';
 import { IdSchema } from './ids';
+import { DateOnlySchema } from './date-only';
 import { freeTextNoS3 } from './s3-text';
 
 export const CONNECTOR_TYPES = [
@@ -257,6 +258,183 @@ export const ConnectorKycConsentSchema = z.object({
   expiresAt: z.string().datetime().nullable(),
 });
 export type ConnectorKycConsent = z.infer<typeof ConnectorKycConsentSchema>;
+
+// ==========================================
+// Connector compliance: undertaking, certification, training (RBI NBFC RBC Second Amendment Directions 2026, 101F, 101D, 101B; in
+// force 2027-01-01). POST /v1/connectors/{id}/compliance-records, GET /v1/connectors/{id}/compliance, GET /v1/connectors/dsa-list.
+// Added 2026-12-07 (additive, Contracts §15; migration 0172).
+// ==========================================
+
+export const CONNECTOR_COMPLIANCE_KINDS = ['UNDERTAKING', 'CERTIFICATION', 'TRAINING'] as const;
+export type ConnectorComplianceKind = (typeof CONNECTOR_COMPLIANCE_KINDS)[number];
+
+/** Free text on a compliance record: trimmed, bounded, and never an identity or account number (freeTextNoS3). */
+const complianceText = (min: number, max: number) =>
+  z
+    .string()
+    .trim()
+    .min(min)
+    .max(max)
+    .refine((s) => !freeTextNoS3(s), 'must not contain identity or account numbers');
+
+const complianceDay = DateOnlySchema;
+
+/**
+ * One compliance document of a connector, as staff record it. A correction or renewal is recorded again; the newest of each kind is the
+ * one in force. `evidenceRef` points at the uploaded signed copy or certificate (a document id or file reference). Days are YYYY-MM-DD.
+ * The API also refuses a signed, issued or completed day in the future.
+ */
+export const RecordConnectorComplianceSchema = z
+  .discriminatedUnion('kind', [
+    z
+      .object({
+        kind: z.literal('UNDERTAKING'),
+        /** The version of the undertaking / code of conduct signed, upper case as stored (e.g. DSA-UNDERTAKING-V1). */
+        documentVersion: z
+          .string()
+          .trim()
+          .transform((s) => s.toUpperCase())
+          .refine(
+            (s) => /^[A-Z0-9._-]{2,40}$/.test(s),
+            'must be 2-40 letters, digits, dots, dashes or underscores',
+          ),
+        signedOn: complianceDay,
+        evidenceRef: complianceText(3, 512),
+      })
+      .strict(),
+    z
+      .object({
+        kind: z.literal('CERTIFICATION'),
+        certificationType: complianceText(2, 120),
+        issuer: complianceText(2, 120),
+        certificateNumber: complianceText(2, 60),
+        issuedOn: complianceDay,
+        validTo: complianceDay,
+        evidenceRef: complianceText(3, 512),
+      })
+      .strict(),
+    z
+      .object({
+        kind: z.literal('TRAINING'),
+        courseName: complianceText(2, 160),
+        completedOn: complianceDay,
+        evidenceRef: complianceText(3, 512),
+      })
+      .strict(),
+  ])
+  .superRefine((v, ctx) => {
+    if (v.kind === 'CERTIFICATION' && v.validTo <= v.issuedOn) {
+      ctx.addIssue({ code: 'custom', path: ['validTo'], message: 'must be after issuedOn' });
+    }
+  });
+export type RecordConnectorComplianceInput = z.input<typeof RecordConnectorComplianceSchema>;
+
+export const ConnectorComplianceRecordSchema = z.object({
+  id: IdSchema('ccr'),
+  connectorId: IdSchema('con'),
+  kind: z.enum(CONNECTOR_COMPLIANCE_KINDS),
+  documentVersion: z.string().nullable(),
+  signedOn: z.string().nullable(),
+  certificationType: z.string().nullable(),
+  issuer: z.string().nullable(),
+  certificateNumber: z.string().nullable(),
+  issuedOn: z.string().nullable(),
+  validTo: z.string().nullable(),
+  courseName: z.string().nullable(),
+  completedOn: z.string().nullable(),
+  evidenceRef: z.string(),
+  recordedBy: z.string(),
+  recordedAt: z.string().datetime(),
+});
+export type ConnectorComplianceRecord = z.infer<typeof ConnectorComplianceRecordSchema>;
+
+/**
+ * What a connector still lacks. UNDERTAKING and ACTIVE_AGREEMENT block activation (101F: no sales work before the signed undertaking;
+ * an agreement in force says what it may source). The others are reported so they can be closed before the lender asks.
+ */
+export const CONNECTOR_COMPLIANCE_GAPS = [
+  'UNDERTAKING',
+  'ACTIVE_AGREEMENT',
+  'CERTIFICATION',
+  'CERTIFICATION_EXPIRED',
+  'TRAINING',
+] as const;
+export type ConnectorComplianceGap = (typeof CONNECTOR_COMPLIANCE_GAPS)[number];
+export const ACTIVATION_COMPLIANCE_GAPS: readonly ConnectorComplianceGap[] = [
+  'UNDERTAKING',
+  'ACTIVE_AGREEMENT',
+];
+
+export const ConnectorComplianceSummarySchema = z.object({
+  connectorId: IdSchema('con'),
+  undertaking: ConnectorComplianceRecordSchema.nullable(),
+  certification: ConnectorComplianceRecordSchema.nullable(),
+  training: ConnectorComplianceRecordSchema.nullable(),
+  activeAgreement: z
+    .object({
+      id: IdSchema('cag'),
+      validFrom: z.string().datetime(),
+      validTo: z.string().datetime(),
+      permittedProducts: z.array(z.string()),
+    })
+    .nullable(),
+  /** Every gap, in CONNECTOR_COMPLIANCE_GAPS order. */
+  gaps: z.array(z.enum(CONNECTOR_COMPLIANCE_GAPS)),
+  /** The gaps that block activation (a subset of gaps). Empty means activation may proceed on a verified KYC check. */
+  activationBlockers: z.array(z.enum(CONNECTOR_COMPLIANCE_GAPS)),
+  history: z.array(ConnectorComplianceRecordSchema),
+});
+export type ConnectorComplianceSummary = z.infer<typeof ConnectorComplianceSummarySchema>;
+
+/**
+ * The gaps of a connector from its newest record of each kind and whether an agreement is in force. `today` is a YYYY-MM-DD day: a
+ * certification whose validTo is before today has expired. One rule, used by the API and shown by the web.
+ */
+export function connectorComplianceGaps(input: {
+  undertaking: unknown | null;
+  certificationValidTo: string | null;
+  training: unknown | null;
+  hasActiveAgreement: boolean;
+  today: string;
+}): ConnectorComplianceGap[] {
+  const gaps: ConnectorComplianceGap[] = [];
+  if (!input.undertaking) gaps.push('UNDERTAKING');
+  if (!input.hasActiveAgreement) gaps.push('ACTIVE_AGREEMENT');
+  if (!input.certificationValidTo) gaps.push('CERTIFICATION');
+  else if (input.certificationValidTo < input.today) gaps.push('CERTIFICATION_EXPIRED');
+  if (!input.training) gaps.push('TRAINING');
+  return gaps;
+}
+
+/** GET /v1/connectors/dsa-list: the DSA list a DSA gives its lenders (101C). Cursor-paginated; no PAN, mobile or e-mail. */
+export const DsaListQuerySchema = z
+  .object({
+    status: z.enum(CONNECTOR_STATUSES).optional(),
+    cursor: z.string().max(200).optional(),
+    limit: z.coerce.number().int().min(1).max(200).default(200),
+  })
+  .strict();
+export type DsaListQuery = z.infer<typeof DsaListQuerySchema>;
+
+export const DsaListItemSchema = z.object({
+  connectorId: IdSchema('con'),
+  legalName: z.string(),
+  connectorType: z.string(),
+  status: z.string(),
+  primaryBranchId: z.string(),
+  agreementValidFrom: z.string().datetime().nullable(),
+  agreementValidTo: z.string().datetime().nullable(),
+  permittedProducts: z.array(z.string()),
+  undertakingVersion: z.string().nullable(),
+  undertakingSignedOn: z.string().nullable(),
+  certificationType: z.string().nullable(),
+  certificationIssuer: z.string().nullable(),
+  certificateNumber: z.string().nullable(),
+  certificationValidTo: z.string().nullable(),
+  trainingCompletedOn: z.string().nullable(),
+  gaps: z.array(z.enum(CONNECTOR_COMPLIANCE_GAPS)),
+});
+export type DsaListItem = z.infer<typeof DsaListItemSchema>;
 
 // ==========================================
 // API-CON-011: POST /v1/connectors/{id}/users

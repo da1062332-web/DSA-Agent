@@ -1,6 +1,17 @@
 // /documents (owner: Dev 3, MOD-DOC; QA plan Module 09 document verifier). Pick an application and work its document checklist.
 // Needs application.read. The page lists the applications in the user's scope; choosing one opens its checklist below the list.
-import { Alert, Box, Button, Chip, FormControl, InputLabel, MenuItem, Select, Stack, Typography } from '@mui/material';
+import {
+  Alert,
+  Box,
+  Button,
+  Chip,
+  FormControl,
+  InputLabel,
+  MenuItem,
+  Select,
+  Stack,
+  Typography,
+} from '@mui/material';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { hasPermission, useMe } from '../../api/useMe';
@@ -130,7 +141,10 @@ export function DocumentsPage() {
       id: 'status',
       header: 'Status',
       render: (a) => (
-        <StatusBadge status={STATUS_TONE[a.status] ?? 'neutral'} label={STATUS_LABELS[a.status] ?? a.status} />
+        <StatusBadge
+          status={STATUS_TONE[a.status] ?? 'neutral'}
+          label={STATUS_LABELS[a.status] ?? a.status}
+        />
       ),
     },
     {
@@ -170,7 +184,7 @@ export function DocumentsPage() {
         <StatCard title="Under review" value={inReview} format="number" status="info" />
         <StatCard
           title="Selected"
-          value={chosen ? STATUS_LABELS[chosen.status] ?? chosen.status : 'None'}
+          value={chosen ? (STATUS_LABELS[chosen.status] ?? chosen.status) : 'None'}
           format="raw"
           status="primary"
         />
@@ -178,10 +192,7 @@ export function DocumentsPage() {
 
       <ErrorAlert error={apps.error} />
 
-      <DetailCard
-        title="Applications"
-        subtitle="Open an application to work its checklist."
-      >
+      <DetailCard title="Applications" subtitle="Open an application to work its checklist.">
         <FilterToolbar
           searchValue={search}
           onSearchChange={setSearch}

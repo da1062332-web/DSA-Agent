@@ -10,7 +10,12 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ALL_ADMIN, startIsolationEnv, type IsolationEnv } from '../harness';
 
 let env: IsolationEnv;
-const CODES: PermissionCode[] = [...ALL_ADMIN, 'application.read', 'lender_case.read', 'lender_case.update_status'];
+const CODES: PermissionCode[] = [
+  ...ALL_ADMIN,
+  'application.read',
+  'lender_case.read',
+  'lender_case.update_status',
+];
 
 /** The whole chain a lender case needs, for one tenant, suffixed so A's and B's rows never collide. */
 async function seedCase(t: IsolationEnv['A'], s: string) {
@@ -95,7 +100,7 @@ describe('TEST-SEC-001 lender fees: tenants never cross', () => {
     expect(JSON.stringify(res.body)).not.toContain('2500.00');
   });
 
-  it("API-LCS-012: a fee written by tenant B lands under tenant B, with no field to aim elsewhere", async () => {
+  it('API-LCS-012: a fee written by tenant B lands under tenant B, with no field to aim elsewhere', async () => {
     const res = await request(env.appAs(env.B, CODES))
       .post('/v1/lender-cases/lcs_lfee_b/fees')
       .send({ feeType: 'LOGIN', amount: { amount: '1100.00', currency: 'INR' } });

@@ -80,7 +80,11 @@ const ID_NUMBER_TEXT =
 // A conflict or a step that no longer applies is put in plain words (re-test 2026-12-02, LEAD-11: this dialog showed
 // 'Resource has been modified (ETag mismatch).').
 const errorText = (err: unknown) =>
-  err instanceof ApiError ? plainErrorMessage(err.code, err.message) : err instanceof Error ? err.message : 'Something went wrong. Try again.';
+  err instanceof ApiError
+    ? plainErrorMessage(err.code, err.message)
+    : err instanceof Error
+      ? err.message
+      : 'Something went wrong. Try again.';
 
 export function CallOutcomeDialog({
   lead,
@@ -420,7 +424,8 @@ export function TelecallerActions({
         <DialogTitle>Hand over to the relationship manager?</DialogTitle>
         <DialogContent>
           <Typography variant="body2" color="text.secondary">
-            The lead moves to the branch RM and leaves your list. You can no longer call or update it after this.
+            The lead moves to the branch RM and leaves your list. You can no longer call or update it after
+            this.
           </Typography>
         </DialogContent>
         <DialogActions>

@@ -14,10 +14,20 @@ import {
   type MockBankingConfig,
 } from '../src/modules/integrations/providers/mock-banking-adapter';
 
-const ctx: AdapterCallContext = { correlationId: 'cor_bank_1', tenantId: 'ten_demo_01', environment: 'SANDBOX' };
+const ctx: AdapterCallContext = {
+  correlationId: 'cor_bank_1',
+  tenantId: 'ten_demo_01',
+  environment: 'SANDBOX',
+};
 const submit = { action: 'SUBMIT', analysisId: 'bsa_01', documentVersionIds: ['dver_1', 'dver_2'] };
 const run = (input: unknown, config: MockBankingConfig = {}, nodeEnv = 'test', meta = ctx) =>
-  new MockBankingAdapter(() => nodeEnv).execute<unknown, BankAnalysisOutcome>(BANKING_ANALYSE, input, config, {}, meta);
+  new MockBankingAdapter(() => nodeEnv).execute<unknown, BankAnalysisOutcome>(
+    BANKING_ANALYSE,
+    input,
+    config,
+    {},
+    meta,
+  );
 
 const connection = (over: Partial<IntegrationConnection> = {}): IntegrationConnection => ({
   id: 'itc_01JBANK00000000000000001',
@@ -42,7 +52,10 @@ describe('P4-15 mock banking adapter (BANKING.ANALYSE)', () => {
     const a = await run(submit);
     const b = await run(submit);
     expect(a.success).toBe(true);
-    expect(a.data).toEqual({ status: 'SUBMITTED', vendorReference: expect.stringMatching(/^mbk_[0-9a-f]{24}$/) });
+    expect(a.data).toEqual({
+      status: 'SUBMITTED',
+      vendorReference: expect.stringMatching(/^mbk_[0-9a-f]{24}$/),
+    });
     expect(b.data!.vendorReference).toBe(a.data!.vendorReference);
     const other = await run(submit, {}, 'test', { ...ctx, tenantId: 'ten_other' });
     expect(other.data!.vendorReference).not.toBe(a.data!.vendorReference);
@@ -52,9 +65,13 @@ describe('P4-15 mock banking adapter (BANKING.ANALYSE)', () => {
     const r = await run({ action: 'POLL', vendorReference: 'mbk_x' });
     expect(r.success).toBe(true);
     // 7.6.1: the completed result carries the vendor's PDF report.
-    expect(r.data!.status === 'COMPLETED' && r.data!.report).toMatchObject({ fileName: 'bank-analysis-mbk_x.pdf' });
+    expect(r.data!.status === 'COMPLETED' && r.data!.report).toMatchObject({
+      fileName: 'bank-analysis-mbk_x.pdf',
+    });
     if (r.data!.status === 'COMPLETED' && r.data!.report) {
-      expect(Buffer.from(r.data!.report.contentBase64, 'base64').subarray(0, 5).toString('latin1')).toBe('%PDF-');
+      expect(Buffer.from(r.data!.report.contentBase64, 'base64').subarray(0, 5).toString('latin1')).toBe(
+        '%PDF-',
+      );
     }
     expect(r.data).toMatchObject({
       status: 'COMPLETED',
@@ -118,7 +135,10 @@ describe('P4-15 mock banking adapter (BANKING.ANALYSE)', () => {
   });
 
   it('TEST-BANK-ADP-06 the adapter refuses on its own under NODE_ENV=production and for a PRODUCTION connection', async () => {
-    for (const r of [await run(submit, {}, 'production'), await run(submit, {}, 'test', { ...ctx, environment: 'PRODUCTION' })]) {
+    for (const r of [
+      await run(submit, {}, 'production'),
+      await run(submit, {}, 'test', { ...ctx, environment: 'PRODUCTION' }),
+    ]) {
       expect(r.success).toBe(false);
       expect(r.error).toMatchObject({ code: 'INTERNAL_ERROR', retryable: false });
     }
@@ -126,15 +146,20 @@ describe('P4-15 mock banking adapter (BANKING.ANALYSE)', () => {
   });
 
   it('TEST-BANK-ADP-07 the registry serves it in a sandbox and refuses it in production before the adapter runs', async () => {
-    const ok = await new IntegrationRegistry(undefined, { nodeEnv: () => 'test' }).executeOperation(connection(), BANKING_ANALYSE, submit, {
-      correlationId: 'c',
-    });
+    const ok = await new IntegrationRegistry(undefined, { nodeEnv: () => 'test' }).executeOperation(
+      connection(),
+      BANKING_ANALYSE,
+      submit,
+      {
+        correlationId: 'c',
+      },
+    );
     expect(ok.success).toBe(true);
     const prod = new IntegrationRegistry(undefined, { nodeEnv: () => 'production' });
     expect(prod.isSimulated(prod.getAdapter('MOCK_BANKING')!)).toBe(true);
-    await expect(prod.executeOperation(connection(), BANKING_ANALYSE, submit, { correlationId: 'c' })).rejects.toThrow(
-      /simulated and is not allowed in production/,
-    );
+    await expect(
+      prod.executeOperation(connection(), BANKING_ANALYSE, submit, { correlationId: 'c' }),
+    ).rejects.toThrow(/simulated and is not allowed in production/);
   });
 
   it('TEST-BANK-ADP-08 a mock webhook verifies with the inbound check, fails with another secret, and maps like a poll', () => {
@@ -157,14 +182,32 @@ describe('P4-15 mock banking adapter (BANKING.ANALYSE)', () => {
     expect(verifyInboundSignature('whsec_test', ts!, Buffer.from(hook.raw), sig!)).toBe(true);
     expect(verifyInboundSignature('whsec_other', ts!, Buffer.from(hook.raw), sig!)).toBe(false);
     const outcome = toAnalysisOutcome(JSON.parse(hook.raw));
-    expect(outcome).toMatchObject({ status: 'COMPLETED', summary: { avgBalancePaise: '4230050', avgSalaryPaise: null, accountLast4: '9012' } });
+    expect(outcome).toMatchObject({
+      status: 'COMPLETED',
+      summary: { avgBalancePaise: '4230050', avgSalaryPaise: null, accountLast4: '9012' },
+    });
     expect(JSON.stringify(outcome)).not.toContain('123456789012');
   });
 
   it('TEST-BANK-ADP-11 a report that is not a PDF is dropped and the summary is still returned', () => {
-    const base = { reference: 'r', state: 'DONE', report: { accountNumber: '123456789012', from: '2026-01-01', to: '2026-06-30',
-      averageBalance: '1.00', averageSalary: null, emiDebits: '0', bounces: 0, cashDepositPercent: 0 } };
-    const notPdf = toAnalysisOutcome({ ...base, reportPdf: Buffer.from('<html>not a pdf</html>').toString('base64') });
+    const base = {
+      reference: 'r',
+      state: 'DONE',
+      report: {
+        accountNumber: '123456789012',
+        from: '2026-01-01',
+        to: '2026-06-30',
+        averageBalance: '1.00',
+        averageSalary: null,
+        emiDebits: '0',
+        bounces: 0,
+        cashDepositPercent: 0,
+      },
+    };
+    const notPdf = toAnalysisOutcome({
+      ...base,
+      reportPdf: Buffer.from('<html>not a pdf</html>').toString('base64'),
+    });
     expect(notPdf).toMatchObject({ status: 'COMPLETED' });
     expect(notPdf).not.toHaveProperty('report');
     const pdf = toAnalysisOutcome({ ...base, reportPdf: Buffer.from('%PDF-1.4 x').toString('base64') });
@@ -186,6 +229,10 @@ describe('P4-15 mock banking adapter (BANKING.ANALYSE)', () => {
 
   it('TEST-BANK-ADP-10 BANKING.ANALYSE is a registered S3 BANKING capability served only by the simulated provider', () => {
     const d = STANDARD_CAPABILITY_DESCRIPTORS.find((x) => x.capability === BANKING_ANALYSE);
-    expect(d).toMatchObject({ category: 'BANKING', dataClassification: 'S3', supportedProviders: ['MOCK_BANKING'] });
+    expect(d).toMatchObject({
+      category: 'BANKING',
+      dataClassification: 'S3',
+      supportedProviders: ['MOCK_BANKING'],
+    });
   });
 });

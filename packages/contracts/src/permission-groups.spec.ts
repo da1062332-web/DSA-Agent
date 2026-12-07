@@ -24,7 +24,9 @@ function migrationPermissionCodes(): Map<string, string> {
   const defined = new Map<string, string>();
   for (const file of readdirSync(MIGRATIONS_DIR).sort()) {
     const sql = readFileSync(path.join(MIGRATIONS_DIR, file), 'utf8');
-    for (const statement of sql.matchAll(/INSERT INTO (?:app\.)?permission \(code[^)]*\)\s*VALUES?([\s\S]*?);/gi)) {
+    for (const statement of sql.matchAll(
+      /INSERT INTO (?:app\.)?permission \(code[^)]*\)\s*VALUES?([\s\S]*?);/gi,
+    )) {
       for (const row of statement[1]!.matchAll(/\(\s*'([a-z_]+(?:\.[a-z_]+)+)'/g)) {
         if (!defined.has(row[1]!)) defined.set(row[1]!, file);
       }
@@ -32,7 +34,9 @@ function migrationPermissionCodes(): Map<string, string> {
   }
   for (const file of readdirSync(MIGRATIONS_DIR).sort()) {
     const sql = readFileSync(path.join(MIGRATIONS_DIR, file), 'utf8');
-    for (const statement of sql.matchAll(/DELETE FROM (?:app\.)?permission\s+WHERE\s+code\s+IN\s*\(([^)]*)\)/gi))
+    for (const statement of sql.matchAll(
+      /DELETE FROM (?:app\.)?permission\s+WHERE\s+code\s+IN\s*\(([^)]*)\)/gi,
+    ))
       for (const c of statement[1]!.matchAll(/'([a-z_.]+)'/g)) defined.delete(c[1]!);
   }
   return defined;
@@ -52,7 +56,9 @@ describe('sub-permission catalogue', () => {
     expect(new Set<string>(SUB_PERMISSION_CODES).size).toBe(SUB_PERMISSION_CODES.length);
     expect(new Set<string>(PERMISSION_CODES)).toEqual(new Set<string>(defined.keys()));
     expect(SUB_PERMISSION_CODES.filter((code) => !defined.has(code))).toEqual([]);
-    expect(SUB_PERMISSION_CODES.every((code) => (PERMISSION_CODES as readonly string[]).includes(code))).toBe(true);
+    expect(SUB_PERMISSION_CODES.every((code) => (PERMISSION_CODES as readonly string[]).includes(code))).toBe(
+      true,
+    );
   });
 
   it('TEST-PERM-06 every catalogue code is in exactly one feature of PERMISSION_GROUPS', () => {

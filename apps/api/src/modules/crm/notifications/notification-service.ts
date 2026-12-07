@@ -276,7 +276,13 @@ export class NotificationService {
     const marked = new Set<string>();
     for (const id of searchIds) {
       const record = NotificationService.memoryNotifications.get(id);
-      if (record && record.tenantId === tenantId && record.userId === userId && record.readAt === null && !marked.has(record.id)) {
+      if (
+        record &&
+        record.tenantId === tenantId &&
+        record.userId === userId &&
+        record.readAt === null &&
+        !marked.has(record.id)
+      ) {
         marked.add(record.id);
         record.readAt = nowIso;
         record.lockVersion += 1;
@@ -303,7 +309,10 @@ export class NotificationService {
         }
       }
     }
-    NotificationService.memoryNotifications.set(record.id, { ...record, ...(sourceEventId ? { sourceEventId } : {}) } as NotificationRecord);
+    NotificationService.memoryNotifications.set(record.id, {
+      ...record,
+      ...(sourceEventId ? { sourceEventId } : {}),
+    } as NotificationRecord);
     return true;
   }
 

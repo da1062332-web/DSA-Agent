@@ -17,26 +17,26 @@ Blockers before any deploy: section 10.
 
 ## 1. Git and verification
 
-| Item | Status |
-|---|---|
-| `beta` HEAD | `55d87d5` (`docs: record the hosted migrations 0098 to 0102 applied with snapshots and verification`). Working tree clean |
-| Commits since `4727297` | `94fa731` connector fixes (consent subject, active-connector referrals, dispute SOD, unique mobile, audited consent sends), `e4d9281`, `a96372e`, `55d87d5` (docs) |
-| Upstream changes from Bhushan Shimpi | `76010cf` and `ea987c0` are kept. Their 18 deletions are kept as they are on `origin/beta`. They were **not** restored, and their intent is **not confirmed** |
-| Force push or history rewrite | None |
-| Signing-key literal | Redacted in the current tree (`docs/AUDIT_REPORT_2026-10-26.md`). Still in git history (`912a261`, `4000af4`, `71613d7`). Not rewritten |
+| Item                                 | Status                                                                                                                                                             |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `beta` HEAD                          | `55d87d5` (`docs: record the hosted migrations 0098 to 0102 applied with snapshots and verification`). Working tree clean                                          |
+| Commits since `4727297`              | `94fa731` connector fixes (consent subject, active-connector referrals, dispute SOD, unique mobile, audited consent sends), `e4d9281`, `a96372e`, `55d87d5` (docs) |
+| Upstream changes from Bhushan Shimpi | `76010cf` and `ea987c0` are kept. Their 18 deletions are kept as they are on `origin/beta`. They were **not** restored, and their intent is **not confirmed**      |
+| Force push or history rewrite        | None                                                                                                                                                               |
+| Signing-key literal                  | Redacted in the current tree (`docs/AUDIT_REPORT_2026-10-26.md`). Still in git history (`912a261`, `4000af4`, `71613d7`). Not rewritten                            |
 
 Verification ran on the connector working tree before it was committed as `94fa731`. It was not re-run on the committed tree:
 
-| Check | Result |
-|---|---|
-| Root typecheck | Pass |
-| Kernel unit | 31 of 31 |
-| Web unit | 752 of 752 |
-| API unit | 1411 of 1411 |
-| Integration, focused (connector, portal, verification, document, payout, dispute, attribution, invitation, audit, migration, lead) | 207 pass, 34 skipped. Three migration-rehearsal files fail at setup (section 3) |
-| Tenant isolation sweep | 549 of 549 |
-| Web and API production builds | Pass |
-| Lint | 958 problems: 1 error in `e2e/helpers/mock-session.ts` (predates this work), 957 warnings |
+| Check                                                                                                                              | Result                                                                                    |
+| ---------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Root typecheck                                                                                                                     | Pass                                                                                      |
+| Kernel unit                                                                                                                        | 31 of 31                                                                                  |
+| Web unit                                                                                                                           | 752 of 752                                                                                |
+| API unit                                                                                                                           | 1411 of 1411                                                                              |
+| Integration, focused (connector, portal, verification, document, payout, dispute, attribution, invitation, audit, migration, lead) | 207 pass, 34 skipped. Three migration-rehearsal files fail at setup (section 3)           |
+| Tenant isolation sweep                                                                                                             | 549 of 549                                                                                |
+| Web and API production builds                                                                                                      | Pass                                                                                      |
+| Lint                                                                                                                               | 958 problems: 1 error in `e2e/helpers/mock-session.ts` (predates this work), 957 warnings |
 
 The Playwright e2e suite and browser checks were not run. They need browsers and the public Vercel URL.
 
@@ -54,12 +54,12 @@ The Playwright e2e suite and browser checks were not run. They need browsers and
 
 Read-only, one query through the linked CLI. Five CLI calls were made in this audit; each one initialises the login role.
 
-| Role | Login | Owns | Grants | Member of | Open sessions | Assessment |
-|---|---|---|---|---|---|---|
-| `cli_login_postgres` | yes, expires about 5 minutes after each CLI call | 0 relations, 0 schemas, 0 functions | 0 | `postgres` | 0 | The CLI's working role. Safe to drop once expired and with no CLI command running. It is recreated on the next CLI call |
-| `postgres` | yes | 1044 relations, 96 functions, 3 schemas | 2567 | 12 roles | 2 | Platform owner. Keep |
-| `dsa_api` | yes | nothing | 0 | `dsa_app` (`postgres` is also a member of `dsa_api`) | 8 (7 idle, 1 idle in transaction, via Supavisor) | The API's database role, as the runbook requires. Keep |
-| `authenticator`, `pgbouncer`, `supabase_admin`, `supabase_auth_admin`, `supabase_storage_admin`, `supabase_etl_admin`, `supabase_read_only_user`, `supabase_replication_admin` | yes | platform-owned | platform-managed | platform-managed | platform-managed | Supabase platform roles. Do not touch |
+| Role                                                                                                                                                                           | Login                                            | Owns                                    | Grants           | Member of                                            | Open sessions                                    | Assessment                                                                                                              |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------ | --------------------------------------- | ---------------- | ---------------------------------------------------- | ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| `cli_login_postgres`                                                                                                                                                           | yes, expires about 5 minutes after each CLI call | 0 relations, 0 schemas, 0 functions     | 0                | `postgres`                                           | 0                                                | The CLI's working role. Safe to drop once expired and with no CLI command running. It is recreated on the next CLI call |
+| `postgres`                                                                                                                                                                     | yes                                              | 1044 relations, 96 functions, 3 schemas | 2567             | 12 roles                                             | 2                                                | Platform owner. Keep                                                                                                    |
+| `dsa_api`                                                                                                                                                                      | yes                                              | nothing                                 | 0                | `dsa_app` (`postgres` is also a member of `dsa_api`) | 8 (7 idle, 1 idle in transaction, via Supavisor) | The API's database role, as the runbook requires. Keep                                                                  |
+| `authenticator`, `pgbouncer`, `supabase_admin`, `supabase_auth_admin`, `supabase_storage_admin`, `supabase_etl_admin`, `supabase_read_only_user`, `supabase_replication_admin` | yes                                              | platform-owned                          | platform-managed | platform-managed                                     | platform-managed                                 | Supabase platform roles. Do not touch                                                                                   |
 
 Findings:
 
@@ -79,17 +79,17 @@ Cleanup SQL is in section 9, for review only. It is not run. The recommended act
 
 Read-only checks, run on 2026-11-04 after the writes:
 
-| Check | Result |
-|---|---|
-| Tables created by migrations (144 names, from the `CREATE TABLE` statements, checked in `app` then `public`) | **All 144 present**, in every migration that creates tables (50 files). The schema dump taken before the writes also contains 144 `CREATE TABLE` statements |
-| Marker 0065: `app.ledger_entry` absent, `app.connector_statement_entry` present | OK |
-| Marker 0100: `dispute.category`, `document_type.partner_upload` | Present |
-| Marker 0101: `verification.connector_id` | Present |
-| Marker 0098 catalogue: `app.permission` | 151 rows (119 before, plus 32 from 0098) |
-| `app.role_permission` | 366 rows (218 before 0098, 355 before 0099) |
-| Snapshots in `dsa_backup`: `permission_pre_m098` 119, `role_permission_pre_m098` 218, `role_permission_pre_m099` 355 | Present, counts match |
-| Test-login functions (`lookup_test_user`, `list_test_users`, from 0086) | **Absent**, as 0096 intends |
-| Migrations 0098 to 0102 | Applied and verified (verify scripts: no FAIL row). Recorded in section 1 of the earlier report |
+| Check                                                                                                                | Result                                                                                                                                                      |
+| -------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Tables created by migrations (144 names, from the `CREATE TABLE` statements, checked in `app` then `public`)         | **All 144 present**, in every migration that creates tables (50 files). The schema dump taken before the writes also contains 144 `CREATE TABLE` statements |
+| Marker 0065: `app.ledger_entry` absent, `app.connector_statement_entry` present                                      | OK                                                                                                                                                          |
+| Marker 0100: `dispute.category`, `document_type.partner_upload`                                                      | Present                                                                                                                                                     |
+| Marker 0101: `verification.connector_id`                                                                             | Present                                                                                                                                                     |
+| Marker 0098 catalogue: `app.permission`                                                                              | 151 rows (119 before, plus 32 from 0098)                                                                                                                    |
+| `app.role_permission`                                                                                                | 366 rows (218 before 0098, 355 before 0099)                                                                                                                 |
+| Snapshots in `dsa_backup`: `permission_pre_m098` 119, `role_permission_pre_m098` 218, `role_permission_pre_m099` 355 | Present, counts match                                                                                                                                       |
+| Test-login functions (`lookup_test_user`, `list_test_users`, from 0086)                                              | **Absent**, as 0096 intends                                                                                                                                 |
+| Migrations 0098 to 0102                                                                                              | Applied and verified (verify scripts: no FAIL row). Recorded in section 1 of the earlier report                                                             |
 
 **Not verified on hosted:** the 42 migration files that create no table. Their effects (functions, columns, grants, seeds) were not checked on hosted. The local rehearsal covers them, but not the hosted state. Section 8 describes how to check them.
 
@@ -101,18 +101,18 @@ Read-only checks, run on 2026-11-04 after the writes:
 
 ## 4. Audit B: backups
 
-| Item | Result |
-|---|---|
-| Schema dump | `C:\Users\Vaibhav\dsa-backups\2026-11-04\schema-app-public.sql`, 504,853 bytes, SHA-256 `5336ae475d474b742eedccef64c172b915afcd754d8846376562d968909bdd0b` |
-| Data dump | `C:\Users\Vaibhav\dsa-backups\2026-11-04\data-app-public.sql`, 423,099 bytes, SHA-256 `bd87b9cb426acd5d1e544c170a986b1dd5a70deb106f5d2ae50445cbf3bab024` |
-| Timestamp | Both written 2026-11-04 12:32 (local time), before the first hosted write |
-| Inside the repository | No copy. The only `*public.sql` match in the repo is a migration filename |
-| Secret-shaped content | No `PASSWORD '` clause, no `CREATE ROLE` or `ALTER ROLE` statement, no JWT-shaped string, in either file. The schema dump mentions `service_role` 147 times. These are role names in grant and policy statements; the count was checked, not each line. No key-shaped string was found |
-| Personal data | Yes. The data dump holds application rows. Its contents are not printed in this report |
-| Encryption | **None.** Both files are plain SQL |
-| Scope | **Only the `app` and `public` schemas.** The files contain no `auth` or `storage` object references. Supabase Auth users, MFA factors and storage objects are **not** in these backups |
-| Access | Folder ACL: `NT AUTHORITY\SYSTEM` (full), `BUILTIN\Administrators` (full), `VAIBHAV\Vaibhav` (full), all inherited |
-| Restore test | Local PostgreSQL 17.11 (`postgres:17` image), **not** a Supabase scratch project. The Supabase roles and the `citext`, `pgcrypto` and `btree_gist` extensions were created by hand. The `SET transaction_timeout` line was removed from the dump. Counts matched before the writes: `permission` 119, `role_permission` 218, `app_user` 22, `connector` 2, `staff_invitation` 4 |
+| Item                  | Result                                                                                                                                                                                                                                                                                                                                                                          |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Schema dump           | `C:\Users\Vaibhav\dsa-backups\2026-11-04\schema-app-public.sql`, 504,853 bytes, SHA-256 `5336ae475d474b742eedccef64c172b915afcd754d8846376562d968909bdd0b`                                                                                                                                                                                                                      |
+| Data dump             | `C:\Users\Vaibhav\dsa-backups\2026-11-04\data-app-public.sql`, 423,099 bytes, SHA-256 `bd87b9cb426acd5d1e544c170a986b1dd5a70deb106f5d2ae50445cbf3bab024`                                                                                                                                                                                                                        |
+| Timestamp             | Both written 2026-11-04 12:32 (local time), before the first hosted write                                                                                                                                                                                                                                                                                                       |
+| Inside the repository | No copy. The only `*public.sql` match in the repo is a migration filename                                                                                                                                                                                                                                                                                                       |
+| Secret-shaped content | No `PASSWORD '` clause, no `CREATE ROLE` or `ALTER ROLE` statement, no JWT-shaped string, in either file. The schema dump mentions `service_role` 147 times. These are role names in grant and policy statements; the count was checked, not each line. No key-shaped string was found                                                                                          |
+| Personal data         | Yes. The data dump holds application rows. Its contents are not printed in this report                                                                                                                                                                                                                                                                                          |
+| Encryption            | **None.** Both files are plain SQL                                                                                                                                                                                                                                                                                                                                              |
+| Scope                 | **Only the `app` and `public` schemas.** The files contain no `auth` or `storage` object references. Supabase Auth users, MFA factors and storage objects are **not** in these backups                                                                                                                                                                                          |
+| Access                | Folder ACL: `NT AUTHORITY\SYSTEM` (full), `BUILTIN\Administrators` (full), `VAIBHAV\Vaibhav` (full), all inherited                                                                                                                                                                                                                                                              |
+| Restore test          | Local PostgreSQL 17.11 (`postgres:17` image), **not** a Supabase scratch project. The Supabase roles and the `citext`, `pgcrypto` and `btree_gist` extensions were created by hand. The `SET transaction_timeout` line was removed from the dump. Counts matched before the writes: `permission` 119, `role_permission` 218, `app_user` 22, `connector` 2, `staff_invitation` 4 |
 
 Recommendations:
 
@@ -147,12 +147,12 @@ Fix (needs approval, then code and tests): route the sharing storage and scanner
 
 Hosted counts (2026-11-04):
 
-| Table | Rows |
-|---|---|
-| `app.document` | 13 |
-| `app.document_version` | 13 |
-| `app.upload_intent` | 13 |
-| `app.uploaded_document` (sharing path, local only) | 2 |
+| Table                                              | Rows |
+| -------------------------------------------------- | ---- |
+| `app.document`                                     | 13   |
+| `app.document_version`                             | 13   |
+| `app.upload_intent`                                | 13   |
+| `app.uploaded_document` (sharing path, local only) | 2    |
 
 - The database holds the object keys and SHA-256 values, not the bytes. Whether the bytes still exist depends on where the API wrote them. The database cannot show that.
 - **If `DOCUMENT_STORE` is `local` on Render, the bytes are on the instance disk.** The blueprint has no persistent disk. A redeploy replaces the instance, so those files are lost.
@@ -188,12 +188,12 @@ Hosted counts (2026-11-04):
 
 ### D3. Hosted TOTP state (read-only, counts only)
 
-| Measure | Result |
-|---|---|
-| Verified TOTP factors in `auth.mfa_factors` | 2 |
-| App users (`app.app_user`) | 22 |
-| App users with a verified factor (matched on `idp_subject`) | **2**. **20 of 22 have none** |
-| Auth users (`auth.users`) | 21. The count differs from the app-user count by one. Not investigated |
+| Measure                                                     | Result                                                                 |
+| ----------------------------------------------------------- | ---------------------------------------------------------------------- |
+| Verified TOTP factors in `auth.mfa_factors`                 | 2                                                                      |
+| App users (`app.app_user`)                                  | 22                                                                     |
+| App users with a verified factor (matched on `idp_subject`) | **2**. **20 of 22 have none**                                          |
+| Auth users (`auth.users`)                                   | 21. The count differs from the app-user count by one. Not investigated |
 
 **Not verified:** whether TOTP is enabled in the Supabase project now. The database cannot show that. The only way to read it is the Supabase dashboard (the authentication settings, multi-factor section) or the management API, which needs an account token. This audit did not use one. The owner must confirm it in the dashboard.
 
@@ -227,17 +227,17 @@ Order of operations:
 
 ### E2. Served production bundle (public GET, 2026-11-04)
 
-| Check | Result |
-|---|---|
-| Entry asset | `https://dsa-agent-sand.vercel.app/assets/index-I3Mo33pO.js`, 2,221,667 bytes |
-| Render API host | Present, once. Consistent with `VITE_API_BASE_URL` pointing at Render |
-| `service_role` | None |
-| Key-shaped `sb_secret_` string | None |
-| JWT-shaped tokens | One, with role `anon`. Public by design |
-| Publishable key prefix `sb_publishable_` | One value present, public by design |
-| Supabase host | `mlpkwwhnagxzinaohdxg.supabase.co`, the project ref |
+| Check                                               | Result                                                                                                                                                                  |
+| --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Entry asset                                         | `https://dsa-agent-sand.vercel.app/assets/index-I3Mo33pO.js`, 2,221,667 bytes                                                                                           |
+| Render API host                                     | Present, once. Consistent with `VITE_API_BASE_URL` pointing at Render                                                                                                   |
+| `service_role`                                      | None                                                                                                                                                                    |
+| Key-shaped `sb_secret_` string                      | None                                                                                                                                                                    |
+| JWT-shaped tokens                                   | One, with role `anon`. Public by design                                                                                                                                 |
+| Publishable key prefix `sb_publishable_`            | One value present, public by design                                                                                                                                     |
+| Supabase host                                       | `mlpkwwhnagxzinaohdxg.supabase.co`, the project ref                                                                                                                     |
 | **Test-login variable name `VITE_TEST_BYPASS_OTP`** | **Present.** The bundle carries the test-login code path. It is inert only if the variable is unset at build time. Treat as a blocker until a rebuilt bundle is checked |
-| `localhost:9999` literal | Present. Source not traced |
+| `localhost:9999` literal                            | Present. Source not traced                                                                                                                                              |
 
 The served bundle predates the MFA change (the 2026-11-03 observation: `main` at `d423452`, no auth-config request in the bundle). Re-check this after any redeploy.
 
@@ -250,43 +250,43 @@ The served bundle predates the MFA change (the 2026-11-03 observation: `main` at
 
 Names and rules only. No value is printed in this report.
 
-| Name | Required value or rule | Observed 2026-11-04 | Action |
-|---|---|---|---|
-| `NODE_ENV` | `production` | Not visible from outside | Confirm in dashboard |
-| `LOG_LEVEL` | `info` (optional) | Not visible | Optional |
-| `DATABASE_URL` | Supavisor pooler URL, transaction mode, port 6543, connecting as `dsa_api`. Never `postgres`, `supabase_admin` or `service_role` | 8 Supavisor sessions as `dsa_api` | Confirm the role in the dashboard value |
-| `SUPABASE_URL` | `https://mlpkwwhnagxzinaohdxg.supabase.co` | Not visible | Confirm |
-| `SUPABASE_JWT_SECRET` | Only if the project uses a shared secret; blank for asymmetric keys | Not visible | Confirm; never print |
-| `APP_SIGNING_SECRET` | At least 32 characters, identical on every instance. Changing it makes encrypted documents unreadable. Keep an offline backup | Not visible | Confirm; never print |
-| `CORS_ALLOWED_ORIGINS` | Exact Vercel production origin(s), comma-separated, no trailing slash | Preflight allowed the Vercel origin on 2026-11-03 | Re-check once the Vercel domain is final |
-| `CLAMAV_ADDRESS` | `host` or `host:port` of a running clamd. Required before partner uploads | Not visible. `render.yaml` names the variable (line 26) and defines no ClamAV service | Provision ClamAV, then set |
-| `DOCUMENT_STORE` | `s3` | Not visible; code default `local` | Set `s3` (section 5) |
-| `DOCUMENT_S3_ENDPOINT` | `https://` URL of the S3 API | Not set in repo config | Set |
-| `DOCUMENT_S3_BUCKET` | Private bucket | Not set in repo config | Set |
-| `DOCUMENT_S3_ACCESS_KEY_ID` | Bucket-scoped key, not the service-role key | Not set in repo config | Set |
-| `DOCUMENT_S3_SECRET_ACCESS_KEY` | As above | Not set in repo config | Set; never print |
-| `DOCUMENT_S3_REGION` | Optional; default `us-east-1` | Not set | Set if the provider needs it |
-| `SUPABASE_MFA_ENABLED` | `true` | **`false`** (live) | Change after the section 6 prerequisites |
-| `DISABLE_MFA` | Absent or `false` | Inferred `false` (the service runs) | Ensure absent |
-| `TEST_AUTH_ENABLED` | Absent or `false` | Live: test-users route returns 404 | Ensure absent |
-| `TEST_BYPASS_OTP`, `TEST_DATABASE_HOSTS`, `BYPASS_JWT_SECRET`, `TEST_TOKENS`, `ENABLE_MOCK_PROVIDERS` | Absent | Not visible | Ensure absent (`ENABLE_MOCK_PROVIDERS` is refused in production) |
-| `DOCUMENT_STORAGE_DIR` | Absent once `DOCUMENT_STORE=s3` | Not visible | Ensure absent |
-| `PORT` | Do not set | Render sets it | Do not set |
+| Name                                                                                                  | Required value or rule                                                                                                           | Observed 2026-11-04                                                                   | Action                                                           |
+| ----------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| `NODE_ENV`                                                                                            | `production`                                                                                                                     | Not visible from outside                                                              | Confirm in dashboard                                             |
+| `LOG_LEVEL`                                                                                           | `info` (optional)                                                                                                                | Not visible                                                                           | Optional                                                         |
+| `DATABASE_URL`                                                                                        | Supavisor pooler URL, transaction mode, port 6543, connecting as `dsa_api`. Never `postgres`, `supabase_admin` or `service_role` | 8 Supavisor sessions as `dsa_api`                                                     | Confirm the role in the dashboard value                          |
+| `SUPABASE_URL`                                                                                        | `https://mlpkwwhnagxzinaohdxg.supabase.co`                                                                                       | Not visible                                                                           | Confirm                                                          |
+| `SUPABASE_JWT_SECRET`                                                                                 | Only if the project uses a shared secret; blank for asymmetric keys                                                              | Not visible                                                                           | Confirm; never print                                             |
+| `APP_SIGNING_SECRET`                                                                                  | At least 32 characters, identical on every instance. Changing it makes encrypted documents unreadable. Keep an offline backup    | Not visible                                                                           | Confirm; never print                                             |
+| `CORS_ALLOWED_ORIGINS`                                                                                | Exact Vercel production origin(s), comma-separated, no trailing slash                                                            | Preflight allowed the Vercel origin on 2026-11-03                                     | Re-check once the Vercel domain is final                         |
+| `CLAMAV_ADDRESS`                                                                                      | `host` or `host:port` of a running clamd. Required before partner uploads                                                        | Not visible. `render.yaml` names the variable (line 26) and defines no ClamAV service | Provision ClamAV, then set                                       |
+| `DOCUMENT_STORE`                                                                                      | `s3`                                                                                                                             | Not visible; code default `local`                                                     | Set `s3` (section 5)                                             |
+| `DOCUMENT_S3_ENDPOINT`                                                                                | `https://` URL of the S3 API                                                                                                     | Not set in repo config                                                                | Set                                                              |
+| `DOCUMENT_S3_BUCKET`                                                                                  | Private bucket                                                                                                                   | Not set in repo config                                                                | Set                                                              |
+| `DOCUMENT_S3_ACCESS_KEY_ID`                                                                           | Bucket-scoped key, not the service-role key                                                                                      | Not set in repo config                                                                | Set                                                              |
+| `DOCUMENT_S3_SECRET_ACCESS_KEY`                                                                       | As above                                                                                                                         | Not set in repo config                                                                | Set; never print                                                 |
+| `DOCUMENT_S3_REGION`                                                                                  | Optional; default `us-east-1`                                                                                                    | Not set                                                                               | Set if the provider needs it                                     |
+| `SUPABASE_MFA_ENABLED`                                                                                | `true`                                                                                                                           | **`false`** (live)                                                                    | Change after the section 6 prerequisites                         |
+| `DISABLE_MFA`                                                                                         | Absent or `false`                                                                                                                | Inferred `false` (the service runs)                                                   | Ensure absent                                                    |
+| `TEST_AUTH_ENABLED`                                                                                   | Absent or `false`                                                                                                                | Live: test-users route returns 404                                                    | Ensure absent                                                    |
+| `TEST_BYPASS_OTP`, `TEST_DATABASE_HOSTS`, `BYPASS_JWT_SECRET`, `TEST_TOKENS`, `ENABLE_MOCK_PROVIDERS` | Absent                                                                                                                           | Not visible                                                                           | Ensure absent (`ENABLE_MOCK_PROVIDERS` is refused in production) |
+| `DOCUMENT_STORAGE_DIR`                                                                                | Absent once `DOCUMENT_STORE=s3`                                                                                                  | Not visible                                                                           | Ensure absent                                                    |
+| `PORT`                                                                                                | Do not set                                                                                                                       | Render sets it                                                                        | Do not set                                                       |
 
 Render blueprint note: `render.yaml` does not list `DOCUMENT_STORE`, `SUPABASE_MFA_ENABLED`, `DISABLE_MFA` or `TEST_AUTH_ENABLED`. Adding them is a configuration change that needs approval.
 
 ## 9. F2. Vercel environment checklist (project, Production scope)
 
-| Name | Required value or rule | Observed 2026-11-04 | Action |
-|---|---|---|---|
-| `VITE_API_BASE_URL` | `https://dsa-agent-0it9.onrender.com`. Origin only, no trailing slash, no `/v1` | Render host present once in the served bundle | Confirm the exact value in the dashboard |
-| `VITE_SUPABASE_URL` | `https://mlpkwwhnagxzinaohdxg.supabase.co` | Project host present in the served bundle | Confirm |
-| `VITE_SUPABASE_PUBLISHABLE_KEY` | The publishable key (`sb_publishable_...`). Never a `sb_secret_` key or the service-role key | One publishable value present; no secret-shaped key | Confirm which key is set, without copying it into any document |
-| `VITE_TEST_BYPASS_OTP` | **Must not be set** | **Name present in the served bundle** | Remove from Vercel; rebuild; re-check the bundle |
-| `VITE_TEST_AUTH`, `VITE_DISABLE_MFA`, `VITE_TEST_TOKENS` | **Must not be set** | Not in the served bundle | Ensure absent |
-| Production branch | The release branch that contains this work. Not `main` until `main` carries it | `main` at `d423452` per 2026-11-03; the served bundle predates the MFA change | Decide the branch |
-| Root directory and build | One consistent setting: root `apps/web` (per `docs/DEPLOYMENT.md`), or the repository root with `npm run build:web` (per `vercel.json`) | Not verified (dashboard) | Confirm and use one |
-| Output | `dist` | Per `vercel.json` | Confirm |
+| Name                                                     | Required value or rule                                                                                                                  | Observed 2026-11-04                                                           | Action                                                         |
+| -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| `VITE_API_BASE_URL`                                      | `https://dsa-agent-0it9.onrender.com`. Origin only, no trailing slash, no `/v1`                                                         | Render host present once in the served bundle                                 | Confirm the exact value in the dashboard                       |
+| `VITE_SUPABASE_URL`                                      | `https://mlpkwwhnagxzinaohdxg.supabase.co`                                                                                              | Project host present in the served bundle                                     | Confirm                                                        |
+| `VITE_SUPABASE_PUBLISHABLE_KEY`                          | The publishable key (`sb_publishable_...`). Never a `sb_secret_` key or the service-role key                                            | One publishable value present; no secret-shaped key                           | Confirm which key is set, without copying it into any document |
+| `VITE_TEST_BYPASS_OTP`                                   | **Must not be set**                                                                                                                     | **Name present in the served bundle**                                         | Remove from Vercel; rebuild; re-check the bundle               |
+| `VITE_TEST_AUTH`, `VITE_DISABLE_MFA`, `VITE_TEST_TOKENS` | **Must not be set**                                                                                                                     | Not in the served bundle                                                      | Ensure absent                                                  |
+| Production branch                                        | The release branch that contains this work. Not `main` until `main` carries it                                                          | `main` at `d423452` per 2026-11-03; the served bundle predates the MFA change | Decide the branch                                              |
+| Root directory and build                                 | One consistent setting: root `apps/web` (per `docs/DEPLOYMENT.md`), or the repository root with `npm run build:web` (per `vercel.json`) | Not verified (dashboard)                                                      | Confirm and use one                                            |
+| Output                                                   | `dist`                                                                                                                                  | Per `vercel.json`                                                             | Confirm                                                        |
 
 ## 10. F3. Cleanup SQL (for review; not executed)
 
@@ -354,41 +354,41 @@ Approvals: the hosted-database owner (named by the owner) and the security owner
 
 ### Blockers (stop deployment)
 
-| # | Blocker | Where | Owner | Needed |
-|---|---|---|---|---|
-| B1 | **Hard-coded upload-session signing secret. Live on Render** through `/public/v1/upload/:token`. Local storage and magic-byte scan only | `document-sharing-service.ts` lines 30, 52, 66; `app.ts` line 132 | Security owner and developer | Decide now: switch the public sharing router off, or fix it. Then move the secret to an environment variable and rotate it. History is not rewritten without approval |
-| B2 | **Gateway signing key (AUD-P0-03)** was in source and is in history. Not rotated | `docs/AUDIT_REPORT_2026-10-26.md` (redacted); commits `912a261`, `4000af4`, `71613d7` | Security owner | Rotation at every consumer, per `docs/CONNECTOR_AUDIT_REMEDIATION_PLAN.md` |
-| B3 | **Second factor off in production, live.** Payout and approval step-ups are not enforced | Render `/public/v1/auth/config` | Security owner | Section 6: enrol the 20 users who hold an MFA-required role, confirm TOTP in Supabase, set `true` |
-| B4 | **Documents may be lost on redeploy.** 13 origination documents and 2 sharing rows; bytes location unknown; `DOCUMENT_STORE` unverified | Section 5 | Operations and developer | Confirm where the bytes are before any redeploy. Configure S3 and migrate |
-| B5 | **Sharing path ignores `DOCUMENT_STORE`** and `CLAMAV_ADDRESS` | `document-sharing-service.ts` lines 38 to 41; `router.ts` line 165 | Developer | Route through the configured backends, or keep the sharing router off |
-| B6 | **Served frontend carries the test-login variable name** | Served bundle; `apps/web/.env.local` | Developer | Remove `VITE_TEST_BYPASS_OTP` from Vercel. Rebuild from the release commit. Check the bundle |
-| B7 | **Migration ledger absent.** The CLI cannot reconcile; `db push` is unsafe | Section 3, A2 | Hosted-database owner | Section 11, with approval |
-| B8 | **Vercel production branch** may be `main`, which is behind `beta` | Section 9 | Owner | Decide the branch before any Vercel deploy |
-| B9 | **Vercel root and build setting** conflict between `docs/DEPLOYMENT.md` and `vercel.json` | Section 9 | Owner | Confirm one |
-| B10 | **Backups** are not encrypted, lack the `auth` schema, and inherit broad access | Section 4 | Owner | Recommendations 1 to 4 in section 4 |
-| B11 | **Connector consent (AUD-P1-07)** has no product path for verification or activation | `docs/CONNECTOR_VERIFICATION_DECISION.md` | Compliance owner | Choose Option A, B, C or D |
+| #   | Blocker                                                                                                                                 | Where                                                                                 | Owner                        | Needed                                                                                                                                                                |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| B1  | **Hard-coded upload-session signing secret. Live on Render** through `/public/v1/upload/:token`. Local storage and magic-byte scan only | `document-sharing-service.ts` lines 30, 52, 66; `app.ts` line 132                     | Security owner and developer | Decide now: switch the public sharing router off, or fix it. Then move the secret to an environment variable and rotate it. History is not rewritten without approval |
+| B2  | **Gateway signing key (AUD-P0-03)** was in source and is in history. Not rotated                                                        | `docs/AUDIT_REPORT_2026-10-26.md` (redacted); commits `912a261`, `4000af4`, `71613d7` | Security owner               | Rotation at every consumer, per `docs/CONNECTOR_AUDIT_REMEDIATION_PLAN.md`                                                                                            |
+| B3  | **Second factor off in production, live.** Payout and approval step-ups are not enforced                                                | Render `/public/v1/auth/config`                                                       | Security owner               | Section 6: enrol the 20 users who hold an MFA-required role, confirm TOTP in Supabase, set `true`                                                                     |
+| B4  | **Documents may be lost on redeploy.** 13 origination documents and 2 sharing rows; bytes location unknown; `DOCUMENT_STORE` unverified | Section 5                                                                             | Operations and developer     | Confirm where the bytes are before any redeploy. Configure S3 and migrate                                                                                             |
+| B5  | **Sharing path ignores `DOCUMENT_STORE`** and `CLAMAV_ADDRESS`                                                                          | `document-sharing-service.ts` lines 38 to 41; `router.ts` line 165                    | Developer                    | Route through the configured backends, or keep the sharing router off                                                                                                 |
+| B6  | **Served frontend carries the test-login variable name**                                                                                | Served bundle; `apps/web/.env.local`                                                  | Developer                    | Remove `VITE_TEST_BYPASS_OTP` from Vercel. Rebuild from the release commit. Check the bundle                                                                          |
+| B7  | **Migration ledger absent.** The CLI cannot reconcile; `db push` is unsafe                                                              | Section 3, A2                                                                         | Hosted-database owner        | Section 11, with approval                                                                                                                                             |
+| B8  | **Vercel production branch** may be `main`, which is behind `beta`                                                                      | Section 9                                                                             | Owner                        | Decide the branch before any Vercel deploy                                                                                                                            |
+| B9  | **Vercel root and build setting** conflict between `docs/DEPLOYMENT.md` and `vercel.json`                                               | Section 9                                                                             | Owner                        | Confirm one                                                                                                                                                           |
+| B10 | **Backups** are not encrypted, lack the `auth` schema, and inherit broad access                                                         | Section 4                                                                             | Owner                        | Recommendations 1 to 4 in section 4                                                                                                                                   |
+| B11 | **Connector consent (AUD-P1-07)** has no product path for verification or activation                                                    | `docs/CONNECTOR_VERIFICATION_DECISION.md`                                             | Compliance owner             | Choose Option A, B, C or D                                                                                                                                            |
 
 ### Risks (accept, schedule, or fix before go-live)
 
-| # | Risk | Reference |
-|---|---|---|
-| R1 | Possible fabricated payments on hosted: payouts marked `PAYMENT_RECORDED` with a `CMS` reference, and connectors set ACTIVE through the old status route. **Not checked in this audit.** The owner must run the read-only checks in `docs/CONNECTOR_AUDIT_REMEDIATION_PLAN.md` Step 2 against bank statements | AUD-P0-01, AUD-P0-02 |
-| R2 | Manual payment recording accepts a staff-typed reference with no bank verification | AUD-P1-10 |
-| R3 | Payout requests not tied to an approved bank account | AUD-P1-02 |
-| R4 | The consent OTP is never delivered; the code is stored only as a hash | AUD-P1-01 |
-| R5 | Connector approvals do not require step-up (bank accounts, attribution, status, dispute resolution) | AUD-P1-08 |
-| R6 | Rate card and commission are separate; a partner may see a rate that is not the one paid | AUD-P1-06 |
-| R7 | Connector scope enforced in application code only | AUD-P2-05 |
-| R8 | Signed document links are bearer links; lifetime and single use not reviewed | AUD-P2-06 |
-| R9 | Stale rehearsal test model: fresh-to-hosted order not proven by CI | AUD-P1-09 |
-| R10 | Bhushan's 18 deletions are unconfirmed on `beta` (readiness reports, a backup spreadsheet, a seed script, `pnpm-lock.yaml`) | `76010cf`, `ea987c0` |
-| R11 | Restore test is a local emulation, not a Supabase scratch restore | Section 4 |
-| R12 | Render auto-deploy for `beta` is paused. The owner confirmed it; the dashboard was not re-checked here | Section 1 |
-| R13 | Playwright e2e and browser checks not run | Section 1 |
-| R14 | `localhost:9999` literal in the served bundle, source not traced | Section 7 |
-| R15 | `dsa_api` has one session idle in transaction | Section 3 |
-| R16 | Auth users (21) and app users (22) differ by one; not investigated | Section 6 |
-| R17 | Lint: one pre-existing error in `e2e/helpers/mock-session.ts` | Section 1 |
+| #   | Risk                                                                                                                                                                                                                                                                                                          | Reference            |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- |
+| R1  | Possible fabricated payments on hosted: payouts marked `PAYMENT_RECORDED` with a `CMS` reference, and connectors set ACTIVE through the old status route. **Not checked in this audit.** The owner must run the read-only checks in `docs/CONNECTOR_AUDIT_REMEDIATION_PLAN.md` Step 2 against bank statements | AUD-P0-01, AUD-P0-02 |
+| R2  | Manual payment recording accepts a staff-typed reference with no bank verification                                                                                                                                                                                                                            | AUD-P1-10            |
+| R3  | Payout requests not tied to an approved bank account                                                                                                                                                                                                                                                          | AUD-P1-02            |
+| R4  | The consent OTP is never delivered; the code is stored only as a hash                                                                                                                                                                                                                                         | AUD-P1-01            |
+| R5  | Connector approvals do not require step-up (bank accounts, attribution, status, dispute resolution)                                                                                                                                                                                                           | AUD-P1-08            |
+| R6  | Rate card and commission are separate; a partner may see a rate that is not the one paid                                                                                                                                                                                                                      | AUD-P1-06            |
+| R7  | Connector scope enforced in application code only                                                                                                                                                                                                                                                             | AUD-P2-05            |
+| R8  | Signed document links are bearer links; lifetime and single use not reviewed                                                                                                                                                                                                                                  | AUD-P2-06            |
+| R9  | Stale rehearsal test model: fresh-to-hosted order not proven by CI                                                                                                                                                                                                                                            | AUD-P1-09            |
+| R10 | Bhushan's 18 deletions are unconfirmed on `beta` (readiness reports, a backup spreadsheet, a seed script, `pnpm-lock.yaml`)                                                                                                                                                                                   | `76010cf`, `ea987c0` |
+| R11 | Restore test is a local emulation, not a Supabase scratch restore                                                                                                                                                                                                                                             | Section 4            |
+| R12 | Render auto-deploy for `beta` is paused. The owner confirmed it; the dashboard was not re-checked here                                                                                                                                                                                                        | Section 1            |
+| R13 | Playwright e2e and browser checks not run                                                                                                                                                                                                                                                                     | Section 1            |
+| R14 | `localhost:9999` literal in the served bundle, source not traced                                                                                                                                                                                                                                              | Section 7            |
+| R15 | `dsa_api` has one session idle in transaction                                                                                                                                                                                                                                                                 | Section 3            |
+| R16 | Auth users (21) and app users (22) differ by one; not investigated                                                                                                                                                                                                                                            | Section 6            |
+| R17 | Lint: one pre-existing error in `e2e/helpers/mock-session.ts`                                                                                                                                                                                                                                                 | Section 1            |
 
 ### Verified in this audit
 
@@ -404,17 +404,17 @@ Approvals: the hosted-database owner (named by the owner) and the security owner
 
 ## 13. Approvals needed
 
-| Approval | Owner |
-|---|---|
-| Disable or fix the public upload router (B1), and remove the literal from source | Security owner and developer |
-| Rotate the upload-session secret and the gateway key (B1, B2) | Security owner |
-| `SUPABASE_MFA_ENABLED=true`, with the enrolment plan (B3) | Security owner |
-| `DOCUMENT_STORE=s3`, provider choice, and migration of existing bytes (B4, B5) | Operations and developer |
-| Ledger reconciliation (B7, section 11) | Hosted-database owner and security owner |
-| Vercel production branch and root setting (B8, B9) | Owner |
-| Connector consent option (B11) | Compliance owner |
-| Restore or keep Bhushan's deletions (R10) | Author of `76010cf`, and owner |
-| Encryption, access and retention for the backups (B10) | Owner |
+| Approval                                                                         | Owner                                    |
+| -------------------------------------------------------------------------------- | ---------------------------------------- |
+| Disable or fix the public upload router (B1), and remove the literal from source | Security owner and developer             |
+| Rotate the upload-session secret and the gateway key (B1, B2)                    | Security owner                           |
+| `SUPABASE_MFA_ENABLED=true`, with the enrolment plan (B3)                        | Security owner                           |
+| `DOCUMENT_STORE=s3`, provider choice, and migration of existing bytes (B4, B5)   | Operations and developer                 |
+| Ledger reconciliation (B7, section 11)                                           | Hosted-database owner and security owner |
+| Vercel production branch and root setting (B8, B9)                               | Owner                                    |
+| Connector consent option (B11)                                                   | Compliance owner                         |
+| Restore or keep Bhushan's deletions (R10)                                        | Author of `76010cf`, and owner           |
+| Encryption, access and retention for the backups (B10)                           | Owner                                    |
 
 ## 14. Not done in this audit
 

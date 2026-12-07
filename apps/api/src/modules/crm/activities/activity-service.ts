@@ -189,7 +189,9 @@ export class ActivityService {
     const r = await sql<Record<string, string>>`
       select id, tenant_id, branch_id, sales_owner_id from loan_application where id = ${id}`.execute(tx);
     const row = r.rows[0];
-    return row ? { id: row.id!, tenantId: row.tenant_id!, branchId: row.branch_id, ownerUserId: row.sales_owner_id } : null;
+    return row
+      ? { id: row.id!, tenantId: row.tenant_id!, branchId: row.branch_id, ownerUserId: row.sales_owner_id }
+      : null;
   }
 
   /** The subject, if it exists in the caller's tenant and `code` covers it; otherwise 404 (never reveal existence). */
@@ -227,7 +229,8 @@ export class ActivityService {
     } else {
       throw AppError.of('VALIDATION_ERROR', 'Must provide a subject reference');
     }
-    const links = input.links && input.links.length > 0 ? input.links : [{ type: subjectType, id: subjectId }];
+    const links =
+      input.links && input.links.length > 0 ? input.links : [{ type: subjectType, id: subjectId }];
 
     const build = (): StoredActivity => {
       const nowIso = ctx.now.toISOString();
@@ -254,18 +257,27 @@ export class ActivityService {
     };
 
     const result = await this.inTx(ctx, (tx) =>
-      withIdempotency(tx, ctx, { key: idempotencyKey, method: 'POST', path: '/v1/activities', body: input }, async () => {
-        await this.subjectFor(ctx, tx, subjectType, subjectId, 'activity.create');
-        const activity = build();
-        await sql`
+      withIdempotency(
+        tx,
+        ctx,
+        { key: idempotencyKey, method: 'POST', path: '/v1/activities', body: input },
+        async () => {
+          await this.subjectFor(ctx, tx, subjectType, subjectId, 'activity.create');
+          const activity = build();
+          await sql`
           insert into activity (id, tenant_id, subject_type, subject_id, kind, outcome_code, occurred_at, duration_s,
                                 note, actor_id, actor_branch_id, actor_team_id, created_at, lock_version, is_hidden)
           values (${activity.id}, ${tenantId}, ${subjectType}, ${subjectId}, ${activity.kind}, ${activity.outcomeCode},
                   ${activity.occurredAt}, ${activity.durationSeconds}, ${activity.note}, ${activity.actorId},
                   ${activity.actorBranchId}, ${activity.actorTeamId}, ${ctx.now}, 0, false)`.execute(tx);
-        await this.recordAudit(tx, ctx, 'activity.created', activity.id, { kind: activity.kind, subjectType, subjectId });
-        return { status: 201, body: activity as Activity, resourceRef: activity.id };
-      }),
+          await this.recordAudit(tx, ctx, 'activity.created', activity.id, {
+            kind: activity.kind,
+            subjectType,
+            subjectId,
+          });
+          return { status: 201, body: activity as Activity, resourceRef: activity.id };
+        },
+      ),
     );
     if (result !== NO_DB) return { activity: result.body, isReplayed: Boolean(result.replayed) };
 
@@ -282,7 +294,12 @@ export class ActivityService {
   }
 
   /** API-ACT-002 — Update or Hide Activity */
-  async updateActivity(ctx: RequestContext, id: string, input: UpdateActivityInput, ifMatch?: string): Promise<Activity> {
+  async updateActivity(
+    ctx: RequestContext,
+    id: string,
+    input: UpdateActivityInput,
+    ifMatch?: string,
+  ): Promise<Activity> {
     this.requirePermission(ctx, 'activity.update');
     if (!ifMatch) throw AppError.of('VALIDATION_ERROR', 'If-Match header is required for updates');
     const expected = ifMatch.replace(/^W\//, '').replace(/^"|"$/g, '').trim();
@@ -314,7 +331,9 @@ export class ActivityService {
     const action = input.isHidden === true ? 'activity.hidden' : 'activity.updated';
 
     const result = await this.inTx(ctx, async (tx) => {
-      const r = await sql<Record<string, unknown>>`select * from activity where id = ${id} for update`.execute(tx);
+      const r = await sql<
+        Record<string, unknown>
+      >`select * from activity where id = ${id} for update`.execute(tx);
       const row = r.rows[0];
       // Hidden activities stay editable by activity.update holders, so a hide can be undone.
       if (!row) throw AppError.of('NOT_FOUND', 'Activity not found');
@@ -328,7 +347,10 @@ export class ActivityService {
                updated_by = ${ctx.principal.id}
          where id = ${id} returning *`.execute(tx);
       const saved = mapDbRowToActivity(u.rows[0]!);
-      await this.recordAudit(tx, ctx, action, id, { lockVersion: saved.lockVersion, isHidden: saved.isHidden });
+      await this.recordAudit(tx, ctx, action, id, {
+        lockVersion: saved.lockVersion,
+        isHidden: saved.isHidden,
+      });
       return saved;
     });
     if (result !== NO_DB) return result;
@@ -383,12 +405,21 @@ export class ActivityService {
     const page = (items: StoredActivity[]) => {
       const data = items.slice(0, limit);
       const last = data[data.length - 1];
-      return { data, meta: { nextCursor: items.length > limit && last ? encodeActivityCursor(last) : null, limit } };
+      return {
+        data,
+        meta: { nextCursor: items.length > limit && last ? encodeActivityCursor(last) : null, limit },
+      };
     };
 
     const result = await this.inTx(ctx, async (tx) => {
       if (filter.subjectType && filter.subjectId) {
-        await this.subjectFor(ctx, tx, filter.subjectType, filter.subjectId, READ_PERMISSION[filter.subjectType]);
+        await this.subjectFor(
+          ctx,
+          tx,
+          filter.subjectType,
+          filter.subjectId,
+          READ_PERMISSION[filter.subjectType],
+        );
       }
       const r = await sql<Record<string, unknown>>`
         select * from activity
@@ -406,7 +437,13 @@ export class ActivityService {
     if (result !== NO_DB) return result;
 
     if (filter.subjectType && filter.subjectId) {
-      await this.subjectFor(ctx, null, filter.subjectType, filter.subjectId, READ_PERMISSION[filter.subjectType]);
+      await this.subjectFor(
+        ctx,
+        null,
+        filter.subjectType,
+        filter.subjectId,
+        READ_PERMISSION[filter.subjectType],
+      );
     }
     const items = [...ActivityService.memoryActivities.values()]
       .filter(
@@ -418,7 +455,9 @@ export class ActivityService {
             : a.actorId === ctx.principal.id) &&
           (!after || a.occurredAt < after.k || (a.occurredAt === after.k && a.id < after.id)),
       )
-      .sort((a, b) => (a.occurredAt === b.occurredAt ? (a.id < b.id ? 1 : -1) : a.occurredAt < b.occurredAt ? 1 : -1));
+      .sort((a, b) =>
+        a.occurredAt === b.occurredAt ? (a.id < b.id ? 1 : -1) : a.occurredAt < b.occurredAt ? 1 : -1,
+      );
     return page(items);
   }
 

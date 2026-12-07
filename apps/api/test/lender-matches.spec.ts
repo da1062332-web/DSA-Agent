@@ -70,7 +70,10 @@ describe('P1-04 lender matches: permissions and headers', () => {
   });
 
   it('TC-WF3-014 an override needs eligibility.override: lender_match.run alone is 403, and an Idempotency-Key is needed', async () => {
-    const body = { policyId: 'lpo_01JD8Y3Z4K5M6N7P8Q9R0S1T2V', reason: 'Customer has a salary account with us' };
+    const body = {
+      policyId: 'lpo_01JD8Y3Z4K5M6N7P8Q9R0S1T2V',
+      reason: 'Customer has a salary account with us',
+    };
     const denied = await request(as(['lender_match.run']))
       .post(`/v1/applications/${APP}/lender-matches/lmr_01JD8Y3Z4K5M6N7P8Q9R0S1T2V/overrides`)
       .set('Idempotency-Key', 'lmo-unit-01')
@@ -89,7 +92,11 @@ describe('P1-04 lender matches: permissions and headers', () => {
       { policyId: 'lpo_01JD8Y3Z4K5M6N7P8Q9R0S1T2V', reason: 'too short' },
       { policyId: 'lpo_01JD8Y3Z4K5M6N7P8Q9R0S1T2V', reason: 'PAN ABCDE1234F is on file here' },
       { reason: 'Customer has a salary account with us' },
-      { policyId: 'lpo_01JD8Y3Z4K5M6N7P8Q9R0S1T2V', reason: 'Customer has a salary account', tenantId: 'ten_x' },
+      {
+        policyId: 'lpo_01JD8Y3Z4K5M6N7P8Q9R0S1T2V',
+        reason: 'Customer has a salary account',
+        tenantId: 'ten_x',
+      },
     ]) {
       const res = await request(as(['eligibility.override']))
         .post(`/v1/applications/${APP}/lender-matches/lmr_01JD8Y3Z4K5M6N7P8Q9R0S1T2V/overrides`)

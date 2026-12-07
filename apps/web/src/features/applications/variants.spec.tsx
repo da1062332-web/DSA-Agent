@@ -207,7 +207,8 @@ describe('P4-04 cards', () => {
   });
 
   it('TEST-VAR-WEB-006 the mandatory boxes carry a * : the insurance form asks for all three, a balance transfer for all four', () => {
-    const stars = (html: string) => (html.match(/aria-hidden="true" class="MuiFormLabel-asterisk/g) ?? []).length;
+    const stars = (html: string) =>
+      (html.match(/aria-hidden="true" class="MuiFormLabel-asterisk/g) ?? []).length;
     // Cover, Premium and Insurer are all required before a line can be added.
     expect(
       stars(

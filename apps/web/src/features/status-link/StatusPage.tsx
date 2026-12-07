@@ -80,10 +80,15 @@ export function StatusPage() {
   }, []);
 
   return (
-    <Box component="main" sx={{ minHeight: '100vh', bgcolor: '#FFFFFF', display: 'flex', flexDirection: 'column' }}>
+    <Box
+      component="main"
+      sx={{ minHeight: '100vh', bgcolor: '#FFFFFF', display: 'flex', flexDirection: 'column' }}
+    >
       <Header />
 
-      <Box sx={{ flex: 1, width: '100%', maxWidth: 560, mx: 'auto', px: { xs: 2, sm: 3 }, py: { xs: 3, sm: 5 } }}>
+      <Box
+        sx={{ flex: 1, width: '100%', maxWidth: 560, mx: 'auto', px: { xs: 2, sm: 3 }, py: { xs: 3, sm: 5 } }}
+      >
         <Typography
           component="h1"
           sx={{ fontSize: { xs: 22, sm: 26 }, fontWeight: 600, color: '#0F172A', lineHeight: 1.25 }}
@@ -119,9 +124,18 @@ function Header() {
     >
       <Stack direction="row" spacing={1.25} alignItems="center" sx={{ maxWidth: 560, mx: 'auto' }}>
         <Box component="img" src="/logo.png" alt="" sx={{ height: 26, width: 'auto', display: 'block' }} />
-        <Typography sx={{ fontWeight: 600, color: NAVY_DARK, fontSize: 15, lineHeight: 1.2 }}>DSA CRM</Typography>
+        <Typography sx={{ fontWeight: 600, color: NAVY_DARK, fontSize: 15, lineHeight: 1.2 }}>
+          DSA CRM
+        </Typography>
         <Typography
-          sx={{ ml: 'auto', color: '#64748B', fontSize: 13, textAlign: 'right', lineHeight: 1.2, whiteSpace: 'nowrap' }}
+          sx={{
+            ml: 'auto',
+            color: '#64748B',
+            fontSize: 13,
+            textAlign: 'right',
+            lineHeight: 1.2,
+            whiteSpace: 'nowrap',
+          }}
         >
           Application tracking
         </Typography>
@@ -146,10 +160,19 @@ function ApplicationCard({ details }: { details: PublicApplicationDetails }) {
   const applied = dayLabel(details.appliedOn) ?? '—';
   const item = (label: string, value: string, testId: string) => (
     <Box sx={{ minWidth: 0 }}>
-      <Typography sx={{ fontSize: 12, color: '#64748B', fontWeight: 500, letterSpacing: 0.2 }}>{label}</Typography>
+      <Typography sx={{ fontSize: 12, color: '#64748B', fontWeight: 500, letterSpacing: 0.2 }}>
+        {label}
+      </Typography>
       <Typography
         data-testid={testId}
-        sx={{ mt: 0.25, fontSize: 15, fontWeight: 600, color: '#0F172A', overflowWrap: 'anywhere', lineHeight: 1.35 }}
+        sx={{
+          mt: 0.25,
+          fontSize: 15,
+          fontWeight: 600,
+          color: '#0F172A',
+          overflowWrap: 'anywhere',
+          lineHeight: 1.35,
+        }}
       >
         {value}
       </Typography>
@@ -160,7 +183,9 @@ function ApplicationCard({ details }: { details: PublicApplicationDetails }) {
       <Typography component="h2" sx={{ fontSize: 16, fontWeight: 600, color: '#0F172A', mb: 2 }}>
         Application details
       </Typography>
-      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, minmax(0, 1fr))' }, gap: 2 }}>
+      <Box
+        sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, minmax(0, 1fr))' }, gap: 2 }}
+      >
         {item('Application reference', details.reference, 'status.reference')}
         {item('Loan type', details.loanType, 'status.loan-type')}
         {item('Applied on', applied, 'status.applied-on')}
@@ -194,7 +219,12 @@ function StageCard({ view }: { view: PublicStatusView }) {
         >
           <Box
             component="span"
-            sx={{ width: 7, height: 7, borderRadius: '50%', bgcolor: view.progress.closed ? '#94A3B8' : NAVY }}
+            sx={{
+              width: 7,
+              height: 7,
+              borderRadius: '50%',
+              bgcolor: view.progress.closed ? '#94A3B8' : NAVY,
+            }}
           />
           {view.progress.closed ? 'Closed' : 'In progress'}
         </Box>
@@ -205,7 +235,13 @@ function StageCard({ view }: { view: PublicStatusView }) {
           </Typography>
           <Typography
             data-testid="status.stage"
-            sx={{ fontSize: { xs: 22, sm: 26 }, fontWeight: 600, color: NAVY_DARK, lineHeight: 1.2, overflowWrap: 'anywhere' }}
+            sx={{
+              fontSize: { xs: 22, sm: 26 },
+              fontWeight: 600,
+              color: NAVY_DARK,
+              lineHeight: 1.2,
+              overflowWrap: 'anywhere',
+            }}
           >
             {view.stage}
           </Typography>
@@ -243,7 +279,14 @@ function ProgressRow({ step, isLast }: { step: ProgressStep; isLast: boolean }) 
     <Box
       component="li"
       aria-current={current ? 'step' : undefined}
-      sx={{ position: 'relative', display: 'flex', alignItems: 'flex-start', gap: 1.5, pb: isLast ? 0 : 2.25, minWidth: 0 }}
+      sx={{
+        position: 'relative',
+        display: 'flex',
+        alignItems: 'flex-start',
+        gap: 1.5,
+        pb: isLast ? 0 : 2.25,
+        minWidth: 0,
+      }}
     >
       {!isLast && (
         <Box
@@ -258,7 +301,16 @@ function ProgressRow({ step, isLast }: { step: ProgressStep; isLast: boolean }) 
           }}
         />
       )}
-      <Box sx={{ width: 22, height: 22, flexShrink: 0, display: 'grid', placeItems: 'center', position: 'relative' }}>
+      <Box
+        sx={{
+          width: 22,
+          height: 22,
+          flexShrink: 0,
+          display: 'grid',
+          placeItems: 'center',
+          position: 'relative',
+        }}
+      >
         {completed && <CheckCircleIcon sx={{ fontSize: 22, color: GREEN }} />}
         {current && (
           <Box
@@ -272,7 +324,15 @@ function ProgressRow({ step, isLast }: { step: ProgressStep; isLast: boolean }) 
           />
         )}
         {step.state === 'upcoming' && (
-          <Box sx={{ width: 14, height: 14, borderRadius: '50%', border: '2px solid #CBD5E1', bgcolor: '#FFFFFF' }} />
+          <Box
+            sx={{
+              width: 14,
+              height: 14,
+              borderRadius: '50%',
+              border: '2px solid #CBD5E1',
+              bgcolor: '#FFFFFF',
+            }}
+          />
         )}
       </Box>
       <Typography
@@ -312,10 +372,19 @@ function PendingCard({ documents }: { documents: PendingDocument[] }) {
               direction="row"
               spacing={1.25}
               alignItems="center"
-              sx={{ border: '1px solid', borderColor: BORDER, borderRadius: '8px', px: 1.5, py: 1.25, minWidth: 0 }}
+              sx={{
+                border: '1px solid',
+                borderColor: BORDER,
+                borderRadius: '8px',
+                px: 1.5,
+                py: 1.25,
+                minWidth: 0,
+              }}
             >
               <AssignmentIcon sx={{ fontSize: 20, color: '#64748B', flexShrink: 0 }} />
-              <Typography sx={{ flex: 1, minWidth: 0, fontSize: 14.5, color: '#0F172A', overflowWrap: 'anywhere' }}>
+              <Typography
+                sx={{ flex: 1, minWidth: 0, fontSize: 14.5, color: '#0F172A', overflowWrap: 'anywhere' }}
+              >
                 {doc.name}
               </Typography>
               <Box
@@ -409,7 +478,10 @@ function ErrorState({ kind, onRetry }: { kind: StatusErrorKind; onRetry: () => v
 
 function Footer() {
   return (
-    <Box component="footer" sx={{ borderTop: '1px solid', borderColor: BORDER, px: { xs: 2, sm: 3 }, py: 2.5 }}>
+    <Box
+      component="footer"
+      sx={{ borderTop: '1px solid', borderColor: BORDER, px: { xs: 2, sm: 3 }, py: 2.5 }}
+    >
       <Stack spacing={0.75} sx={{ maxWidth: 560, mx: 'auto' }}>
         <Typography sx={{ fontSize: 12.5, color: '#64748B', lineHeight: 1.5 }}>
           This page displays limited application information.

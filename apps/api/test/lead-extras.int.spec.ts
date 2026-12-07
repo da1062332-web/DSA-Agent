@@ -35,16 +35,13 @@ afterAll(async () => {
 describe('TEST-LEAD-EXT-INT lead extras', () => {
   it('TEST-LEAD-EXT-INT-01 API-LEAD-010/011 an apply link takes a public enquiry into a lead in its branch; a bad token is 404', async () => {
     const app = env.appAs(env.A, STAFF);
-    const link = await request(app)
-      .post('/v1/apply-links')
-      .set('Idempotency-Key', key('link'))
-      .send({
-        branchId: env.A.branchId,
-        productCategory: 'PL',
-        campaign: 'Diwali drive',
-        noticeVersion: 'v2',
-        expiresAt: '2030-01-01T00:00:00Z',
-      });
+    const link = await request(app).post('/v1/apply-links').set('Idempotency-Key', key('link')).send({
+      branchId: env.A.branchId,
+      productCategory: 'PL',
+      campaign: 'Diwali drive',
+      noticeVersion: 'v2',
+      expiresAt: '2030-01-01T00:00:00Z',
+    });
     expect(link.status, JSON.stringify(link.body)).toBe(201);
     const stored = await env.admin.query(`select token_hash from app.apply_link where id = $1`, [
       link.body.id,

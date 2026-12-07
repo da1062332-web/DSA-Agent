@@ -40,5 +40,9 @@ export interface PostSanctionPort {
    * How many items are still open and past their due day, for a case's badge and for the overdue sweep's report.
    * Counted on calendar days, so an item due today is not late.
    */
-  countOverdue(tx: Tx, ctx: RequestContext, sanctionId: string): Promise<{ conditions: number; documents: number }>;
+  countOverdue(
+    tx: Tx,
+    ctx: RequestContext,
+    sanctionId: string,
+  ): Promise<{ conditions: number; documents: number }>;
 }

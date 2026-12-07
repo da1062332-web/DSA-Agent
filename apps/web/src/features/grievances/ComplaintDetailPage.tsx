@@ -80,7 +80,8 @@ export function ComplaintDetailPage() {
               )}
             </Typography>
             <Typography variant="body2">
-              <strong>Owner:</strong> <UserName id={c.ownerUserId} fallback="Unassigned" typographyProps={{ fontWeight: 500 }} />
+              <strong>Owner:</strong>{' '}
+              <UserName id={c.ownerUserId} fallback="Unassigned" typographyProps={{ fontWeight: 500 }} />
             </Typography>
             <Typography variant="body2">
               <strong>Due:</strong> {c.dueAt ? formatDate(c.dueAt) : 'Not set'}
@@ -89,7 +90,8 @@ export function ComplaintDetailPage() {
               <strong>Lender referral:</strong>{' '}
               {c.lenderReferral.lenderId ? (
                 <>
-                  <LenderName id={String(c.lenderReferral.lenderId)} typographyProps={{ fontWeight: 500 }} /> · {String(c.lenderReferral.reference)}
+                  <LenderName id={String(c.lenderReferral.lenderId)} typographyProps={{ fontWeight: 500 }} />{' '}
+                  · {String(c.lenderReferral.reference)}
                 </>
               ) : (
                 'None'

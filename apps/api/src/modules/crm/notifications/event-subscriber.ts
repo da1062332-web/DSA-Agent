@@ -24,15 +24,31 @@ export function noticesFor(event: DomainEventEnvelope): Notice[] {
       // Reroute and handover name the new owner ownerUserId; the Assign action (API-LEAD-006) names them toUserId.
       const owner = text(data.ownerUserId) ?? text(data.toUserId);
       if (!owner) return []; // assigned to a queue: queue members are not named, so nobody is told here
-      return [{ userId: owner, category: 'LEAD', title: 'A lead has been assigned to you', deepLink: `/leads/${event.subject.id}` }];
+      return [
+        {
+          userId: owner,
+          category: 'LEAD',
+          title: 'A lead has been assigned to you',
+          deepLink: `/leads/${event.subject.id}`,
+        },
+      ];
     }
     case 'task.created': {
       const owner = text(data.ownerUserId);
       if (!owner) return [];
-      return [{ userId: owner, category: 'TASK', title: `New task: ${text(data.title) ?? 'follow-up'}`, deepLink: '/tasks' }];
+      return [
+        {
+          userId: owner,
+          category: 'TASK',
+          title: `New task: ${text(data.title) ?? 'follow-up'}`,
+          deepLink: '/tasks',
+        },
+      ];
     }
     case 'application.assigned': {
-      const owners = [...new Set([text(data.salesOwnerId), text(data.opsOwnerId)].filter((v): v is string => v !== null))];
+      const owners = [
+        ...new Set([text(data.salesOwnerId), text(data.opsOwnerId)].filter((v): v is string => v !== null)),
+      ];
       return owners.map((userId) => ({
         userId,
         category: 'APPLICATION' as const,

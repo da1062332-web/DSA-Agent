@@ -14,21 +14,21 @@ Reading the code turned up three more things:
 
 ## Design
 
-- **migration 0068** adds `app.tenant_feature_flag (tenant_id, key, scope='TENANT', value, lock_version, updated_at, updated_by)`. Primary key `(tenant_id, key)`; foreign key `(key, scope)` → `feature_flag`, so only a flag that is *defined* with scope TENANT can be overridden (a GLOBAL flag or a typo is refused by the database).
+- **migration 0068** adds `app.tenant_feature_flag (tenant_id, key, scope='TENANT', value, lock_version, updated_at, updated_by)`. Primary key `(tenant_id, key)`; foreign key `(key, scope)` → `feature_flag`, so only a flag that is _defined_ with scope TENANT can be overridden (a GLOBAL flag or a typo is refused by the database).
 - `feature_flag` itself is **unchanged** (no column, key, policy or grant). The `TENANT` row there is the platform-wide default; a tenant's row in the new table overrides it. GLOBAL flags have no override.
 - Row-level security (forced): the platform realm reads and writes everything; a customer tenant reads **its own rows only** and can never write. `dsa_app` has no DELETE (NFR-SEC-003), so "back to default" means setting the override equal to the default.
 - The tenant is in the **URL path** and the body may contain only `value` (strict schema), so a call made for one tenant cannot name a scope or another tenant, and cannot reach a GLOBAL flag or the default. The tenant routes write the new table only.
 
 ## APIs
 
-| Endpoint | Status | Permission and realm |
-|---|---|---|
-| `GET /platform/v1/tenants` | reused (the directory) | `platform.console`, platform realm |
-| `GET /platform/v1/tenants/:tenantId` | **new**, tenant overview (metadata only); audited as `platform.tenant_viewed` | `platform.console`, platform realm |
-| `GET /platform/v1/flags` | reused, to show the GLOBAL flags read-only on the tenant page | `platform.flags`, platform realm |
-| `GET /platform/v1/tenants/:tenantId/flags` | **new**, TENANT-scope flags as that tenant sees them (default + override) | `platform.flags`, platform realm |
-| `PUT /platform/v1/tenants/:tenantId/flags/:key` | **new**, sets that tenant's override; body `{ "value": boolean }`; **`If-Match` required** (the version read, `0` when no override yet); `ETag` returned; audited as `platform.tenant_flag_set` in the same transaction | `platform.flags`, platform realm |
-| `PUT /platform/v1/flags/:key` | reused unchanged (GLOBAL flags and the TENANT default) | `platform.flags`, platform realm |
+| Endpoint                                        | Status                                                                                                                                                                                                                  | Permission and realm               |
+| ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
+| `GET /platform/v1/tenants`                      | reused (the directory)                                                                                                                                                                                                  | `platform.console`, platform realm |
+| `GET /platform/v1/tenants/:tenantId`            | **new**, tenant overview (metadata only); audited as `platform.tenant_viewed`                                                                                                                                           | `platform.console`, platform realm |
+| `GET /platform/v1/flags`                        | reused, to show the GLOBAL flags read-only on the tenant page                                                                                                                                                           | `platform.flags`, platform realm   |
+| `GET /platform/v1/tenants/:tenantId/flags`      | **new**, TENANT-scope flags as that tenant sees them (default + override)                                                                                                                                               | `platform.flags`, platform realm   |
+| `PUT /platform/v1/tenants/:tenantId/flags/:key` | **new**, sets that tenant's override; body `{ "value": boolean }`; **`If-Match` required** (the version read, `0` when no override yet); `ETag` returned; audited as `platform.tenant_flag_set` in the same transaction | `platform.flags`, platform realm   |
+| `PUT /platform/v1/flags/:key`                   | reused unchanged (GLOBAL flags and the TENANT default)                                                                                                                                                                  | `platform.flags`, platform realm   |
 
 Errors: unknown tenant or the platform tenant → 404; GLOBAL or unknown flag on the tenant route → 404; non-boolean, extra body field or missing/invalid `If-Match` → 422; stale version → 409 `VERSION_CONFLICT`; tenant users, tenant admins holding platform codes, service identities, and operators lacking the permission → 403 (and the refusal is audited). Each route is also mounted under `/v1`, like the rest of this module.
 
@@ -44,12 +44,12 @@ The tenant flag routes need this table, so a database without 0068 answers them 
 
 ## Tests
 
-| Spec | Covers |
-|---|---|
-| `apps/api/test/platform-tenant-flags.spec.ts` (7) | tenant selection and 404, TENANT-only listing, update changes that tenant only, global-vs-tenant separation, body cannot choose scope/tenant, If-Match required / stale 409 / current wins, refusals (tenant admin with platform codes, tenant user, support-only, anonymous) |
-| `apps/api/test/platform-tenant-flags.int.spec.ts` (5, real PostgreSQL) | the same on real tables, `feature_flag` byte-for-byte unchanged, survives a restart, foreign key and check refuse a GLOBAL flag, customer tenant sees only its rows and cannot write or delete as the API role, verify/rollback scripts |
-| `apps/web/src/features/platform-admin/TenantDetailPage.spec.tsx` (10) | routes, a link per directory row, overview and flags rendering, every call carries the tenant id in the path with only `{value}` and `If-Match`, empty tenant id refused before sending, API refusals reach the screen |
-| `platform-realm-ops.int.spec.ts` | its pre-0050 base now also leaves out 0068 (it needs the platform realm), as it already did for 0061 |
+| Spec                                                                   | Covers                                                                                                                                                                                                                                                                        |
+| ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `apps/api/test/platform-tenant-flags.spec.ts` (7)                      | tenant selection and 404, TENANT-only listing, update changes that tenant only, global-vs-tenant separation, body cannot choose scope/tenant, If-Match required / stale 409 / current wins, refusals (tenant admin with platform codes, tenant user, support-only, anonymous) |
+| `apps/api/test/platform-tenant-flags.int.spec.ts` (5, real PostgreSQL) | the same on real tables, `feature_flag` byte-for-byte unchanged, survives a restart, foreign key and check refuse a GLOBAL flag, customer tenant sees only its rows and cannot write or delete as the API role, verify/rollback scripts                                       |
+| `apps/web/src/features/platform-admin/TenantDetailPage.spec.tsx` (10)  | routes, a link per directory row, overview and flags rendering, every call carries the tenant id in the path with only `{value}` and `If-Match`, empty tenant id refused before sending, API refusals reach the screen                                                        |
+| `platform-realm-ops.int.spec.ts`                                       | its pre-0050 base now also leaves out 0068 (it needs the platform realm), as it already did for 0061                                                                                                                                                                          |
 
 ## Known limits
 

@@ -53,15 +53,29 @@ describe('Messaging: simulated provider, template approval and delivery status (
       ],
     });
   const checkerPrincipal = (tenantId = tenantA) =>
-    testPrincipal({ id: checker, tenantId, grants: [{ code: 'config.manage', scope: 'TENANT', branchIds: [] }] });
+    testPrincipal({
+      id: checker,
+      tenantId,
+      grants: [{ code: 'config.manage', scope: 'TENANT', branchIds: [] }],
+    });
   const senderPrincipal = (tenantId = tenantA) =>
-    testPrincipal({ id: maker, tenantId, grants: [{ code: 'message.send', scope: 'TENANT', branchIds: [] }] });
+    testPrincipal({
+      id: maker,
+      tenantId,
+      grants: [{ code: 'message.send', scope: 'TENANT', branchIds: [] }],
+    });
 
   async function createDraft(app: ReturnType<typeof makeApp>, code: string) {
     const res = await request(app)
       .post('/v1/message-templates')
       .set('Idempotency-Key', `idem_${code}_0001`)
-      .send({ code, channel: 'SMS', body: 'Your application update is ready.' });
+      // RBI 101O: a template names the DSA ({{companyName}}), or it is not approved.
+      .send({
+        code,
+        channel: 'SMS',
+        body: 'Your application update from {{companyName}} is ready.',
+        variables: [{ name: 'companyName', required: false }],
+      });
     expect(res.status).toBe(201);
     return res.body as { id: string; status: string };
   }
@@ -83,7 +97,13 @@ describe('Messaging: simulated provider, template approval and delivery status (
       const sent = await request(makeApp(senderPrincipal()))
         .post('/v1/messages')
         .set('Idempotency-Key', 'idem_draft_send_1')
-        .send({ ...subject, channel: 'SMS', templateCode: 'draft_send', recipient: { mobile: '+919000000101' }, variables: {} });
+        .send({
+          ...subject,
+          channel: 'SMS',
+          templateCode: 'draft_send',
+          recipient: { mobile: '+919000000101' },
+          variables: {},
+        });
       expect(sent.status).toBe(422);
       expect(sent.body.error.code).toBe('SEND_BLOCKED');
       expect(sent.body.error.details[0].issue).toBe('TEMPLATE_NOT_APPROVED');
@@ -100,29 +120,56 @@ describe('Messaging: simulated provider, template approval and delivery status (
 
     it('a different person can approve a draft, and then it can be sent', async () => {
       const tpl = await createDraft(makeApp(authorPrincipal()), 'peer_approved');
-      const approved = await request(makeApp(checkerPrincipal())).post(`/v1/message-templates/${tpl.id}/approval`);
+      const approved = await request(makeApp(checkerPrincipal())).post(
+        `/v1/message-templates/${tpl.id}/approval`,
+      );
       expect(approved.status).toBe(200);
       expect(approved.body.status).toBe('APPROVED');
 
       const sent = await request(makeApp(senderPrincipal()))
         .post('/v1/messages')
         .set('Idempotency-Key', 'idem_peer_send_1')
-        .send({ ...subject, channel: 'SMS', templateCode: 'peer_approved', recipient: { mobile: '+919000000102' }, variables: {} });
+        .send({
+          ...subject,
+          channel: 'SMS',
+          templateCode: 'peer_approved',
+          recipient: { mobile: '+919000000102' },
+          variables: {},
+        });
       expect(sent.status).toBeLessThan(300);
       expect(sent.body.status).toBe('SENT');
+    });
+
+    it('TEST-MSG-RBI-101O-002 a template that does not name the DSA ({{companyName}}) is not approved (422 SENDER_NAME_MISSING)', async () => {
+      const res = await request(makeApp(authorPrincipal()))
+        .post('/v1/message-templates')
+        .set('Idempotency-Key', 'idem_no_sender_0001')
+        .send({ code: 'no_sender', channel: 'SMS', body: 'Your application update is ready.' });
+      expect(res.status).toBe(201);
+      const refused = await request(makeApp(checkerPrincipal())).post(
+        `/v1/message-templates/${res.body.id}/approval`,
+      );
+      expect(refused.status).toBe(422);
+      expect(refused.body.error.code).toBe('VALIDATION_ERROR');
+      expect(refused.body.error.details[0].issue).toBe('SENDER_NAME_MISSING');
+      expect(refused.body.error.message).toContain('{{companyName}}');
     });
 
     it('approving a template that is already approved is refused', async () => {
       const tpl = await createDraft(makeApp(authorPrincipal()), 'twice_approved');
       await request(makeApp(checkerPrincipal())).post(`/v1/message-templates/${tpl.id}/approval`);
-      const again = await request(makeApp(checkerPrincipal())).post(`/v1/message-templates/${tpl.id}/approval`);
+      const again = await request(makeApp(checkerPrincipal())).post(
+        `/v1/message-templates/${tpl.id}/approval`,
+      );
       expect(again.status).toBeGreaterThanOrEqual(400);
       expect(again.body.error.code).toBe('INVALID_STATE');
     });
 
     it('a template from another tenant cannot be approved (404, tenant isolation)', async () => {
       const tpl = await createDraft(makeApp(authorPrincipal(tenantA)), 'tenant_iso');
-      const res = await request(makeApp(checkerPrincipal(tenantB))).post(`/v1/message-templates/${tpl.id}/approval`);
+      const res = await request(makeApp(checkerPrincipal(tenantB))).post(
+        `/v1/message-templates/${tpl.id}/approval`,
+      );
       expect(res.status).toBe(404);
     });
   });
@@ -140,7 +187,13 @@ describe('Messaging: simulated provider, template approval and delivery status (
       const res = await request(makeApp(senderPrincipal()))
         .post('/v1/messages')
         .set('Idempotency-Key', 'idem_sim_ok_01')
-        .send({ ...subject, channel: 'SMS', templateCode: 'sim_notice', recipient: { mobile: '+919000000103' }, variables: {} });
+        .send({
+          ...subject,
+          channel: 'SMS',
+          templateCode: 'sim_notice',
+          recipient: { mobile: '+919000000103' },
+          variables: {},
+        });
       expect(res.status).toBeLessThan(300);
       expect(res.body.status).toBe('SENT');
       expect(res.body.provider).toBe('DEV_SIMULATED_TWILIO');
@@ -150,7 +203,13 @@ describe('Messaging: simulated provider, template approval and delivery status (
       const res = await request(makeApp(senderPrincipal()))
         .post('/v1/messages')
         .set('Idempotency-Key', 'idem_sim_fail_1')
-        .send({ ...subject, channel: 'SMS', templateCode: 'sim_notice', recipient: { mobile: '+919000000999' }, variables: {} });
+        .send({
+          ...subject,
+          channel: 'SMS',
+          templateCode: 'sim_notice',
+          recipient: { mobile: '+919000000999' },
+          variables: {},
+        });
       expect(res.status).toBeLessThan(300);
       expect(res.body.status).toBe('FAILED');
     });
@@ -170,13 +229,21 @@ describe('Messaging: simulated provider, template approval and delivery status (
       const sent = await request(app)
         .post('/v1/messages')
         .set('Idempotency-Key', `idem_deliv_${Math.random().toString(36).slice(2, 10)}`)
-        .send({ ...subject, channel: 'SMS', templateCode: 'deliv_notice', recipient: { mobile: '+919000000104' }, variables: {} });
+        .send({
+          ...subject,
+          channel: 'SMS',
+          templateCode: 'deliv_notice',
+          recipient: { mobile: '+919000000104' },
+          variables: {},
+        });
       return sent.body as { id: string; status: string };
     }
 
     it('a simulated SENT message can be marked DELIVERED, with the change in its history', async () => {
       const msg = await sentSimulatedMessage();
-      const res = await request(makeApp(senderPrincipal())).post(`/v1/messages/${msg.id}/simulate-delivery`).send({ outcome: 'DELIVERED' });
+      const res = await request(makeApp(senderPrincipal()))
+        .post(`/v1/messages/${msg.id}/simulate-delivery`)
+        .send({ outcome: 'DELIVERED' });
       expect(res.status).toBe(200);
       expect(res.body.status).toBe('DELIVERED');
       const list = await request(makeApp(senderPrincipal())).get('/v1/messages');
@@ -186,7 +253,9 @@ describe('Messaging: simulated provider, template approval and delivery status (
 
     it('a simulated SENT message can be marked UNDELIVERED', async () => {
       const msg = await sentSimulatedMessage();
-      const res = await request(makeApp(senderPrincipal())).post(`/v1/messages/${msg.id}/simulate-delivery`).send({ outcome: 'UNDELIVERED' });
+      const res = await request(makeApp(senderPrincipal()))
+        .post(`/v1/messages/${msg.id}/simulate-delivery`)
+        .send({ outcome: 'UNDELIVERED' });
       expect(res.status).toBe(200);
       expect(res.body.status).toBe('UNDELIVERED');
     });
@@ -194,7 +263,9 @@ describe('Messaging: simulated provider, template approval and delivery status (
     it('a real provider message cannot be given a test delivery result', async () => {
       service.setAdapter('SMS', new ConfiguredTestAdapter('SMS', 'TEST_TWILIO', true));
       const msg = await sentSimulatedMessage();
-      const res = await request(makeApp(senderPrincipal())).post(`/v1/messages/${msg.id}/simulate-delivery`).send({ outcome: 'DELIVERED' });
+      const res = await request(makeApp(senderPrincipal()))
+        .post(`/v1/messages/${msg.id}/simulate-delivery`)
+        .send({ outcome: 'DELIVERED' });
       expect(res.status).toBeGreaterThanOrEqual(400);
       expect(res.body.error.code).toBe('INVALID_STATE');
     });
@@ -205,15 +276,25 @@ describe('Messaging: simulated provider, template approval and delivery status (
       const failed = await request(makeApp(senderPrincipal()))
         .post('/v1/messages')
         .set('Idempotency-Key', 'idem_fail_deliv_1')
-        .send({ ...subject, channel: 'SMS', templateCode: 'fail_then_deliv', recipient: { mobile: '+919000000999' }, variables: {} });
-      const res = await request(makeApp(senderPrincipal())).post(`/v1/messages/${failed.body.id}/simulate-delivery`).send({ outcome: 'DELIVERED' });
+        .send({
+          ...subject,
+          channel: 'SMS',
+          templateCode: 'fail_then_deliv',
+          recipient: { mobile: '+919000000999' },
+          variables: {},
+        });
+      const res = await request(makeApp(senderPrincipal()))
+        .post(`/v1/messages/${failed.body.id}/simulate-delivery`)
+        .send({ outcome: 'DELIVERED' });
       expect(res.status).toBeGreaterThanOrEqual(400);
       expect(res.body.error.code).toBe('INVALID_STATE');
     });
 
     it('a message from another tenant cannot be changed (404)', async () => {
       const msg = await sentSimulatedMessage();
-      const res = await request(makeApp(senderPrincipal(tenantB))).post(`/v1/messages/${msg.id}/simulate-delivery`).send({ outcome: 'DELIVERED' });
+      const res = await request(makeApp(senderPrincipal(tenantB)))
+        .post(`/v1/messages/${msg.id}/simulate-delivery`)
+        .send({ outcome: 'DELIVERED' });
       expect(res.status).toBe(404);
     });
   });

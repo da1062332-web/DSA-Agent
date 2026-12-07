@@ -447,10 +447,20 @@ export class DocumentSharingService {
       }
 
       return [
-        { checklistItemId: 'chk_aadhaar_card', documentTypeCode: 'AADHAAR_MASKED', ordinal: 1, mandatory: true },
+        {
+          checklistItemId: 'chk_aadhaar_card',
+          documentTypeCode: 'AADHAAR_MASKED',
+          ordinal: 1,
+          mandatory: true,
+        },
         { checklistItemId: 'chk_pan_card', documentTypeCode: 'PAN_CARD', ordinal: 2, mandatory: true },
         { checklistItemId: 'chk_salary_slip', documentTypeCode: 'SALARY_SLIP', ordinal: 3, mandatory: true },
-        { checklistItemId: 'chk_bank_statement', documentTypeCode: 'BANK_STATEMENT', ordinal: 4, mandatory: true },
+        {
+          checklistItemId: 'chk_bank_statement',
+          documentTypeCode: 'BANK_STATEMENT',
+          ordinal: 4,
+          mandatory: true,
+        },
       ];
     });
 
@@ -557,7 +567,8 @@ export class DocumentSharingService {
       if (current.locked_at) return { refused: 'LOCKED' } as const;
       if (new Date(current.expires_at) < now) return { refused: 'LINK_EXPIRED' } as const;
       // The code is valid for 10 minutes from when the link was made (otp_expires_at). A late code is refused without being counted.
-      if (!current.otp_expires_at || new Date(current.otp_expires_at) < now) return { refused: 'CODE_EXPIRED' } as const;
+      if (!current.otp_expires_at || new Date(current.otp_expires_at) < now)
+        return { refused: 'CODE_EXPIRED' } as const;
 
       if (!sameDigest(current.otp_hash, hashUploadOtp(link.upload_link_id, otp))) {
         const attempts = current.failed_attempts + 1;
@@ -568,7 +579,9 @@ export class DocumentSharingService {
               locked_at = ${lock ? now : null}
           WHERE tenant_id = ${link.tenant_id} AND id = ${link.upload_link_id}
         `.execute(tx);
-        return lock ? ({ refused: 'LOCKED' } as const) : ({ refused: 'WRONG_CODE', remaining: MAX_OTP_ATTEMPTS - attempts } as const);
+        return lock
+          ? ({ refused: 'LOCKED' } as const)
+          : ({ refused: 'WRONG_CODE', remaining: MAX_OTP_ATTEMPTS - attempts } as const);
       }
 
       // Reset failed attempts upon successful verification
@@ -620,9 +633,15 @@ export class DocumentSharingService {
       case 'CODE_EXPIRED':
         throw AppError.of('LINK_EXPIRED', 'This verification code has expired. Ask for a new link.');
       case 'LOCKED':
-        throw AppError.of('LINK_LOCKED', `Upload link locked after ${MAX_OTP_ATTEMPTS} failed verification attempts.`);
+        throw AppError.of(
+          'LINK_LOCKED',
+          `Upload link locked after ${MAX_OTP_ATTEMPTS} failed verification attempts.`,
+        );
       case 'WRONG_CODE':
-        throw AppError.of('VALIDATION_ERROR', `Incorrect verification code. ${outcome.remaining} attempts remaining.`);
+        throw AppError.of(
+          'VALIDATION_ERROR',
+          `Incorrect verification code. ${outcome.remaining} attempts remaining.`,
+        );
     }
   }
 
@@ -630,13 +649,24 @@ export class DocumentSharingService {
   private async isAadhaarItem(tenantId: string, checklistItemId: string): Promise<boolean> {
     if (['chk_aadhaar_card', 'chk_aadhaar'].includes(checklistItemId)) return true;
     const ctx: RequestContext = {
-      principal: { kind: 'SERVICE', id: 'SYSTEM:dsh', tenantId, grants: [], queueIds: [], managedTeamMemberIds: [], primaryBranchId: null, authTime: null },
+      principal: {
+        kind: 'SERVICE',
+        id: 'SYSTEM:dsh',
+        tenantId,
+        grants: [],
+        queueIds: [],
+        managedTeamMemberIds: [],
+        primaryBranchId: null,
+        authTime: null,
+      },
       correlationId: `aadhaar_check_${nextUlid()}`,
       now: new Date(),
     };
     return this.deps.txRunner.withTenantTx(ctx, async (tx) => {
       const r = await sql<{ document_type_code: string }>`
-        SELECT document_type_code FROM app.checklist_item WHERE tenant_id = ${tenantId} AND id = ${checklistItemId}`.execute(tx);
+        SELECT document_type_code FROM app.checklist_item WHERE tenant_id = ${tenantId} AND id = ${checklistItemId}`.execute(
+        tx,
+      );
       return r.rows[0]?.document_type_code === AADHAAR_DOCUMENT_TYPE;
     });
   }
@@ -657,7 +687,13 @@ export class DocumentSharingService {
     // P4-07: an Aadhaar card is covered BEFORE it is stored (the same rule as every other upload path). The covered picture replaces the file
     // from here on, so what is scanned again, saved and hashed below is the covered one.
     if (await this.isAadhaarItem(tenantId, checklistItemId)) {
-      fileBuffer = await coverAadhaarUpload({ masker: this.deps.aadhaarMasker, scanner: this.scanner, bytes: fileBuffer, mimeType, fileName: filename });
+      fileBuffer = await coverAadhaarUpload({
+        masker: this.deps.aadhaarMasker,
+        scanner: this.scanner,
+        bytes: fileBuffer,
+        mimeType,
+        fileName: filename,
+      });
     }
 
     // 1. Scan file for safety
@@ -1017,9 +1053,7 @@ export class DocumentSharingService {
     ctx: RequestContext,
     query: ListSharesQuery,
   ): Promise<{ data: ExternalShareRecord[]; meta: { nextCursor: string | null; limit: number } }> {
-    const hasPerm = ctx.principal.grants.some(
-      (g) => g.code === 'share.create' || g.code === 'customer.read',
-    );
+    const hasPerm = ctx.principal.grants.some((g) => g.code === 'share.create' || g.code === 'customer.read');
     if (!hasPerm) {
       this.deps.authz.requirePermission(ctx, 'share.create');
     }
@@ -1131,7 +1165,10 @@ export class DocumentSharingService {
       const nextCursor = hasMore && lastRow ? lastRow.id : null;
 
       const allItemIds = Array.from(new Set(dataRows.flatMap((r) => r.items || [])));
-      const itemsMap = new Map<string, { id: string; documentTypeCode: string; ordinal: number; mandatory: boolean }>();
+      const itemsMap = new Map<
+        string,
+        { id: string; documentTypeCode: string; ordinal: number; mandatory: boolean }
+      >();
       if (allItemIds.length > 0) {
         const itemRows = await sql<{
           id: string;
@@ -1155,7 +1192,10 @@ export class DocumentSharingService {
       }
 
       const appIds = Array.from(new Set(dataRows.map((r) => r.application_id)));
-      const appItemsMap = new Map<string, { id: string; documentTypeCode: string; ordinal: number; mandatory: boolean }[]>();
+      const appItemsMap = new Map<
+        string,
+        { id: string; documentTypeCode: string; ordinal: number; mandatory: boolean }[]
+      >();
       if (appIds.length > 0) {
         const appRows = await sql<{
           id: string;
@@ -1183,9 +1223,12 @@ export class DocumentSharingService {
       }
 
       const data: UploadLinkRecord[] = dataRows.map((r) => {
-        let details = (r.items || [])
-          .map((id) => itemsMap.get(id))
-          .filter(Boolean) as { id: string; documentTypeCode: string; ordinal: number; mandatory: boolean }[];
+        let details = (r.items || []).map((id) => itemsMap.get(id)).filter(Boolean) as {
+          id: string;
+          documentTypeCode: string;
+          ordinal: number;
+          mandatory: boolean;
+        }[];
         if (details.length === 0 && appItemsMap.has(r.application_id)) {
           details = appItemsMap.get(r.application_id) || [];
         }

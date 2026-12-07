@@ -73,7 +73,9 @@ describe('P3-02 TEST-M125 migration 0125 push subscriptions', () => {
     await expect(exec(sub(A, userA, 'psb_m125_dup', 'https://push.example.test/psb_m125_a'))).rejects.toThrow(
       /unique|duplicate/i,
     );
-    await expect(exec(sub(A, userA, 'psb_m125_http', 'http://push.example.test/x'))).rejects.toThrow(/check/i);
+    await expect(exec(sub(A, userA, 'psb_m125_http', 'http://push.example.test/x'))).rejects.toThrow(
+      /check/i,
+    );
     await expect(exec(sub(A, 'usr_not_there', 'psb_m125_fk'))).rejects.toThrow(/foreign key/i);
     const delivery = (id: string) =>
       `INSERT INTO app.push_delivery (id, tenant_id, event_id, subscription_id, user_id) VALUES ('${id}', '${A}', 'evt_1', 'psb_m125_a', '${userA}')`;

@@ -5,9 +5,9 @@ import { redactSecrets, registerDatabaseUrl, registerSecrets } from '../src/http
 
 describe('redactSecrets', () => {
   it('TEST-RED-01 masks the login of a database URL even when nothing was registered', () => {
-    expect(redactSecrets('connect failed for postgresql://dsa_api:hunter2hunter2@localhost:5432/postgres')).toBe(
-      'connect failed for postgresql://[redacted]@localhost:5432/postgres',
-    );
+    expect(
+      redactSecrets('connect failed for postgresql://dsa_api:hunter2hunter2@localhost:5432/postgres'),
+    ).toBe('connect failed for postgresql://[redacted]@localhost:5432/postgres');
   });
 
   it('TEST-RED-02 masks key=value secrets and bearer tokens', () => {
@@ -27,7 +27,9 @@ describe('redactSecrets', () => {
 
   it('TEST-RED-04 masks every registered secret wherever it appears', () => {
     registerSecrets(['registered-secret-value-0001']);
-    expect(redactSecrets('a registered-secret-value-0001 b registered-secret-value-0001')).toBe('a [redacted] b [redacted]');
+    expect(redactSecrets('a registered-secret-value-0001 b registered-secret-value-0001')).toBe(
+      'a [redacted] b [redacted]',
+    );
   });
 
   it('TEST-RED-05 a registered database URL masks its password as written and as decoded', () => {

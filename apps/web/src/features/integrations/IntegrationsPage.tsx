@@ -82,7 +82,13 @@ function FlashIcon(props: React.ComponentProps<typeof SvgIcon>) {
 }
 
 /** P3-03: for a WhatsApp connection, the URL the provider calls with receipts and replies, and whether the saved settings already name it. */
-function CallbackUrlNotice({ connection, apiBase }: { connection: IntegrationConnection; apiBase: string | undefined }) {
+function CallbackUrlNotice({
+  connection,
+  apiBase,
+}: {
+  connection: IntegrationConnection;
+  apiBase: string | undefined;
+}) {
   const { state, url } = checkCallbackSetting(connection, apiBase);
   const notice = callbackNotice(state);
   if (state === 'NOT_WHATSAPP' || notice === null) return null;
@@ -134,7 +140,9 @@ const FALLBACK_CAPABILITIES: Record<string, string[]> = {
 export const providerLabel = (p: string) => PROVIDER_LABELS[p] ?? p;
 
 /** Every provider the catalog names, and the capabilities each one supports. */
-export function providerCapabilities(descriptors: { capability: string; supportedProviders: string[] }[] | undefined) {
+export function providerCapabilities(
+  descriptors: { capability: string; supportedProviders: string[] }[] | undefined,
+) {
   const byProvider = new Map<string, string[]>();
   const entries = descriptors?.length
     ? descriptors.map((d) => [d.capability, d.supportedProviders] as const)
@@ -437,7 +445,12 @@ export function IntegrationsPage() {
                   id: 'capability',
                   header: 'Standard Capability',
                   render: (conn) => (
-                    <Chip label={conn.capability} size="small" variant="outlined" sx={{ fontFamily: 'monospace', fontSize: '0.75rem' }} />
+                    <Chip
+                      label={conn.capability}
+                      size="small"
+                      variant="outlined"
+                      sx={{ fontFamily: 'monospace', fontSize: '0.75rem' }}
+                    />
                   ),
                 },
                 {
@@ -502,7 +515,13 @@ export function IntegrationsPage() {
                     <Chip
                       label={conn.status}
                       size="small"
-                      color={conn.status === 'ACTIVE' ? 'success' : conn.status === 'DEGRADED' ? 'warning' : 'default'}
+                      color={
+                        conn.status === 'ACTIVE'
+                          ? 'success'
+                          : conn.status === 'DEGRADED'
+                            ? 'warning'
+                            : 'default'
+                      }
                       variant="outlined"
                       sx={{ fontWeight: 600 }}
                     />
@@ -513,12 +532,19 @@ export function IntegrationsPage() {
                   header: 'Actions',
                   align: 'right',
                   render: (conn) => (
-                    <Stack direction="row" spacing={1} justifyContent="flex-end" sx={{ whiteSpace: 'nowrap' }}>
+                    <Stack
+                      direction="row"
+                      spacing={1}
+                      justifyContent="flex-end"
+                      sx={{ whiteSpace: 'nowrap' }}
+                    >
                       <Button
                         size="small"
                         variant="outlined"
                         startIcon={<FlashIcon />}
-                        onClick={() => pingMutation.mutate({ provider: conn.provider, capability: conn.capability })}
+                        onClick={() =>
+                          pingMutation.mutate({ provider: conn.provider, capability: conn.capability })
+                        }
                         disabled={pingMutation.isPending}
                         sx={{ textTransform: 'none', fontSize: '0.75rem' }}
                       >

@@ -8,14 +8,14 @@ Question asked before approving the batch: what were the six PostgreSQL 17 failu
 
 **Root cause: not established.** The run's output was filtered to the failing test names, and the error messages were not kept, so the evidence that would name the cause no longer exists. I did not want to call it "load" without proof, so I tried to reproduce it and to test every plausible cause:
 
-| Hypothesis | Test | Result |
-|---|---|---|
-| A real defect in the migrations or their scripts | The same tests passed when the spec ran alone, in 4 further complete PG17 runs and 3 complete PG16 runs, and in 6 shuffled-order runs | **Not supported**: no run produced a failure from SQL |
-| Test-order dependence or shared state | Whole spec in shuffled order, 3 seeds on PG17 and 3 on PG16 | **Not supported**: 6/6 pass |
-| Autovacuum on the template database blocking `CREATE DATABASE ... TEMPLATE` | 40 copies from a populated template, with the default and with a 1 s autovacuum interval | **Not supported**: 0 failures in 80 |
-| A single test exceeding its timeout | Timeouts are 120 s per test; in a contended full run the whole 13-test spec took 86 to 98 s, about 7 s per test | **Not supported** |
-| A container killed or out of memory | Docker event history only reaches back a few minutes, so the failing window is gone; no kill or out-of-memory event appeared in any later run | **Cannot be checked for that run** |
-| Resource exhaustion from running many suites at once | See below | **Observed in other forms**, never as these six failures |
+| Hypothesis                                                                  | Test                                                                                                                                          | Result                                                   |
+| --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| A real defect in the migrations or their scripts                            | The same tests passed when the spec ran alone, in 4 further complete PG17 runs and 3 complete PG16 runs, and in 6 shuffled-order runs         | **Not supported**: no run produced a failure from SQL    |
+| Test-order dependence or shared state                                       | Whole spec in shuffled order, 3 seeds on PG17 and 3 on PG16                                                                                   | **Not supported**: 6/6 pass                              |
+| Autovacuum on the template database blocking `CREATE DATABASE ... TEMPLATE` | 40 copies from a populated template, with the default and with a 1 s autovacuum interval                                                      | **Not supported**: 0 failures in 80                      |
+| A single test exceeding its timeout                                         | Timeouts are 120 s per test; in a contended full run the whole 13-test spec took 86 to 98 s, about 7 s per test                               | **Not supported**                                        |
+| A container killed or out of memory                                         | Docker event history only reaches back a few minutes, so the failing window is gone; no kill or out-of-memory event appeared in any later run | **Cannot be checked for that run**                       |
+| Resource exhaustion from running many suites at once                        | See below                                                                                                                                     | **Observed in other forms**, never as these six failures |
 
 What the experiments did show, and it is the best explanation available:
 
@@ -30,20 +30,21 @@ So: the six failures are a **test-environment symptom of the suite starting too 
 A second sign of the same limit turned up at the end: with default settings the api **unit** suite (no database involved) lost 7 of 66 files with `Worker exited unexpectedly` (798 of 918 tests ran), while Docker was also running a local Supabase stack, two other projects' containers, an editor and browsers. With three or four worker processes the same suite passed **918/918** in three runs (two with the new setting, about 100 s each).
 
 **Changes made because of this (all local):**
+
 - `apps/api/vitest.int.config.ts` and `apps/api/vitest.config.ts`: at most four test processes (same wall time, a third of the per-file slowdown; unit suite 918/918 where the default setting lost workers).
 - `tests/guard/start-postgres.ts`: starts the container and retries only the known `No host port found` start-up race, three times. Any other error, and every failure inside a test, is thrown unchanged. Used by the integration global setup, the isolation harness and all rehearsal specs.
 - Rehearsal specs close their database connections in `finally`, so a failing test no longer produces a cascade of "terminating connection" errors that hides the first failure.
 
 ## 2. Local rehearsals after the changes
 
-| Suite | PostgreSQL 17 | PostgreSQL 16 |
-|---|---|---|
-| Full integration suite (49 files) | **351/351** | **351/351** |
-| Isolation suite (11 files) | **55/55** | **55/55** |
-| Hosted-batch rehearsal spec alone (13) | 13/13 | 13/13 |
-| Partial-application and rollback spec (17) | 17/17 | 17/17 |
-| Migration 0065 spec (6) | 6/6 | 6/6 |
-| Batch-runner decision tests (7, no database) | 7/7 | |
+| Suite                                        | PostgreSQL 17 | PostgreSQL 16 |
+| -------------------------------------------- | ------------- | ------------- |
+| Full integration suite (49 files)            | **351/351**   | **351/351**   |
+| Isolation suite (11 files)                   | **55/55**     | **55/55**     |
+| Hosted-batch rehearsal spec alone (13)       | 13/13         | 13/13         |
+| Partial-application and rollback spec (17)   | 17/17         | 17/17         |
+| Migration 0065 spec (6)                      | 6/6           | 6/6           |
+| Batch-runner decision tests (7, no database) | 7/7           |               |
 
 (The full runs were made before the last small edit, the 0054 data-step guard in the preflight; the batch spec and runner tests were re-run afterwards with the results above.)
 
@@ -89,6 +90,7 @@ It can be used to see exactly what the grants, roles and flags were, and to re-i
 **Yes, for the local evidence:** every migration is atomic, order-independent, verified, and reversible within the limits in section 3, on both PostgreSQL versions, from the faithful starting state.
 
 **Conditions and remaining risks:**
+
 - The cause of the six failures is unproven (section 1); the suite is now configured to be less contended and to retry only the known start-up race. If the same six failures return, the kept logs will say why.
 - Re-run the preflight right before applying; the runner now refuses on a non-zero 0054 data-step count.
 - Point-in-time recovery is NOT enabled (see section 7); use the state backup only as the entity snapshot it is.

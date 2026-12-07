@@ -877,7 +877,10 @@ export class AutomationRepository {
     const row = res.rows[0];
     if (!row) {
       if (update.expectedLockVersion !== undefined) {
-        throw AppError.of('VERSION_CONFLICT', 'The automation was changed by someone else. Reload and try again.');
+        throw AppError.of(
+          'VERSION_CONFLICT',
+          'The automation was changed by someone else. Reload and try again.',
+        );
       }
       throw AppError.of('NOT_FOUND', `Automation definition '${definitionId}' not found.`);
     }

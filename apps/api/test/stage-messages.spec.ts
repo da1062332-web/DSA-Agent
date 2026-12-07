@@ -46,8 +46,11 @@ describe('P4-08 quiet hours', () => {
   // 2026-11-30 is a Monday. Asia/Kolkata is UTC+5:30.
   const ist = (h: number, m = 0) => new Date(Date.UTC(2026, 10, 30, h - 6, m + 30));
 
-  it('TEST-MSG-SE-030 the quiet window is 21:00 to 09:00 in the tenant time zone, and the first minute of each side is exact', () => {
-    expect(isQuietAt(ist(20, 59))).toBe(false);
+  it('TEST-MSG-SE-030 the quiet window is 19:00 to 09:00 in the tenant time zone (RBI 101N), and the first minute of each side is exact', () => {
+    expect(isQuietAt(ist(18, 59))).toBe(false);
+    expect(isQuietAt(ist(19, 0))).toBe(true);
+    // 19:00 to 21:00 was allowed before 2026-12-07 (the window was 21:00 to 09:00); it is quiet now.
+    expect(isQuietAt(ist(20, 0))).toBe(true);
     expect(isQuietAt(ist(21, 0))).toBe(true);
     expect(isQuietAt(ist(23, 30))).toBe(true);
     expect(isQuietAt(ist(0, 5))).toBe(true);

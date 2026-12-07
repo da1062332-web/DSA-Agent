@@ -191,7 +191,8 @@ export function registerPartyRoutes(router: Router, deps: ApiDeps): void {
           applicantType: input.applicantType,
           salesOwnerUserId,
         });
-        const draft = (await sql<Row>`select * from loan_application where id = ${applicationId}`.execute(tx)).rows[0]!;
+        const draft = (await sql<Row>`select * from loan_application where id = ${applicationId}`.execute(tx))
+          .rows[0]!;
         await saveVariant(tx, ctx, deps, draft, variant, input);
         const r = await sql<Row>`select * from loan_application where id = ${applicationId}`.execute(tx);
         const row = { ...r.rows[0]!, balance_transfer: await loadBalanceTransfer(tx, applicationId) };
@@ -252,7 +253,9 @@ export function registerPartyRoutes(router: Router, deps: ApiDeps): void {
             // An unknown or other-tenant customer is NOT_FOUND (404), as in API-APP-001, so nothing about it leaks.
             const party = await partyPort(deps).getParty(tx, input.customerId);
             if (!party) {
-              throw AppError.of('NOT_FOUND', 'Customer not found.', [{ field: 'customerId', issue: 'NOT_FOUND' }]);
+              throw AppError.of('NOT_FOUND', 'Customer not found.', [
+                { field: 'customerId', issue: 'NOT_FOUND' },
+              ]);
             }
             assertRelationship(input, active, party.partyType);
             partyId = deps.ids.next('pty');

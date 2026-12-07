@@ -109,8 +109,14 @@ export function registerOpenApi(registry: OpenAPIRegistry): void {
     request: { params: z.object({ id: z.string() }) },
     responses: {
       200: { description: 'Template approved' },
-      400: { description: 'Invalid state (not a draft)', content: { 'application/json': { schema: ErrorEnvelope } } },
-      403: { description: 'Separation of duties or permission', content: { 'application/json': { schema: ErrorEnvelope } } },
+      400: {
+        description: 'Invalid state (not a draft)',
+        content: { 'application/json': { schema: ErrorEnvelope } },
+      },
+      403: {
+        description: 'Separation of duties or permission',
+        content: { 'application/json': { schema: ErrorEnvelope } },
+      },
       404: { description: 'Template not found', content: { 'application/json': { schema: ErrorEnvelope } } },
     },
   });
@@ -124,11 +130,18 @@ export function registerOpenApi(registry: OpenAPIRegistry): void {
     security: [{ bearerAuth: [] }],
     request: {
       params: z.object({ id: z.string() }),
-      body: { content: { 'application/json': { schema: z.object({ outcome: z.enum(['DELIVERED', 'UNDELIVERED']) }) } } },
+      body: {
+        content: {
+          'application/json': { schema: z.object({ outcome: z.enum(['DELIVERED', 'UNDELIVERED']) }) },
+        },
+      },
     },
     responses: {
       200: { description: 'Delivery result recorded' },
-      400: { description: 'Not a simulated message, or not in SENT state', content: { 'application/json': { schema: ErrorEnvelope } } },
+      400: {
+        description: 'Not a simulated message, or not in SENT state',
+        content: { 'application/json': { schema: ErrorEnvelope } },
+      },
       404: { description: 'Message not found', content: { 'application/json': { schema: ErrorEnvelope } } },
     },
   });

@@ -28,9 +28,7 @@ describe('Rehearsal for migration 0140: lender MIS status import', () => {
 
   it('TEST-MIG-0140-02 widens target_entity to a superset: LEAD and CUSTOMER stay legal', () => {
     // A narrowed constraint would reject rows that were valid before the migration, which is not an additive change.
-    expect(migrationSql).toContain(
-      "CHECK (target_entity IN ('LEAD', 'CUSTOMER', 'LENDER_CASE_STATUS'))",
-    );
+    expect(migrationSql).toContain("CHECK (target_entity IN ('LEAD', 'CUSTOMER', 'LENDER_CASE_STATUS'))");
     expect(verifySql).toContain('still admits LEAD and CUSTOMER');
   });
 
@@ -102,7 +100,10 @@ describe('Rehearsal for migration 0140: lender MIS status import', () => {
     // 'app.x'::regclass RAISES 42P01 when the relation does not exist. The whole point of verify.sql is to run
     // both before and after, and before is exactly when the table is absent — so the cast makes the script throw
     // instead of reporting FAIL. to_regclass returns NULL. This cost a failed hosted dry run on 0141.
-    const code = verifySql.split('\n').filter((line) => !line.trim().startsWith('--')).join('\n');
+    const code = verifySql
+      .split('\n')
+      .filter((line) => !line.trim().startsWith('--'))
+      .join('\n');
     expect(code).not.toMatch(/::regclass/);
   });
 
@@ -110,7 +111,10 @@ describe('Rehearsal for migration 0140: lender MIS status import', () => {
     // information_schema.role_table_grants only shows grants where the querying role is the grantor, the grantee
     // or a member of it, so the same correct grant reports PASS under one role and FAIL under another. That cost
     // a false FAIL on the hosted apply of 0141. pg_class.relacl via aclexplode is visible to everyone.
-    const code = verifySql.split('\n').filter((line) => !line.trim().startsWith('--')).join('\n');
+    const code = verifySql
+      .split('\n')
+      .filter((line) => !line.trim().startsWith('--'))
+      .join('\n');
     expect(code).not.toMatch(/role_table_grants/);
     expect(code).toMatch(/aclexplode/);
   });

@@ -82,7 +82,9 @@ export function createTokenVerifier(opts: TokenVerifierOptions): TokenVerifier {
   const secret = opts.jwtSecret ? new TextEncoder().encode(opts.jwtSecret) : undefined;
   // Test tokens are honoured only against the local stack: any other project has no test secret at all.
   const bypassSecret =
-    opts.bypassSecret && isLocalUrl(opts.supabaseUrl) ? new TextEncoder().encode(opts.bypassSecret) : undefined;
+    opts.bypassSecret && isLocalUrl(opts.supabaseUrl)
+      ? new TextEncoder().encode(opts.bypassSecret)
+      : undefined;
 
   return {
     async verify(token) {
@@ -107,7 +109,8 @@ export function createTokenVerifier(opts: TokenVerifierOptions): TokenVerifier {
             }
           }
           if (!verified) {
-            if (lastErr instanceof errors.JWTExpired) throw AppError.of('TOKEN_EXPIRED', 'Access token has expired.');
+            if (lastErr instanceof errors.JWTExpired)
+              throw AppError.of('TOKEN_EXPIRED', 'Access token has expired.');
             throw unauthenticated();
           }
         } else {
@@ -136,7 +139,9 @@ function readClaims(payload: JWTPayload): VerifiedToken {
     mfaVerifiedAt: aal === 'aal2' ? latestTotp(payload.amr) : null,
     email: typeof payload.email === 'string' ? payload.email.trim().toLowerCase() : null,
     authMethods: amrMethods(payload.amr),
-    ...(typeof payload.session_id === 'string' && payload.session_id ? { sessionId: payload.session_id } : {}),
+    ...(typeof payload.session_id === 'string' && payload.session_id
+      ? { sessionId: payload.session_id }
+      : {}),
   };
 }
 

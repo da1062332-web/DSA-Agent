@@ -65,6 +65,7 @@
 ## 7. Module 17 (Eligibility): built locally, not deployed, decisions open
 
 > **Status, stated separately.**
+>
 > - **Local code: built for the agreed scope.** A check runs the approved rule set through the decision engine. Missing, stale, unaccepted or non-primary information cannot give a pass. The test results are in `docs/COMPLETION_TRACKER.md`, row 17.
 > - **Local database tests: passing** on Testcontainers PostgreSQL 16, including migration 0094 on a throwaway database (`apps/api/test/eligibility-migration.int.spec.ts`).
 > - **Hosted writes from this work, all on 2026-10-29 and owner-approved: the 0086 EXECUTE revoke, migration 0094, and migrations 0095 and 0096.** Each was verified read-only afterwards (`docs/HOSTED_STATUS_2026-10-29.md`). The 2026-10-29 read-only check (`docs/HOSTED_STATUS_2026-10-29.md`) found the objects of 0092 and 0093 present, and the hosted state differs from the 2026-10-17 record in ways the owner must explain: the tenant set, and the grants on the 0086 functions. The "Migration status" section below has the detail.
@@ -115,22 +116,22 @@
 
 Every migration file in `supabase/migrations/` (84 files) has a row in `docs/MIGRATION_MATRIX.md`, an entry in `supabase/MANIFEST.md` and an entry in `supabase/migrations.lock.json`. `tools/check-migrations-immutable.ts` reports all 84 unchanged. The hosted state below comes from the documents named and from the 2026-10-29 read-only check (`docs/HOSTED_STATUS_2026-10-29.md`). That check is catalog-only: the migration ledger is absent, so it cannot show which migration files ran.
 
-| Migrations | Hosted state (evidence) |
-|---|---|
-| 0001–0053 | Applied before the batch of 2026-10-17; the rehearsal report starts from the hosted state at 0053 (`docs/MIGRATION_BATCH_REHEARSAL_REPORT.md`). |
-| 0046 | Recorded as applied (`docs/MIGRATION_MATRIX.md`). |
-| 0048 | Recorded as applied to hosted on 2026-10-15 (`docs/MIGRATION_MATRIX.md`). |
-| 0054, 0055, 0057–0061, 0063–0065 | Applied 2026-10-17, each with its verify script passing (tracker, section 12). 0062 was not in that batch. |
-| 0066–0068 | Recorded as applied, verified by the preflight prerequisite check (`docs/MIGRATION_MATRIX.md`). 0068 creates `tenant_feature_flag`, which 0094 depends on. |
-| 0069–0085 | Recorded as applied on 2026-10-21, each with its verify script. |
-| 0086 | **Dropped on hosted 2026-10-29** by migration 0096. The EXECUTE revoke was applied the same day, with approval, and verified. Review: `docs/MIGRATION_0086_TEST_LOGIN_REVIEW.md`. |
-| 0087 | **Not recorded as applied.** 142 views in `public` were found on hosted (remediation plan, 2026-10-26); the migration's broad grants are described there as a finding (R8). |
-| 0088–0090 | **Not recorded** in any document. |
-| 0091 | **Recorded as applied on 2026-10-27** by the owner. On 2026-10-29 its `dsa_app` revoke is not in effect, so the earlier "verified read-only" record is contradicted. |
-| 0092, 0093 | **Objects present on hosted** (2026-10-29). Apply date and operator not recorded. Do not apply again until the owner confirms what ran. |
-| 0094 | **Applied to hosted 2026-10-29** (owner-approved; `94.verify.sql` 7 of 7 PASS). Created locally and tested on a throwaway database. |
-| 0095 | Applied 2026-10-29: PUBLIC's EXECUTE removed from the 24 app routines; `dsa_app` holds explicit grants on them (verify PASS). |
-| 0096 | Applied 2026-10-29: the two test-login functions dropped (verify PASS). |
+| Migrations                       | Hosted state (evidence)                                                                                                                                                           |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0001–0053                        | Applied before the batch of 2026-10-17; the rehearsal report starts from the hosted state at 0053 (`docs/MIGRATION_BATCH_REHEARSAL_REPORT.md`).                                   |
+| 0046                             | Recorded as applied (`docs/MIGRATION_MATRIX.md`).                                                                                                                                 |
+| 0048                             | Recorded as applied to hosted on 2026-10-15 (`docs/MIGRATION_MATRIX.md`).                                                                                                         |
+| 0054, 0055, 0057–0061, 0063–0065 | Applied 2026-10-17, each with its verify script passing (tracker, section 12). 0062 was not in that batch.                                                                        |
+| 0066–0068                        | Recorded as applied, verified by the preflight prerequisite check (`docs/MIGRATION_MATRIX.md`). 0068 creates `tenant_feature_flag`, which 0094 depends on.                        |
+| 0069–0085                        | Recorded as applied on 2026-10-21, each with its verify script.                                                                                                                   |
+| 0086                             | **Dropped on hosted 2026-10-29** by migration 0096. The EXECUTE revoke was applied the same day, with approval, and verified. Review: `docs/MIGRATION_0086_TEST_LOGIN_REVIEW.md`. |
+| 0087                             | **Not recorded as applied.** 142 views in `public` were found on hosted (remediation plan, 2026-10-26); the migration's broad grants are described there as a finding (R8).       |
+| 0088–0090                        | **Not recorded** in any document.                                                                                                                                                 |
+| 0091                             | **Recorded as applied on 2026-10-27** by the owner. On 2026-10-29 its `dsa_app` revoke is not in effect, so the earlier "verified read-only" record is contradicted.              |
+| 0092, 0093                       | **Objects present on hosted** (2026-10-29). Apply date and operator not recorded. Do not apply again until the owner confirms what ran.                                           |
+| 0094                             | **Applied to hosted 2026-10-29** (owner-approved; `94.verify.sql` 7 of 7 PASS). Created locally and tested on a throwaway database.                                               |
+| 0095                             | Applied 2026-10-29: PUBLIC's EXECUTE removed from the 24 app routines; `dsa_app` holds explicit grants on them (verify PASS).                                                     |
+| 0096                             | Applied 2026-10-29: the two test-login functions dropped (verify PASS).                                                                                                           |
 
 ### Migration 0094: review
 

@@ -94,7 +94,10 @@ describe('P4-10 post-sanction tracking', () => {
 
   it('TEST-SND-003 marking a condition met records who cleared it and when', async () => {
     const { service } = build();
-    const created = await service.createCondition(ctx(), SANCTION, { text: 'NOC from builder', source: 'MANUAL' });
+    const created = await service.createCondition(ctx(), SANCTION, {
+      text: 'NOC from builder',
+      source: 'MANUAL',
+    });
 
     const met = await service.updateCondition(ctx(), created.id, { status: 'MET' }, created.lockVersion);
 
@@ -106,7 +109,10 @@ describe('P4-10 post-sanction tracking', () => {
 
   it('TEST-SND-004 re-opening a closed condition clears who cleared it, rather than keeping a stale name', async () => {
     const { service } = build();
-    const created = await service.createCondition(ctx(), SANCTION, { text: 'NOC from builder', source: 'MANUAL' });
+    const created = await service.createCondition(ctx(), SANCTION, {
+      text: 'NOC from builder',
+      source: 'MANUAL',
+    });
     const met = await service.updateCondition(ctx(), created.id, { status: 'MET' }, created.lockVersion);
 
     const reopened = await service.updateCondition(ctx(), created.id, { status: 'OPEN' }, met.lockVersion);
@@ -118,9 +124,17 @@ describe('P4-10 post-sanction tracking', () => {
 
   it('TEST-SND-005 a waived condition is closed too, and says when it was waived', async () => {
     const { service } = build();
-    const created = await service.createCondition(ctx(), SANCTION, { text: 'Second guarantor', source: 'MANUAL' });
+    const created = await service.createCondition(ctx(), SANCTION, {
+      text: 'Second guarantor',
+      source: 'MANUAL',
+    });
 
-    const waived = await service.updateCondition(ctx(), created.id, { status: 'WAIVED' }, created.lockVersion);
+    const waived = await service.updateCondition(
+      ctx(),
+      created.id,
+      { status: 'WAIVED' },
+      created.lockVersion,
+    );
 
     expect(waived.status).toBe('WAIVED');
     expect(waived.metAt).toBe(NOW.toISOString());
@@ -237,7 +251,10 @@ describe('P4-10 post-sanction tracking', () => {
 
   it('TEST-SND-014 a feed cannot re-close a condition somebody already cleared', async () => {
     const { service } = build();
-    const created = await service.createCondition(ctx(), SANCTION, { text: 'NOC from builder', source: 'LETTER' });
+    const created = await service.createCondition(ctx(), SANCTION, {
+      text: 'NOC from builder',
+      source: 'LETTER',
+    });
     const met = await service.updateCondition(ctx(), created.id, { status: 'MET' }, created.lockVersion);
 
     const second = await service.markConditionMetByText(tx, ctx(), SANCTION, 'NOC from builder');
@@ -287,7 +304,10 @@ describe('P4-10 post-sanction tracking', () => {
     await service.updateOffer(ctx(), SANCTION, { finalTenureMonths: 240 }, o.lockVersion);
     const st = await service.updateState(ctx(), SANCTION, { mandateStatus: 'REGISTERED' }, 0);
     await service.setEsignState(tx, ctx(), SANCTION, 'SENT');
-    const fed = await service.createCondition(ctx(), SANCTION, { text: 'Form 16 of co-applicant', source: 'FEED' });
+    const fed = await service.createCondition(ctx(), SANCTION, {
+      text: 'Form 16 of co-applicant',
+      source: 'FEED',
+    });
     await service.markConditionMetByText(tx, ctx(), SANCTION, 'Form 16 of co-applicant');
 
     expect(st.mandateStatus).toBe('REGISTERED');

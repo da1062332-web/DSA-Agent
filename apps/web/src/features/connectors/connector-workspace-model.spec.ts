@@ -22,7 +22,13 @@ const none = {
 
 describe('connector workspace rules (TEST-CWS)', () => {
   it('TEST-CWS-01 a caller with no finance, lead or bank permission sees only the tabs it may read', () => {
-    expect(visibleConnectorTabs(none)).toEqual(['overview', 'profile', 'verification', 'activity']);
+    expect(visibleConnectorTabs(none)).toEqual([
+      'overview',
+      'profile',
+      'verification',
+      'compliance',
+      'activity',
+    ]);
   });
 
   it('TEST-CWS-01b a relationship manager, finance or compliance login sees no attribution or portal tab; each opens with its own permission', () => {
@@ -47,6 +53,7 @@ describe('connector workspace rules (TEST-CWS)', () => {
       'verification',
       'bank',
       'agreements',
+      'compliance',
       'referrals',
       'earnings',
       'attributions',

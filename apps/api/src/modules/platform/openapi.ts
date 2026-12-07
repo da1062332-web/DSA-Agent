@@ -364,7 +364,8 @@ export function registerOpenApi(registry: OpenAPIRegistry): void {
       method: 'put',
       path: '/v1/teams/{id}/members',
       id: 'API-ORG-009',
-      summary: 'Replace the team members (team.manage, config.manage or user.manage; branch managers within their branch)',
+      summary:
+        'Replace the team members (team.manage, config.manage or user.manage; branch managers within their branch)',
       response: TeamDetail,
       body: TeamMembersPut,
       ifMatch: true,
@@ -407,7 +408,8 @@ export function registerOpenApi(registry: OpenAPIRegistry): void {
       method: 'put',
       path: '/v1/work-queues/{id}/members',
       id: 'API-ORG-014',
-      summary: 'Replace the queue members (team.manage, config.manage or user.manage; branch managers within their branch)',
+      summary:
+        'Replace the queue members (team.manage, config.manage or user.manage; branch managers within their branch)',
       response: WorkQueueDetail,
       body: WorkQueueMembersPut,
       ifMatch: true,

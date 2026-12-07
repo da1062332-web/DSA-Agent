@@ -39,7 +39,10 @@ const SHAPES: Array<[RegExp, string]> = [
   [/\bBearer\s+[A-Za-z0-9._~+/=-]+/gi, 'Bearer [redacted]'],
   [/\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g, '[redacted-jwt]'],
   // password=..., token: ..., apikey=... in text or in a query string
-  [/\b(password|passwd|pwd|secret|token|api[_-]?key|authorization)(\s*[=:]\s*)[^\s&;,'"]+/gi, '$1$2[redacted]'],
+  [
+    /\b(password|passwd|pwd|secret|token|api[_-]?key|authorization)(\s*[=:]\s*)[^\s&;,'"]+/gi,
+    '$1$2[redacted]',
+  ],
 ];
 
 /**

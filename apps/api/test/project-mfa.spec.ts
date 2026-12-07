@@ -9,7 +9,8 @@ import { supabaseAuth } from '../src/http/supabase-auth';
 import { createTestApp, testPrincipal } from './support/fake-auth';
 
 const HOSTED = 'https://abcdefghijklmnop.supabase.co';
-const HOSTED_DB = 'postgresql://dsa_api.abcdefghijklmnop:x@aws-1-ap-south-1.pooler.supabase.com:6543/postgres';
+const HOSTED_DB =
+  'postgresql://dsa_api.abcdefghijklmnop:x@aws-1-ap-south-1.pooler.supabase.com:6543/postgres';
 
 describe('the project setting for authenticator sign-in', () => {
   it('TEST-PMFA-01 only the explicit value false means the project has authenticator sign-in off', () => {
@@ -20,17 +21,29 @@ describe('the project setting for authenticator sign-in', () => {
 
   it('TEST-PMFA-02 with the project setting off, the second factor is skipped, against the hosted project as well', () => {
     expect(
-      secondFactorSkipped({ SUPABASE_MFA_ENABLED: 'false', SUPABASE_URL: HOSTED, DATABASE_URL: HOSTED_DB, NODE_ENV: 'production' }),
+      secondFactorSkipped({
+        SUPABASE_MFA_ENABLED: 'false',
+        SUPABASE_URL: HOSTED,
+        DATABASE_URL: HOSTED_DB,
+        NODE_ENV: 'production',
+      }),
     ).toBe(true);
   });
 
   it('TEST-PMFA-03 with the default setting, the second factor is still required', () => {
-    expect(secondFactorSkipped({ SUPABASE_URL: HOSTED, DATABASE_URL: HOSTED_DB, NODE_ENV: 'production' })).toBe(false);
+    expect(
+      secondFactorSkipped({ SUPABASE_URL: HOSTED, DATABASE_URL: HOSTED_DB, NODE_ENV: 'production' }),
+    ).toBe(false);
   });
 
   it('TEST-PMFA-04 the developer switch is still refused against the hosted project, and the project setting does not enable it', () => {
     expect(
-      mfaDisabled({ DISABLE_MFA: 'true', SUPABASE_URL: HOSTED, DATABASE_URL: HOSTED_DB, NODE_ENV: 'development' }),
+      mfaDisabled({
+        DISABLE_MFA: 'true',
+        SUPABASE_URL: HOSTED,
+        DATABASE_URL: HOSTED_DB,
+        NODE_ENV: 'development',
+      }),
     ).toBe(false);
   });
 });
@@ -47,7 +60,9 @@ describe('the sign-in middleware follows the project setting', () => {
     const verifier: TokenVerifier = {
       verify: async () => ({ subject: 's', tenantId: principal.tenantId, aal: 'aal1', mfaVerifiedAt: null }),
     };
-    const app = createTestApp({ auth: supabaseAuth({ verifier, resolver: { resolve: async () => principal } }) });
+    const app = createTestApp({
+      auth: supabaseAuth({ verifier, resolver: { resolve: async () => principal } }),
+    });
     return request(app).get('/v1/organisations').set('Authorization', 'Bearer aaa.bbb.ccc');
   };
 

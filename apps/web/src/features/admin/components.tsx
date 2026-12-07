@@ -12,11 +12,7 @@ import {
 import type { ReactNode } from 'react';
 import { errorText } from '../../api/client';
 import { useLookup, type Branch, type UserSummary } from './api';
-import {
-  ConfirmDialog as UiConfirmDialog,
-  PageHeader as UiPageHeader,
-  StatusBadge,
-} from '../../ui';
+import { ConfirmDialog as UiConfirmDialog, PageHeader as UiPageHeader, StatusBadge } from '../../ui';
 
 export function PageHeader({
   title,
@@ -27,13 +23,7 @@ export function PageHeader({
   subtitle?: string;
   action?: ReactNode;
 }) {
-  return (
-    <UiPageHeader
-      title={title}
-      subtitle={subtitle}
-      actions={action}
-    />
-  );
+  return <UiPageHeader title={title} subtitle={subtitle} actions={action} />;
 }
 
 export function ErrorAlert({ error }: { error: unknown }) {
@@ -54,11 +44,7 @@ export function Loading() {
 }
 
 export function StatusChip({ active, label }: { active: boolean; label?: string }) {
-  return (
-    <StatusBadge
-      status={label ?? (active ? 'ACTIVE' : 'INACTIVE')}
-    />
-  );
+  return <StatusBadge status={label ?? (active ? 'ACTIVE' : 'INACTIVE')} />;
 }
 
 export function LoadMore({

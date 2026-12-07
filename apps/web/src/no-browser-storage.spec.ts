@@ -8,7 +8,8 @@ const SRC = path.resolve(__dirname);
 const SELF = path.resolve(__filename);
 
 /** Storage access as it is written: the storage API on a client, the old helper names, or a bucket call. */
-const STORAGE_USE = /\.storage\s*\.\s*from\s*\(|\bgetSupabaseStorageClient\b|\bSupabaseStorageCard\b|\b(uploadDirectToSupabase|listSupabaseStorageFiles|getSupabaseSignedUrl|deleteSupabaseStorageFile)\b/;
+const STORAGE_USE =
+  /\.storage\s*\.\s*from\s*\(|\bgetSupabaseStorageClient\b|\bSupabaseStorageCard\b|\b(uploadDirectToSupabase|listSupabaseStorageFiles|getSupabaseSignedUrl|deleteSupabaseStorageFile)\b/;
 
 function sources(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {

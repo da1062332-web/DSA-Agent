@@ -7,7 +7,13 @@ type Claims = Parameters<FileLinkSigner['sign']>[0];
 
 const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 const signer = new FileLinkSigner('test-secret-for-file-links-0123456789');
-const claims: Claims = { t: 'ten_01M4SXZ9E66W8T6DNJYBVNS3FA', k: 'v', i: 'ver_1', d: 'inline', e: 4_000_000_000 } as Claims;
+const claims: Claims = {
+  t: 'ten_01M4SXZ9E66W8T6DNJYBVNS3FA',
+  k: 'v',
+  i: 'ver_1',
+  d: 'inline',
+  e: 4_000_000_000,
+} as Claims;
 
 describe('FileLinkSigner (F21)', () => {
   it('verifies a link it issued and returns its claims until it expires', () => {

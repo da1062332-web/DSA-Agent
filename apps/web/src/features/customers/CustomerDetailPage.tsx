@@ -249,70 +249,76 @@ export function CustomerDetailPage() {
         {/* Personal Details Card */}
         <Grid item xs={12} md={6}>
           <DetailCard title="Personal & Party Details">
-              <Stack spacing={2}>
-                <Box>
-                  <Typography variant="caption" color="text.secondary">
-                    Full Legal Name
-                  </Typography>
-                  <Typography variant="body1" fontWeight={500}>
-                    {customer.fullName}
-                  </Typography>
+            <Stack spacing={2}>
+              <Box>
+                <Typography variant="caption" color="text.secondary">
+                  Full Legal Name
+                </Typography>
+                <Typography variant="body1" fontWeight={500}>
+                  {customer.fullName}
+                </Typography>
+              </Box>
+              <Box>
+                <Typography variant="caption" color="text.secondary">
+                  Party Type
+                </Typography>
+                <Typography variant="body1">{customer.partyType}</Typography>
+              </Box>
+              <Box>
+                <Typography variant="caption" color="text.secondary">
+                  Primary Home Branch
+                </Typography>
+                <Box sx={{ mt: 0.5 }}>
+                  <BranchName
+                    id={customer.homeBranchId}
+                    fallback="Not Assigned"
+                    typographyProps={{ variant: 'body1', fontWeight: 500 }}
+                  />
                 </Box>
-                <Box>
-                  <Typography variant="caption" color="text.secondary">
-                    Party Type
-                  </Typography>
-                  <Typography variant="body1">{customer.partyType}</Typography>
-                </Box>
-                <Box>
-                  <Typography variant="caption" color="text.secondary">
-                    Primary Home Branch
-                  </Typography>
-                  <Box sx={{ mt: 0.5 }}>
-                    <BranchName id={customer.homeBranchId} fallback="Not Assigned" typographyProps={{ variant: 'body1', fontWeight: 500 }} />
-                  </Box>
-                </Box>
-                <Box>
-                  <Typography variant="caption" color="text.secondary">
-                    Account Status
-                  </Typography>
-                  <Typography variant="body1">{customer.status}</Typography>
-                </Box>
-              </Stack>
+              </Box>
+              <Box>
+                <Typography variant="caption" color="text.secondary">
+                  Account Status
+                </Typography>
+                <Typography variant="body1">{customer.status}</Typography>
+              </Box>
+            </Stack>
           </DetailCard>
         </Grid>
 
         {/* Contact and DPDP Privacy Card */}
         <Grid item xs={12} md={6}>
           <DetailCard title="Contact & DPDP Masking">
-              <Stack spacing={2}>
-                <Box>
-                  <Typography variant="caption" color="text.secondary">
-                    Primary Mobile (Masked per DPDP §8)
-                  </Typography>
-                  <Typography variant="body1" fontWeight={500}>
-                    {displayMobile(customer.primaryMobileMasked) || <NotSet />}
-                  </Typography>
-                </Box>
-                <Box>
-                  <Typography variant="caption" color="text.secondary">
-                    Primary Email (Masked)
-                  </Typography>
-                  <Typography variant="body1">{displayEmail(customer.primaryEmailMasked) || <NotSet />}</Typography>
-                </Box>
-                <Box>
-                  <Typography variant="caption" color="text.secondary">
-                    Profile Created
-                  </Typography>
-                  <Typography variant="body1">{new Date(customer.createdAt).toLocaleString()}</Typography>
-                </Box>
-                <Box>
-                  <Typography variant="caption" color="text.secondary">
-                    Last Profile Update
-                  </Typography>
-                  <Typography variant="body1">{new Date(customer.updatedAt).toLocaleString()}</Typography>
-                </Box>
-              </Stack>
+            <Stack spacing={2}>
+              <Box>
+                <Typography variant="caption" color="text.secondary">
+                  Primary Mobile (Masked per DPDP §8)
+                </Typography>
+                <Typography variant="body1" fontWeight={500}>
+                  {displayMobile(customer.primaryMobileMasked) || <NotSet />}
+                </Typography>
+              </Box>
+              <Box>
+                <Typography variant="caption" color="text.secondary">
+                  Primary Email (Masked)
+                </Typography>
+                <Typography variant="body1">
+                  {displayEmail(customer.primaryEmailMasked) || <NotSet />}
+                </Typography>
+              </Box>
+              <Box>
+                <Typography variant="caption" color="text.secondary">
+                  Profile Created
+                </Typography>
+                <Typography variant="body1">{new Date(customer.createdAt).toLocaleString()}</Typography>
+              </Box>
+              <Box>
+                <Typography variant="caption" color="text.secondary">
+                  Last Profile Update
+                </Typography>
+                <Typography variant="body1">{new Date(customer.updatedAt).toLocaleString()}</Typography>
+              </Box>
+            </Stack>
           </DetailCard>
         </Grid>
 
@@ -402,11 +408,7 @@ export function CustomerDetailPage() {
                           }
                         >
                           <ListItemText
-                            primary={
-                              <RecordLink to={`/applications/${a.id}`}>
-                                Open application
-                              </RecordLink>
-                            }
+                            primary={<RecordLink to={`/applications/${a.id}`}>Open application</RecordLink>}
                             secondary={`${a.productCategory} · ${a.currency} ${a.requestedAmount} · ${STATUS_LABELS[a.status] ?? a.status}`}
                           />
                         </ListItem>

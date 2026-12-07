@@ -153,9 +153,7 @@ export function RulesListPage() {
     {
       id: 'decisionKey',
       header: 'Decision Key',
-      accessor: (rs) => (
-        <Chip size="small" label={rs.decisionKey} variant="outlined" color="primary" />
-      ),
+      accessor: (rs) => <Chip size="small" label={rs.decisionKey} variant="outlined" color="primary" />,
     },
     {
       id: 'scope',
@@ -359,8 +357,8 @@ export function RulesListPage() {
               Registered Decision Definitions (Read-Only Global MVP)
             </Typography>
             <Typography variant="body2" color="text.secondary">
-              These definitions are platform-managed specifications defining input/output contracts, tier risk,
-              hit policies, and fallback policies.
+              These definitions are platform-managed specifications defining input/output contracts, tier
+              risk, hit policies, and fallback policies.
             </Typography>
           </Box>
 

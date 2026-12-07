@@ -23,7 +23,11 @@ interface Statement {
 }
 type Item = { mandatory: boolean; status: string };
 
-function fakeTx(world: { app?: Record<string, unknown> | null; items?: Item[]; itemApplicationId?: string | null }) {
+function fakeTx(world: {
+  app?: Record<string, unknown> | null;
+  items?: Item[];
+  itemApplicationId?: string | null;
+}) {
   const statements: Statement[] = [];
   const connection: DatabaseConnection = {
     async executeQuery<R>(q: Statement): Promise<QueryResult<R>> {
@@ -126,8 +130,15 @@ describe('advanceWhenDocumentsComplete', () => {
 
     const outbox = statements.find((s) => /insert into outbox_event/i.test(s.sql));
     expect(outbox?.sql).toContain("'application.state_changed'");
-    const payload = JSON.parse(String(outbox?.parameters.find((p) => typeof p === 'string' && p.startsWith('{'))));
-    expect(payload).toMatchObject({ applicationId: 'app_1', from: 'DOCUMENTS_PENDING', to: 'UNDER_REVIEW', automatic: true });
+    const payload = JSON.parse(
+      String(outbox?.parameters.find((p) => typeof p === 'string' && p.startsWith('{'))),
+    );
+    expect(payload).toMatchObject({
+      applicationId: 'app_1',
+      from: 'DOCUMENTS_PENDING',
+      to: 'UNDER_REVIEW',
+      automatic: true,
+    });
 
     expect(d.record).toHaveBeenCalledTimes(1);
     expect(d.record).toHaveBeenCalledWith(

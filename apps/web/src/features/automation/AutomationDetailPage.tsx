@@ -2,7 +2,14 @@
 import React, { useEffect, useState } from 'react';
 import { validateRuleDetails, RULE_DESCRIPTION_MAX, RULE_NAME_MAX, RULE_NAME_MIN } from './create-rule';
 import { useMe } from '../../api/useMe';
-import { EDITABLE_STEP_TYPES, defaultTitle, newStep, toApiStep, validateSteps, withEndLast } from './step-editor';
+import {
+  EDITABLE_STEP_TYPES,
+  defaultTitle,
+  newStep,
+  toApiStep,
+  validateSteps,
+  withEndLast,
+} from './step-editor';
 import type { EditableStep, EditableStepType } from './step-editor';
 
 // The events a rule can react to from this screen: lead, customer, task and application events.
@@ -303,7 +310,13 @@ export function AutomationDetailPage() {
           <Stack direction="row" spacing={1} alignItems="center">
             <Chip
               label={definition.status}
-              color={definition.status === 'ACTIVE' ? 'success' : definition.status === 'DRAFT' ? 'warning' : 'default'}
+              color={
+                definition.status === 'ACTIVE'
+                  ? 'success'
+                  : definition.status === 'DRAFT'
+                    ? 'warning'
+                    : 'default'
+              }
               size="small"
             />
             <Chip label={definition.entityType} variant="outlined" size="small" />
@@ -332,7 +345,11 @@ export function AutomationDetailPage() {
               color={definition.status === 'ACTIVE' ? 'warning' : 'success'}
               onClick={handleToggleStatus}
               disabled={definition.status !== 'ACTIVE' && !definition.pinnedVersionId}
-              title={definition.status !== 'ACTIVE' && !definition.pinnedVersionId ? 'Approve a version first: a rule can only run an approved version.' : undefined}
+              title={
+                definition.status !== 'ACTIVE' && !definition.pinnedVersionId
+                  ? 'Approve a version first: a rule can only run an approved version.'
+                  : undefined
+              }
             >
               {definition.status === 'ACTIVE' ? 'Disable Rule' : 'Activate Rule'}
             </Button>
@@ -519,8 +536,8 @@ export function AutomationDetailPage() {
         <DialogTitle>Edit Rule Details</DialogTitle>
         <DialogContent dividers sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: 2 }}>
           <Alert severity="info">
-            The rule code, trigger and subject are fixed for this rule. To change the trigger or the steps, use Draft
-            New Version.
+            The rule code, trigger and subject are fixed for this rule. To change the trigger or the steps,
+            use Draft New Version.
           </Alert>
           {editError && <Alert severity="error">{editError}</Alert>}
           <TextField
@@ -529,7 +546,9 @@ export function AutomationDetailPage() {
             onChange={(e) => setEditName(e.target.value)}
             error={editShowErrors && !!editErrors.name}
             helperText={
-              editShowErrors && editErrors.name ? editErrors.name : RULE_NAME_MIN + ' to ' + RULE_NAME_MAX + ' characters.'
+              editShowErrors && editErrors.name
+                ? editErrors.name
+                : RULE_NAME_MIN + ' to ' + RULE_NAME_MAX + ' characters.'
             }
             fullWidth
             required
@@ -550,7 +569,12 @@ export function AutomationDetailPage() {
           <Button onClick={() => setEditOpen(false)} disabled={editSaving}>
             Cancel
           </Button>
-          <Button variant="contained" onClick={handleSaveDetails} disabled={editSaving} data-testid="automation.edit.save">
+          <Button
+            variant="contained"
+            onClick={handleSaveDetails}
+            disabled={editSaving}
+            data-testid="automation.edit.save"
+          >
             {editSaving ? 'Saving...' : 'Save'}
           </Button>
         </DialogActions>
@@ -597,11 +621,17 @@ export function AutomationDetailPage() {
       </Dialog>
 
       {/* Draft New Version Dialog: the event that starts the rule, and its steps */}
-      <Dialog open={newVersionDialogOpen} onClose={() => setNewVersionDialogOpen(false)} maxWidth="md" fullWidth>
+      <Dialog
+        open={newVersionDialogOpen}
+        onClose={() => setNewVersionDialogOpen(false)}
+        maxWidth="md"
+        fullWidth
+      >
         <DialogTitle sx={{ pb: 1 }}>Create New Draft Version</DialogTitle>
         <DialogContent dividers sx={{ display: 'flex', flexDirection: 'column', gap: 2, py: 2 }}>
           <Typography variant="body2" color="text.secondary">
-            Based on Version {selectedVersion?.versionNo ?? '-'}. A different person must approve this draft before the rule can run.
+            Based on Version {selectedVersion?.versionNo ?? '-'}. A different person must approve this draft
+            before the rule can run.
           </Typography>
 
           <FormControl fullWidth size="small">
@@ -634,7 +664,15 @@ export function AutomationDetailPage() {
               <Box
                 key={st.id}
                 data-testid="automation.version.step"
-                sx={{ display: 'flex', alignItems: 'center', gap: 1.5, px: 1.5, py: 1, borderRadius: 1, bgcolor: 'action.hover' }}
+                sx={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 1.5,
+                  px: 1.5,
+                  py: 1,
+                  borderRadius: 1,
+                  bgcolor: 'action.hover',
+                }}
               >
                 <Chip size="small" label={'Step ' + (i + 1)} />
                 <Typography variant="body2" fontWeight={600}>
@@ -648,7 +686,15 @@ export function AutomationDetailPage() {
               <Box
                 key={st.id}
                 data-testid="automation.version.step"
-                sx={{ border: 1, borderColor: 'divider', borderRadius: 1, p: 1.5, display: 'flex', flexDirection: 'column', gap: 1 }}
+                sx={{
+                  border: 1,
+                  borderColor: 'divider',
+                  borderRadius: 1,
+                  p: 1.5,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 1,
+                }}
               >
                 <Stack direction="row" spacing={1} alignItems="center">
                   <Chip size="small" color="primary" label={'Step ' + (i + 1)} />
@@ -674,7 +720,12 @@ export function AutomationDetailPage() {
                     </Select>
                   </FormControl>
                   <Box sx={{ flex: 1 }} />
-                  <Button size="small" disabled={i === 0} onClick={() => moveDraftStep(i, -1)} aria-label="Move step up">
+                  <Button
+                    size="small"
+                    disabled={i === 0}
+                    onClick={() => moveDraftStep(i, -1)}
+                    aria-label="Move step up"
+                  >
                     Up
                   </Button>
                   <Button
@@ -685,7 +736,12 @@ export function AutomationDetailPage() {
                   >
                     Down
                   </Button>
-                  <Button size="small" color="error" onClick={() => removeDraftStep(i)} aria-label="Remove step">
+                  <Button
+                    size="small"
+                    color="error"
+                    onClick={() => removeDraftStep(i)}
+                    aria-label="Remove step"
+                  >
                     Remove
                   </Button>
                 </Stack>

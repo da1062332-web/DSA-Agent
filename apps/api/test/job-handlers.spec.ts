@@ -5,7 +5,11 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const registered = (file: string) =>
-  [...readFileSync(path.resolve(__dirname, '../src', file), 'utf8').matchAll(/registerHandler\(\s*([A-Z0-9_]+)/g)]
+  [
+    ...readFileSync(path.resolve(__dirname, '../src', file), 'utf8').matchAll(
+      /registerHandler\(\s*([A-Z0-9_]+)/g,
+    ),
+  ]
     .map((m) => m[1]!)
     .sort();
 

@@ -156,7 +156,9 @@ describe('P4-12 support desk: the SLA job', () => {
   it('TEST-SUP-008 every process that runs jobs registers the SLA handler: the API server and the dedicated worker', () => {
     for (const file of ['server.ts', 'worker.ts']) {
       const source = readFileSync(path.resolve(__dirname, '../src', file), 'utf8');
-      expect(source, file).toContain('globalJobQueue.registerHandler(SUPPORT_SLA_JOB, createSupportSlaJobHandler(deps));');
+      expect(source, file).toContain(
+        'globalJobQueue.registerHandler(SUPPORT_SLA_JOB, createSupportSlaJobHandler(deps));',
+      );
     }
   });
 });

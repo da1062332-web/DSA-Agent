@@ -72,7 +72,10 @@ describe('Public Auth Router — test login with the fixed one-time code', () =>
   };
 
   class MockConnection implements DatabaseConnection {
-    async executeQuery<R>(compiled: { sql: string; parameters: readonly unknown[] }): Promise<QueryResult<R>> {
+    async executeQuery<R>(compiled: {
+      sql: string;
+      parameters: readonly unknown[];
+    }): Promise<QueryResult<R>> {
       return handleQuery(compiled.sql, compiled.parameters) as QueryResult<R>;
     }
     async *streamQuery<R>(): AsyncIterableIterator<QueryResult<R>> {}
@@ -131,9 +134,7 @@ describe('Public Auth Router — test login with the fixed one-time code', () =>
   });
 
   it('rejects login request missing email or otp with VALIDATION_ERROR', async () => {
-    const res = await request(app)
-      .post('/public/v1/auth/test-login')
-      .send({ email: '' });
+    const res = await request(app).post('/public/v1/auth/test-login').send({ email: '' });
 
     expect(res.status).toBe(422);
     expect(res.body.error.code).toBe('VALIDATION_ERROR');
@@ -194,7 +195,9 @@ describe('Public Auth Router — test login with the fixed one-time code', () =>
       .send({ email: 'rm1@alpha.com', otp: '000000' });
 
     const verifier = createTokenVerifier({ supabaseUrl: LOCAL });
-    await expect(verifier.verify(res.body.data.access_token)).rejects.toMatchObject({ code: 'UNAUTHENTICATED' });
+    await expect(verifier.verify(res.body.data.access_token)).rejects.toMatchObject({
+      code: 'UNAUTHENTICATED',
+    });
   });
 
   it('lists active test users on GET /public/v1/auth/test-users', async () => {
@@ -214,7 +217,10 @@ describe('Public Auth Router — test login with the fixed one-time code', () =>
     await request(app).post('/public/v1/auth/test-login').send({ email: 'rm1@alpha.com', otp: '111111' });
     await request(app).post('/public/v1/auth/test-login').send({ email: 'rm1@alpha.com', otp: '000000' });
 
-    const logged = spies.flatMap((spy) => spy.mock.calls).map((args) => JSON.stringify(args)).join('\n');
+    const logged = spies
+      .flatMap((spy) => spy.mock.calls)
+      .map((args) => JSON.stringify(args))
+      .join('\n');
     expect(logged).not.toContain('rm1@alpha.com');
     expect(logged).not.toContain('111111');
     expect(logged).not.toContain('000000');

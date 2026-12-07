@@ -3,7 +3,6 @@ import { PERSONAS, apiErrorBody } from './helpers/mock-session';
 import { AuthPage, LenderCasePage, SanctionPage } from './pages';
 
 test.describe('Persona 08: Loan Operations (ROLE-LOAN-OPS)', () => {
-
   // =========================================================================
   // TC-LO-01: Sanction Terms Recording & Tranche Limit Validation
   // (Notion QA Plan Module 08 Steps 7-8, MOD-SNC, MOD-TRN)
@@ -76,7 +75,10 @@ test.describe('Persona 08: Loan Operations (ROLE-LOAN-OPS)', () => {
     });
 
     await authPage.loginAs(PERSONAS.loanOps, '/sanctions/lcs_case_001');
-    await sanctionPage.showBanner('Recording Loan Sanction Terms', 'To set approved loan amounts, interest rates, and enforce disbursement tranche limits');
+    await sanctionPage.showBanner(
+      'Recording Loan Sanction Terms',
+      'To set approved loan amounts, interest rates, and enforce disbursement tranche limits',
+    );
     await sanctionPage.pause(1500);
 
     // 1. Verify Sanctions Panel loaded
@@ -89,7 +91,10 @@ test.describe('Persona 08: Loan Operations (ROLE-LOAN-OPS)', () => {
     await sanctionPage.click(sanctionPage.openRecordSanctionBtn, 1500);
 
     // 3. Test Sanction field validations (amount = 0, tenure = 0, rate > 100%)
-    await sanctionPage.showBanner('Sanction Validation Check', 'Testing zero amount, zero tenure & excessive rate');
+    await sanctionPage.showBanner(
+      'Sanction Validation Check',
+      'Testing zero amount, zero tenure & excessive rate',
+    );
     await sanctionPage.sanctionAmountInput.fill('0');
     await sanctionPage.sanctionTenureInput.fill('0');
     await sanctionPage.sanctionRateInput.fill('150');
@@ -122,7 +127,10 @@ test.describe('Persona 08: Loan Operations (ROLE-LOAN-OPS)', () => {
     await sanctionPage.click(sanctionPage.openRecordTrancheBtn, 1500);
 
     // 6. Test Tranche validation: amount exceeding remaining limit
-    await sanctionPage.showBanner('Tranche Limit Validation', 'Attempting tranche ₹20,00,000 (exceeds ₹15L limit)');
+    await sanctionPage.showBanner(
+      'Tranche Limit Validation',
+      'Attempting tranche ₹20,00,000 (exceeds ₹15L limit)',
+    );
     await sanctionPage.trancheAmountInput.fill('2000000');
     if (await sanctionPage.saveTrancheBtn.isEnabled()) {
       await sanctionPage.click(sanctionPage.saveTrancheBtn);
@@ -131,7 +139,10 @@ test.describe('Persona 08: Loan Operations (ROLE-LOAN-OPS)', () => {
     await sanctionPage.pause(1500);
 
     // Fill valid tranche details
-    await sanctionPage.showBanner('Fill Valid Tranche', 'Tranche #1 ₹7,50,000 (no UTR or loan account: ADR-4D-10)');
+    await sanctionPage.showBanner(
+      'Fill Valid Tranche',
+      'Tranche #1 ₹7,50,000 (no UTR or loan account: ADR-4D-10)',
+    );
     await sanctionPage.type(sanctionPage.trancheAmountInput, '750000');
     await sanctionPage.pause(1200);
 
@@ -139,7 +150,10 @@ test.describe('Persona 08: Loan Operations (ROLE-LOAN-OPS)', () => {
     await sanctionPage.click(sanctionPage.saveTrancheBtn, 2000);
 
     // Verify Tranche rendered in table
-    await sanctionPage.showBanner('Tranche #1 Recorded', 'Status: RECORDED (Pending dual-control verification)');
+    await sanctionPage.showBanner(
+      'Tranche #1 Recorded',
+      'Status: RECORDED (Pending dual-control verification)',
+    );
     await expect(page.getByRole('cell', { name: '₹7,50,000' })).toBeVisible();
     await expect(page.getByText('#1')).toBeVisible();
     await expect(page.getByText('RECORDED')).toBeVisible();
@@ -204,7 +218,10 @@ test.describe('Persona 08: Loan Operations (ROLE-LOAN-OPS)', () => {
 
     // 1. Maker: the Tenant Admin recorded tranche #1 and holds disbursement.verify
     await authPage.loginAs(PERSONAS.tenantAdmin, '/sanctions/lcs_case_002');
-    await sanctionPage.showBanner('Maker-Checker Dual Control', 'Tranche recorder holds disbursement.verify but is the maker');
+    await sanctionPage.showBanner(
+      'Maker-Checker Dual Control',
+      'Tranche recorder holds disbursement.verify but is the maker',
+    );
     const verifyBtn = sanctionPage.getVerifyTrancheBtn('trn_sod_001');
     await expect(verifyBtn).toBeVisible();
     await expect(verifyBtn).toBeDisabled();
@@ -215,7 +232,10 @@ test.describe('Persona 08: Loan Operations (ROLE-LOAN-OPS)', () => {
 
     // 2. Checker: an independent Finance Executive is offered the same action, enabled
     await authPage.loginAs(PERSONAS.financeExec, '/sanctions/lcs_case_002');
-    await sanctionPage.showBanner('Independent Checker', 'Finance Executive may verify a tranche someone else recorded');
+    await sanctionPage.showBanner(
+      'Independent Checker',
+      'Finance Executive may verify a tranche someone else recorded',
+    );
     await expect(verifyBtn).toBeVisible();
     await expect(verifyBtn).toBeEnabled();
     await expect(verifyBtn).toHaveText('Verify');
@@ -232,7 +252,10 @@ test.describe('Persona 08: Loan Operations (ROLE-LOAN-OPS)', () => {
     const sanctionPage = new SanctionPage(page);
 
     await authPage.loginAs(PERSONAS.loanOps, '/rules');
-    await sanctionPage.showBanner('Restricting Loan Operations Routes', 'To prevent Loan Operations staff from accessing rule engines or finance payouts');
+    await sanctionPage.showBanner(
+      'Restricting Loan Operations Routes',
+      'To prevent Loan Operations staff from accessing rule engines or finance payouts',
+    );
     await sanctionPage.pause(1200);
 
     // 1. Verify Loan Operations cannot access Rules Authoring / Publishing
@@ -241,15 +264,24 @@ test.describe('Persona 08: Loan Operations (ROLE-LOAN-OPS)', () => {
     await sanctionPage.pause(1500);
 
     // 2. Verify Loan Operations cannot access Commission Approvals / Payouts
-    await sanctionPage.showBanner('Route Guard: Commission', 'Navigating to /commission (Expect 403 Forbidden)');
+    await sanctionPage.showBanner(
+      'Route Guard: Commission',
+      'Navigating to /commission (Expect 403 Forbidden)',
+    );
     await sanctionPage.goto('/commission');
     await expect(page.getByText('You do not have permission to access this page.')).toBeVisible();
     await sanctionPage.pause(1500);
 
-    await sanctionPage.showBanner('Route Guard: Approvals', 'Navigating to /approvals (Expect 403 Forbidden)');
+    await sanctionPage.showBanner(
+      'Route Guard: Approvals',
+      'Navigating to /approvals (Expect 403 Forbidden)',
+    );
     await sanctionPage.goto('/approvals');
     await expect(page.getByText('You do not have permission to access this page.')).toBeVisible();
-    await sanctionPage.showBanner('Access Boundaries Enforced', 'Loan Operations restricted strictly to origination');
+    await sanctionPage.showBanner(
+      'Access Boundaries Enforced',
+      'Loan Operations restricted strictly to origination',
+    );
     await sanctionPage.pause(2000);
     await authPage.logout();
   });
@@ -264,7 +296,12 @@ test.describe('Persona 08: Loan Operations (ROLE-LOAN-OPS)', () => {
   const QUERY_ID = 'lqry_qa_001';
   const LENDER_NAME = 'QA Synthetic Lender One';
 
-  type CaseState = { status: string; lockVersion: number; submittedAt: string | null; lenderReference: string | null };
+  type CaseState = {
+    status: string;
+    lockVersion: number;
+    submittedAt: string | null;
+    lenderReference: string | null;
+  };
 
   const lenderCase = (s: CaseState) => ({
     id: CASE_ID,
@@ -417,11 +454,19 @@ test.describe('Persona 08: Loan Operations (ROLE-LOAN-OPS)', () => {
       });
     });
     await page.route('**/v1/products**', async (route) => {
-      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: [] }) });
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ data: [] }),
+      });
     });
     // The loan-file page (2026-11-28) also reads the parties, collateral, status history and product version. Unmocked, they
     // would reach the real API with the fake token, get 401 and sign the persona out.
-    const json = (body: unknown) => ({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
+    const json = (body: unknown) => ({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(body),
+    });
     await page.route(`**/v1/applications/${APP_ID}/parties**`, async (route) => {
       await route.fulfill(
         json({
@@ -476,7 +521,11 @@ test.describe('Persona 08: Loan Operations (ROLE-LOAN-OPS)', () => {
    */
   async function secondFactorOn(page: Page) {
     await page.route('**/public/v1/auth/config', async (route) => {
-      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ mfaEnabled: true }) });
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ mfaEnabled: true }),
+      });
     });
   }
   async function allowStepUp(page: Page) {
@@ -553,7 +602,10 @@ test.describe('Persona 08: Loan Operations (ROLE-LOAN-OPS)', () => {
     await secondFactorOn(page);
     await authPage.loginAs(PERSONAS.loanOps, `/applications/${APP_ID}`);
     await allowStepUp(page);
-    await casePage.showBanner('Application Review', 'Checking APP-QA-001 is ready and its checklist complete');
+    await casePage.showBanner(
+      'Application Review',
+      'Checking APP-QA-001 is ready and its checklist complete',
+    );
     await expect(page.getByTestId('application.header')).toContainText('APP-QA_001');
     await expect(page.getByText('Ready for submission').first()).toBeVisible();
     await casePage.openStage('documents');
@@ -614,7 +666,11 @@ test.describe('Persona 08: Loan Operations (ROLE-LOAN-OPS)', () => {
               {
                 field: 'checklist',
                 issue: 'DOCUMENT_OUTSTANDING',
-                meta: { checklistItemId: 'chk_qa_income_001', documentTypeCode: 'INCOME_PROOF', status: 'PENDING' },
+                meta: {
+                  checklistItemId: 'chk_qa_income_001',
+                  documentTypeCode: 'INCOME_PROOF',
+                  status: 'PENDING',
+                },
               },
             ],
           },
@@ -645,7 +701,12 @@ test.describe('Persona 08: Loan Operations (ROLE-LOAN-OPS)', () => {
   test('TC-LO-06: lender case submission is blocked when step-up is not completed', async ({ page }) => {
     const authPage = new AuthPage(page);
     const casePage = new LenderCasePage(page);
-    const state: CaseState = { status: 'PACKAGE_READY', lockVersion: 2, submittedAt: null, lenderReference: null };
+    const state: CaseState = {
+      status: 'PACKAGE_READY',
+      lockVersion: 2,
+      submittedAt: null,
+      lenderReference: null,
+    };
     await mockApplicationWorkspace(page, state);
 
     let submissions = 0;
@@ -676,7 +737,9 @@ test.describe('Persona 08: Loan Operations (ROLE-LOAN-OPS)', () => {
     await expect(authPage.stepUpDialog).toBeHidden();
     await casePage.click(casePage.submitDialog.getByRole('button', { name: 'Cancel' }), 800);
     await expect(casePage.submitDialog).toBeHidden();
-    await expect(casePage.panel.getByRole('alert')).toContainText('This action needs a fresh step-up authentication.');
+    await expect(casePage.panel.getByRole('alert')).toContainText(
+      'This action needs a fresh step-up authentication.',
+    );
     await expect(casePage.statusChip('PACKAGE_READY')).toBeVisible();
     expect(submissions).toBe(1);
     await casePage.pause(2000);
@@ -736,7 +799,9 @@ test.describe('Persona 08: Loan Operations (ROLE-LOAN-OPS)', () => {
     await expect(casePage.statusChip('QUERY_RAISED')).toBeVisible();
     expect(queryRequests).toHaveLength(1);
     expect(queryRequests[0].ifMatch).toBe('"3"');
-    expect(queryRequests[0].body).toMatchObject({ text: 'Please share an additional synthetic income proof (QA).' });
+    expect(queryRequests[0].body).toMatchObject({
+      text: 'Please share an additional synthetic income proof (QA).',
+    });
     await casePage.pause(2000);
     await authPage.logout();
   });
@@ -872,10 +937,18 @@ test.describe('Persona 08: Loan Operations (ROLE-LOAN-OPS)', () => {
     const items: Array<Record<string, unknown>> = [];
 
     await page.route('**/v1/lender-cases/lcs_case_001/sanctions', async (route) => {
-      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: [sanction] }) });
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ data: [sanction] }),
+      });
     });
     await page.route('**/v1/sanctions/snc_001/tranches', async (route) => {
-      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: [] }) });
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ data: [] }),
+      });
     });
 
     await page.route('**/v1/sanctions/snc_001/post-sanction', async (route) => {
@@ -964,7 +1037,9 @@ test.describe('Persona 08: Loan Operations (ROLE-LOAN-OPS)', () => {
 
     // 2. Track a new condition with a due date.
     await sanctionPage.showBanner('Track a Condition', 'PDC cheques within 15 days, due 20 December');
-    await page.locator('[data-testid="sanctions.post-condition-text"] input').fill('PDC cheques within 15 days');
+    await page
+      .locator('[data-testid="sanctions.post-condition-text"] input')
+      .fill('PDC cheques within 15 days');
     await page.locator('[data-testid="sanctions.post-condition-due"] input').fill('2026-12-20');
     await page.locator('[data-testid="sanctions.post-condition-add"]').click();
     // Scoped to the post-sanction panel on purpose: the sanction's legacy free-text `conditions` (seeded above)
@@ -1046,7 +1121,11 @@ test.describe('Persona 08: Loan Operations (ROLE-LOAN-OPS)', () => {
     // session out, which lands the journey back on /login with the card still showing its loading state. Playwright
     // matches routes last-registered-first, so this goes in before the specific ones and only catches the rest.
     await page.route('**/v1/**', async (route) => {
-      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: [] }) });
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ data: [] }),
+      });
     });
 
     await page.route(`**/v1/lender-cases/${CASE_ID}`, async (route) => {
@@ -1075,7 +1154,11 @@ test.describe('Persona 08: Loan Operations (ROLE-LOAN-OPS)', () => {
     // The detail page also loads these three; empty answers keep the overview quiet.
     for (const sub of ['queries', 'history', 'package']) {
       await page.route(`**/v1/lender-cases/${CASE_ID}/${sub}`, async (route) => {
-        await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: [] }) });
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ data: [] }),
+        });
       });
     }
 
@@ -1086,7 +1169,11 @@ test.describe('Persona 08: Loan Operations (ROLE-LOAN-OPS)', () => {
       const url = req.url();
 
       if (method === 'GET') {
-        await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: fees }) });
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ data: fees }),
+        });
         return;
       }
 
@@ -1156,7 +1243,9 @@ test.describe('Persona 08: Loan Operations (ROLE-LOAN-OPS)', () => {
     await expect(card).toBeVisible();
     await expect(page.locator('[data-testid="lenderCaseFees.overdue-badge"]')).toContainText('1 to chase');
     await expect(page.locator('[data-testid="lenderCaseFees.row.lfee_old_001"]')).toContainText('2,500.00');
-    await expect(page.locator('[data-testid="lenderCaseFees.row.lfee_old_001"]')).toContainText('Unpaid since');
+    await expect(page.locator('[data-testid="lenderCaseFees.row.lfee_old_001"]')).toContainText(
+      'Unpaid since',
+    );
 
     // Step 2: record a new fee the lender has asked for. A new fee is always EXPECTED.
     await page.locator('[data-testid="lenderCaseFees.new-amount"]').fill('1500');
@@ -1165,7 +1254,9 @@ test.describe('Persona 08: Loan Operations (ROLE-LOAN-OPS)', () => {
 
     const newRow = page.locator('[data-testid="lenderCaseFees.row.lfee_new_002"]');
     await expect(newRow).toBeVisible();
-    await expect(page.locator('[data-testid="lenderCaseFees.status.lfee_new_002"]')).toContainText('Expected');
+    await expect(page.locator('[data-testid="lenderCaseFees.status.lfee_new_002"]')).toContainText(
+      'Expected',
+    );
 
     // Step 3: settle it. The day the money moved is typed, never assumed — the Save button stays disabled until it is.
     await page.locator('[data-testid="lenderCaseFees.mark-paid.lfee_new_002"]').click();

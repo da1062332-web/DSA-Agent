@@ -15,9 +15,7 @@ import { z } from 'zod';
 /** A calendar day, as the API and the database both spell it. */
 export const DATE_ONLY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
-export const DateOnlySchema = z
-  .string()
-  .regex(DATE_ONLY_PATTERN, 'Use a calendar day in YYYY-MM-DD form.');
+export const DateOnlySchema = z.string().regex(DATE_ONLY_PATTERN, 'Use a calendar day in YYYY-MM-DD form.');
 export type DateOnly = z.infer<typeof DateOnlySchema>;
 
 /**

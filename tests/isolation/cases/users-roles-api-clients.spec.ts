@@ -33,7 +33,6 @@ beforeAll(async () => {
     .send({ code: 'ROLE-ISO-AUDITOR', name: 'Isolation auditor', permissions: [] });
   expect(role.status, JSON.stringify(role.body)).toBe(201);
   roleAId = role.body.id;
-
 });
 
 afterAll(async () => {

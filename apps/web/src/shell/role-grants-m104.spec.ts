@@ -72,13 +72,7 @@ describe('TEST-ACC-P0-07 migration 104 removes the screens each role does not us
     );
     const after = screens(grants('ROLE-TENANT-ADMIN', true));
     expect(after).toEqual(
-      expect.arrayContaining([
-        'Users',
-        'Access control',
-        'Configuration',
-        'Integrations',
-        'Audit',
-      ]),
+      expect.arrayContaining(['Users', 'Access control', 'Configuration', 'Integrations', 'Audit']),
     );
     expect([...grants('ROLE-TENANT-ADMIN', true)].filter((c) => c.startsWith('platform.'))).toEqual([]);
   });

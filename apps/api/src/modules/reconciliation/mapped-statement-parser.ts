@@ -95,8 +95,18 @@ function toNumber(text: string, field: string, rowNo: number): number {
 }
 
 const MONTHS: Record<string, string> = {
-  jan: '01', feb: '02', mar: '03', apr: '04', may: '05', jun: '06',
-  jul: '07', aug: '08', sep: '09', oct: '10', nov: '11', dec: '12',
+  jan: '01',
+  feb: '02',
+  mar: '03',
+  apr: '04',
+  may: '05',
+  jun: '06',
+  jul: '07',
+  aug: '08',
+  sep: '09',
+  oct: '10',
+  nov: '11',
+  dec: '12',
 };
 
 /**
@@ -215,17 +225,29 @@ export function parseMappedCsvFeed(content: string, mapping: StatementMappingFor
     // The row number a person would count in the file, so an error names what they can see.
     const rowNo = i + 1;
 
-    const disbursedAmount = parseAmount(at(fields, 'disbursedAmount'), mapping.negativeNotation, 'disbursedAmount', rowNo);
-    const commissionAmount = parseAmount(at(fields, 'commissionAmount'), mapping.negativeNotation, 'commissionAmount', rowNo);
+    const disbursedAmount = parseAmount(
+      at(fields, 'disbursedAmount'),
+      mapping.negativeNotation,
+      'disbursedAmount',
+      rowNo,
+    );
+    const commissionAmount = parseAmount(
+      at(fields, 'commissionAmount'),
+      mapping.negativeNotation,
+      'commissionAmount',
+      rowNo,
+    );
     const taxDeducted = columnOf.has('taxDeducted')
       ? parseAmount(at(fields, 'taxDeducted'), mapping.negativeNotation, 'taxDeducted', rowNo)
       : 0;
 
     const loanAccount = at(fields, 'loanAccount').trim();
     if (loanAccount === '') {
-      throw AppError.of(`VALIDATION_ERROR`, `Row ${rowNo}: loanAccount is empty, so the line cannot be matched.`, [
-        { field: 'loanAccount', issue: 'REQUIRED' },
-      ]);
+      throw AppError.of(
+        `VALIDATION_ERROR`,
+        `Row ${rowNo}: loanAccount is empty, so the line cannot be matched.`,
+        [{ field: 'loanAccount', issue: 'REQUIRED' }],
+      );
     }
 
     lines.push({

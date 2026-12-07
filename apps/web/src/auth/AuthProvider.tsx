@@ -103,7 +103,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     else setAal(undefined);
   }, [session, refreshAal]);
 
-
   const signOut = useCallback(
     async (scope: 'local' | 'others' | 'global' = 'local') => {
       if (scope === 'others') {

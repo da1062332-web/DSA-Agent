@@ -84,7 +84,10 @@ export async function createPayoutBatch(input: CreatePayoutBatchInput): Promise<
 }
 
 export async function downloadBankFile(batchId: string): Promise<void> {
-  await apiDownload(`/v1/payout-batches/${encodeURIComponent(batchId)}/bank-file`, `payout_batch_${batchId}.csv`);
+  await apiDownload(
+    `/v1/payout-batches/${encodeURIComponent(batchId)}/bank-file`,
+    `payout_batch_${batchId}.csv`,
+  );
 }
 
 // Automated Direct Net-Banking / Payment Gateway Integration (MOD-PAY / TASK-418)

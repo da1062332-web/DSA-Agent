@@ -517,10 +517,26 @@ test.describe('Adity Finserv Administrative & Team Setup Master Suite', () => {
         contentType: 'application/json',
         body: JSON.stringify({
           data: [
-            { code: 'user.manage', domain: 'Administration', description: 'Manage staff users and invitations' },
-            { code: 'role.manage', domain: 'Administration', description: 'Configure roles and RBAC mappings' },
-            { code: 'config.manage', domain: 'Administration', description: 'Manage branches, teams and queues' },
-            { code: 'lead.assign', domain: 'Leads', description: 'Assign inbound borrower leads across reps' },
+            {
+              code: 'user.manage',
+              domain: 'Administration',
+              description: 'Manage staff users and invitations',
+            },
+            {
+              code: 'role.manage',
+              domain: 'Administration',
+              description: 'Configure roles and RBAC mappings',
+            },
+            {
+              code: 'config.manage',
+              domain: 'Administration',
+              description: 'Manage branches, teams and queues',
+            },
+            {
+              code: 'lead.assign',
+              domain: 'Leads',
+              description: 'Assign inbound borrower leads across reps',
+            },
             { code: 'task.assign', domain: 'Tasks', description: 'Delegate frontline workflow tasks' },
           ],
         }),
@@ -682,7 +698,10 @@ test.describe('Adity Finserv Administrative & Team Setup Master Suite', () => {
     await platformPage.pause(1500);
 
     // Logout Stage 1
-    await platformPage.showBanner('Signing Out Platform Operator', 'Ending Operator session before tenant handover');
+    await platformPage.showBanner(
+      'Signing Out Platform Operator',
+      'Ending Operator session before tenant handover',
+    );
     await authPage.logout();
     await platformPage.pause(1200);
 
@@ -821,9 +840,15 @@ test.describe('Adity Finserv Administrative & Team Setup Master Suite', () => {
       await tenantAdminPage.click(addUserBtn, 1000);
 
       // Fill user creation form
-      const nameInput = page.locator('[data-testid="users.create.displayName"] input').or(page.getByLabel('Full Name'));
-      const emailInput = page.locator('[data-testid="users.create.email"] input').or(page.getByLabel('Work Email Address'));
-      const mobileInput = page.locator('[data-testid="users.create.mobile"] input').or(page.getByLabel(/Mobile Number/i));
+      const nameInput = page
+        .locator('[data-testid="users.create.displayName"] input')
+        .or(page.getByLabel('Full Name'));
+      const emailInput = page
+        .locator('[data-testid="users.create.email"] input')
+        .or(page.getByLabel('Work Email Address'));
+      const mobileInput = page
+        .locator('[data-testid="users.create.mobile"] input')
+        .or(page.getByLabel(/Mobile Number/i));
       const branchSelect = page.locator('[data-testid="users.create.branch"]');
 
       await tenantAdminPage.type(nameInput, 'Aditya Nashik RM');
@@ -854,13 +879,19 @@ test.describe('Adity Finserv Administrative & Team Setup Master Suite', () => {
     // Search filter demonstration
     const userSearch = page.getByPlaceholder(/Search name, email/i);
     if (await userSearch.isVisible()) {
-      await tenantAdminPage.showBanner('Staff Search Filter', 'Filtering directory for Team Manager (Aditya Team Mgr)');
+      await tenantAdminPage.showBanner(
+        'Staff Search Filter',
+        'Filtering directory for Team Manager (Aditya Team Mgr)',
+      );
       await tenantAdminPage.type(userSearch, 'Team Mgr');
       await tenantAdminPage.pause(1200);
     }
 
     // Logout Stage 2
-    await tenantAdminPage.showBanner('Signing Out Tenant Admin', 'Handing over to Organisation Executive Owner');
+    await tenantAdminPage.showBanner(
+      'Signing Out Tenant Admin',
+      'Handing over to Organisation Executive Owner',
+    );
     await authPage.logout();
     await tenantAdminPage.pause(1200);
 
@@ -951,7 +982,10 @@ test.describe('Adity Finserv Administrative & Team Setup Master Suite', () => {
     await orgOwnerPage.pause(1500);
 
     // Logout Stage 3
-    await orgOwnerPage.showBanner('Signing Out Organisation Owner', 'Handing over to Frontline Sales Team Manager');
+    await orgOwnerPage.showBanner(
+      'Signing Out Organisation Owner',
+      'Handing over to Frontline Sales Team Manager',
+    );
     await authPage.logout();
     await orgOwnerPage.pause(1200);
 

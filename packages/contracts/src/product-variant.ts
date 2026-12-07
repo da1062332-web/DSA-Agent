@@ -71,10 +71,14 @@ export function variantIssues(
   v: { balanceTransfer?: unknown; topUpOfApplicationId?: string | null },
 ): { field: string; issue: string }[] {
   const issues: { field: string; issue: string }[] = [];
-  if (variant === 'BALANCE_TRANSFER' && !v.balanceTransfer) issues.push({ field: 'balanceTransfer', issue: 'REQUIRED' });
-  if (variant !== 'BALANCE_TRANSFER' && v.balanceTransfer) issues.push({ field: 'balanceTransfer', issue: 'NOT_ALLOWED' });
-  if (variant === 'TOP_UP' && !v.topUpOfApplicationId) issues.push({ field: 'topUpOfApplicationId', issue: 'REQUIRED' });
-  if (variant !== 'TOP_UP' && v.topUpOfApplicationId) issues.push({ field: 'topUpOfApplicationId', issue: 'NOT_ALLOWED' });
+  if (variant === 'BALANCE_TRANSFER' && !v.balanceTransfer)
+    issues.push({ field: 'balanceTransfer', issue: 'REQUIRED' });
+  if (variant !== 'BALANCE_TRANSFER' && v.balanceTransfer)
+    issues.push({ field: 'balanceTransfer', issue: 'NOT_ALLOWED' });
+  if (variant === 'TOP_UP' && !v.topUpOfApplicationId)
+    issues.push({ field: 'topUpOfApplicationId', issue: 'REQUIRED' });
+  if (variant !== 'TOP_UP' && v.topUpOfApplicationId)
+    issues.push({ field: 'topUpOfApplicationId', issue: 'NOT_ALLOWED' });
   return issues;
 }
 

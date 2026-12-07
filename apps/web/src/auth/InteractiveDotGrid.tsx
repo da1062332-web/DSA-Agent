@@ -106,14 +106,7 @@ export const InteractiveDotGrid: React.FC<InteractiveDotGridProps> = ({
 
       // 1. Soft Ambient Torch Glow around mouse
       if (mouse.active && mouse.x > 0 && mouse.y > 0) {
-        const glow = ctx.createRadialGradient(
-          mouse.x,
-          mouse.y,
-          0,
-          mouse.x,
-          mouse.y,
-          hoverRadius * 1.3,
-        );
+        const glow = ctx.createRadialGradient(mouse.x, mouse.y, 0, mouse.x, mouse.y, hoverRadius * 1.3);
         glow.addColorStop(0, 'rgba(37, 99, 235, 0.12)');
         glow.addColorStop(0.5, 'rgba(59, 130, 246, 0.05)');
         glow.addColorStop(1, 'transparent');

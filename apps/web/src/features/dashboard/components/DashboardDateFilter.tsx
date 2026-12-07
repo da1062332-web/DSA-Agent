@@ -14,10 +14,7 @@ export function DashboardDateFilter({
   onChange,
   dataTestId = 'dashboard-date-filter',
 }: DashboardDateFilterProps) {
-  const handleChange = (
-    _event: React.MouseEvent<HTMLElement>,
-    newValue: DateRangeScope | null,
-  ) => {
+  const handleChange = (_event: React.MouseEvent<HTMLElement>, newValue: DateRangeScope | null) => {
     if (newValue !== null) {
       onChange(newValue);
     }

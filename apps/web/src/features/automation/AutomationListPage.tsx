@@ -1,4 +1,14 @@
-import { createFailureMessage, isRuleValid, RULE_CODE_MAX, RULE_DESCRIPTION_MAX, RULE_NAME_MAX, RULE_NAME_MIN, TRIGGER_HELP, tidyRuleCode, validateNewRule } from './create-rule';
+import {
+  createFailureMessage,
+  isRuleValid,
+  RULE_CODE_MAX,
+  RULE_DESCRIPTION_MAX,
+  RULE_NAME_MAX,
+  RULE_NAME_MIN,
+  TRIGGER_HELP,
+  tidyRuleCode,
+  validateNewRule,
+} from './create-rule';
 // apps/web/src/features/automation/AutomationListPage.tsx — owner: Akash (Module 24: Workflow Automation MOD-WFA)
 import React, { useEffect, useState } from 'react';
 import {
@@ -361,11 +371,17 @@ export function AutomationListPage() {
                     </>
                   ),
                 },
-                { id: 'entity', header: 'Entity', render: (d) => <Chip size="small" label={d.entityType} variant="outlined" /> },
+                {
+                  id: 'entity',
+                  header: 'Entity',
+                  render: (d) => <Chip size="small" label={d.entityType} variant="outlined" />,
+                },
                 {
                   id: 'trigger',
                   header: 'Trigger',
-                  render: (d) => <Chip size="small" label={d.triggerType} color="primary" variant="outlined" />,
+                  render: (d) => (
+                    <Chip size="small" label={d.triggerType} color="primary" variant="outlined" />
+                  ),
                 },
                 {
                   id: 'pinned',
@@ -420,12 +436,21 @@ export function AutomationListPage() {
                           </span>
                         </Tooltip>
                         <RowAction action="automation.author">
-                          <AppButton size="small" variant="ghost" onClick={() => navigate(`/automations/${d.id}?edit=1`)} data-testid="automation.row.edit">
+                          <AppButton
+                            size="small"
+                            variant="ghost"
+                            onClick={() => navigate(`/automations/${d.id}?edit=1`)}
+                            data-testid="automation.row.edit"
+                          >
                             Edit
                           </AppButton>
                         </RowAction>
                         <Tooltip title="View Details & Versions">
-                          <IconButton size="small" aria-label="View Details & Versions" onClick={() => navigate(`/automations/${d.id}`)}>
+                          <IconButton
+                            size="small"
+                            aria-label="View Details & Versions"
+                            onClick={() => navigate(`/automations/${d.id}`)}
+                          >
                             <VisibilityIcon fontSize="small" />
                           </IconButton>
                         </Tooltip>
@@ -479,7 +504,9 @@ export function AutomationListPage() {
                   id: 'started',
                   header: 'Triggered At',
                   render: (e) => (
-                    <Typography variant="caption">{new Date(e.startedAt ?? e.createdAt).toLocaleString()}</Typography>
+                    <Typography variant="caption">
+                      {new Date(e.startedAt ?? e.createdAt).toLocaleString()}
+                    </Typography>
                   ),
                 },
                 {
@@ -515,8 +542,16 @@ export function AutomationListPage() {
                 data={deadLetters}
                 keyExtractor={(dl) => dl.id}
                 columns={[
-                  { id: 'reason', header: 'Reason', render: (dl) => <Chip size="small" color="error" label={dl.reason} /> },
-                  { id: 'status', header: 'Status', render: (dl) => <Typography variant="body2">{dl.resolutionStatus}</Typography> },
+                  {
+                    id: 'reason',
+                    header: 'Reason',
+                    render: (dl) => <Chip size="small" color="error" label={dl.reason} />,
+                  },
+                  {
+                    id: 'status',
+                    header: 'Status',
+                    render: (dl) => <Typography variant="body2">{dl.resolutionStatus}</Typography>,
+                  },
                   {
                     id: 'actions',
                     header: 'Operator Actions',
@@ -560,7 +595,11 @@ export function AutomationListPage() {
             value={newCode}
             onChange={(e) => setNewCode(tidyRuleCode(e.target.value))}
             error={(newCode.length > 0 || showCreateErrors) && !!newRuleErrors.code}
-            helperText={(newCode.length > 0 || showCreateErrors) && newRuleErrors.code ? newRuleErrors.code : RULE_CODE_MAX + ' characters at most: lowercase letters, numbers, _ or -. Spaces become _.'}
+            helperText={
+              (newCode.length > 0 || showCreateErrors) && newRuleErrors.code
+                ? newRuleErrors.code
+                : RULE_CODE_MAX + ' characters at most: lowercase letters, numbers, _ or -. Spaces become _.'
+            }
             fullWidth
             required
             inputProps={{ maxLength: RULE_CODE_MAX, 'data-testid': 'automation.create.code' }}
@@ -571,7 +610,11 @@ export function AutomationListPage() {
             value={newName}
             onChange={(e) => setNewName(e.target.value)}
             error={(newName.length > 0 || showCreateErrors) && !!newRuleErrors.name}
-            helperText={(newName.length > 0 || showCreateErrors) && newRuleErrors.name ? newRuleErrors.name : RULE_NAME_MIN + ' to ' + RULE_NAME_MAX + ' characters. Use a name people will recognise.'}
+            helperText={
+              (newName.length > 0 || showCreateErrors) && newRuleErrors.name
+                ? newRuleErrors.name
+                : RULE_NAME_MIN + ' to ' + RULE_NAME_MAX + ' characters. Use a name people will recognise.'
+            }
             fullWidth
             required
             inputProps={{ maxLength: RULE_NAME_MAX, 'data-testid': 'automation.create.name' }}
@@ -623,7 +666,9 @@ export function AutomationListPage() {
           {createError && <Alert severity="error">{createError}</Alert>}
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2 }}>
-          <AppButton variant="ghost" onClick={() => setCreateDialogOpen(false)}>Cancel</AppButton>
+          <AppButton variant="ghost" onClick={() => setCreateDialogOpen(false)}>
+            Cancel
+          </AppButton>
           <AppButton
             variant="primary"
             disabled={loading}
@@ -691,7 +736,9 @@ export function AutomationListPage() {
           </FormControl>
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2 }}>
-          <AppButton variant="ghost" onClick={() => setExecuteDialogOpen(false)}>Cancel</AppButton>
+          <AppButton variant="ghost" onClick={() => setExecuteDialogOpen(false)}>
+            Cancel
+          </AppButton>
           <AppButton
             variant="primary"
             disabled={

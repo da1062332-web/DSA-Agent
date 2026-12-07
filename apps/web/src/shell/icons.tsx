@@ -361,5 +361,3 @@ export function CloseIcon(props: SvgIconProps) {
     </SvgIcon>
   );
 }
-
-

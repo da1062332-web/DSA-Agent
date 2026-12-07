@@ -35,7 +35,10 @@ export function rateLimit(opts: RateLimitOptions = {}): RequestHandler {
   const now = opts.now ?? Date.now;
   const buckets = new Map<string, Bucket>();
 
-  const take = (key: string, capacity: number): { allowed: boolean; remaining: number; resetSeconds: number } => {
+  const take = (
+    key: string,
+    capacity: number,
+  ): { allowed: boolean; remaining: number; resetSeconds: number } => {
     const t = now();
     const refillPerMs = capacity / 60_000;
     const existing = buckets.get(key);
@@ -53,7 +56,10 @@ export function rateLimit(opts: RateLimitOptions = {}): RequestHandler {
     return {
       allowed,
       remaining: Math.floor(bucket.tokens),
-      resetSeconds: Math.max(1, Math.ceil(allowed ? missing / refillPerMs / 1000 : (1 - bucket.tokens) / refillPerMs / 1000)),
+      resetSeconds: Math.max(
+        1,
+        Math.ceil(allowed ? missing / refillPerMs / 1000 : (1 - bucket.tokens) / refillPerMs / 1000),
+      ),
     };
   };
 

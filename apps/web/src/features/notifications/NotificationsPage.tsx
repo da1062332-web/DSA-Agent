@@ -61,7 +61,6 @@ export function NotificationsPage() {
     fetchNotifications();
   }, [fetchNotifications]);
 
-
   /** Marks every unread notification of the user as read on the server, not only the ones loaded here. */
   const handleMarkAllAsRead = async () => {
     try {
@@ -107,11 +106,7 @@ export function NotificationsPage() {
               Preferences
             </AppButton>
             {unreadCount > 0 && (
-              <AppButton
-                variant="primary"
-                size="small"
-                onClick={handleMarkAllAsRead}
-              >
+              <AppButton variant="primary" size="small" onClick={handleMarkAllAsRead}>
                 Mark all read ({unreadCount})
               </AppButton>
             )}

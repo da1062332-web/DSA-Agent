@@ -22,7 +22,8 @@ const CASE = 'lcs_01J00000000000000000000001';
 const CALC = 'ccal_01J00000000000000000000001';
 
 const fakeTxRunner: TxRunner = { withTenantTx: async (_ctx, fn) => fn({} as Tx) };
-const realRelayCtx = (): RequestContext => relayContext(TENANT, 'corr-1', new Date('2026-12-03T09:00:00.000Z'));
+const realRelayCtx = (): RequestContext =>
+  relayContext(TENANT, 'corr-1', new Date('2026-12-03T09:00:00.000Z'));
 
 const candidate = (over: Partial<ClawbackCandidateRow> = {}): ClawbackCandidateRow => ({
   id: CALC,
@@ -106,9 +107,7 @@ describe('P2-02 automatic clawback on a cancelled sanction', () => {
   it('TEST-REC-245 an event with no case id is ignored rather than throwing', async () => {
     // A subscriber that throws is retried five times and then parked. A malformed event is not worth that.
     const { repo, subscriber } = build();
-    await expect(
-      subscriber(realRelayCtx(), cancelled({ lenderCaseId: null })),
-    ).resolves.toBeUndefined();
+    await expect(subscriber(realRelayCtx(), cancelled({ lenderCaseId: null }))).resolves.toBeUndefined();
     expect(repo.adjustments).toHaveLength(0);
   });
 

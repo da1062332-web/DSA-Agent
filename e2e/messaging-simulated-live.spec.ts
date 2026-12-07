@@ -33,7 +33,9 @@ test.describe('Messaging: simulated SMS and email (test only)', () => {
   test.skip(process.env.E2E_LIVE !== '1', 'Run with: npm run test:e2e:live');
   test.skip(!PASSWORD, 'No password: check DEMO_USER_PASSWORD in apps/api/.env.e2e');
 
-  test('author drafts a template, another person approves it, and a simulated SMS is sent and marked', async ({ page }) => {
+  test('author drafts a template, another person approves it, and a simulated SMS is sent and marked', async ({
+    page,
+  }) => {
     test.setTimeout(240_000);
 
     // 1. Author creates a draft template, using the common-variable chips and the language dropdown.
@@ -85,7 +87,10 @@ test.describe('Messaging: simulated SMS and email (test only)', () => {
     await page.getByLabel('applicantName').fill('Test Customer');
     await page.getByLabel('loanAmount').fill('200000');
     await page.getByLabel('dueDate').fill('31/10/2026');
-    await page.getByRole('button', { name: /send|dispatch/i }).last().click();
+    await page
+      .getByRole('button', { name: /send|dispatch/i })
+      .last()
+      .click();
 
     // The result says plainly that nothing was delivered.
     await expect(page.getByText('SIMULATED — NOT SENT')).toBeVisible({ timeout: 20_000 });
@@ -97,7 +102,9 @@ test.describe('Messaging: simulated SMS and email (test only)', () => {
     await expect(msgRow).toBeVisible();
     await msgRow.getByRole('button', { name: 'Mark delivered' }).click();
     await expect(msgRow.getByText('DELIVERED', { exact: true }).first()).toBeVisible({ timeout: 20_000 });
-    await page.screenshot({ path: path.join(SHOTS, '3-delivery-history.png'), fullPage: true }).catch(() => {});
+    await page
+      .screenshot({ path: path.join(SHOTS, '3-delivery-history.png'), fullPage: true })
+      .catch(() => {});
 
     // 5. A simulated failure: the test number ending in 999 makes the simulated provider refuse the message.
     await page.getByRole('tab', { name: 'Dispatch & Send Guard' }).click();
@@ -111,15 +118,26 @@ test.describe('Messaging: simulated SMS and email (test only)', () => {
     await page.getByLabel('applicantName').fill('Test Customer');
     await page.getByLabel('loanAmount').fill('200000');
     await page.getByLabel('dueDate').fill('31/10/2026');
-    await page.getByRole('button', { name: /dispatch/i }).last().click();
+    await page
+      .getByRole('button', { name: /dispatch/i })
+      .last()
+      .click();
     await page.getByRole('tab', { name: 'Delivery History' }).click();
-    const failedRow = page.getByRole('row').filter({ hasText: 'FAILED' }).filter({ hasText: 'SIMULATED — NOT SENT' }).first();
+    const failedRow = page
+      .getByRole('row')
+      .filter({ hasText: 'FAILED' })
+      .filter({ hasText: 'SIMULATED — NOT SENT' })
+      .first();
     await expect(failedRow).toBeVisible({ timeout: 20_000 });
-    await page.screenshot({ path: path.join(SHOTS, '4-simulated-failure.png'), fullPage: true }).catch(() => {});
+    await page
+      .screenshot({ path: path.join(SHOTS, '4-simulated-failure.png'), fullPage: true })
+      .catch(() => {});
     await signOut(page);
   });
 
-  test('a simulated email: draft, approval by a different person, simulated send, and a simulated failure', async ({ page }) => {
+  test('a simulated email: draft, approval by a different person, simulated send, and a simulated failure', async ({
+    page,
+  }) => {
     test.setTimeout(240_000);
     const EMAIL_CODE = `sim_email_${RUN}`;
 
@@ -129,7 +147,9 @@ test.describe('Messaging: simulated SMS and email (test only)', () => {
     await page.getByLabel('Template Code').fill(EMAIL_CODE);
     await page.getByLabel('Channel').click();
     await page.getByRole('option', { name: 'EMAIL' }).click();
-    await page.getByLabel('Template Body').fill('Dear {{applicantName}}, your application {{applicationId}} needs {{documentName}}.');
+    await page
+      .getByLabel('Template Body')
+      .fill('Dear {{applicantName}}, your application {{applicationId}} needs {{documentName}}.');
     await page.getByRole('button', { name: 'Save as draft (needs approval)' }).click();
     const draftRow = page.getByRole('row', { name: new RegExp(EMAIL_CODE) });
     await expect(draftRow.getByText('DRAFT')).toBeVisible({ timeout: 20_000 });
@@ -155,7 +175,10 @@ test.describe('Messaging: simulated SMS and email (test only)', () => {
     await page.getByLabel('applicantName').fill('Test Customer');
     await page.getByLabel('applicationId').fill('APP-TEST-1');
     await page.getByLabel('documentName').fill('salary slip');
-    await page.getByRole('button', { name: /dispatch/i }).last().click();
+    await page
+      .getByRole('button', { name: /dispatch/i })
+      .last()
+      .click();
     await expect(page.getByText('SIMULATED — NOT SENT')).toBeVisible({ timeout: 20_000 });
 
     // A test address whose local part ends in +fail is refused by the simulated provider.
@@ -170,12 +193,17 @@ test.describe('Messaging: simulated SMS and email (test only)', () => {
     await page.getByLabel('applicantName').fill('Test Customer');
     await page.getByLabel('applicationId').fill('APP-TEST-2');
     await page.getByLabel('documentName').fill('salary slip');
-    await page.getByRole('button', { name: /dispatch/i }).last().click();
+    await page
+      .getByRole('button', { name: /dispatch/i })
+      .last()
+      .click();
     await page.getByRole('tab', { name: 'Delivery History' }).click();
     await expect(
       page.getByRole('row').filter({ hasText: 'FAILED' }).filter({ hasText: 'SIMULATED — NOT SENT' }).first(),
     ).toBeVisible({ timeout: 20_000 });
-    await page.screenshot({ path: path.join(SHOTS, '5-simulated-email.png'), fullPage: true }).catch(() => {});
+    await page
+      .screenshot({ path: path.join(SHOTS, '5-simulated-email.png'), fullPage: true })
+      .catch(() => {});
     await signOut(page);
   });
 });

@@ -6,18 +6,18 @@
 
 ## 1. Summary
 
-| Area | Verdict |
-|---|---|
-| Git state | Working tree holds 32 uncommitted changes. Two stashes hold a teammate's work and unrelated changes. Nothing is ahead of or behind `origin/beta` |
-| Connections, web to API | Good. Every web call resolves to a mounted route, with the correct HTTP method, apart from two expected exceptions |
-| Connections, API to OpenAPI | Every documented operation is mounted. 13 mounted routes are not documented |
-| Connections, API to database | Good at table level. Every table the code reads or writes is created by a migration. Column level was not checked |
-| Migrations | 92 files, unchanged since their merge (immutability check passes) |
-| Configuration | **High risk.** Five production modules fall back to hard-coded keys when the environment variable is missing |
-| Security | **High risk.** One approval bypass in commission plans, one email-based account binding that is on by default, and eight production dependency advisories (four high) |
-| CI | **Red today.** The lint job fails on formatting (284 files) and on one lint error. The contract job would fail because the OpenAPI output changes every day |
-| Feature completeness | Several features are not delivered: consent OTP, real messaging channels, the partner upload link, and the staff invitation sender in production |
-| Tests | All local suites pass (unit 1,488, focused integration 115, isolation 549). Gaps: e2e not run, two e2e suites use removed routes, and the isolation sweep misses undocumented routes |
+| Area                         | Verdict                                                                                                                                                                              |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Git state                    | Working tree holds 32 uncommitted changes. Two stashes hold a teammate's work and unrelated changes. Nothing is ahead of or behind `origin/beta`                                     |
+| Connections, web to API      | Good. Every web call resolves to a mounted route, with the correct HTTP method, apart from two expected exceptions                                                                   |
+| Connections, API to OpenAPI  | Every documented operation is mounted. 13 mounted routes are not documented                                                                                                          |
+| Connections, API to database | Good at table level. Every table the code reads or writes is created by a migration. Column level was not checked                                                                    |
+| Migrations                   | 92 files, unchanged since their merge (immutability check passes)                                                                                                                    |
+| Configuration                | **High risk.** Five production modules fall back to hard-coded keys when the environment variable is missing                                                                         |
+| Security                     | **High risk.** One approval bypass in commission plans, one email-based account binding that is on by default, and eight production dependency advisories (four high)                |
+| CI                           | **Red today.** The lint job fails on formatting (284 files) and on one lint error. The contract job would fail because the OpenAPI output changes every day                          |
+| Feature completeness         | Several features are not delivered: consent OTP, real messaging channels, the partner upload link, and the staff invitation sender in production                                     |
+| Tests                        | All local suites pass (unit 1,488, focused integration 115, isolation 549). Gaps: e2e not run, two e2e suites use removed routes, and the isolation sweep misses undocumented routes |
 
 ## 2. Git and repository state
 
@@ -36,13 +36,13 @@
 
 Five modules use a literal key when the environment variable is missing. The values are not reproduced here. Each literal is public, because it is in the repository.
 
-| Variable | Used by | What it protects |
-|---|---|---|
-| `FINANCE_ENCRYPTION_KEY` (or `ENCRYPTION_KEY`) | `apps/api/src/modules/finance/crypto.ts`, line 6 | Payment references and bank account numbers (AES-256-GCM) |
-| `ENCRYPTION_KEY` | `apps/api/src/modules/origination/connectors/connector-service.ts`, line 140 | Connector data (AES-256-GCM) |
-| `HMAC_SECRET` | `connector-service.ts`, line 137 | Blind index for connector data |
-| `MOBILE_HMAC_SECRET` | `apps/api/src/modules/crm/leads/normalizer.ts` line 5, `crm/customers/normalizer.ts` line 5 | Hash of every mobile number used for duplicate detection |
-| `REC_HMAC_SALT` | `apps/api/src/modules/reconciliation/crypto.ts`, line 4 | Hash of loan account numbers |
+| Variable                                       | Used by                                                                                     | What it protects                                          |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| `FINANCE_ENCRYPTION_KEY` (or `ENCRYPTION_KEY`) | `apps/api/src/modules/finance/crypto.ts`, line 6                                            | Payment references and bank account numbers (AES-256-GCM) |
+| `ENCRYPTION_KEY`                               | `apps/api/src/modules/origination/connectors/connector-service.ts`, line 140                | Connector data (AES-256-GCM)                              |
+| `HMAC_SECRET`                                  | `connector-service.ts`, line 137                                                            | Blind index for connector data                            |
+| `MOBILE_HMAC_SECRET`                           | `apps/api/src/modules/crm/leads/normalizer.ts` line 5, `crm/customers/normalizer.ts` line 5 | Hash of every mobile number used for duplicate detection  |
+| `REC_HMAC_SALT`                                | `apps/api/src/modules/reconciliation/crypto.ts`, line 4                                     | Hash of loan account numbers                              |
 
 **Why it matters.** A mobile number has about 10 digits, so a public key makes every stored mobile hash reversible by brute force. Changing a key later changes every stored hash, so the migration has to be planned.
 
@@ -67,14 +67,14 @@ Five modules use a literal key when the environment variable is missing. The val
 
 ### 3.4 Eight production dependency advisories (npm audit, production only)
 
-| Package | Severity | Note |
-|---|---|---|
-| `kysely` | high | SQL injection advisory on `Kysely<any>` and JSON path keys. The code uses `sql.raw` only with constants (`connector-insights.ts`, line 32). Upgrade needed; the fix is `npm audit fix --force`, which may be a major version |
-| `body-parser` | high | Denial of service on compressed bodies. Fix available |
-| `react-router` | high | Web. Fix available |
-| `zod` | moderate or high | Fix available |
-| `qs` | moderate | Fix available |
-| `fflate` | moderate | Infinite loop on malformed ZIP64. Used by the archive job. Fix available |
+| Package        | Severity         | Note                                                                                                                                                                                                                         |
+| -------------- | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `kysely`       | high             | SQL injection advisory on `Kysely<any>` and JSON path keys. The code uses `sql.raw` only with constants (`connector-insights.ts`, line 32). Upgrade needed; the fix is `npm audit fix --force`, which may be a major version |
+| `body-parser`  | high             | Denial of service on compressed bodies. Fix available                                                                                                                                                                        |
+| `react-router` | high             | Web. Fix available                                                                                                                                                                                                           |
+| `zod`          | moderate or high | Fix available                                                                                                                                                                                                                |
+| `qs`           | moderate         | Fix available                                                                                                                                                                                                                |
+| `fflate`       | moderate         | Infinite loop on malformed ZIP64. Used by the archive job. Fix available                                                                                                                                                     |
 
 ### 3.5 Consent codes and messages are not delivered
 
@@ -100,18 +100,18 @@ Full detail is in section 5.7 of `docs/PRODUCTION_SECURITY_CONTAINMENT.md`. The 
 
 Running the CI steps locally, in the order `.github/workflows/ci.yml` defines them:
 
-| Job | Status | Cause |
-|---|---|---|
-| `lint` | **fails** | `npm run lint` reports 1 error in `e2e/helpers/mock-session.ts` (line 1247, `no-empty`). `npm run format:check` fails on 284 files: 214 under `apps/`, 30 under `docs/`, 23 under `e2e/`, 5 under `packages/`, and others |
-| `typecheck` | passes | Root typecheck, exit 0 |
-| `unit` | passes | 101 files, 1,488 tests |
-| `web-build` | passes | |
-| `integration` | passes locally | Focused set: 115 tests. The full suite was not run here |
-| `migrate` | passes | `check:migrations`: 92 files unchanged. The `supabase start` and `db reset` steps were not run |
-| `secrets` (gitleaks, full history) | **will fail** | The repository history holds the signing-key literal (commits `912a261`, `4000af4`, `71613d7`) and the upload-session secret literal (commits `71613d7`, `e97f998`). Needs an allowlist decision or the rotation in section 6 |
-| `dependency-audit` | never blocks | `|| true` in the workflow |
-| `contract` | **fails daily** | See 4.1 |
-| `isolation` | passes | 549 tests |
+| Job                                | Status          | Cause                                                                                                                                                                                                                         |
+| ---------------------------------- | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `lint`                             | **fails**       | `npm run lint` reports 1 error in `e2e/helpers/mock-session.ts` (line 1247, `no-empty`). `npm run format:check` fails on 284 files: 214 under `apps/`, 30 under `docs/`, 23 under `e2e/`, 5 under `packages/`, and others     |
+| `typecheck`                        | passes          | Root typecheck, exit 0                                                                                                                                                                                                        |
+| `unit`                             | passes          | 101 files, 1,488 tests                                                                                                                                                                                                        |
+| `web-build`                        | passes          |                                                                                                                                                                                                                               |
+| `integration`                      | passes locally  | Focused set: 115 tests. The full suite was not run here                                                                                                                                                                       |
+| `migrate`                          | passes          | `check:migrations`: 92 files unchanged. The `supabase start` and `db reset` steps were not run                                                                                                                                |
+| `secrets` (gitleaks, full history) | **will fail**   | The repository history holds the signing-key literal (commits `912a261`, `4000af4`, `71613d7`) and the upload-session secret literal (commits `71613d7`, `e97f998`). Needs an allowlist decision or the rotation in section 6 |
+| `dependency-audit`                 | never blocks    | `                                                                                                                                                                                                                             |     | true` in the workflow |
+| `contract`                         | **fails daily** | See 4.1                                                                                                                                                                                                                       |
+| `isolation`                        | passes          | 549 tests                                                                                                                                                                                                                     |
 
 ### 4.1 OpenAPI contract check
 
@@ -186,15 +186,15 @@ The isolation sweep (`tests/isolation/cases/sweep.spec.ts`) builds its list from
 
 ### 5.9 External systems
 
-| System | State |
-|---|---|
-| Supabase (auth, database) | Connected. Migrations and the pooler are configured |
-| ClamAV | Configured through `CLAMAV_ADDRESS`. No ClamAV service is defined in the blueprint |
-| S3 document store | Code is ready. Not configured |
-| Messaging (e-mail, SMS, WhatsApp) | Not connected. Fails closed (3.5) |
-| Twilio and Karza | Adapters exist in the integrations module. Not wired to messaging |
-| Payment rail | Deliberately refused (`payment-gateway.ts`). Good |
-| Inbound webhooks | Signature checked with a timestamp window (`inbound-webhooks.ts`, lines 34 to 57) |
+| System                            | State                                                                              |
+| --------------------------------- | ---------------------------------------------------------------------------------- |
+| Supabase (auth, database)         | Connected. Migrations and the pooler are configured                                |
+| ClamAV                            | Configured through `CLAMAV_ADDRESS`. No ClamAV service is defined in the blueprint |
+| S3 document store                 | Code is ready. Not configured                                                      |
+| Messaging (e-mail, SMS, WhatsApp) | Not connected. Fails closed (3.5)                                                  |
+| Twilio and Karza                  | Adapters exist in the integrations module. Not wired to messaging                  |
+| Payment rail                      | Deliberately refused (`payment-gateway.ts`). Good                                  |
+| Inbound webhooks                  | Signature checked with a timestamp window (`inbound-webhooks.ts`, lines 34 to 57)  |
 
 ## 6. Pending work, consolidated
 

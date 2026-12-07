@@ -20,12 +20,14 @@ import {
   useMediaQuery,
   useTheme,
 } from '@mui/material';
+import { keyframes } from '@mui/material/styles';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Link as RouterLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { ApiError, errorText, registerStepUpRefusedHandler } from '../api/client';
 import { PLATFORM_TENANT_ID } from '@dsa/contracts';
 import { hasPermission, mfaRequired, useMe, useTenant } from '../api/useMe';
 import { useAuth } from '../auth/AuthProvider';
+import { HandoverDone } from '../auth/HandoverCurtain';
 import { readActiveRole, subscribeActiveRole } from '../auth/session-prefs';
 import { StepUpProvider } from '../auth/StepUpProvider';
 import { RouteAccessProvider } from './RouteAccess';
@@ -45,6 +47,9 @@ import { SyncStatusBar } from '../pwa/SyncStatusBar'; // P3-02 (Dipanshu)
 import { useOfflineFor } from '../pwa/field-redirect'; // P3-02 (Dipanshu)
 
 const TOPBAR_HEIGHT = 56;
+// The shell fades in when it first appears, which is what the sign-in screen's exit hands over to. Opacity only, so the fixed top bar
+// is never moved; `backwards` fill means nothing is left applied once it has played.
+const shellIn = keyframes`from { opacity: 0; } to { opacity: 1; }`;
 /** The only page a connector portal login uses (features/connectors/routes.tsx). */
 const CONNECTOR_PORTAL_PATH = '/connector-portal';
 // Top bar palette (Brand Swatch Guide): deep navy (BG/700) with white text and a tangerine accent line.
@@ -262,10 +267,21 @@ export function AppLayout() {
             <>
               {unreachable && (
                 <>
-                  <Button color="inherit" size="small" onClick={() => void me.refetch()} data-testid="shell.retry">
+                  <Button
+                    color="inherit"
+                    size="small"
+                    onClick={() => void me.refetch()}
+                    data-testid="shell.retry"
+                  >
                     Try again
                   </Button>
-                  <Button color="inherit" size="small" component={RouterLink} to="/field" data-testid="shell.openField">
+                  <Button
+                    color="inherit"
+                    size="small"
+                    component={RouterLink}
+                    to="/field"
+                    data-testid="shell.openField"
+                  >
                     Field mode
                   </Button>
                 </>
@@ -314,7 +330,16 @@ export function AppLayout() {
 
   return (
     <StepUpProvider>
-      <Box sx={{ minHeight: '100vh', bgcolor: 'background.default' }}>
+      <Box
+        sx={{
+          minHeight: '100vh',
+          bgcolor: 'background.default',
+          animation: `${shellIn} 420ms ease-out backwards`,
+          '@media (prefers-reduced-motion: reduce)': { animation: 'none' },
+        }}
+      >
+        {/* The shell has drawn: lifts the sign-in curtain, if one is up. */}
+        <HandoverDone />
         {/* Permanently fixed to top of viewport while content scrolls underneath */}
         <AppBar
           position="fixed"
@@ -396,9 +421,7 @@ export function AppLayout() {
             </Box>
 
             <Box sx={{ ml: 'auto', display: 'flex', alignItems: 'center', gap: 1 }}>
-              <Box sx={{ color: '#ffffff' }}>
-                {!isConnectorLogin && <NotificationCenter />}
-              </Box>
+              <Box sx={{ color: '#ffffff' }}>{!isConnectorLogin && <NotificationCenter />}</Box>
               <Button
                 color="inherit"
                 onClick={(e) => setMenu(e.currentTarget)}

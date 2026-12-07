@@ -41,7 +41,9 @@ describe('P2-02 the calculation statuses reconciliation names', () => {
       ['CLAWBACKABLE_CALCULATION_STATUSES', CLAWBACKABLE_CALCULATION_STATUSES],
     ] as const) {
       for (const status of set) {
-        expect(legal, `${name} names ${status}, which commission_calculation does not permit`).toContain(status);
+        expect(legal, `${name} names ${status}, which commission_calculation does not permit`).toContain(
+          status,
+        );
       }
     }
   });

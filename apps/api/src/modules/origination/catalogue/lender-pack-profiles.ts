@@ -95,8 +95,16 @@ export function registerLenderPackProfileRoutes(router: Router, deps: ApiDeps): 
         entityId: req.params.id,
         before: before.isDefault
           ? undefined
-          : { documentOrder: before.documentOrder, filenamePattern: before.filenamePattern, mergePdf: before.mergePdf },
-        after: { documentOrder: after.documentOrder, filenamePattern: after.filenamePattern, mergePdf: after.mergePdf },
+          : {
+              documentOrder: before.documentOrder,
+              filenamePattern: before.filenamePattern,
+              mergePdf: before.mergePdf,
+            },
+        after: {
+          documentOrder: after.documentOrder,
+          filenamePattern: after.filenamePattern,
+          mergePdf: after.mergePdf,
+        },
         permissionUsed: hasAnyPermission(deps.authz, ctx, ['lender.manage'])
           ? 'lender.manage'
           : 'config.manage',

@@ -96,11 +96,15 @@ describe('no local copies of the S3 guard or the PAN mask', () => {
   });
 
   it('TEST-SECRETS-06 the detector flags a guard and a mask, and not a single-field format check or an import', () => {
-    expect(copyKinds(String.raw`const NO_S3 = [/[A-Z]{5}[0-9]{4}[A-Z]/i, /\b\d{9,18}\b/];`)).toEqual(['guard']);
+    expect(copyKinds(String.raw`const NO_S3 = [/[A-Z]{5}[0-9]{4}[A-Z]/i, /\b\d{9,18}\b/];`)).toEqual([
+      'guard',
+    ]);
     expect(copyKinds(String.raw`s.replace(/\b([A-Z]{5})\d{4}([A-Z])\b/g, '$1****$2')`)).toEqual(['mask']);
     expect(copyKinds(String.raw`export const PAN_PATTERN = /^[A-Z]{5}[0-9]{4}[A-Z]$/;`)).toEqual([]);
     expect(
-      copyKinds(String.raw`accountNumber: z.string().regex(/^\d{9,18}$/, 'Account number must be 9 to 18 digits')`),
+      copyKinds(
+        String.raw`accountNumber: z.string().regex(/^\d{9,18}$/, 'Account number must be 9 to 18 digits')`,
+      ),
     ).toEqual([]);
     expect(copyKinds(`import { freeTextNoS3 } from '@dsa/contracts';`)).toEqual([]);
     // A comment that names the shapes is not code.

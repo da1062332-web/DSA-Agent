@@ -71,7 +71,12 @@ export async function apiRequest<T>(path: string, req: ApiRequest = {}): Promise
     return await send<T>(path, { ...req, method, idempotencyKey: key });
   } catch (err) {
     // 401 other than a step-up request: the token has expired or was revoked. Sign the user out.
-    if (err instanceof ApiError && err.httpStatus === 401 && err.code !== 'STEP_UP_REQUIRED' && sessionExpiredHandler) {
+    if (
+      err instanceof ApiError &&
+      err.httpStatus === 401 &&
+      err.code !== 'STEP_UP_REQUIRED' &&
+      sessionExpiredHandler
+    ) {
       sessionExpiredHandler();
     }
     if (err instanceof ApiError && err.code === 'STEP_UP_REQUIRED' && stepUpHandler) {
@@ -181,7 +186,9 @@ export function plainErrorMessage(code: string, message: string): string {
 
 /** True for the plain texts that mean "the record changed: reload" (the screen then offers a Refresh). */
 export function isStaleRecordText(text: string): boolean {
-  return text === VERSION_CONFLICT_TEXT || /^This lead is now .+ Reload the page to see the latest\.$/.test(text);
+  return (
+    text === VERSION_CONFLICT_TEXT || /^This lead is now .+ Reload the page to see the latest\.$/.test(text)
+  );
 }
 
 /** An error carrying an API code, from the shared client or from a feature's own ApiError class. */

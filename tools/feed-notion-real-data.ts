@@ -22,9 +22,7 @@ import { createClient } from '@supabase/supabase-js';
 
 const { Client } = pg;
 
-const DATABASE_URL =
-  process.env.VERIFY_DATABASE_URL ||
-  process.env.DATABASE_URL;
+const DATABASE_URL = process.env.VERIFY_DATABASE_URL || process.env.DATABASE_URL;
 
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://mlpkwwhnagxzinaohdxg.supabase.co';
 const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -55,15 +53,18 @@ export async function feedRealData() {
     'loanops@alpha.com',
     'compliance@alpha.com',
     'ruleauthor@alpha.com',
-    'ruleapprover@alpha.com'
+    'ruleapprover@alpha.com',
   ];
 
-  const { data: userList, error: authListErr } = await supabase.auth.admin.listUsers({ page: 1, perPage: 100 });
+  const { data: userList, error: authListErr } = await supabase.auth.admin.listUsers({
+    page: 1,
+    perPage: 100,
+  });
   if (authListErr) {
     console.warn('Warning: Could not list auth users:', authListErr.message);
   } else {
     for (const email of demoEmails) {
-      const user = userList.users.find(u => u.email?.toLowerCase() === email.toLowerCase());
+      const user = userList.users.find((u) => u.email?.toLowerCase() === email.toLowerCase());
       if (user) {
         // DEF-12: no password in the repository. Set DEMO_USERS_PASSWORD to reset the demo users' passwords; unset, they are left alone.
         if (process.env.DEMO_USERS_PASSWORD) {
@@ -71,7 +72,11 @@ export async function feedRealData() {
         }
       }
     }
-    console.log(process.env.DEMO_USERS_PASSWORD ? 'Auth passwords reset for demo-alpha users.' : 'DEMO_USERS_PASSWORD not set: demo-alpha passwords left unchanged.');
+    console.log(
+      process.env.DEMO_USERS_PASSWORD
+        ? 'Auth passwords reset for demo-alpha users.'
+        : 'DEMO_USERS_PASSWORD not set: demo-alpha passwords left unchanged.',
+    );
   }
 
   // 2. Connect to Database directly
@@ -117,7 +122,8 @@ export async function feedRealData() {
     // 3. Upsert "Demo Bank" Lender
     console.log('2. Upserting Lender "Demo Bank"...');
     const demoBankId = 'lnd_demo_bank_alpha_01';
-    await client.query(`
+    await client.query(
+      `
       INSERT INTO app.lender (
         id, tenant_id, name, lender_type, regulator_ref, status, lock_version, created_by, updated_by
       ) VALUES ($1, $2, $3, $4, $5, $6, 0, 'SYSTEM', 'SYSTEM')
@@ -125,7 +131,9 @@ export async function feedRealData() {
         name = EXCLUDED.name,
         lender_type = EXCLUDED.lender_type,
         status = EXCLUDED.status;
-    `, [demoBankId, tenantId, 'Demo Bank', 'BANK', 'RBI-DEMO-001', 'ACTIVE']);
+    `,
+      [demoBankId, tenantId, 'Demo Bank', 'BANK', 'RBI-DEMO-001', 'ACTIVE'],
+    );
 
     // 4. Upsert Loan Products (PL, BL, HL)
     console.log('3. Upserting Loan Products (PL, BL, HL)...');
@@ -135,7 +143,8 @@ export async function feedRealData() {
       { id: 'prd_demo_bank_hl_01', name: 'Demo Home Loan', cat: 'HL', secured: true },
     ];
     for (const p of products) {
-      await client.query(`
+      await client.query(
+        `
         INSERT INTO app.loan_product (
           id, tenant_id, lender_id, name, category, applicant_types, secured, status, lock_version, created_by, updated_by
         ) VALUES ($1, $2, $3, $4, $5, $6, $7, 'ACTIVE', 0, 'SYSTEM', 'SYSTEM')
@@ -143,7 +152,17 @@ export async function feedRealData() {
           name = EXCLUDED.name,
           category = EXCLUDED.category,
           status = EXCLUDED.status;
-      `, [p.id, tenantId, demoBankId, p.name, p.cat, ['SALARIED', 'INDIVIDUAL', 'SELF_EMPLOYED_PROFESSIONAL'], p.secured]);
+      `,
+        [
+          p.id,
+          tenantId,
+          demoBankId,
+          p.name,
+          p.cat,
+          ['SALARIED', 'INDIVIDUAL', 'SELF_EMPLOYED_PROFESSIONAL'],
+          p.secured,
+        ],
+      );
     }
 
     // 5. Upsert Shared Demo Leads
@@ -151,7 +170,8 @@ export async function feedRealData() {
 
     // Lead A: Kavya Deshmukh
     const leadAId = 'lead_demo_kavya_deshmukh_01';
-    await client.query(`
+    await client.query(
+      `
       INSERT INTO app.lead (
         id, tenant_id, branch_id, full_name, mobile_e164, mobile_hash, email, email_hash,
         product_category, indicative_amount, amount_currency, pincode, source, sub_source,
@@ -165,27 +185,30 @@ export async function feedRealData() {
         full_name = EXCLUDED.full_name,
         state = EXCLUDED.state,
         owner_user_id = EXCLUDED.owner_user_id;
-    `, [
-      leadAId,
-      tenantId,
-      mum01Id,
-      'Kavya Deshmukh',
-      '+919876501234',
-      sha256Bytes('+919876501234'),
-      'kavya.deshmukh@example.com',
-      sha256Bytes('kavya.deshmukh@example.com'),
-      'PL',
-      300000.00,
-      '400008',
-      'WALK_IN',
-      'Branch booth',
-      'NEW',
-      'HIGH',
-      sales1Id
-    ]);
+    `,
+      [
+        leadAId,
+        tenantId,
+        mum01Id,
+        'Kavya Deshmukh',
+        '+919876501234',
+        sha256Bytes('+919876501234'),
+        'kavya.deshmukh@example.com',
+        sha256Bytes('kavya.deshmukh@example.com'),
+        'PL',
+        300000.0,
+        '400008',
+        'WALK_IN',
+        'Branch booth',
+        'NEW',
+        'HIGH',
+        sales1Id,
+      ],
+    );
 
     // Lead A Consents (Loan processing & Contact)
-    await client.query(`
+    await client.query(
+      `
       INSERT INTO app.consent_record (
         id, tenant_id, subject_type, subject_id, purpose, notice_version, channel,
         captured_by, captured_at, status
@@ -193,11 +216,14 @@ export async function feedRealData() {
         ('cnst_demo_kavya_proc_01', $1, 'LEAD', $2, 'LOAN_PROCESSING', 'V1.0', 'IN_PERSON', $3, NOW(), 'ACTIVE'),
         ('cnst_demo_kavya_cont_01', $1, 'LEAD', $2, 'CONTACT', 'V1.0', 'IN_PERSON', $3, NOW(), 'ACTIVE')
       ON CONFLICT (id) DO NOTHING;
-    `, [tenantId, leadAId, sales1Id || adminId]);
+    `,
+      [tenantId, leadAId, sales1Id || adminId],
+    );
 
     // Lead D: Arjun Mehta (Pune Camp)
     if (pun01Id) {
-      await client.query(`
+      await client.query(
+        `
         INSERT INTO app.lead (
           id, tenant_id, branch_id, full_name, mobile_e164, mobile_hash, email, email_hash,
           product_category, indicative_amount, amount_currency, pincode, source,
@@ -208,17 +234,14 @@ export async function feedRealData() {
           'NEW', 'MEDIUM', $5, 'NONE', 0, 0, 'SYSTEM', 'SYSTEM'
         )
         ON CONFLICT (id) DO UPDATE SET full_name = EXCLUDED.full_name, owner_user_id = EXCLUDED.owner_user_id;
-      `, [
-        tenantId,
-        pun01Id,
-        sha256Bytes('+919876509876'),
-        sha256Bytes('arjun.mehta@example.com'),
-        rmpuneId
-      ]);
+      `,
+        [tenantId, pun01Id, sha256Bytes('+919876509876'), sha256Bytes('arjun.mehta@example.com'), rmpuneId],
+      );
     }
 
     // Lead E: Neha Iyer (Mumbai Central)
-    await client.query(`
+    await client.query(
+      `
       INSERT INTO app.lead (
         id, tenant_id, branch_id, full_name, mobile_e164, mobile_hash, email, email_hash,
         product_category, indicative_amount, amount_currency, pincode, source,
@@ -229,13 +252,9 @@ export async function feedRealData() {
         'NEW', 'HIGH', $5, 'NONE', 0, 0, 'SYSTEM', 'SYSTEM'
       )
       ON CONFLICT (id) DO UPDATE SET full_name = EXCLUDED.full_name, owner_user_id = EXCLUDED.owner_user_id;
-    `, [
-      tenantId,
-      mum01Id,
-      sha256Bytes('+919876511111'),
-      sha256Bytes('neha.iyer@example.com'),
-      sales1Id
-    ]);
+    `,
+      [tenantId, mum01Id, sha256Bytes('+919876511111'), sha256Bytes('neha.iyer@example.com'), sales1Id],
+    );
 
     console.log('✅ Real data successfully fed into DB for demo-alpha!');
   } finally {

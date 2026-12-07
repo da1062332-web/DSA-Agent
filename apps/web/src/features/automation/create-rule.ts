@@ -79,7 +79,10 @@ export function createFailureMessage(err: unknown): string {
 }
 
 /** The checks for a rule's name and description, the fields that can be edited on an existing rule. */
-export function validateRuleDetails(fields: { name: string; description: string }): { name?: string; description?: string } {
+export function validateRuleDetails(fields: { name: string; description: string }): {
+  name?: string;
+  description?: string;
+} {
   const errors: { name?: string; description?: string } = {};
   const name = fields.name.trim();
   if (name.length === 0) {

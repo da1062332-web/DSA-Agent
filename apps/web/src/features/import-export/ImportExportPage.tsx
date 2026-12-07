@@ -225,7 +225,9 @@ export function ImportExportPage() {
       <Tabs value={activeTab} onChange={(_, v) => setActiveTab(v)} sx={{ mb: 3 }}>
         <Tab label="Bulk Import Wizard" value="import" />
         {/* F-02: an import of existing data needs import.run (DSA owner, tenant administrator). */}
-        {canImportExisting && <Tab label="Existing data" value="existing" data-testid="import.existing.tab" />}
+        {canImportExisting && (
+          <Tab label="Existing data" value="existing" data-testid="import.existing.tab" />
+        )}
         <Tab label="Data Exports" value="export" />
       </Tabs>
 
@@ -283,8 +285,8 @@ export function ImportExportPage() {
 
                 {isStatusImport && misLenderId && !loadingMisMapping && !misMapping && (
                   <Alert severity="warning" sx={{ mb: 2 }} data-testid="import.mis-no-mapping">
-                    This lender has no saved mapping yet. Save one below first — without the bank&apos;s stage words
-                    every row would be an exception.
+                    This lender has no saved mapping yet. Save one below first — without the bank&apos;s stage
+                    words every row would be an exception.
                   </Alert>
                 )}
 
@@ -299,15 +301,17 @@ export function ImportExportPage() {
                     }
                     onClick={handleCreateBatch}
                   >
-                    {createImportMutation.isPending ? <CircularProgress size={20} /> : 'Upload & Parse Headers'}
+                    {createImportMutation.isPending ? (
+                      <CircularProgress size={20} />
+                    ) : (
+                      'Upload & Parse Headers'
+                    )}
                   </Button>
                 </Can>
               </CardContent>
             </Card>
 
-            {isStatusImport && (
-              <MisMappingEditor lenderId={misLenderId} mapping={misMapping ?? null} />
-            )}
+            {isStatusImport && <MisMappingEditor lenderId={misLenderId} mapping={misMapping ?? null} />}
 
             {/* Step 2: Column Mapping. An existing-data batch (F-02) is read by its template's headings and has no mapping step. */}
             {selectedBatch && !isMigrationImportTarget(selectedBatch.targetEntity) && (
@@ -332,7 +336,11 @@ export function ImportExportPage() {
                       data={Object.keys(selectedBatch.previewData[0]!)}
                       keyExtractor={(col) => col}
                       columns={[
-                        { id: 'source', header: 'Source CSV Column', render: (col) => <Box sx={{ fontWeight: 500 }}>{col}</Box> },
+                        {
+                          id: 'source',
+                          header: 'Source CSV Column',
+                          render: (col) => <Box sx={{ fontWeight: 500 }}>{col}</Box>,
+                        },
                         {
                           id: 'target',
                           header: 'Target Entity Field',
@@ -499,7 +507,11 @@ export function ImportExportPage() {
                     keyExtractor={(b) => b.id}
                     onRowClick={(b) => setSelectedBatch(b)}
                     columns={[
-                      { id: 'entity', header: 'Entity', render: (b) => <Box sx={{ fontSize: 12 }}>{b.targetEntity}</Box> },
+                      {
+                        id: 'entity',
+                        header: 'Entity',
+                        render: (b) => <Box sx={{ fontSize: 12 }}>{b.targetEntity}</Box>,
+                      },
                       {
                         id: 'status',
                         header: 'Status',
@@ -507,7 +519,13 @@ export function ImportExportPage() {
                           <Chip
                             label={b.status}
                             size="small"
-                            color={b.status === 'COMPLETED' ? 'success' : b.status === 'ROLLED_BACK' ? 'default' : 'primary'}
+                            color={
+                              b.status === 'COMPLETED'
+                                ? 'success'
+                                : b.status === 'ROLLED_BACK'
+                                  ? 'default'
+                                  : 'primary'
+                            }
                             sx={{ height: 20, fontSize: 10 }}
                           />
                         ),
@@ -516,7 +534,11 @@ export function ImportExportPage() {
                         id: 'rows',
                         header: 'Rows',
                         align: 'right',
-                        render: (b) => <Box sx={{ fontSize: 12 }}>{b.importedRows}/{b.totalRows}</Box>,
+                        render: (b) => (
+                          <Box sx={{ fontSize: 12 }}>
+                            {b.importedRows}/{b.totalRows}
+                          </Box>
+                        ),
                       },
                     ]}
                   />
@@ -610,9 +632,22 @@ export function ImportExportPage() {
                     data={exportJobs ?? []}
                     keyExtractor={(job) => job.id}
                     columns={[
-                      { id: 'dataset', header: 'Dataset', render: (job) => <Box sx={{ fontSize: 12 }}>{job.exportType}</Box> },
-                      { id: 'scope', header: 'Scope', render: (job) => <Box sx={{ fontSize: 12 }}>{job.scopeType}</Box> },
-                      { id: 'rows', header: 'Rows', align: 'right', render: (job) => <Box sx={{ fontSize: 12 }}>{job.rowCount}</Box> },
+                      {
+                        id: 'dataset',
+                        header: 'Dataset',
+                        render: (job) => <Box sx={{ fontSize: 12 }}>{job.exportType}</Box>,
+                      },
+                      {
+                        id: 'scope',
+                        header: 'Scope',
+                        render: (job) => <Box sx={{ fontSize: 12 }}>{job.scopeType}</Box>,
+                      },
+                      {
+                        id: 'rows',
+                        header: 'Rows',
+                        align: 'right',
+                        render: (job) => <Box sx={{ fontSize: 12 }}>{job.rowCount}</Box>,
+                      },
                       {
                         id: 'status',
                         header: 'Status',
@@ -629,7 +664,7 @@ export function ImportExportPage() {
                         id: 'action',
                         header: 'Action',
                         align: 'right',
-                        render: (job) =>
+                        render: (job) => (
                           <RowAction allowed={job.status === 'COMPLETED'}>
                             <Button
                               size="small"
@@ -644,7 +679,8 @@ export function ImportExportPage() {
                             >
                               Download
                             </Button>
-                          </RowAction>,
+                          </RowAction>
+                        ),
                       },
                     ]}
                   />

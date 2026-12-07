@@ -16,10 +16,12 @@ const CATEGORY_LABELS: Record<LoanCategory, string> = {
 };
 
 /** Every category the API accepts, in the contract's order, for filters and forms. */
-export const PRODUCT_CATEGORY_OPTIONS: { value: LoanCategory; label: string }[] = LOAN_CATEGORIES.map((value) => ({
-  value,
-  label: CATEGORY_LABELS[value],
-}));
+export const PRODUCT_CATEGORY_OPTIONS: { value: LoanCategory; label: string }[] = LOAN_CATEGORIES.map(
+  (value) => ({
+    value,
+    label: CATEGORY_LABELS[value],
+  }),
+);
 
 /** The readable name of a category code; an unknown code is shown as it is. */
 export const categoryLabel = (code: string): string => CATEGORY_LABELS[code as LoanCategory] ?? code;

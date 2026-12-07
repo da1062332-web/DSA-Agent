@@ -128,7 +128,8 @@ describe('TEST-SEC-001 post-sanction tracking: tenants never cross', () => {
   it('API-SND-009 API-SND-011 API-SND-013: tenant B cannot add anything to a tenant A sanction', async () => {
     const b = env.appAs(env.B, CODES);
     expect(
-      (await request(b).post(`/v1/sanctions/${SANCTION_A}/conditions`).send({ text: 'Hostile condition' })).status,
+      (await request(b).post(`/v1/sanctions/${SANCTION_A}/conditions`).send({ text: 'Hostile condition' }))
+        .status,
     ).toBe(404);
     expect(
       (
@@ -157,7 +158,8 @@ describe('TEST-SEC-001 post-sanction tracking: tenants never cross', () => {
         .status,
     ).toBe(404);
     expect(
-      (await request(b).patch(`/v1/pdd-items/${ITEM_A}`).set('If-Match', '"0"').send({ status: 'RECEIVED' })).status,
+      (await request(b).patch(`/v1/pdd-items/${ITEM_A}`).set('If-Match', '"0"').send({ status: 'RECEIVED' }))
+        .status,
     ).toBe(404);
 
     const rows = await env.admin.query(

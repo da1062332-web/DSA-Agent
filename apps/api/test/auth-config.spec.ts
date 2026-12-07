@@ -5,7 +5,14 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { createAuthConfigRouter } from '../src/http/auth-config-router';
 import { createTestApp } from './support/fake-auth';
 
-const KEYS = ['SUPABASE_MFA_ENABLED', 'DISABLE_MFA', 'NODE_ENV', 'SUPABASE_URL', 'DATABASE_URL', 'TEST_DATABASE_HOSTS'] as const;
+const KEYS = [
+  'SUPABASE_MFA_ENABLED',
+  'DISABLE_MFA',
+  'NODE_ENV',
+  'SUPABASE_URL',
+  'DATABASE_URL',
+  'TEST_DATABASE_HOSTS',
+] as const;
 const saved = Object.fromEntries(KEYS.map((k) => [k, process.env[k]]));
 
 afterEach(() => {

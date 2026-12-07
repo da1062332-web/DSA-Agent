@@ -9,7 +9,17 @@
 //
 // Overdue is the server's judgement, shown as it arrives. The API decides it on calendar days; recomputing it here
 // from the browser's clock is how the same row ends up amber for one user and not for another.
-import { Alert, Box, Button, Chip, CircularProgress, MenuItem, Stack, TextField, Typography } from '@mui/material';
+import {
+  Alert,
+  Box,
+  Button,
+  Chip,
+  CircularProgress,
+  MenuItem,
+  Stack,
+  TextField,
+  Typography,
+} from '@mui/material';
 import React, { useCallback, useEffect, useState } from 'react';
 import { AppCard } from '../../ui';
 import { NotSet } from '../../ui/NotSet';
@@ -134,7 +144,12 @@ export const LenderFeesCard: React.FC<Props> = ({ caseId, canEdit }) => {
       subtitle="What the lender charged the borrower. Recorded here; the lender collects it, never us."
       badge={
         overdue > 0 ? (
-          <Chip size="small" color="error" label={`${overdue} to chase`} data-testid="lenderCaseFees.overdue-badge" />
+          <Chip
+            size="small"
+            color="error"
+            label={`${overdue} to chase`}
+            data-testid="lenderCaseFees.overdue-badge"
+          />
         ) : undefined
       }
       dataTestId="lenderCaseFees.card"
@@ -210,7 +225,9 @@ export const LenderFeesCard: React.FC<Props> = ({ caseId, canEdit }) => {
                   <Button
                     size="small"
                     disabled={busy}
-                    onClick={() => setSettling({ feeId: fee.id, status: 'REFUNDED', paidOn: fee.paidOn ?? '' })}
+                    onClick={() =>
+                      setSettling({ feeId: fee.id, status: 'REFUNDED', paidOn: fee.paidOn ?? '' })
+                    }
                     data-testid={`lenderCaseFees.refund.${fee.id}`}
                   >
                     Refund
@@ -224,7 +241,13 @@ export const LenderFeesCard: React.FC<Props> = ({ caseId, canEdit }) => {
 
       {/* The date a fee moved is typed, never assumed: a fee is often recorded days after the borrower paid it. */}
       {canEdit && settling && (
-        <Stack direction="row" spacing={1} alignItems="center" sx={{ mt: 2 }} data-testid="lenderCaseFees.settle">
+        <Stack
+          direction="row"
+          spacing={1}
+          alignItems="center"
+          sx={{ mt: 2 }}
+          data-testid="lenderCaseFees.settle"
+        >
           <Typography variant="body2">{readable(settling.status)} on</Typography>
           <TextField
             type="date"
@@ -249,7 +272,12 @@ export const LenderFeesCard: React.FC<Props> = ({ caseId, canEdit }) => {
       )}
 
       {canEdit && (
-        <Stack direction="row" spacing={1} alignItems="flex-start" sx={{ mt: 2, flexWrap: 'wrap', rowGap: 1 }}>
+        <Stack
+          direction="row"
+          spacing={1}
+          alignItems="flex-start"
+          sx={{ mt: 2, flexWrap: 'wrap', rowGap: 1 }}
+        >
           <TextField
             select
             size="small"

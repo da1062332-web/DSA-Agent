@@ -65,8 +65,12 @@ afterAll(async () => {
 describe('P4-15 TEST-M133 migration 0133', () => {
   it('TEST-M133-01 before the apply, the PROVIDER and read-grant rows FAIL, and a PROVIDER version is refused', async () => {
     const failed = failures(await verify());
-    expect(failed).toContain('document_version.uploaded_via accepts PROVIDER and keeps the four earlier values');
-    expect(failed).toContain('every non-platform Loan operations and DSA owner role holds bank_analysis.read');
+    expect(failed).toContain(
+      'document_version.uploaded_via accepts PROVIDER and keeps the four earlier values',
+    );
+    expect(failed).toContain(
+      'every non-platform Loan operations and DSA owner role holds bank_analysis.read',
+    );
     await expect(exec(providerVersion('dvr_m133_early'))).rejects.toThrow(/check constraint/);
   });
 
@@ -79,7 +83,15 @@ describe('P4-15 TEST-M133 migration 0133', () => {
     expect(failures(await verify())).toContain('BUREAU_PULL is allowed wherever migration 0130 is applied');
     await apply();
     const after = await purposes();
-    for (const p of ['CONTACT', 'LOAN_PROCESSING', 'SHARE_WITH_LENDER', 'VERIFICATION_CHECK', 'MARKETING', 'BANK_STATEMENT_ANALYSIS', 'BUREAU_PULL'])
+    for (const p of [
+      'CONTACT',
+      'LOAN_PROCESSING',
+      'SHARE_WITH_LENDER',
+      'VERIFICATION_CHECK',
+      'MARKETING',
+      'BANK_STATEMENT_ANALYSIS',
+      'BUREAU_PULL',
+    ])
       expect(after, p).toContain(`'${p}'`);
   });
 
@@ -108,8 +120,11 @@ describe('P4-15 TEST-M133 migration 0133', () => {
                 SET session_replication_role = origin`);
     await exec(read(path.join(BATCH, '133.rollback.sql')));
     const failed = failures(await verify());
-    expect(failed).toContain('document_version.uploaded_via accepts PROVIDER and keeps the four earlier values');
-    const rm = await exec(`select count(*)::int n from app.role_permission rp join app.role r on r.id = rp.role_id
+    expect(failed).toContain(
+      'document_version.uploaded_via accepts PROVIDER and keeps the four earlier values',
+    );
+    const rm =
+      await exec(`select count(*)::int n from app.role_permission rp join app.role r on r.id = rp.role_id
                             where r.code = 'ROLE-RM' and rp.permission_code = 'bank_analysis.read' and r.tenant_id = '${A}'`);
     expect(rm.rows[0]!.n).toBe(1);
     await apply();

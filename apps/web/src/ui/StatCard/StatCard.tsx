@@ -1,13 +1,5 @@
 import React from 'react';
-import {
-  Box,
-  Card,
-  CardContent,
-  Chip,
-  Skeleton,
-  Stack,
-  Typography,
-} from '@mui/material';
+import { Box, Card, CardContent, Chip, Skeleton, Stack, Typography } from '@mui/material';
 import { Link as RouterLink } from 'react-router-dom';
 import { TrendingUpIcon, TrendingDownIcon } from '../../shell/icons';
 import { NotSet } from '../NotSet';
@@ -32,7 +24,10 @@ export interface StatCardProps {
   dataTestId?: string;
 }
 
-function formatValue(value: string | number | null | undefined, format: StatCardProps['format']): React.ReactNode {
+function formatValue(
+  value: string | number | null | undefined,
+  format: StatCardProps['format'],
+): React.ReactNode {
   if (value === null || value === undefined) return <NotSet />;
   if (typeof value === 'string') return value;
   switch (format) {
@@ -103,7 +98,13 @@ export function StatCard({
       }}
     >
       <CardContent sx={{ p: 2.5, '&:last-child': { pb: 2.5 } }}>
-        <Stack direction="row" justifyContent="space-between" alignItems="center" spacing={1} sx={{ mb: 1.5 }}>
+        <Stack
+          direction="row"
+          justifyContent="space-between"
+          alignItems="center"
+          spacing={1}
+          sx={{ mb: 1.5 }}
+        >
           <Typography
             variant="caption"
             color="text.secondary"

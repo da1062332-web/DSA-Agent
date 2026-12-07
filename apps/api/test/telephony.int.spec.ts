@@ -25,6 +25,8 @@ const LEAD_PHONE = '+919800022222';
 const CUSTOMER_PHONE = '+919800033333';
 const CALLER_PHONE = '+919800044444';
 const LEAD = 'lead_tel_a';
+const NOON_IST = new Date('2026-12-07T06:30:00.000Z'); // 12:00 in Asia/Kolkata
+const EVENING_IST = new Date('2026-12-07T14:30:00.000Z'); // 20:00 in Asia/Kolkata
 const CUSTOMER = 'cust_tel_a';
 let n = 0;
 const key = (s: string) => `tel_${s}_${++n}_${Date.now()}`;
@@ -108,8 +110,13 @@ beforeAll(async () => {
        values ($1, $2, $3, $4, $5, 'N-2026.1', 'PHONE', 'iso', now())`,
       [id, a.tenantId, type, subject, purpose],
     );
+  // RBI 101N (from 1 January 2027): calls are refused outside 09:00 to 19:00 in the tenant's time zone (Asia/Kolkata here). The calls below
+  // run at noon IST whatever the time of the test run; only Date is faked, and it keeps moving, so timers and the database are untouched.
+  vi.useFakeTimers({ toFake: ['Date'], shouldAdvanceTime: true });
+  vi.setSystemTime(NOON_IST);
 }, 240_000);
 afterAll(async () => {
+  vi.useRealTimers();
   await env?.stop();
 });
 
@@ -165,6 +172,25 @@ describe('TEST-TEL-INT settings and refusals', () => {
       .set('Idempotency-Key', key('x'))
       .send({ subjectType: 'LEAD', subjectId: 'lead_unknown' });
     expect(outside.status).toBe(404);
+  });
+
+  it('TEST-TEL-INT-02C RBI 101N: at 20:00 IST a call is refused before anything is dialled or written; at noon the same call is allowed past this check', async () => {
+    const before = await count(`select count(*) as n from app.telephony_call where subject_id = $1`, [LEAD]);
+    vi.setSystemTime(EVENING_IST);
+    try {
+      const late = await request(appAs(CALLER))
+        .post('/v1/telephony/calls')
+        .set('Idempotency-Key', key('late'))
+        .send({ subjectType: 'LEAD', subjectId: LEAD });
+      expect(late.status, JSON.stringify(late.body)).toBe(409);
+      expect(late.body.error.details[0].issue).toBe('OUTSIDE_CONTACT_HOURS');
+      expect(late.body.error.message).toContain('between 9:00 AM and 7:00 PM');
+    } finally {
+      vi.setSystemTime(NOON_IST);
+    }
+    expect(await count(`select count(*) as n from app.telephony_call where subject_id = $1`, [LEAD])).toBe(
+      before,
+    );
   });
 
   it('TEST-TEL-INT-02B a customer who withdrew contact consent is not called, even while the lead it came from still has an active one', async () => {

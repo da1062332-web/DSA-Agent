@@ -2,7 +2,11 @@
 import crypto from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { EnvelopeEncryptionService, DeferredKmsPort, type KmsPort } from '../src/modules/security/kms';
-import { validateRetentionPurge, assertRetentionCompliance, RETENTION_RULES } from '../src/modules/security/retention';
+import {
+  validateRetentionPurge,
+  assertRetentionCompliance,
+  RETENTION_RULES,
+} from '../src/modules/security/retention';
 
 describe('Module 39: Security (MOD-SEC) encryption and retention', () => {
   const tenantA = 'ten_01J00000000000000000000000';

@@ -31,13 +31,7 @@ export interface CreateDraftFromConversionCommand {
 }
 
 export type ChecklistItemStatus =
-  | 'PENDING'
-  | 'SUBMITTED'
-  | 'ACCEPTED'
-  | 'REJECTED'
-  | 'WAIVED'
-  | 'NOT_APPLICABLE'
-  | 'EXPIRED';
+  'PENDING' | 'SUBMITTED' | 'ACCEPTED' | 'REJECTED' | 'WAIVED' | 'NOT_APPLICABLE' | 'EXPIRED';
 
 /** One checklist row as a lender submission package sees it (MOD-DOC SUB-DOC.02, ENT-048). */
 export interface SubmissionDocument {
@@ -100,7 +94,8 @@ export interface ApplicationSummary {
  * The lender roll-ups (Doc 02): ROLLUP-1 submitted, ROLLUP-2 query pending, ROLLUP-3 query answered, ROLLUP-4 sanctioned,
  * ROLLUP-5 partly or fully disbursed, ROLLUP-6 every lender case rejected or withdrawn.
  */
-export type ApplicationRollUpCode = 'ROLLUP-1' | 'ROLLUP-2' | 'ROLLUP-3' | 'ROLLUP-4' | 'ROLLUP-5' | 'ROLLUP-6';
+export type ApplicationRollUpCode =
+  'ROLLUP-1' | 'ROLLUP-2' | 'ROLLUP-3' | 'ROLLUP-4' | 'ROLLUP-5' | 'ROLLUP-6';
 
 export interface ApplicationRollUpCommand {
   applicationId: string;
@@ -156,7 +151,11 @@ export interface ApplicationPort {
    *  every mandatory item ACCEPTED, WAIVED or NOT_APPLICABLE on an application that is DOCUMENTS_PENDING and not on hold, the
    *  application moves to UNDER_REVIEW as T-APP-02, with status history, outbox event and audit event; otherwise nothing happens.
    *  Added 2026-10-28 (additive, Contracts §15). */
-  onChecklistItemChanged(tx: Tx, ctx: RequestContext, checklistItemId: string): Promise<{ advanced: boolean }>;
+  onChecklistItemChanged(
+    tx: Tx,
+    ctx: RequestContext,
+    checklistItemId: string,
+  ): Promise<{ advanced: boolean }>;
 
   /** Inside caller tx. The live insurance lines sold with an application (P4-04, migration 0123), each with the commission category
    *  the commission engine pays it under (INS_CREDIT_LIFE, INS_HEALTH, INS_PROPERTY). Empty for an application not in the tenant.

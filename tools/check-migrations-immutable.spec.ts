@@ -4,7 +4,10 @@ import { checkLock, hashMigration } from './check-migrations-immutable';
 describe('TEST-MIG-LOCK merged migrations are never edited', () => {
   it('TEST-MIG-LOCK-01 reports a changed, a missing and an unrecorded file separately', () => {
     const lock = { 'a.sql': hashMigration('create table a();'), 'b.sql': hashMigration('create table b();') };
-    const files = { 'a.sql': hashMigration('create table a(x int);'), 'c.sql': hashMigration('create table c();') };
+    const files = {
+      'a.sql': hashMigration('create table a(x int);'),
+      'c.sql': hashMigration('create table c();'),
+    };
     expect(checkLock(files, lock)).toEqual({ changed: ['a.sql'], missing: ['b.sql'], unrecorded: ['c.sql'] });
   });
 

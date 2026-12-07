@@ -76,7 +76,10 @@ test.describe('Persona 02: Tenant Admin (ROLE-TENANT-ADMIN)', () => {
     await authPage.loginAs(PERSONAS.tenantAdmin, '/users');
 
     // 2. Verify Staff Users list
-    await tenantAdminPage.showBanner('Staff Management', 'Viewing tenant staff directory and role assignments (MOD-USR)');
+    await tenantAdminPage.showBanner(
+      'Staff Management',
+      'Viewing tenant staff directory and role assignments (MOD-USR)',
+    );
     await expect(page.getByRole('cell', { name: /Asha Admin/i })).toBeVisible();
     await expect(page.getByRole('cell', { name: /Riya RM/i })).toBeVisible();
     await expect(page.getByRole('cell', { name: /Sameer Sales/i })).toBeVisible();
@@ -167,7 +170,10 @@ test.describe('Persona 02: Tenant Admin (ROLE-TENANT-ADMIN)', () => {
     await authPage.loginAs(PERSONAS.tenantAdmin, '/roles');
 
     // 2. Verify Access Control Roles List
-    await tenantAdminPage.showBanner('Access Control', 'Inspecting role-based access matrix (MOD-ACL / MOD-5)');
+    await tenantAdminPage.showBanner(
+      'Access Control',
+      'Inspecting role-based access matrix (MOD-ACL / MOD-5)',
+    );
     await expect(page.getByText('ROLE-TENANT-ADMIN')).toBeVisible();
     await expect(page.getByText('ROLE-RM')).toBeVisible();
     await expect(page.getByText('ROLE-LOAN-OPS')).toBeVisible();
@@ -195,14 +201,20 @@ test.describe('Persona 02: Tenant Admin (ROLE-TENANT-ADMIN)', () => {
     await tenantAdminPage.pause(1200);
 
     // 3. Attempt access to platform-wide operator console
-    await tenantAdminPage.showBanner('Security Boundary', 'Verifying Tenant Admin cannot access multi-tenant platform console');
+    await tenantAdminPage.showBanner(
+      'Security Boundary',
+      'Verifying Tenant Admin cannot access multi-tenant platform console',
+    );
     // The Platform Console belongs to the platform realm only (Notion Roles §1, §6.1)
     await tenantAdminPage.expectForbidden('/platform-admin');
     await tenantAdminPage.pause(1500);
 
     // payout.approve is ROLE-COMMISSION-APPROVER only (Notion Roles §7, SOD-03): the admin may request a payout but the
     // approval queue offers no approve action
-    await tenantAdminPage.showBanner('Dual-Control Boundary', 'Tenant Admin cannot approve connector payouts (SOD-03)');
+    await tenantAdminPage.showBanner(
+      'Dual-Control Boundary',
+      'Tenant Admin cannot approve connector payouts (SOD-03)',
+    );
     await page.route('**/v1/payout-requests**', async (route) => {
       await route.fulfill({
         status: 200,

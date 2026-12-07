@@ -29,7 +29,9 @@ const base: BankAnalysis = {
   lockVersion: 1,
 };
 
-const doc = (over: Partial<DocumentResource> & { scan?: 'CLEAN' | 'PENDING' | 'QUARANTINED' }): DocumentResource => ({
+const doc = (
+  over: Partial<DocumentResource> & { scan?: 'CLEAN' | 'PENDING' | 'QUARANTINED' },
+): DocumentResource => ({
   id: 'doc_1',
   ownerType: 'PARTY',
   ownerId: 'pty_1',
@@ -39,11 +41,34 @@ const doc = (over: Partial<DocumentResource> & { scan?: 'CLEAN' | 'PENDING' | 'Q
   status: 'ACTIVE',
   currentVersionId: 'dvr_2',
   versions: [
-    { id: 'dvr_1', versionNo: 1, fileName: 'old.pdf', sha256: 'a', sizeBytes: 1, detectedMime: 'application/pdf', scanStatus: 'CLEAN',
-      reviewStatus: 'SUPERSEDED', validUntil: null, uploadedBy: 'u', uploadedVia: 'STAFF', createdAt: '2026-11-01T00:00:00Z' },
-    { id: 'dvr_2', versionNo: 2, fileName: 'hdfc-may-oct.pdf', sha256: 'b', sizeBytes: 1, detectedMime: 'application/pdf',
-      scanStatus: over.scan ?? 'CLEAN', reviewStatus: 'PENDING', validUntil: null, uploadedBy: 'u', uploadedVia: 'STAFF',
-      createdAt: '2026-11-02T00:00:00Z' },
+    {
+      id: 'dvr_1',
+      versionNo: 1,
+      fileName: 'old.pdf',
+      sha256: 'a',
+      sizeBytes: 1,
+      detectedMime: 'application/pdf',
+      scanStatus: 'CLEAN',
+      reviewStatus: 'SUPERSEDED',
+      validUntil: null,
+      uploadedBy: 'u',
+      uploadedVia: 'STAFF',
+      createdAt: '2026-11-01T00:00:00Z',
+    },
+    {
+      id: 'dvr_2',
+      versionNo: 2,
+      fileName: 'hdfc-may-oct.pdf',
+      sha256: 'b',
+      sizeBytes: 1,
+      detectedMime: 'application/pdf',
+      scanStatus: over.scan ?? 'CLEAN',
+      reviewStatus: 'PENDING',
+      validUntil: null,
+      uploadedBy: 'u',
+      uploadedVia: 'STAFF',
+      createdAt: '2026-11-02T00:00:00Z',
+    },
   ],
   version: 1,
   createdAt: '2026-11-01T00:00:00Z',
@@ -64,11 +89,15 @@ describe('P4-15 TEST-BANK-UI Banking card', () => {
   });
 
   it('TEST-BANK-UI-02 in progress shows the chip and the statement count; failed shows the reason in words, never the raw code', () => {
-    const running = renderToString(<BankingSummary analysis={{ ...base, status: 'SUBMITTED', summary: null, completedAt: null }} />);
+    const running = renderToString(
+      <BankingSummary analysis={{ ...base, status: 'SUBMITTED', summary: null, completedAt: null }} />,
+    );
     expect(running).toContain('In progress');
     expect(running).toContain('2<!-- --> statement');
     const failed = renderToString(
-      <BankingSummary analysis={{ ...base, status: 'FAILED', summary: null, failureCode: 'PASSWORD_PROTECTED' }} />,
+      <BankingSummary
+        analysis={{ ...base, status: 'FAILED', summary: null, failureCode: 'PASSWORD_PROTECTED' }}
+      />,
     );
     expect(failed).toContain('The statement is password protected.');
     expect(failed).not.toContain('PASSWORD_PROTECTED');
@@ -82,7 +111,9 @@ describe('P4-15 TEST-BANK-UI Banking card', () => {
   });
 
   it('TEST-BANK-UI-04 the picker offers only the current clean version of active bank-statement documents', () => {
-    expect(statementChoicesOf([doc({})])).toEqual([{ versionId: 'dvr_2', fileName: 'hdfc-may-oct.pdf', uploadedAt: '2026-11-02T00:00:00Z' }]);
+    expect(statementChoicesOf([doc({})])).toEqual([
+      { versionId: 'dvr_2', fileName: 'hdfc-may-oct.pdf', uploadedAt: '2026-11-02T00:00:00Z' },
+    ]);
     expect(statementChoicesOf([doc({ scan: 'PENDING' })])).toEqual([]);
     expect(statementChoicesOf([doc({ scan: 'QUARANTINED' })])).toEqual([]);
     expect(statementChoicesOf([doc({ status: 'PURGED' })])).toEqual([]);

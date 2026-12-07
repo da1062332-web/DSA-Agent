@@ -6,22 +6,22 @@ Manual counterpart: the Notion guide "DSA CRM Manual Testing" (one folder per ro
 
 ## Role specs (what each role does and must not do)
 
-| Spec | Role | Feature covered | Test IDs |
-|---|---|---|---|
-| 01 | Platform Super Admin | Tenant directory, feature flags, background jobs, support-access boundary | TC-PSA-01, 02, 03 |
-| 02 | Tenant Admin | Staff users, roles and permission matrix, admin SoD boundaries | TC-TA-01, 02, 03 |
-| 03 | Organisation Owner | Portfolio overview, connectors, dual-control limits | TC-OWN-01, 02, 03 |
-| 04 | Branch Manager | Branch pipeline and queues, task delegation, branch data scope | TC-BM-01, 02, 03 |
-| 05 | Team Manager | Team workload, task and SLA supervision, boundaries | TC-TM-01, 02, 03 |
-| 06 | Relationship Manager | Lead intake and validation, duplicates, contact attempts, qualify and convert, consent record and withdrawal, boundaries | TC-RM-01 to 06 |
-| 07 | Sales Executive | Lead intake and validation, activity and follow-up task, boundaries (incl. Eligibility, Documents, Document sharing, Connector portal refused) | TC-SE-01, 02, 03 |
-| 08 | Loan Operations | Sanction terms and tranche limit, SOD-04, lender package and submit, step-up, lender query and response | TC-LO-01 to 08 |
-| 09 | Document Verifier | Verification case and checklist attestation, rejected-item block, boundaries (incl. Leads, Customers, Document sharing refused) | TC-DV-01, 02, 03 |
-| 10 | Compliance Officer | Audit search and chain verification, evidence export, privacy register, read-only boundary | TC-CO-01, 02, 03 |
-| 11-12 | Rule Author and Approver | Draft, validate, simulate, review, SOD-01, step-up, author cannot approve or publish | TC-BRE-01 to 04 |
-| 13 | Finance and Commission Approver | Payout dual control, UTR recording, commission plan maker-checker | TC-FIN-01 to 04 |
-| 14 | Customer (secure link) | OTP gate, valid upload, file type and 15 MB limit, expired, revoked and tampered links | TC-CUST-01 to 06 |
-| 16 | Full Lifecycle Demo | Unbroken Golden Path from Multi-Tenant Organisation Setup to Customer Document Upload, Verification, Sanction, Dual-Control Disbursal, Commission Payout & Cryptographic Audit | TC-DEMO-FULL-01, 02 |
+| Spec  | Role                            | Feature covered                                                                                                                                                                | Test IDs            |
+| ----- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------- |
+| 01    | Platform Super Admin            | Tenant directory, feature flags, background jobs, support-access boundary                                                                                                      | TC-PSA-01, 02, 03   |
+| 02    | Tenant Admin                    | Staff users, roles and permission matrix, admin SoD boundaries                                                                                                                 | TC-TA-01, 02, 03    |
+| 03    | Organisation Owner              | Portfolio overview, connectors, dual-control limits                                                                                                                            | TC-OWN-01, 02, 03   |
+| 04    | Branch Manager                  | Branch pipeline and queues, task delegation, branch data scope                                                                                                                 | TC-BM-01, 02, 03    |
+| 05    | Team Manager                    | Team workload, task and SLA supervision, boundaries                                                                                                                            | TC-TM-01, 02, 03    |
+| 06    | Relationship Manager            | Lead intake and validation, duplicates, contact attempts, qualify and convert, consent record and withdrawal, boundaries                                                       | TC-RM-01 to 06      |
+| 07    | Sales Executive                 | Lead intake and validation, activity and follow-up task, boundaries (incl. Eligibility, Documents, Document sharing, Connector portal refused)                                 | TC-SE-01, 02, 03    |
+| 08    | Loan Operations                 | Sanction terms and tranche limit, SOD-04, lender package and submit, step-up, lender query and response                                                                        | TC-LO-01 to 08      |
+| 09    | Document Verifier               | Verification case and checklist attestation, rejected-item block, boundaries (incl. Leads, Customers, Document sharing refused)                                                | TC-DV-01, 02, 03    |
+| 10    | Compliance Officer              | Audit search and chain verification, evidence export, privacy register, read-only boundary                                                                                     | TC-CO-01, 02, 03    |
+| 11-12 | Rule Author and Approver        | Draft, validate, simulate, review, SOD-01, step-up, author cannot approve or publish                                                                                           | TC-BRE-01 to 04     |
+| 13    | Finance and Commission Approver | Payout dual control, UTR recording, commission plan maker-checker                                                                                                              | TC-FIN-01 to 04     |
+| 14    | Customer (secure link)          | OTP gate, valid upload, file type and 15 MB limit, expired, revoked and tampered links                                                                                         | TC-CUST-01 to 06    |
+| 16    | Full Lifecycle Demo             | Unbroken Golden Path from Multi-Tenant Organisation Setup to Customer Document Upload, Verification, Sanction, Dual-Control Disbursal, Commission Payout & Cryptographic Audit | TC-DEMO-FULL-01, 02 |
 
 ## Feature x role matrix (spec 15)
 

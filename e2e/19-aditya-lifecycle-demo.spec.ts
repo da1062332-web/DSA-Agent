@@ -301,7 +301,11 @@ test.describe('Adity Finserv Origination-to-Payout Demonstration Suite', () => {
     });
 
     await page.route('**/v1/shares**', async (route) => {
-      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: [] }) });
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ data: [] }),
+      });
     });
 
     let generatedUploadLink: any = null;
@@ -425,9 +429,17 @@ test.describe('Adity Finserv Origination-to-Payout Demonstration Suite', () => {
           createdAt: new Date().toISOString(),
         };
         mockSanctions.push(newSanction);
-        await route.fulfill({ status: 201, contentType: 'application/json', body: JSON.stringify({ data: newSanction }) });
+        await route.fulfill({
+          status: 201,
+          contentType: 'application/json',
+          body: JSON.stringify({ data: newSanction }),
+        });
       } else {
-        await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: mockSanctions }) });
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ data: mockSanctions }),
+        });
       }
     });
 
@@ -448,20 +460,35 @@ test.describe('Adity Finserv Origination-to-Payout Demonstration Suite', () => {
           createdAt: new Date().toISOString(),
         };
         mockTranches.push(newTranche);
-        await route.fulfill({ status: 201, contentType: 'application/json', body: JSON.stringify({ data: newTranche }) });
+        await route.fulfill({
+          status: 201,
+          contentType: 'application/json',
+          body: JSON.stringify({ data: newTranche }),
+        });
       } else {
-        await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: mockTranches }) });
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ data: mockTranches }),
+        });
       }
     });
 
-    await page.route(new RegExp(`/v1/(sanctions/)?tranches/${TRANCHE_ID}/(verification|verify)`), async (route) => {
-      const tranche = mockTranches[0];
-      if (tranche) {
-        tranche.status = 'VERIFIED';
-        tranche.verifiedBy = ADITYA_PERSONAS.branchMgr.userId;
-      }
-      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: tranche }) });
-    });
+    await page.route(
+      new RegExp(`/v1/(sanctions/)?tranches/${TRANCHE_ID}/(verification|verify)`),
+      async (route) => {
+        const tranche = mockTranches[0];
+        if (tranche) {
+          tranche.status = 'VERIFIED';
+          tranche.verifiedBy = ADITYA_PERSONAS.branchMgr.userId;
+        }
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ data: tranche }),
+        });
+      },
+    );
 
     // -----------------------------------------------------------------------
     // Mock Finance Payouts APIs (SOD-03 Maker-Checker)
@@ -489,7 +516,11 @@ test.describe('Adity Finserv Origination-to-Payout Demonstration Suite', () => {
       const url = route.request().url();
       if (url.includes('/approval')) {
         mockPayout.status = 'APPROVED';
-        await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: mockPayout }) });
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ data: mockPayout }),
+        });
       } else {
         await route.fulfill({
           status: 200,
@@ -630,16 +661,25 @@ test.describe('Adity Finserv Origination-to-Payout Demonstration Suite', () => {
     await leadPage.pause(1200);
 
     // Advance Lead state: T-LEAD-01 & T-LEAD-02
-    await leadPage.showBanner('Registering Customer Contact Attempt', 'Advancing lead state to CONTACT_ATTEMPTED');
+    await leadPage.showBanner(
+      'Registering Customer Contact Attempt',
+      'Advancing lead state to CONTACT_ATTEMPTED',
+    );
     await leadPage.attemptContact(1200);
     await expect(page.getByText('CONTACT_ATTEMPTED', { exact: true })).toBeVisible();
 
-    await leadPage.showBanner('Advancing Lead to IN_PROGRESS', 'Borrower Rahul Sharma confirmed interest in Personal Loan');
+    await leadPage.showBanner(
+      'Advancing Lead to IN_PROGRESS',
+      'Borrower Rahul Sharma confirmed interest in Personal Loan',
+    );
     await leadPage.markInProgress(1200);
     await expect(page.getByText('IN_PROGRESS', { exact: true })).toBeVisible();
 
     // Assign follow-up task
-    await leadPage.showBanner('Assigning Follow-up Task', 'Collect KYC & Income Proofs (PAN Card & Bank Statement)');
+    await leadPage.showBanner(
+      'Assigning Follow-up Task',
+      'Collect KYC & Income Proofs (PAN Card & Bank Statement)',
+    );
     await leadPage.addTask('Collect KYC & Income Proofs', 1200);
     await leadPage.pause(1000);
 
@@ -673,12 +713,18 @@ test.describe('Adity Finserv Origination-to-Payout Demonstration Suite', () => {
     await expect(leadPage.heading).toContainText('Rahul Sharma');
 
     // Verify duplicate badge is clean
-    await leadPage.showBanner('Verifying Duplicate Check', 'Zero duplicate conflicts detected (Duplicate: NONE)');
+    await leadPage.showBanner(
+      'Verifying Duplicate Check',
+      'Zero duplicate conflicts detected (Duplicate: NONE)',
+    );
     await expect(page.getByTestId('lead.duplicate-flag')).toHaveCount(0);
     await leadPage.pause(1000);
 
     // Open Qualify Dialog & qualify terms
-    await leadPage.showBanner('Qualifying Loan Terms', 'Monthly Income: ₹75,000, Approved Amount: ₹3,00,000, 36 months');
+    await leadPage.showBanner(
+      'Qualifying Loan Terms',
+      'Monthly Income: ₹75,000, Approved Amount: ₹3,00,000, 36 months',
+    );
     await leadPage.openQualifyDialog();
     await leadPage.submitQualification('300000', '75000');
     await expect(page.getByText('QUALIFIED', { exact: true })).toBeVisible();
@@ -714,12 +760,18 @@ test.describe('Adity Finserv Origination-to-Payout Demonstration Suite', () => {
     await expect(sharingPage.linkItemChips).toHaveCount(1);
     await sharingPage.click(sharingPage.linkItemChips.first(), 800);
 
-    await sharingPage.showBanner('Authorizing Secure Link', 'Attaching PAN Card requirement with OTP identity protection');
+    await sharingPage.showBanner(
+      'Authorizing Secure Link',
+      'Attaching PAN Card requirement with OTP identity protection',
+    );
     await sharingPage.click(sharingPage.generateLinkBtn, 1500);
 
     // Verify public upload URL is displayed
     await expect(page.getByText(`/upload/${SHARE_TOKEN}`)).toBeVisible();
-    await sharingPage.showBanner('Link Created Successfully', `Secure borrower link ready: /upload/${SHARE_TOKEN}`);
+    await sharingPage.showBanner(
+      'Link Created Successfully',
+      `Secure borrower link ready: /upload/${SHARE_TOKEN}`,
+    );
     await sharingPage.pause(1200);
     await sharingPage.click(sharingPage.closeDialogBtn, 800);
 
@@ -797,31 +849,42 @@ test.describe('Adity Finserv Origination-to-Payout Demonstration Suite', () => {
     await portalPage.pause(1000);
 
     // Submit Valid OTP
-    await portalPage.showBanner('Entering 6-Digit OTP', 'Verifying code "000000" to unlock borrower upload session');
+    await portalPage.showBanner(
+      'Entering 6-Digit OTP',
+      'Verifying code "000000" to unlock borrower upload session',
+    );
     await portalPage.verifyOtp('000000', 1500);
 
     // Verify upload portal unlocked
-    await portalPage.showBanner('Upload Portal Unlocked', 'Checklist item: PAN CARD (Mandatory for Rahul Sharma)');
+    await portalPage.showBanner(
+      'Upload Portal Unlocked',
+      'Checklist item: PAN CARD (Mandatory for Rahul Sharma)',
+    );
     await expect(portalPage.uploadPortalHeading).toBeVisible();
     await expect(portalPage.checklistHeading).toBeVisible();
     await expect(customerPage.getByText('PAN CARD').first()).toBeVisible();
     await portalPage.pause(1000);
 
     // Attach real Adhar card.pdf from Downloads
-    await portalPage.showBanner('Attaching KYC Document', 'Attaching Adhar card.pdf from Downloads (941.5 KB, %PDF-1.4)');
-    await portalPage.attachFile(
-      'Adhar card.pdf',
-      'application/pdf',
-      adharCardBuffer,
+    await portalPage.showBanner(
+      'Attaching KYC Document',
+      'Attaching Adhar card.pdf from Downloads (941.5 KB, %PDF-1.4)',
     );
+    await portalPage.attachFile('Adhar card.pdf', 'application/pdf', adharCardBuffer);
     await portalPage.pause(1000);
 
     // Submit encrypted upload
-    await portalPage.showBanner('Submitting Encrypted Upload', 'Sending document to server with SHA-256 integrity hash');
+    await portalPage.showBanner(
+      'Submitting Encrypted Upload',
+      'Sending document to server with SHA-256 integrity hash',
+    );
     await portalPage.submitUpload(2000);
 
     // Verify upload success
-    await portalPage.showBanner('Document Upload Successful!', 'Receipt generated & attached to application checklist');
+    await portalPage.showBanner(
+      'Document Upload Successful!',
+      'Receipt generated & attached to application checklist',
+    );
     await expect(customerPage.getByText(/Successfully uploaded/i).first()).toBeVisible();
     await portalPage.pause(2000);
 
@@ -867,7 +930,9 @@ test.describe('Adity Finserv Origination-to-Payout Demonstration Suite', () => {
 
     // Finalize assessment with positive verdict
     await vrfPage.showBanner('Completing Verification Assessment', 'Assessment Verdict: POSITIVE');
-    await vrfPage.completeVerification('All KYC documents verified with positive validation for Rahul Sharma.');
+    await vrfPage.completeVerification(
+      'All KYC documents verified with positive validation for Rahul Sharma.',
+    );
     await vrfPage.pause(1200);
 
     await authPage.logout();
@@ -884,7 +949,10 @@ test.describe('Adity Finserv Origination-to-Payout Demonstration Suite', () => {
     await expect(sanctionPage.sanctionsPanel).toBeVisible();
 
     // Record Sanction
-    await sanctionPage.showBanner('Recording Sanction Terms', 'Approved: ₹2,80,000, 36 months, 11.5% fixed rate');
+    await sanctionPage.showBanner(
+      'Recording Sanction Terms',
+      'Approved: ₹2,80,000, 36 months, 11.5% fixed rate',
+    );
     await sanctionPage.recordSanction({
       amount: '280000',
       tenureMonths: '36',
@@ -893,7 +961,10 @@ test.describe('Adity Finserv Origination-to-Payout Demonstration Suite', () => {
     await sanctionPage.pause(1200);
 
     // Record Disbursement Tranche #1
-    await sanctionPage.showBanner('Recording Tranche #1 Disbursal', 'Tranche: ₹1,40,000, UTR: UTR-ADITYA-20261119-001');
+    await sanctionPage.showBanner(
+      'Recording Tranche #1 Disbursal',
+      'Tranche: ₹1,40,000, UTR: UTR-ADITYA-20261119-001',
+    );
     await sanctionPage.recordTranche({
       amount: '140000',
       utr: 'UTR-ADITYA-20261119-001',
@@ -916,7 +987,10 @@ test.describe('Adity Finserv Origination-to-Payout Demonstration Suite', () => {
 
     const verifyTrancheBtn = sanctionPage.getVerifyTrancheBtn(TRANCHE_ID);
     if (await verifyTrancheBtn.isVisible()) {
-      await sanctionPage.showBanner('Authorizing Tranche Verification', 'Dual-control confirmation on ₹1,40,000 disbursal');
+      await sanctionPage.showBanner(
+        'Authorizing Tranche Verification',
+        'Dual-control confirmation on ₹1,40,000 disbursal',
+      );
       await sanctionPage.click(verifyTrancheBtn, 1000);
       const submitDecisionBtn = page.getByRole('button', { name: 'Submit Decision' });
       if (await submitDecisionBtn.isVisible()) {
@@ -957,9 +1031,15 @@ test.describe('Adity Finserv Origination-to-Payout Demonstration Suite', () => {
     await expect(page.getByText('Payouts & Settlement Hub')).toBeVisible();
 
     await payoutPage.switchToApprovalQueue();
-    const decideBtn = page.getByRole('row').filter({ hasText: '₹1,400' }).getByRole('button', { name: /Review & Decide/i });
+    const decideBtn = page
+      .getByRole('row')
+      .filter({ hasText: '₹1,400' })
+      .getByRole('button', { name: /Review & Decide/i });
     if (await decideBtn.isVisible()) {
-      await payoutPage.showBanner('Approving Commission Payout', 'Authorizing ₹1,400.00 payout for Rahul Sharma loan tranche');
+      await payoutPage.showBanner(
+        'Approving Commission Payout',
+        'Authorizing ₹1,400.00 payout for Rahul Sharma loan tranche',
+      );
       await payoutPage.click(decideBtn, 1000);
       if (await payoutPage.decisionCommentInput.isVisible()) {
         await payoutPage.type(
@@ -986,11 +1066,17 @@ test.describe('Adity Finserv Origination-to-Payout Demonstration Suite', () => {
     await expect(page.getByText('LOAN_APPLICATION')).toBeVisible();
 
     // Verify cryptographic audit chain integrity
-    await auditPage.showBanner('Executing Merkle Root Verification', 'Cryptographic verification across all events');
+    await auditPage.showBanner(
+      'Executing Merkle Root Verification',
+      'Cryptographic verification across all events',
+    );
     await auditPage.verifyChainIntegrity(1500);
 
     // Verify modal rendered with VERIFIED status
-    await auditPage.showBanner('Audit Integrity Confirmed', '100% Tamper-Evident: Cryptographic status VERIFIED');
+    await auditPage.showBanner(
+      'Audit Integrity Confirmed',
+      '100% Tamper-Evident: Cryptographic status VERIFIED',
+    );
     await expect(page.getByText(/Chain Status:/i)).toBeVisible();
     await expect(page.getByText('VERIFIED', { exact: true }).first()).toBeVisible();
     await auditPage.pause(1500);
@@ -998,8 +1084,14 @@ test.describe('Adity Finserv Origination-to-Payout Demonstration Suite', () => {
     await auditPage.closeModal();
 
     // Export evidence pack
-    await auditPage.showBanner('Exporting Regulatory Evidence Pack', 'Sealing cryptographic evidence for statutory audit');
-    await auditPage.exportEvidencePack('RBI Statutory Audit & DPDP Compliance Inspection for Rahul Sharma', 2000);
+    await auditPage.showBanner(
+      'Exporting Regulatory Evidence Pack',
+      'Sealing cryptographic evidence for statutory audit',
+    );
+    await auditPage.exportEvidencePack(
+      'RBI Statutory Audit & DPDP Compliance Inspection for Rahul Sharma',
+      2000,
+    );
     await expect(page.getByText(/export requested/i)).toBeVisible();
     await auditPage.closeModal();
     await auditPage.pause(1000);
@@ -1012,4 +1104,3 @@ test.describe('Adity Finserv Origination-to-Payout Demonstration Suite', () => {
     await auditPage.pause(2000);
   });
 });
-

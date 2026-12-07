@@ -333,26 +333,40 @@ export function ReportingPage() {
                     <Chip
                       label={run.status}
                       size="small"
-                      color={run.status === 'COMPLETED' ? 'success' : run.status === 'RUNNING' ? 'primary' : 'default'}
+                      color={
+                        run.status === 'COMPLETED'
+                          ? 'success'
+                          : run.status === 'RUNNING'
+                            ? 'primary'
+                            : 'default'
+                      }
                     />
                   ),
                 },
                 { id: 'rows', header: 'Row Count', render: (run) => run.rowCount },
-                { id: 'created', header: 'Created At', render: (run) => new Date(run.createdAt).toLocaleString() },
+                {
+                  id: 'created',
+                  header: 'Created At',
+                  render: (run) => new Date(run.createdAt).toLocaleString(),
+                },
                 {
                   id: 'action',
                   header: 'Action',
-                  render: (run) =>
+                  render: (run) => (
                     <RowAction allowed={Boolean(run.downloadUrl)}>
                       <Button
                         size="small"
                         onClick={() => {
-                          void apiDownload(run.downloadUrl!, `report_${run.reportCode.toLowerCase()}_${run.id}.csv`);
+                          void apiDownload(
+                            run.downloadUrl!,
+                            `report_${run.reportCode.toLowerCase()}_${run.id}.csv`,
+                          );
                         }}
                       >
                         Download
                       </Button>
-                    </RowAction>,
+                    </RowAction>
+                  ),
                 },
               ]}
             />
@@ -379,15 +393,15 @@ export function ReportingPage() {
               {(['EXECUTIVE', 'BRANCH', 'OPERATIONS', 'FINANCE', 'CONNECTOR'] as const)
                 .filter((cat) => cat !== 'CONNECTOR' || connectorsOn)
                 .map((cat) => (
-                <Button
-                  key={cat}
-                  variant={dashboardCategory === cat ? 'contained' : 'outlined'}
-                  size="small"
-                  onClick={() => setDashboardCategory(cat)}
-                >
-                  {cat}
-                </Button>
-              ))}
+                  <Button
+                    key={cat}
+                    variant={dashboardCategory === cat ? 'contained' : 'outlined'}
+                    size="small"
+                    onClick={() => setDashboardCategory(cat)}
+                  >
+                    {cat}
+                  </Button>
+                ))}
             </Box>
             <TextField
               label="Period (YYYY-MM)"
@@ -465,11 +479,16 @@ export function ReportingPage() {
                     keyExtractor={(b) => b.branchId}
                     columns={[
                       { id: 'branch', header: 'Branch', render: (b) => b.branchName },
-                      { id: 'disbursed', header: 'Disbursed Volume', render: (b) => `₹${b.disbursedAmount.toLocaleString('en-IN')}` },
+                      {
+                        id: 'disbursed',
+                        header: 'Disbursed Volume',
+                        render: (b) => `₹${b.disbursedAmount.toLocaleString('en-IN')}`,
+                      },
                       {
                         id: 'target',
                         header: 'Target',
-                        render: (b) => (b.targetAmount ? `₹${b.targetAmount.toLocaleString('en-IN')}` : <NotSet />),
+                        render: (b) =>
+                          b.targetAmount ? `₹${b.targetAmount.toLocaleString('en-IN')}` : <NotSet />,
                       },
                       {
                         id: 'achievement',
@@ -479,7 +498,13 @@ export function ReportingPage() {
                             <Chip
                               label={`${b.achievementRate}%`}
                               size="small"
-                              color={b.achievementRate >= 100 ? 'success' : b.achievementRate >= 80 ? 'warning' : 'default'}
+                              color={
+                                b.achievementRate >= 100
+                                  ? 'success'
+                                  : b.achievementRate >= 80
+                                    ? 'warning'
+                                    : 'default'
+                              }
                             />
                           ) : (
                             <NotSet />
@@ -554,7 +579,11 @@ export function ReportingPage() {
                         header: 'Disbursed Volume',
                         render: (officer) => `₹${officer.disbursementAmount.toLocaleString('en-IN')}`,
                       },
-                      { id: 'conversion', header: 'Conversion Rate', render: (officer) => `${officer.conversionRate}%` },
+                      {
+                        id: 'conversion',
+                        header: 'Conversion Rate',
+                        render: (officer) => `${officer.conversionRate}%`,
+                      },
                     ]}
                   />
                 </Box>
@@ -672,7 +701,11 @@ export function ReportingPage() {
                     columns={[
                       { id: 'product', header: 'Product', render: (p) => p.productName },
                       { id: 'sanctions', header: 'Sanction Count', render: (p) => p.sanctionCount },
-                      { id: 'disbursed', header: 'Disbursed Volume', render: (p) => `₹${p.disbursedAmount.toLocaleString('en-IN')}` },
+                      {
+                        id: 'disbursed',
+                        header: 'Disbursed Volume',
+                        render: (p) => `₹${p.disbursedAmount.toLocaleString('en-IN')}`,
+                      },
                       { id: 'share', header: 'Portfolio Share', render: (p) => `${p.sharePercentage}%` },
                     ]}
                   />
@@ -689,8 +722,8 @@ export function ReportingPage() {
               ) : conData ? (
                 <Box>
                   <Alert severity="info" sx={{ mb: 3 }}>
-                    The Connector Portal is not yet available. Connector metrics below reflect
-                    canonical core channel reporting without third-party connector dependencies.
+                    The Connector Portal is not yet available. Connector metrics below reflect canonical core
+                    channel reporting without third-party connector dependencies.
                   </Alert>
                   <Grid container spacing={2} sx={{ mb: 3 }}>
                     <Grid item xs={6} sm={3}>
@@ -747,7 +780,11 @@ export function ReportingPage() {
                     columns={[
                       { id: 'name', header: 'Partner Name', render: (p) => p.connectorName },
                       { id: 'leads', header: 'Leads Sourced', render: (p) => p.leadsCount },
-                      { id: 'disbursed', header: 'Disbursed Volume', render: (p) => `₹${p.disbursedAmount.toLocaleString('en-IN')}` },
+                      {
+                        id: 'disbursed',
+                        header: 'Disbursed Volume',
+                        render: (p) => `₹${p.disbursedAmount.toLocaleString('en-IN')}`,
+                      },
                     ]}
                   />
                 </Box>
@@ -782,7 +819,11 @@ export function ReportingPage() {
               columns={[
                 { id: 'code', header: 'Code', render: (def) => <code>{def.code}</code> },
                 { id: 'name', header: 'Name', render: (def) => def.name },
-                { id: 'category', header: 'Category', render: (def) => <Chip label={def.category} size="small" /> },
+                {
+                  id: 'category',
+                  header: 'Category',
+                  render: (def) => <Chip label={def.category} size="small" />,
+                },
                 { id: 'unit', header: 'Unit', render: (def) => def.unit },
                 { id: 'grain', header: 'Grain', render: (def) => def.grain },
                 { id: 'basis', header: 'Date Basis', render: (def) => def.dateBasis },
@@ -839,16 +880,28 @@ export function ReportingPage() {
               emptyMessage='No recent export jobs. Click "New Export" to initiate a data export.'
               columns={[
                 { id: 'type', header: 'Export Type', render: (job) => job.exportType },
-                { id: 'format', header: 'Format', render: (job) => <Chip label={job.fileFormat} size="small" /> },
+                {
+                  id: 'format',
+                  header: 'Format',
+                  render: (job) => <Chip label={job.fileFormat} size="small" />,
+                },
                 {
                   id: 'status',
                   header: 'Status',
                   render: (job) => (
-                    <Chip label={job.status} size="small" color={job.status === 'COMPLETED' ? 'success' : 'default'} />
+                    <Chip
+                      label={job.status}
+                      size="small"
+                      color={job.status === 'COMPLETED' ? 'success' : 'default'}
+                    />
                   ),
                 },
                 { id: 'rows', header: 'Row Count', render: (job) => job.rowCount },
-                { id: 'expires', header: 'Expires At (24h)', render: (job) => new Date(job.expiresAt).toLocaleString() },
+                {
+                  id: 'expires',
+                  header: 'Expires At (24h)',
+                  render: (job) => new Date(job.expiresAt).toLocaleString(),
+                },
                 {
                   id: 'download',
                   header: 'Download',
@@ -857,7 +910,10 @@ export function ReportingPage() {
                       <Button
                         size="small"
                         onClick={() => {
-                          void apiDownload(job.downloadUrl!, `export_${job.id}.${job.fileFormat.toLowerCase()}`);
+                          void apiDownload(
+                            job.downloadUrl!,
+                            `export_${job.id}.${job.fileFormat.toLowerCase()}`,
+                          );
                         }}
                       >
                         Download
@@ -883,14 +939,26 @@ export function ReportingPage() {
               emptyMessage='No recurring report schedules configured. Click "New Schedule" to add one.'
               columns={[
                 { id: 'code', header: 'Report Code', render: (sch) => sch.reportCode },
-                { id: 'frequency', header: 'Frequency', render: (sch) => <Chip label={sch.frequency} size="small" color="primary" /> },
+                {
+                  id: 'frequency',
+                  header: 'Frequency',
+                  render: (sch) => <Chip label={sch.frequency} size="small" color="primary" />,
+                },
                 { id: 'recipients', header: 'Recipients', render: (sch) => sch.recipientEmails.join(', ') },
-                { id: 'next', header: 'Next Run', render: (sch) => new Date(sch.nextRunAt).toLocaleDateString() },
+                {
+                  id: 'next',
+                  header: 'Next Run',
+                  render: (sch) => new Date(sch.nextRunAt).toLocaleDateString(),
+                },
                 {
                   id: 'status',
                   header: 'Status',
                   render: (sch) => (
-                    <Chip label={sch.isActive ? 'ACTIVE' : 'PAUSED'} size="small" color={sch.isActive ? 'success' : 'default'} />
+                    <Chip
+                      label={sch.isActive ? 'ACTIVE' : 'PAUSED'}
+                      size="small"
+                      color={sch.isActive ? 'success' : 'default'}
+                    />
                   ),
                 },
                 {
@@ -1033,15 +1101,34 @@ export function ReportingPage() {
                     ]}
                     columns={[
                       { id: 'domain', header: 'Metric Domain', render: (row) => row.domain },
-                      { id: 'oltp', header: 'OLTP Primary Tables', align: 'right', render: (row) => row.oltp },
-                      { id: 'projection', header: 'Reporting Projection Store', align: 'right', render: (row) => row.projection },
-                      { id: 'diff', header: 'Variance Difference', align: 'right', render: (row) => row.diff },
+                      {
+                        id: 'oltp',
+                        header: 'OLTP Primary Tables',
+                        align: 'right',
+                        render: (row) => row.oltp,
+                      },
+                      {
+                        id: 'projection',
+                        header: 'Reporting Projection Store',
+                        align: 'right',
+                        render: (row) => row.projection,
+                      },
+                      {
+                        id: 'diff',
+                        header: 'Variance Difference',
+                        align: 'right',
+                        render: (row) => row.diff,
+                      },
                       {
                         id: 'status',
                         header: 'Status',
                         align: 'center',
                         render: (row) => (
-                          <Chip label={row.matched ? 'MATCH' : 'DIFF'} size="small" color={row.matched ? 'success' : 'error'} />
+                          <Chip
+                            label={row.matched ? 'MATCH' : 'DIFF'}
+                            size="small"
+                            color={row.matched ? 'success' : 'error'}
+                          />
                         ),
                       },
                     ]}

@@ -75,4 +75,3 @@ export async function mintBypassToken(opts: BypassTokenOptions): Promise<string>
     .setExpirationTime(iat + (opts.ttlSeconds ?? 86400))
     .sign(new TextEncoder().encode(opts.secret));
 }
-

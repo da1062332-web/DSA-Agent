@@ -15,14 +15,20 @@ export class VerificationPage extends BasePage {
   readonly submitAttestationBtn = this.page.getByRole('button', { name: /Submit Attestation/i });
 
   readonly completeAssessmentBtn = this.page.locator('[data-testid="verification.btn.complete"]');
-  readonly findingsField = this.page.locator('[data-testid="verification.complete.findings"] textarea').first();
+  readonly findingsField = this.page
+    .locator('[data-testid="verification.complete.findings"] textarea')
+    .first();
   readonly submitVerdictBtn = this.page.locator('[data-testid="verification.complete.submit"]');
 
-  readonly viewDocProceedToAttestBtn = this.page.locator('[data-testid="verification.view.proceed-to-attest"]');
+  readonly viewDocProceedToAttestBtn = this.page.locator(
+    '[data-testid="verification.view.proceed-to-attest"]',
+  );
   readonly closeDocViewerBtn = this.page.getByRole('button', { name: /Close Viewer/i });
 
   getViewDocBtn(chkId: string) {
-    return this.page.locator(`[data-testid="verification.view.${chkId}"]`).or(this.page.getByRole('button', { name: /View Document/i }));
+    return this.page
+      .locator(`[data-testid="verification.view.${chkId}"]`)
+      .or(this.page.getByRole('button', { name: /View Document/i }));
   }
 
   getAttestBtn(chkId: string) {
@@ -40,7 +46,9 @@ export class VerificationPage extends BasePage {
     if (await viewBtn.isVisible({ timeout: 1200 }).catch(() => false)) {
       await this.click(viewBtn, 1200);
       await this.pause(2500);
-      const closeBtn = this.closeDocViewerBtn.or(this.page.getByRole('button', { name: /Close Viewer|Close/i }));
+      const closeBtn = this.closeDocViewerBtn.or(
+        this.page.getByRole('button', { name: /Close Viewer|Close/i }),
+      );
       if (await closeBtn.isVisible()) {
         await this.click(closeBtn, 1000);
       }

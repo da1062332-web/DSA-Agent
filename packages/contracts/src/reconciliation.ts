@@ -69,7 +69,6 @@ export const CLAWBACKABLE_CALCULATION_STATUSES = [
 ] as const;
 export type ClawbackableCalculationStatus = (typeof CLAWBACKABLE_CALCULATION_STATUSES)[number];
 
-
 export const FINANCIAL_DISPUTE_PARTY_TYPES = ['LENDER', 'CONNECTOR'] as const;
 export type FinancialDisputePartyType = (typeof FINANCIAL_DISPUTE_PARTY_TYPES)[number];
 

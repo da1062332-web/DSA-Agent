@@ -53,7 +53,10 @@ function sinks() {
 }
 
 const grant = (...codes: PermissionCode[]) =>
-  testPrincipal({ tenantId: TENANT, grants: codes.map((code) => ({ code, scope: 'TENANT' as const, branchIds: [] })) });
+  testPrincipal({
+    tenantId: TENANT,
+    grants: codes.map((code) => ({ code, scope: 'TENANT' as const, branchIds: [] })),
+  });
 
 const IDEM = { 'Idempotency-Key': 'pan-leak-key-0001' };
 const complaint = {
@@ -67,7 +70,9 @@ const complaint = {
 describe('TEST-SECRETS-04 identity numbers never leave the API unmasked', () => {
   it('TEST-SECRETS-04 the leak check fails when an unmasked PAN is present (negative control)', () => {
     expect(() => assertNoUnmasked('negative control', `pan ${PAN}`)).toThrow(/unmasked identity number/);
-    expect(() => assertNoUnmasked('negative control', `aadhaar ${AADHAAR}`)).toThrow(/unmasked identity number/);
+    expect(() => assertNoUnmasked('negative control', `aadhaar ${AADHAAR}`)).toThrow(
+      /unmasked identity number/,
+    );
     expect(() => assertNoUnmasked('negative control', 'pan ABCDE****F')).not.toThrow();
   });
 
@@ -187,7 +192,13 @@ describe('TEST-SECRETS-04 identity numbers never leave the API unmasked', () => 
       const res = await request(app)
         .post('/v1/activities')
         .set('Idempotency-Key', `pan-leak-activity-${i}`)
-        .send({ kind: 'NOTE', subjectType: 'LEAD', subjectId: LEAD, occurredAt: '2026-10-12T10:00:00.000Z', note });
+        .send({
+          kind: 'NOTE',
+          subjectType: 'LEAD',
+          subjectId: LEAD,
+          occurredAt: '2026-10-12T10:00:00.000Z',
+          note,
+        });
       expect(res.status, note).toBe(422);
       assertNoUnmasked('activity 422 response', JSON.stringify(res.body));
     }
@@ -200,7 +211,12 @@ describe('TEST-SECRETS-04 identity numbers never leave the API unmasked', () => 
   it('TEST-SECRETS-04 a PAN typed into an eligibility override reason is refused (422) with no trace in the response or payloads', async () => {
     const s = sinks();
     const app = createTestApp({
-      auth: fakeAuth(testPrincipal({ tenantId: TENANT, grants: [{ code: 'eligibility.override', scope: 'TENANT', branchIds: [] }] })),
+      auth: fakeAuth(
+        testPrincipal({
+          tenantId: TENANT,
+          grants: [{ code: 'eligibility.override', scope: 'TENANT', branchIds: [] }],
+        }),
+      ),
       deps: { audit: s.auditPort, outboxPort: s.outboxPort },
     });
     const res = await request(app)

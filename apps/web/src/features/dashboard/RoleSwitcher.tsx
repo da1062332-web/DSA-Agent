@@ -1,4 +1,13 @@
-import { Box, Chip, FormControl, InputLabel, MenuItem, Select, type SelectChangeEvent, Typography } from '@mui/material';
+import {
+  Box,
+  Chip,
+  FormControl,
+  InputLabel,
+  MenuItem,
+  Select,
+  type SelectChangeEvent,
+  Typography,
+} from '@mui/material';
 import { type DashboardRole, ROLE_LABELS } from './role-routing';
 
 interface RoleSwitcherProps {
@@ -11,7 +20,9 @@ export function RoleSwitcher({ availableRoles, activeRole, onRoleChange }: RoleS
   if (availableRoles.length <= 1) {
     return (
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-        <Typography variant="body2" color="text.secondary">Active Persona:</Typography>
+        <Typography variant="body2" color="text.secondary">
+          Active Persona:
+        </Typography>
         <Chip
           label={ROLE_LABELS[activeRole] || activeRole}
           color="primary"

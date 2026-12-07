@@ -22,7 +22,8 @@ const WEBHOOK_MAPPERS: Record<string, (payload: unknown) => BankAnalysisProvider
 };
 
 function adapterFailure(error: { code: string; message: string } | undefined): AppError {
-  const code: ErrorCode = error && error.code in ERROR_HTTP_STATUS ? (error.code as ErrorCode) : 'INTERNAL_ERROR';
+  const code: ErrorCode =
+    error && error.code in ERROR_HTTP_STATUS ? (error.code as ErrorCode) : 'INTERNAL_ERROR';
   return AppError.of(code, error?.message ?? 'The bank-analysis provider did not return a result.');
 }
 
@@ -41,9 +42,11 @@ export function createBankAnalysisPort(options: { registry: IntegrationRegistry 
          LIMIT 1`.execute(tx)
     ).rows[0];
     if (!row) {
-      throw AppError.of('VALIDATION_ERROR', 'No active bank-statement analysis provider is configured for this tenant.', [
-        { field: 'provider', issue: 'NO_ACTIVE_CONNECTION' },
-      ]);
+      throw AppError.of(
+        'VALIDATION_ERROR',
+        'No active bank-statement analysis provider is configured for this tenant.',
+        [{ field: 'provider', issue: 'NO_ACTIVE_CONNECTION' }],
+      );
     }
     return toConnection(row);
   }

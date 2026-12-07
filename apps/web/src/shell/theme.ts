@@ -112,7 +112,11 @@ export const theme = createTheme({
         contained: { boxShadow: 'none', '&:hover': { boxShadow: 'none' } },
         containedPrimary: { backgroundColor: NAVY, '&:hover': { backgroundColor: NAVY_DARK } },
         // `secondary` buttons are the same brand action; the secondary palette step is for neutral chips.
-        containedSecondary: { backgroundColor: NAVY, color: '#ffffff', '&:hover': { backgroundColor: NAVY_DARK } },
+        containedSecondary: {
+          backgroundColor: NAVY,
+          color: '#ffffff',
+          '&:hover': { backgroundColor: NAVY_DARK },
+        },
         containedInfo: { backgroundColor: NAVY, color: '#ffffff', '&:hover': { backgroundColor: NAVY_DARK } },
         containedError: { '&:hover': { backgroundColor: '#B91C1C' } },
         containedSuccess: { '&:hover': { backgroundColor: '#166534' } },
@@ -185,14 +189,25 @@ export const theme = createTheme({
     },
     MuiTooltip: {
       styleOverrides: {
-        tooltip: { backgroundColor: '#1E293B', fontSize: '0.75rem', fontWeight: 500, borderRadius: 6, padding: '6px 10px' },
+        tooltip: {
+          backgroundColor: '#1E293B',
+          fontSize: '0.75rem',
+          fontWeight: 500,
+          borderRadius: 6,
+          padding: '6px 10px',
+        },
         arrow: { color: '#1E293B' },
       },
     },
     MuiCard: {
       defaultProps: { elevation: 0 },
       styleOverrides: {
-        root: { border: `1px solid ${BORDER}`, borderRadius: 10, backgroundColor: '#ffffff', boxShadow: 'none' },
+        root: {
+          border: `1px solid ${BORDER}`,
+          borderRadius: 10,
+          backgroundColor: '#ffffff',
+          boxShadow: 'none',
+        },
       },
     },
     MuiPaper: {
@@ -210,7 +225,9 @@ export const theme = createTheme({
       },
     },
     MuiDialogTitle: {
-      styleOverrides: { root: { fontSize: '1.125rem', fontWeight: 600, color: '#0F172A', padding: '20px 24px 12px' } },
+      styleOverrides: {
+        root: { fontSize: '1.125rem', fontWeight: 600, color: '#0F172A', padding: '20px 24px 12px' },
+      },
     },
     MuiDialogActions: {
       styleOverrides: { root: { padding: '12px 24px 20px' } },
@@ -274,7 +291,10 @@ export const theme = createTheme({
     },
     MuiListItemButton: {
       styleOverrides: {
-        root: { '&.Mui-selected': { backgroundColor: NAVY_TINT }, '&.Mui-selected:hover': { backgroundColor: '#E2ECF6' } },
+        root: {
+          '&.Mui-selected': { backgroundColor: NAVY_TINT },
+          '&.Mui-selected:hover': { backgroundColor: '#E2ECF6' },
+        },
       },
     },
     MuiLinearProgress: {

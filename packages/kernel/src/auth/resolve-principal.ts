@@ -82,13 +82,11 @@ export function effectiveGrants(userType: string, rows: readonly RawGrant[]): Pe
   return dedupeGrants(
     rows
       .filter((g) => KNOWN_PERMISSIONS.has(g.permission_code))
-      .map(
-        (g): PermissionGrant => ({
-          code: g.permission_code as PermissionCode,
-          scope: g.scope_type,
-          branchIds: g.scope_type === 'BRANCH' ? g.scope_branch_ids : [],
-        }),
-      ),
+      .map((g): PermissionGrant => ({
+        code: g.permission_code as PermissionCode,
+        scope: g.scope_type,
+        branchIds: g.scope_type === 'BRANCH' ? g.scope_branch_ids : [],
+      })),
   );
 }
 

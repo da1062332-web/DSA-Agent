@@ -1,14 +1,5 @@
 import React from 'react';
-import {
-  Box,
-  Card,
-  CardContent,
-  Divider,
-  Stack,
-  Typography,
-  type SxProps,
-  type Theme,
-} from '@mui/material';
+import { Box, Card, CardContent, Divider, Stack, Typography, type SxProps, type Theme } from '@mui/material';
 
 export interface AppCardProps {
   title?: React.ReactNode;
@@ -126,7 +117,9 @@ export function AppCard({
 
       {hasHeader && (divider || padding === 'none') && <Divider sx={{ borderColor: '#E2E8F0' }} />}
 
-      <CardContent sx={{ ...PADDING_STYLES[padding], '&:last-child': { pb: padding === 'none' ? 0 : undefined } }}>
+      <CardContent
+        sx={{ ...PADDING_STYLES[padding], '&:last-child': { pb: padding === 'none' ? 0 : undefined } }}
+      >
         {children}
       </CardContent>
 

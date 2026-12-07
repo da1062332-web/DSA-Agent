@@ -229,13 +229,7 @@ export const PERSONAS: Record<string, PersonaConfig> = {
     email: 'compliance@qloax.com',
     displayName: 'Chetan Compliance',
     roleCode: 'ROLE-COMPLIANCE',
-    permissions: [
-      'audit.read',
-      'audit.export_evidence',
-      'customer.read',
-      'report.read',
-      'privacy.manage',
-    ],
+    permissions: ['audit.read', 'audit.export_evidence', 'customer.read', 'report.read', 'privacy.manage'],
     primaryBranchId: 'MUM01',
   },
   // 11 — Rule Author (§6.4, exact)
@@ -509,14 +503,7 @@ export const VAIBHAV_PERSONAS: Record<string, PersonaConfig> = {
     email: 'vaibhav+sales@qloax.com',
     displayName: 'Vaibhav Sales',
     roleCode: 'ROLE-SALES-EXEC',
-    permissions: [
-      'lead.create',
-      'lead.read',
-      'lead.update',
-      'task.create',
-      'task.read',
-      'activity.create',
-    ],
+    permissions: ['lead.create', 'lead.read', 'lead.update', 'task.create', 'task.read', 'activity.create'],
     primaryBranchId: 'MUM01',
     tenantId: 'ten_01M5V9DW51908MVT3D6P4M7NDA',
   },
@@ -560,13 +547,7 @@ export const VAIBHAV_PERSONAS: Record<string, PersonaConfig> = {
     email: 'vaibhav+compliance@qloax.com',
     displayName: 'Vaibhav Compliance',
     roleCode: 'ROLE-COMPLIANCE',
-    permissions: [
-      'audit.read',
-      'audit.export_evidence',
-      'customer.read',
-      'report.read',
-      'privacy.manage',
-    ],
+    permissions: ['audit.read', 'audit.export_evidence', 'customer.read', 'report.read', 'privacy.manage'],
     primaryBranchId: 'MUM01',
     tenantId: 'ten_01M5V9DW51908MVT3D6P4M7NDA',
   },
@@ -799,13 +780,7 @@ export const ALPHA_PERSONAS: Record<string, PersonaConfig> = {
     email: 'compliance@alpha.com',
     displayName: 'Chetan Compliance',
     roleCode: 'ROLE-COMPLIANCE',
-    permissions: [
-      'audit.read',
-      'audit.export_evidence',
-      'customer.read',
-      'report.read',
-      'privacy.manage',
-    ],
+    permissions: ['audit.read', 'audit.export_evidence', 'customer.read', 'report.read', 'privacy.manage'],
     primaryBranchId: 'MUM01',
     tenantId: 'ten_01M4SXZ9E66W8T6DNJYBVNS3FA',
   },
@@ -1124,13 +1099,7 @@ export const ADITYA_PERSONAS: Record<string, PersonaConfig> = {
     email: 'compliance@adityfinserv.com',
     displayName: 'Aditya Compliance Officer',
     roleCode: 'ROLE-COMPLIANCE',
-    permissions: [
-      'audit.read',
-      'audit.export_evidence',
-      'customer.read',
-      'report.read',
-      'privacy.manage',
-    ],
+    permissions: ['audit.read', 'audit.export_evidence', 'customer.read', 'report.read', 'privacy.manage'],
     primaryBranchId: 'MUM01',
     tenantId: 'ten_01M5XZ4V895M211J3ZRVGTVBHY',
   },
@@ -1259,7 +1228,9 @@ async function sealUnmockedApiCalls(context: BrowserContext): Promise<void> {
       const url = new URL(req.url());
       const last = url.pathname.split('/').filter(Boolean).pop() ?? '';
       const isRecord = /^[a-z]+_[A-Za-z0-9_]+$/.test(last);
-      console.warn(`[e2e] unmocked API call answered by the safety net: ${req.method()} ${url.pathname}${url.search}`);
+      console.warn(
+        `[e2e] unmocked API call answered by the safety net: ${req.method()} ${url.pathname}${url.search}`,
+      );
       if (req.method() === 'GET' && !isRecord) {
         await route.fulfill({
           status: 200,
@@ -1460,8 +1431,8 @@ export async function setupPersonaSession(
         legalName: isAditya
           ? 'Adity Finserv Private Limited'
           : isVaibhav
-          ? 'Vaibhav Finserv Private Limited'
-          : 'Qloax Finserv Private Limited',
+            ? 'Vaibhav Finserv Private Limited'
+            : 'Qloax Finserv Private Limited',
         tenantType: 'DSA',
         dataRegion: 'ap-south-1',
         timezone: 'Asia/Kolkata',
@@ -1506,8 +1477,24 @@ export async function setupPersonaSession(
       contentType: 'application/json',
       body: JSON.stringify({
         data: [
-          { id: 'MUM01', code: 'MUM01', name: 'Mumbai Central', pincode: '400008', timezone: 'Asia/Kolkata', status: 'ACTIVE', version: 1 },
-          { id: 'PUN01', code: 'PUN01', name: 'Pune Camp', pincode: '411001', timezone: 'Asia/Kolkata', status: 'ACTIVE', version: 1 },
+          {
+            id: 'MUM01',
+            code: 'MUM01',
+            name: 'Mumbai Central',
+            pincode: '400008',
+            timezone: 'Asia/Kolkata',
+            status: 'ACTIVE',
+            version: 1,
+          },
+          {
+            id: 'PUN01',
+            code: 'PUN01',
+            name: 'Pune Camp',
+            pincode: '411001',
+            timezone: 'Asia/Kolkata',
+            status: 'ACTIVE',
+            version: 1,
+          },
         ],
       }),
     });
@@ -1578,7 +1565,7 @@ export async function setupPersonaSession(
         id: `usr_invited_${Date.now()}`,
         email: body.email || 'invited@adityfinserv.com',
         displayName: body.displayName || 'Invited Staff Member',
-        emailMasked: (body.email || 'in••••@adityfinserv.com'),
+        emailMasked: body.email || 'in••••@adityfinserv.com',
         mobileMasked: '+91 ••••• ••234',
         primaryBranchId: body.primaryBranchId || 'MUM01',
         roles: body.roleIds || ['ROLE-RM'],
@@ -1616,7 +1603,8 @@ export async function setupPersonaSession(
     const idMatch = url.match(/\/v1\/users\/([^?]+)/);
     if (idMatch) {
       const userId = idMatch[1];
-      const matched = Object.values(ADITYA_PERSONAS).find((p) => p.userId === userId) ||
+      const matched =
+        Object.values(ADITYA_PERSONAS).find((p) => p.userId === userId) ||
         Object.values(VAIBHAV_PERSONAS).find((p) => p.userId === userId) ||
         Object.values(ALPHA_PERSONAS).find((p) => p.userId === userId) ||
         dynamicStaffUsers.find((u) => u.id === userId);
@@ -1650,7 +1638,10 @@ export async function setupPersonaSession(
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
-        body: JSON.stringify({ data: allUsers, meta: { total: allUsers.length, limit: 50, nextCursor: null } }),
+        body: JSON.stringify({
+          data: allUsers,
+          meta: { total: allUsers.length, limit: 50, nextCursor: null },
+        }),
       });
     }
   });
@@ -1831,13 +1822,16 @@ export async function performRoleLogin(
       created_at: '2026-01-01T00:00:00.000Z',
     },
   };
-  await page.evaluate(({ session, keys }) => {
-    for (const key of keys) localStorage.setItem(key, JSON.stringify(session));
-    localStorage.setItem('dsa_bypass_active', 'true');
-    sessionStorage.setItem('dsa_bypass_active', 'true');
-    sessionStorage.setItem('dsa_mfa_project', 'disabled');
-    localStorage.setItem('dsa_mfa_project', 'disabled');
-  }, { session: activeSession, keys: authStorageKeys() });
+  await page.evaluate(
+    ({ session, keys }) => {
+      for (const key of keys) localStorage.setItem(key, JSON.stringify(session));
+      localStorage.setItem('dsa_bypass_active', 'true');
+      sessionStorage.setItem('dsa_bypass_active', 'true');
+      sessionStorage.setItem('dsa_mfa_project', 'disabled');
+      localStorage.setItem('dsa_mfa_project', 'disabled');
+    },
+    { session: activeSession, keys: authStorageKeys() },
+  );
 
   // 5. Navigate cleanly to the target destination
   const isAlreadyAtTarget = (path: string) => {
@@ -1869,12 +1863,17 @@ export async function performRoleLogin(
 export async function performRoleLogout(page: Page, redirectToLogin = true): Promise<void> {
   await showDemoBanner(page, 'Logging Out', 'Signing out persona session');
   const accountBtn = page.locator('[data-testid="shell.account"]');
-  const isAccountVisible = await accountBtn.waitFor({ state: 'visible', timeout: 1500 }).then(() => true).catch(() => false);
+  const isAccountVisible = await accountBtn
+    .waitFor({ state: 'visible', timeout: 1500 })
+    .then(() => true)
+    .catch(() => false);
   if (isAccountVisible) {
     await accountBtn.click({ timeout: 1500 }).catch(() => {});
     await pauseForDemo(page, 300);
 
-    const signOutBtn = page.locator('[data-testid="shell.signout"]').or(page.getByRole('menuitem', { name: /sign out|logout/i }));
+    const signOutBtn = page
+      .locator('[data-testid="shell.signout"]')
+      .or(page.getByRole('menuitem', { name: /sign out|logout/i }));
     if (await signOutBtn.isVisible({ timeout: 1500 }).catch(() => false)) {
       await signOutBtn.click({ timeout: 1500 }).catch(() => {});
       await pauseForDemo(page, 400);
@@ -1882,18 +1881,20 @@ export async function performRoleLogout(page: Page, redirectToLogin = true): Pro
   }
 
   // Clear session storage tokens
-  await page.evaluate(() => {
-    for (const key of Object.keys(localStorage)) {
-      if (/^sb-.*-auth-token$/.test(key) || key.startsWith('dsa_')) {
-        localStorage.removeItem(key);
+  await page
+    .evaluate(() => {
+      for (const key of Object.keys(localStorage)) {
+        if (/^sb-.*-auth-token$/.test(key) || key.startsWith('dsa_')) {
+          localStorage.removeItem(key);
+        }
       }
-    }
-    for (const key of Object.keys(sessionStorage)) {
-      if (key.startsWith('dsa_')) {
-        sessionStorage.removeItem(key);
+      for (const key of Object.keys(sessionStorage)) {
+        if (key.startsWith('dsa_')) {
+          sessionStorage.removeItem(key);
+        }
       }
-    }
-  }).catch(() => {});
+    })
+    .catch(() => {});
 
   if (redirectToLogin) {
     await page.goto('/login').catch(() => {});
@@ -1911,28 +1912,29 @@ export const isHeaded = process.env.HEADED === 'true' || process.argv.includes('
 export async function showDemoBanner(page: Page, title: string, subtitle?: string): Promise<void> {
   if (!isHeaded) return;
   try {
-    await page.evaluate(({ title, subtitle }) => {
-      let host = document.getElementById('demo-step-banner-host') as any;
-      if (!host) {
-        host = document.createElement('div');
-        host.id = 'demo-step-banner-host';
-        host.style.position = 'fixed';
-        host.style.top = '12px';
-        host.style.left = '50%';
-        host.style.transform = 'translateX(-50%)';
-        host.style.zIndex = '999999';
-        host.style.pointerEvents = 'none';
+    await page.evaluate(
+      ({ title, subtitle }) => {
+        let host = document.getElementById('demo-step-banner-host') as any;
+        if (!host) {
+          host = document.createElement('div');
+          host.id = 'demo-step-banner-host';
+          host.style.position = 'fixed';
+          host.style.top = '12px';
+          host.style.left = '50%';
+          host.style.transform = 'translateX(-50%)';
+          host.style.zIndex = '999999';
+          host.style.pointerEvents = 'none';
 
-        // Use closed shadow DOM so that Playwright test locators (getByText, etc.)
-        // never collide with demo banner text during headed runs.
-        const shadow = host.attachShadow({ mode: 'closed' });
-        host._demoShadow = shadow;
-        document.body.appendChild(host);
-      }
+          // Use closed shadow DOM so that Playwright test locators (getByText, etc.)
+          // never collide with demo banner text during headed runs.
+          const shadow = host.attachShadow({ mode: 'closed' });
+          host._demoShadow = shadow;
+          document.body.appendChild(host);
+        }
 
-      const shadow = host._demoShadow;
-      if (shadow) {
-        shadow.innerHTML = `
+        const shadow = host._demoShadow;
+        if (shadow) {
+          shadow.innerHTML = `
           <div style="
             background-color: rgba(15, 23, 42, 0.94);
             color: #ffffff;
@@ -1954,8 +1956,10 @@ export async function showDemoBanner(page: Page, title: string, subtitle?: strin
             ${subtitle ? `<span style="color:#94a3b8;font-weight:400;">— ${subtitle}</span>` : ''}
           </div>
         `;
-      }
-    }, { title, subtitle });
+        }
+      },
+      { title, subtitle },
+    );
     await page.waitForTimeout(600);
   } catch {
     // Ignore in case page is navigating
@@ -1972,46 +1976,50 @@ export async function pauseForDemo(page: Page, ms = 1400): Promise<void> {
 async function showSpotlight(locator: Locator, action: 'click' | 'type'): Promise<void> {
   if (!isHeaded) return;
   try {
-    await locator.evaluate((el: HTMLElement, { action }) => {
-      // Find or create host with closed shadow DOM to prevent Playwright locator collisions
-      let host = document.getElementById('demo-spotlight-host') as any;
-      if (!host) {
-        host = document.createElement('div');
-        host.id = 'demo-spotlight-host';
-        host.style.position = 'fixed';
-        host.style.top = '0';
-        host.style.left = '0';
-        host.style.width = '0';
-        host.style.height = '0';
-        host.style.zIndex = '999998';
-        host.style.pointerEvents = 'none';
-        const shadow = host.attachShadow({ mode: 'closed' });
-        host._shadow = shadow;
-        document.body.appendChild(host);
-      }
+    await locator.evaluate(
+      (el: HTMLElement, { action }) => {
+        // Find or create host with closed shadow DOM to prevent Playwright locator collisions
+        let host = document.getElementById('demo-spotlight-host') as any;
+        if (!host) {
+          host = document.createElement('div');
+          host.id = 'demo-spotlight-host';
+          host.style.position = 'fixed';
+          host.style.top = '0';
+          host.style.left = '0';
+          host.style.width = '0';
+          host.style.height = '0';
+          host.style.zIndex = '999998';
+          host.style.pointerEvents = 'none';
+          const shadow = host.attachShadow({ mode: 'closed' });
+          host._shadow = shadow;
+          document.body.appendChild(host);
+        }
 
-      const rect = el.getBoundingClientRect();
-      if (!rect || rect.width === 0 || rect.height === 0) return;
+        const rect = el.getBoundingClientRect();
+        if (!rect || rect.width === 0 || rect.height === 0) return;
 
-      // Extract a short readable label from the element (button text, placeholder, or aria-label)
-      let label = (
-        el.getAttribute('aria-label') ||
-        el.getAttribute('placeholder') ||
-        el.innerText ||
-        el.getAttribute('name') ||
-        el.getAttribute('data-testid') ||
-        el.tagName
-      ).trim().split('\n')[0].trim();
-      if (label.length > 26) label = label.slice(0, 23) + '...';
+        // Extract a short readable label from the element (button text, placeholder, or aria-label)
+        let label = (
+          el.getAttribute('aria-label') ||
+          el.getAttribute('placeholder') ||
+          el.innerText ||
+          el.getAttribute('name') ||
+          el.getAttribute('data-testid') ||
+          el.tagName
+        )
+          .trim()
+          .split('\n')[0]
+          .trim();
+        if (label.length > 26) label = label.slice(0, 23) + '...';
 
-      const isClick = action === 'click';
-      const color = isClick ? '#f59e0b' : '#3b82f6';
-      const bg = isClick ? '#b45309' : '#1d4ed8';
-      const icon = isClick ? '👉 Click:' : '✍️ Fill:';
+        const isClick = action === 'click';
+        const color = isClick ? '#f59e0b' : '#3b82f6';
+        const bg = isClick ? '#b45309' : '#1d4ed8';
+        const icon = isClick ? '👉 Click:' : '✍️ Fill:';
 
-      const shadow = host._shadow;
-      if (shadow) {
-        shadow.innerHTML = `
+        const shadow = host._shadow;
+        if (shadow) {
+          shadow.innerHTML = `
           <div style="
             position: fixed;
             left: ${Math.max(0, rect.left - 4)}px;
@@ -2044,7 +2052,9 @@ async function showSpotlight(locator: Locator, action: 'click' | 'type'): Promis
             ">
               ${icon} ${label}
             </div>
-            ${isClick ? `
+            ${
+              isClick
+                ? `
             <div style="
               position: absolute;
               top: 50%;
@@ -2058,11 +2068,15 @@ async function showSpotlight(locator: Locator, action: 'click' | 'type'): Promis
               box-shadow: 0 0 12px 4px #ef4444;
               pointer-events: none;
             "></div>
-            ` : ''}
+            `
+                : ''
+            }
           </div>
         `;
-      }
-    }, { action });
+        }
+      },
+      { action },
+    );
   } catch {
     // Ignore in case element is navigating or unmounted
   }

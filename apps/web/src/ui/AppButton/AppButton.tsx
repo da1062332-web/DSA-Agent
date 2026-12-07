@@ -1,18 +1,8 @@
 import React from 'react';
-import {
-  Button as MuiButton,
-  type ButtonProps as MuiButtonProps,
-  CircularProgress,
-} from '@mui/material';
+import { Button as MuiButton, type ButtonProps as MuiButtonProps, CircularProgress } from '@mui/material';
 import { Link as RouterLink } from 'react-router-dom';
 
-export type AppButtonVariant =
-  | 'primary'
-  | 'secondary'
-  | 'outlined'
-  | 'ghost'
-  | 'danger'
-  | 'success';
+export type AppButtonVariant = 'primary' | 'secondary' | 'outlined' | 'ghost' | 'danger' | 'success';
 
 export interface AppButtonProps extends Omit<MuiButtonProps, 'variant' | 'color'> {
   variant?: AppButtonVariant;

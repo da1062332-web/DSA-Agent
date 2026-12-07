@@ -37,9 +37,7 @@ export async function fetchProductById(id: string): Promise<LoanProduct> {
   return apiFetch<LoanProduct>(`/v1/products/${id}`);
 }
 
-export async function fetchProductVersions(
-  productId: string,
-): Promise<{ data: ProductVersion[] }> {
+export async function fetchProductVersions(productId: string): Promise<{ data: ProductVersion[] }> {
   return apiFetch<{ data: ProductVersion[] }>(`/v1/products/${productId}/versions`);
 }
 
@@ -48,7 +46,9 @@ export async function fetchProductVersions(
  * time as an ISO date-time. Manual test report 2026-12-02, LND-04 / DEF-10: the screens sent numbers, tenureMin/tenureMax and a geoRules
  * object, so every request was refused with UNRECOGNIZED_KEYS.
  */
-export function toVersionBody(input: CreateProductVersionInput | CreateProductInput): Record<string, unknown> {
+export function toVersionBody(
+  input: CreateProductVersionInput | CreateProductInput,
+): Record<string, unknown> {
   const effectiveFrom = 'effectiveFrom' in input ? input.effectiveFrom : undefined;
   const documentProfileId = 'documentProfileId' in input ? input.documentProfileId : undefined;
   return {
@@ -86,10 +86,15 @@ export async function createProduct(input: CreateProductInput): Promise<LoanProd
     },
   });
   try {
-    await apiFetch<ProductVersion>(`/v1/products/${product.id}/versions`, { method: 'POST', body: toVersionBody(input) });
+    await apiFetch<ProductVersion>(`/v1/products/${product.id}/versions`, {
+      method: 'POST',
+      body: toVersionBody(input),
+    });
   } catch (err) {
     const why = err instanceof Error ? err.message : String(err);
-    throw new Error(`The product was created, but its terms were refused: ${why} Open the product and add a version.`);
+    throw new Error(
+      `The product was created, but its terms were refused: ${why} Open the product and add a version.`,
+    );
   }
   return product;
 }

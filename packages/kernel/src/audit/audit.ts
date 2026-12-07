@@ -31,7 +31,12 @@ const SENSITIVE_KEY_WORDS: ReadonlySet<string> = new Set([
 ]);
 
 /** Two adjacent words that are sensitive together: `api_key`, `private_key`, `account_number`, `card_number`. */
-const SENSITIVE_KEY_PAIRS: ReadonlySet<string> = new Set(['api key', 'private key', 'account number', 'card number']);
+const SENSITIVE_KEY_PAIRS: ReadonlySet<string> = new Set([
+  'api key',
+  'private key',
+  'account number',
+  'card number',
+]);
 
 export function isSensitiveKey(key: string): boolean {
   const words = key
@@ -40,7 +45,8 @@ export function isSensitiveKey(key: string): boolean {
     .split(/[^a-z0-9]+/)
     .filter(Boolean);
   if (words.some((w) => SENSITIVE_KEY_WORDS.has(w))) return true;
-  for (let i = 0; i + 1 < words.length; i++) if (SENSITIVE_KEY_PAIRS.has(`${words[i]} ${words[i + 1]}`)) return true;
+  for (let i = 0; i + 1 < words.length; i++)
+    if (SENSITIVE_KEY_PAIRS.has(`${words[i]} ${words[i + 1]}`)) return true;
   return false;
 }
 

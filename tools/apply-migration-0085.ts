@@ -20,12 +20,7 @@ const migrationPath = path.resolve(
   '20261001000085_permission_realignment_and_period_close.sql',
 );
 
-const verifyPath = path.resolve(
-  import.meta.dirname,
-  'sql',
-  '0085',
-  'verify.sql',
-);
+const verifyPath = path.resolve(import.meta.dirname, 'sql', '0085', 'verify.sql');
 
 const sql = readFileSync(migrationPath, 'utf8');
 const verifySql = readFileSync(verifyPath, 'utf8');

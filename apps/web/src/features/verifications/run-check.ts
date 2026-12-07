@@ -93,7 +93,7 @@ const FIELD_MESSAGES: Record<RunCheckField, (check: RunCheckKind) => string> = {
   check: () => 'Choose the check to run.',
   subjectType: () => 'Choose who the check is about.',
   subjectId: () => 'Enter the id of the customer, loan application or lead.',
-  consentRecordId: () => 'Enter the consent record id. It starts with cnst_.',
+  consentRecordId: () => 'Choose the consent the person gave for verification checks.',
   idNumber: (check) =>
     check === 'GST'
       ? 'Enter a valid GSTIN, for example 27ABCDE1234F1Z5.'

@@ -124,7 +124,11 @@ describe('P2-01 commission slabs', () => {
         rate_bps: 50,
       }),
     );
-    await service.calculateCommission(tx, ctx(), calcInput({ basisAmount: '900000.00', productCategory: 'HL' }));
+    await service.calculateCommission(
+      tx,
+      ctx(),
+      calcInput({ basisAmount: '900000.00', productCategory: 'HL' }),
+    );
 
     // 9,00,000 of home loan must not push the personal-loan band up.
     const pl = await service.calculateCommission(tx, ctx(), calcInput({ basisAmount: '400000.00' }));
@@ -138,7 +142,11 @@ describe('P2-01 commission slabs', () => {
     repo.slabs.push(slab({ id: 'cslb_01J0000000000000000000000F', flat_amount: '1500.00' }));
     const service = new FinanceService({ repository: repo });
 
-    const { calculation } = await service.calculateCommission(tx, ctx(), calcInput({ basisAmount: '750000.00' }));
+    const { calculation } = await service.calculateCommission(
+      tx,
+      ctx(),
+      calcInput({ basisAmount: '750000.00' }),
+    );
     expect(calculation.grossAmount).toBe('1500.00');
     expect(calculation.rateType).toBe('FLAT');
   });
@@ -148,7 +156,12 @@ describe('P2-01 commission slabs', () => {
     repo.plans.push(plan());
     // A grid that stops at 1,00,000 leaves a larger disbursement uncovered.
     repo.slabs.push(
-      slab({ id: 'cslb_01J0000000000000000000000X', volume_from: '0', volume_to: '100000.00', rate_bps: 100 }),
+      slab({
+        id: 'cslb_01J0000000000000000000000X',
+        volume_from: '0',
+        volume_to: '100000.00',
+        rate_bps: 100,
+      }),
     );
     const service = new FinanceService({ repository: repo });
 
@@ -159,11 +172,7 @@ describe('P2-01 commission slabs', () => {
 
   it('TC-COM-SLAB-07 customRate still wins, and records no slab', async () => {
     const { service } = hdfcGrid();
-    const { calculation } = await service.calculateCommission(
-      tx,
-      ctx(),
-      calcInput({ customRate: 0.02 }),
-    );
+    const { calculation } = await service.calculateCommission(tx, ctx(), calcInput({ customRate: 0.02 }));
     expect(calculation.grossAmount).toBe('8000.00');
     expect(calculation.slabId).toBeNull();
   });
@@ -189,7 +198,9 @@ describe('P2-01 commission slabs', () => {
     const service = new FinanceService({ repository: repo });
 
     // The only band expired on 31 October; a November event has no grid.
-    await expect(service.calculateCommission(tx, ctx(), calcInput())).rejects.toThrowError(/No commission slab/);
+    await expect(service.calculateCommission(tx, ctx(), calcInput())).rejects.toThrowError(
+      /No commission slab/,
+    );
   });
 
   it('TC-COM-SLAB-10 the plan rounding mode decides the half-paisa case', async () => {

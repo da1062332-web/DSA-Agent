@@ -42,6 +42,7 @@ import { hasPermission, useMe } from '../../api/useMe';
 import { useList } from '../admin/api';
 import { passedVerificationsFor, type VerificationRow } from './activation-verification';
 import { ConnectorActivityTab } from './ConnectorActivityTab';
+import { ConnectorComplianceTab } from './ConnectorComplianceTab';
 import { ConnectorDashboard } from './ConnectorDashboard';
 import { ConnectorEarningsTab } from './ConnectorEarningsTab';
 import { ConnectorOverviewTab } from './ConnectorOverviewTab';
@@ -612,8 +613,8 @@ export function ConnectorPage() {
           subtitle={
             <Typography variant="body2" color="text.secondary">
               <strong>Contact:</strong> {selectedConnector.contactPerson} • <strong>Mobile:</strong>{' '}
-              {displayMobile(selectedConnector.mobileE164)} • <strong>Email:</strong> {displayEmail(selectedConnector.email)} •{' '}
-              <strong>PAN:</strong>{' '}
+              {displayMobile(selectedConnector.mobileE164)} • <strong>Email:</strong>{' '}
+              {displayEmail(selectedConnector.email)} • <strong>PAN:</strong>{' '}
               <span style={{ fontFamily: 'monospace' }}>{displayPan(selectedConnector.panMasked)}</span>
             </Typography>
           }
@@ -709,6 +710,20 @@ export function ConnectorPage() {
                 canRecordCheck={hasPermission(me.data, 'verification.perform')}
                 canReadChecks={canReadVerifications}
                 onActivate={() => setActivateModalOpen(true)}
+              />
+            </CardContent>
+          </Card>
+        )}
+
+        {tab === 'compliance' && (
+          <Card variant="outlined" sx={{ borderRadius: 2 }}>
+            <CardContent sx={{ p: 3 }}>
+              <ConnectorComplianceTab
+                connector={selectedConnector}
+                canManage={hasPermission(me.data, 'connector.manage')}
+                canExportList={
+                  hasPermission(me.data, 'connector.manage') || hasPermission(me.data, 'connector.read_all')
+                }
               />
             </CardContent>
           </Card>

@@ -3,7 +3,6 @@ import { PERSONAS } from './helpers/mock-session';
 import { AuthPage, AuditPage } from './pages';
 
 test.describe('Persona 10: Compliance Officer (ROLE-COMPLIANCE)', () => {
-
   // =========================================================================
   // TC-CO-01: Cryptographic Audit Trail Search & SHA-256 Chain Verification
   // (Notion QA Plan Module 10 Steps 1-3, MOD-AUD, CMP-AUD.01)
@@ -74,7 +73,10 @@ test.describe('Persona 10: Compliance Officer (ROLE-COMPLIANCE)', () => {
 
     // 1. Visit Audit Log Search via Page Object
     await authPage.loginAs(PERSONAS.compliance, '/audit');
-    await auditPage.showBanner('Searching Cryptographic Audit Ledger', 'To inspect tamper-evident SHA-256 hash chains for regulatory compliance');
+    await auditPage.showBanner(
+      'Searching Cryptographic Audit Ledger',
+      'To inspect tamper-evident SHA-256 hash chains for regulatory compliance',
+    );
     await auditPage.pause(1500);
 
     await auditPage.showBanner('Audit Ledger', 'Inspecting audit events for entity app_loan_001');
@@ -87,7 +89,10 @@ test.describe('Persona 10: Compliance Officer (ROLE-COMPLIANCE)', () => {
     await auditPage.verifyChainIntegrity(1500);
 
     // Verify modal rendered with cryptographic status
-    await auditPage.showBanner('Chain Status: VERIFIED', 'Cryptographic audit sequence #1-#2 sealed and valid');
+    await auditPage.showBanner(
+      'Chain Status: VERIFIED',
+      'Cryptographic audit sequence #1-#2 sealed and valid',
+    );
     await expect(page.getByText(/Chain Status:/i)).toBeVisible();
     await expect(page.getByText('VERIFIED', { exact: true }).first()).toBeVisible();
     await auditPage.pause(2500);
@@ -142,7 +147,10 @@ test.describe('Persona 10: Compliance Officer (ROLE-COMPLIANCE)', () => {
     });
 
     await authPage.loginAs(PERSONAS.compliance, '/audit');
-    await auditPage.showBanner('Exporting Regulatory Evidence Pack', 'To generate an immutable sealed archive with SHA-256 manifest for RBI auditors');
+    await auditPage.showBanner(
+      'Exporting Regulatory Evidence Pack',
+      'To generate an immutable sealed archive with SHA-256 manifest for RBI auditors',
+    );
     await auditPage.pause(1500);
 
     // 1. Export Evidence Pack
@@ -178,12 +186,17 @@ test.describe('Persona 10: Compliance Officer (ROLE-COMPLIANCE)', () => {
   // TC-CO-03: Segregation of Duties (SoD) & Read-Only Operational Boundary Enforcement
   // (Notion QA Plan Module 10 Step 6: Compliance Officer has zero operational write access)
   // =========================================================================
-  test('TC-CO-03: Segregation of Duties (SoD) & Read-Only Operational Boundary Enforcement', async ({ page }) => {
+  test('TC-CO-03: Segregation of Duties (SoD) & Read-Only Operational Boundary Enforcement', async ({
+    page,
+  }) => {
     const authPage = new AuthPage(page);
     const auditPage = new AuditPage(page);
 
     await authPage.loginAs(PERSONAS.compliance, '/rules');
-    await auditPage.showBanner('Enforcing Read-Only Compliance Oversight', 'To verify Compliance Officers cannot alter operational loan records, rules, or commissions');
+    await auditPage.showBanner(
+      'Enforcing Read-Only Compliance Oversight',
+      'To verify Compliance Officers cannot alter operational loan records, rules, or commissions',
+    );
     await auditPage.pause(1200);
 
     // 1. Verify Compliance Officer cannot author or publish BRE rules
@@ -201,7 +214,10 @@ test.describe('Persona 10: Compliance Officer (ROLE-COMPLIANCE)', () => {
     await auditPage.showBanner('Route Guard: Sanctions', 'Navigating to /sanctions (Expect 403 Forbidden)');
     await auditPage.goto('/sanctions');
     await expect(page.getByText('You do not have permission to access this page.')).toBeVisible();
-    await auditPage.showBanner('Read-Only Boundaries Enforced', 'Compliance Officer restricted strictly to oversight');
+    await auditPage.showBanner(
+      'Read-Only Boundaries Enforced',
+      'Compliance Officer restricted strictly to oversight',
+    );
     await auditPage.pause(2000);
     await authPage.logout();
   });

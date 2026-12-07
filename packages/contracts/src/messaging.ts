@@ -276,6 +276,24 @@ export function interpolateTemplate(body: string, variables: Record<string, unkn
 }
 
 /**
+ * RBI (NBFC – Responsible Business Conduct) Second Amendment Directions, 2026, para 101O (from 1 January 2027): a DSA must not mislead a customer
+ * about its business name or pose as the lender's employee. So every template names the DSA through {{companyName}}, which the server fills with
+ * the tenant's legal name (a person cannot type another), and {{lenderName}}, when a template uses it, with the lender of the application.
+ * A template is approved only if its body holds {{companyName}}.
+ */
+export const SENDER_NAME_VARIABLE = 'companyName' as const;
+/** The variables the server fills for a person's send: the DSA's name and, for an application, its lender. */
+export const SENDER_IDENTITY_VARIABLES = ['companyName', 'lenderName'] as const;
+export type SenderIdentityVariable = (typeof SENDER_IDENTITY_VARIABLES)[number];
+/** True when a template body names the DSA ({{companyName}}, spaces inside the braces allowed, as interpolateTemplate reads them). */
+export function templateNamesSender(body: string): boolean {
+  return /\{\{\s*companyName\s*\}\}/.test(body);
+}
+/** What a person is told when a template does not name the DSA. Fixed words only. */
+export const SENDER_NAME_MISSING_TEXT =
+  'Add {{companyName}} to the template: from 1 January 2027 every message must name your business (RBI 101O).';
+
+/**
  * The stage messages a tenant can have sent automatically (P4-08). Each code names the template a tenant writes (and has approved) for the
  * channels it wants; nothing is sent for a stage and channel without one. The meaning of each stage is fixed in the API:
  *   stage.lead-created        a lead was captured

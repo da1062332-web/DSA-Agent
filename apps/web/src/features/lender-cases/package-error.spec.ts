@@ -17,9 +17,21 @@ describe('packageErrorText', () => {
       code: 'COMPLETENESS_FAILED',
       message: 'Mandatory documents are still outstanding.',
       details: [
-        { field: 'checklist', issue: 'DOCUMENT_OUTSTANDING', meta: { checklistItemId: 'chk_1', documentTypeCode: 'PAN_CARD', status: 'PENDING' } },
-        { field: 'checklist', issue: 'DOCUMENT_OUTSTANDING', meta: { checklistItemId: 'chk_2', documentTypeCode: 'BANK_STATEMENT', status: 'SUBMITTED' } },
-        { field: 'checklist', issue: 'DOCUMENT_OUTSTANDING', meta: { checklistItemId: 'chk_3', documentTypeCode: 'PAN_CARD', status: 'PENDING' } },
+        {
+          field: 'checklist',
+          issue: 'DOCUMENT_OUTSTANDING',
+          meta: { checklistItemId: 'chk_1', documentTypeCode: 'PAN_CARD', status: 'PENDING' },
+        },
+        {
+          field: 'checklist',
+          issue: 'DOCUMENT_OUTSTANDING',
+          meta: { checklistItemId: 'chk_2', documentTypeCode: 'BANK_STATEMENT', status: 'SUBMITTED' },
+        },
+        {
+          field: 'checklist',
+          issue: 'DOCUMENT_OUTSTANDING',
+          meta: { checklistItemId: 'chk_3', documentTypeCode: 'PAN_CARD', status: 'PENDING' },
+        },
       ],
     });
     expect(text.startsWith('Mandatory documents are still outstanding. Still open: ')).toBe(true);
@@ -30,14 +42,18 @@ describe('packageErrorText', () => {
   });
 
   it('TEST-LCS-PKG-003 explains an empty checklist, which the API reports with no document details', () => {
-    const text = packageErrorText({ code: 'COMPLETENESS_FAILED', message: 'Mandatory documents are still outstanding.', details: [] });
+    const text = packageErrorText({
+      code: 'COMPLETENESS_FAILED',
+      message: 'Mandatory documents are still outstanding.',
+      details: [],
+    });
     expect(text).toContain('no document checklist yet');
   });
 
   it('TEST-LCS-PKG-004 leaves every other error as the API worded it, with a fallback when there is no message', () => {
-    expect(packageErrorText({ code: 'INVALID_STATE', message: "Cannot build package in state 'SUBMITTED'." })).toBe(
-      "Cannot build package in state 'SUBMITTED'.",
-    );
+    expect(
+      packageErrorText({ code: 'INVALID_STATE', message: "Cannot build package in state 'SUBMITTED'." }),
+    ).toBe("Cannot build package in state 'SUBMITTED'.");
     expect(packageErrorText({})).toBe('Failed to build package.');
   });
 });

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Alert, Box, Button, Chip, Container, Tab, Tabs, Typography } from '@mui/material';
-import type { MessageRecord, MessageTemplate } from '@dsa/contracts';
+import { templateNamesSender, type MessageRecord, type MessageTemplate } from '@dsa/contracts';
 import { ApiError, apiFetch, errorText } from '../../api/client';
 import { hasPermission, useMe } from '../../api/useMe';
 import { isSimulatedProvider } from './simulated';
@@ -84,7 +84,9 @@ export function MessagingPage({ defaultTab = 0 }: MessagingPageProps) {
   const checkProvider = async (t: MessageTemplate) => {
     setActionError(null);
     try {
-      const updated = await apiFetch<MessageTemplate>(`/v1/message-templates/${t.id}/provider-sync`, { method: 'POST' });
+      const updated = await apiFetch<MessageTemplate>(`/v1/message-templates/${t.id}/provider-sync`, {
+        method: 'POST',
+      });
       setTemplates((prev) => prev.map((x) => (x.id === updated.id ? updated : x)));
     } catch (err) {
       setActionError(describeSyncError(err));
@@ -112,7 +114,25 @@ export function MessagingPage({ defaultTab = 0 }: MessagingPageProps) {
       id: 'status',
       header: 'Status',
       render: (t) => (
-        <Chip size="small" label={t.status} color={t.status === 'APPROVED' ? 'success' : t.status === 'DRAFT' ? 'warning' : 'default'} />
+        <Box>
+          <Chip
+            size="small"
+            label={t.status}
+            color={t.status === 'APPROVED' ? 'success' : t.status === 'DRAFT' ? 'warning' : 'default'}
+          />
+          {/* RBI 101O: from 1 January 2027 every message names the DSA. A template without {{companyName}} needs a new version. */}
+          {(t.status === 'APPROVED' || t.status === 'DRAFT') && !templateNamesSender(t.body) && (
+            <Chip
+              size="small"
+              color="error"
+              variant="outlined"
+              label="No sender name"
+              title="Add {{companyName}} in a new version before 1 January 2027: every message must name your business (RBI 101O)."
+              sx={{ mt: 0.5, display: 'flex', width: 'fit-content' }}
+              data-testid="messaging.template-sender-missing"
+            />
+          )}
+        </Box>
       ),
     },
     {
@@ -147,12 +167,17 @@ export function MessagingPage({ defaultTab = 0 }: MessagingPageProps) {
     {
       id: 'variables',
       header: 'Variables',
-      render: (t) => t.variables.map((v) => <Chip key={v.name} size="small" label={v.name} sx={{ mr: 0.5, mb: 0.5 }} />),
+      render: (t) =>
+        t.variables.map((v) => <Chip key={v.name} size="small" label={v.name} sx={{ mr: 0.5, mb: 0.5 }} />),
     },
     {
       id: 'created',
       header: 'Created',
-      render: (t) => <Box sx={{ color: 'text.secondary', fontSize: '0.85rem' }}>{new Date(t.createdAt).toLocaleDateString()}</Box>,
+      render: (t) => (
+        <Box sx={{ color: 'text.secondary', fontSize: '0.85rem' }}>
+          {new Date(t.createdAt).toLocaleDateString()}
+        </Box>
+      ),
     },
   ];
 
@@ -178,9 +203,7 @@ export function MessagingPage({ defaultTab = 0 }: MessagingPageProps) {
         return (
           <Box>
             {subjectNode && (
-              <Box sx={{ fontWeight: 600, color: 'text.primary', mb: 0.25 }}>
-                {subjectNode}
-              </Box>
+              <Box sx={{ fontWeight: 600, color: 'text.primary', mb: 0.25 }}>{subjectNode}</Box>
             )}
             <Typography variant="caption" color="text.secondary" sx={{ fontFamily: 'monospace' }}>
               {m.subjectType} • {m.subjectId}
@@ -189,7 +212,11 @@ export function MessagingPage({ defaultTab = 0 }: MessagingPageProps) {
         );
       },
     },
-    { id: 'recipient', header: 'Recipient (Masked)', render: (m) => <Box sx={{ fontFamily: 'monospace' }}>{displayContact(m.recipientMasked)}</Box> },
+    {
+      id: 'recipient',
+      header: 'Recipient (Masked)',
+      render: (m) => <Box sx={{ fontFamily: 'monospace' }}>{displayContact(m.recipientMasked)}</Box>,
+    },
     {
       id: 'status',
       header: 'Status',
@@ -197,7 +224,15 @@ export function MessagingPage({ defaultTab = 0 }: MessagingPageProps) {
         <Chip
           size="small"
           label={m.status}
-          color={isSimulatedProvider(m.provider) ? 'warning' : m.status === 'SENT' || m.status === 'DELIVERED' || m.status === 'READ' ? 'success' : m.status === 'BLOCKED' ? 'error' : 'warning'}
+          color={
+            isSimulatedProvider(m.provider)
+              ? 'warning'
+              : m.status === 'SENT' || m.status === 'DELIVERED' || m.status === 'READ'
+                ? 'success'
+                : m.status === 'BLOCKED'
+                  ? 'error'
+                  : 'warning'
+          }
         />
       ),
     },
@@ -225,7 +260,12 @@ export function MessagingPage({ defaultTab = 0 }: MessagingPageProps) {
             <Button size="small" variant="outlined" onClick={() => setSimulatedDelivery(m, 'DELIVERED')}>
               Mark delivered
             </Button>
-            <Button size="small" variant="outlined" color="error" onClick={() => setSimulatedDelivery(m, 'UNDELIVERED')}>
+            <Button
+              size="small"
+              variant="outlined"
+              color="error"
+              onClick={() => setSimulatedDelivery(m, 'UNDELIVERED')}
+            >
               Mark undelivered
             </Button>
           </Box>
@@ -234,7 +274,11 @@ export function MessagingPage({ defaultTab = 0 }: MessagingPageProps) {
     {
       id: 'dispatched',
       header: 'Dispatched At',
-      render: (m) => <Box sx={{ color: 'text.secondary', fontSize: '0.85rem' }}>{new Date(m.createdAt).toLocaleTimeString()}</Box>,
+      render: (m) => (
+        <Box sx={{ color: 'text.secondary', fontSize: '0.85rem' }}>
+          {new Date(m.createdAt).toLocaleTimeString()}
+        </Box>
+      ),
     },
   ];
 

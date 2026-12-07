@@ -2,7 +2,6 @@
 import { ApiError as SharedApiError, apiRequest, type ApiRequest } from '../../api/client';
 import type { AttendanceRecord, CheckInRequest } from './types';
 
-
 export class ApiError extends Error {
   constructor(
     public readonly code: string,

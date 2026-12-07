@@ -698,7 +698,8 @@ function registerPartyAndDocumentPaths(registry: OpenAPIRegistry, tag: string[])
     path: '/v1/document-versions/{id}/rescan',
     tags: doc,
     operationId: 'API-DOC-010',
-    summary: 'Scan the stored file again; a clean file may become held, and a held file that passes becomes usable (document.upload)',
+    summary:
+      'Scan the stored file again; a clean file may become held, and a held file that passes becomes usable (document.upload)',
     parameters: idem,
     responses: {
       200: { description: 'The version with its new scan status', content: json(DocumentVersionSchema) },
@@ -719,13 +720,25 @@ function registerPartyAndDocumentPaths(registry: OpenAPIRegistry, tag: string[])
     parameters: idem,
     request: { body: { required: true, content: json(DigiLockerPullSchema) } },
     responses: {
-      201: { description: 'The new document version (scanStatus says whether it was clean)', content: json(DocumentVersionSchema) },
+      201: {
+        description: 'The new document version (scanStatus says whether it was clean)',
+        content: json(DocumentVersionSchema),
+      },
       403: { description: 'FORBIDDEN, or CONSENT_REQUIRED (no live DigiLocker consent)' },
       404: { description: 'NOT_FOUND (also when outside the caller scope)' },
-      409: { description: 'INVALID_STATE (the application is closed or the checklist item no longer waits for a file)' },
-      422: { description: 'VALIDATION_ERROR: an Aadhaar card, a type that does not match the item, an authorisation DigiLocker refused, or a file the type does not accept' },
+      409: {
+        description:
+          'INVALID_STATE (the application is closed or the checklist item no longer waits for a file)',
+      },
+      422: {
+        description:
+          'VALIDATION_ERROR: an Aadhaar card, a type that does not match the item, an authorisation DigiLocker refused, or a file the type does not accept',
+      },
       429: { description: 'RATE_LIMITED (DigiLocker is busy)' },
-      503: { description: 'DEPENDENCY_UNAVAILABLE (no DigiLocker connection, no malware scanner, or no answer); nothing is stored' },
+      503: {
+        description:
+          'DEPENDENCY_UNAVAILABLE (no DigiLocker connection, no malware scanner, or no answer); nothing is stored',
+      },
     },
   });
 
@@ -734,16 +747,23 @@ function registerPartyAndDocumentPaths(registry: OpenAPIRegistry, tag: string[])
     path: '/v1/document-versions/{id}/extraction',
     tags: doc,
     operationId: 'API-DOC-011',
-    summary: 'Read the masked fields of a CLEAN PAN card or bank statement; only a fixed list is kept (document.upload)',
+    summary:
+      'Read the masked fields of a CLEAN PAN card or bank statement; only a fixed list is kept (document.upload)',
     parameters: idem,
     responses: {
       200: { description: 'The version with its extracted fields', content: json(DocumentVersionSchema) },
       403: { description: 'FORBIDDEN' },
       404: { description: 'NOT_FOUND (also when outside the caller scope)' },
       409: { description: 'DOCUMENT_QUARANTINED (not clean) or INVALID_STATE (purged)' },
-      422: { description: 'VALIDATION_ERROR: not a PAN card or bank statement, unreadable, or nothing could be read' },
+      422: {
+        description:
+          'VALIDATION_ERROR: not a PAN card or bank statement, unreadable, or nothing could be read',
+      },
       429: { description: 'RATE_LIMITED (the provider is busy)' },
-      503: { description: 'DEPENDENCY_UNAVAILABLE (reading is not set up, or the provider did not answer); nothing is stored' },
+      503: {
+        description:
+          'DEPENDENCY_UNAVAILABLE (reading is not set up, or the provider did not answer); nothing is stored',
+      },
     },
   });
 
@@ -810,7 +830,10 @@ function registerPartyAndDocumentPaths(registry: OpenAPIRegistry, tag: string[])
       201: { description: 'Submitted', content: json(BankAnalysisSchema) },
       403: { description: 'FORBIDDEN' },
       404: { description: 'NOT_FOUND (also another tenant or outside the caller scope)' },
-      422: { description: 'CONSENT_REQUIRED, or VALIDATION_ERROR (a version not on the application, not a bank statement, not scanned clean; no active provider)' },
+      422: {
+        description:
+          'CONSENT_REQUIRED, or VALIDATION_ERROR (a version not on the application, not a bank statement, not scanned clean; no active provider)',
+      },
       429: { description: 'RATE_LIMITED (provider; nothing stored, the key can be retried)' },
       503: { description: 'DEPENDENCY_UNAVAILABLE (provider; nothing stored, the key can be retried)' },
     },

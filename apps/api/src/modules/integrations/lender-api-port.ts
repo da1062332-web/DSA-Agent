@@ -70,7 +70,8 @@ export function createLenderApiPort(options: LenderApiPortOptions): LenderApiPor
         .map((r) => ({
           connectionId: r.id,
           lenderId: r.lender_id,
-          pollIntervalMinutes: typeof r.config.pollIntervalMinutes === 'number' ? r.config.pollIntervalMinutes : 60,
+          pollIntervalMinutes:
+            typeof r.config.pollIntervalMinutes === 'number' ? r.config.pollIntervalMinutes : 60,
         }));
     },
 

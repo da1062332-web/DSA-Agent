@@ -2,8 +2,7 @@
 // Flow: disbursement tranche → commission calculation → commission payable → payout request → payout line and
 // approval → payout batch → connector statement entry, with ledger journals, invoices, lender statements and the
 // reconciliation exceptions that come from them.
-import type {
-  Tables} from './types';
+import type { Tables } from './types';
 import {
   FIRMS,
   FIRST_NAMES,

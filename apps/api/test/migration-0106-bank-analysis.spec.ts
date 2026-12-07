@@ -22,7 +22,9 @@ const pairsIn = (sql: string, pattern: RegExp): Set<string> => {
   for (const m of rows.matchAll(/\(\s*'(ROLE-[A-Z-]+)'\s*,\s*'([a-z_.]+)'\s*\)/g)) out.add(`${m[1]} ${m[2]}`);
   return out;
 };
-const seedPairs = new Set(Object.entries(ROLE_GRANTS_M106).flatMap(([role, codes]) => codes.map((c) => `${role} ${c}`)));
+const seedPairs = new Set(
+  Object.entries(ROLE_GRANTS_M106).flatMap(([role, codes]) => codes.map((c) => `${role} ${c}`)),
+);
 
 describe('P4-15 migration 0106 (static)', () => {
   const sql = read(path.join(MIGRATIONS, M106));
@@ -34,7 +36,11 @@ describe('P4-15 migration 0106 (static)', () => {
       read(path.join(ROOT, 'tools/sql/batch/106.verify.sql')),
       /grants\(role_code, permission_code\) AS \(VALUES(.*?)\)\s*\n\s*SELECT/is,
     );
-    expect([...fromSql].sort()).toEqual(['ROLE-LOAN-OPS bank_analysis.run', 'ROLE-ORG-OWNER bank_analysis.run', 'ROLE-RM bank_analysis.read']);
+    expect([...fromSql].sort()).toEqual([
+      'ROLE-LOAN-OPS bank_analysis.run',
+      'ROLE-ORG-OWNER bank_analysis.run',
+      'ROLE-RM bank_analysis.read',
+    ]);
     expect([...fromSql].sort()).toEqual([...seedPairs].sort());
     expect([...fromVerify].sort()).toEqual([...seedPairs].sort());
   });
@@ -57,13 +63,22 @@ describe('P4-15 migration 0106 (static)', () => {
   });
 
   it('TEST-M106-S4 the consent purpose list keeps the five existing values and adds BANK_STATEMENT_ANALYSIS', () => {
-    const list = /CONSTRAINT consent_record_purpose_check CHECK \(purpose IN \(([^)]*)\)/s.exec(code)?.[1] ?? '';
+    const list =
+      /CONSTRAINT consent_record_purpose_check CHECK \(purpose IN \(([^)]*)\)/s.exec(code)?.[1] ?? '';
     const values = [...list.matchAll(/'([A-Z_]+)'/g)].map((m) => m[1]);
-    expect(values).toEqual(['CONTACT', 'LOAN_PROCESSING', 'SHARE_WITH_LENDER', 'VERIFICATION_CHECK', 'MARKETING', 'BANK_STATEMENT_ANALYSIS']);
+    expect(values).toEqual([
+      'CONTACT',
+      'LOAN_PROCESSING',
+      'SHARE_WITH_LENDER',
+      'VERIFICATION_CHECK',
+      'MARKETING',
+      'BANK_STATEMENT_ANALYSIS',
+    ]);
   });
 
   it('TEST-M106-S5 no column can hold a full account number, and no retention or purge rule is set', () => {
-    const table = /CREATE TABLE IF NOT EXISTS bank_statement_analysis \(([\s\S]*?)\n\);/.exec(code)?.[1] ?? '';
+    const table =
+      /CREATE TABLE IF NOT EXISTS bank_statement_analysis \(([\s\S]*?)\n\);/.exec(code)?.[1] ?? '';
     const columns = [...table.matchAll(/^\s{2}([a-z_0-9]+)\s/gm)].map((m) => m[1]);
     expect(columns).toContain('account_last4');
     expect(columns.filter((c) => /account/.test(c!) && c !== 'account_last4')).toEqual([]);

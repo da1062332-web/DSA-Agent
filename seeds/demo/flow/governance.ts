@@ -2,7 +2,7 @@
 // privacy requests, retention, support access and data sharing.
 // Synthetic data only (ASM-4D-06). Global catalogue rows (decision definitions, feature flags, releases) are
 // written once by buildGlobal.
-import type { Tables} from './types';
+import type { Tables } from './types';
 import { ANCHOR, at, ix, onDate, pad, sha256Hex } from './types';
 import { type Tenant, idOf } from './tenant-core';
 import { type Origination } from './origination';
