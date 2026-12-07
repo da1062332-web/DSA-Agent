@@ -1,4 +1,4 @@
--- Migration 0172 (owner: Vaibhav, connectors lane with Bhushan's review; number taken 2026-12-07, the next free after 0171 on beta).
+-- Migration 0173 (owner: Vaibhav, connectors lane with Bhushan's review; number taken 2026-12-07, the next free after 0172 partner_portal_switch on beta).
 -- RBI NBFC Responsible Business Conduct (Second Amendment) Directions 2026, DSA rules in force from 1 January 2027:
 --   101F  a signed undertaking (code of conduct) before a DSA is given sales work;
 --   101D  the DSA's certification;
@@ -11,7 +11,7 @@
 -- Every row points at its evidence (evidence_ref: the uploaded signed copy or certificate, a document id or file reference, never an
 -- identity number). Activation of a connector needs an undertaking and an ACTIVE agreement in force (API, connector-service.ts).
 -- Permissions: the API uses connector.manage to record and connector.read to read, so no grant or role change. Additive, idempotent.
--- Verify: tools/sql/0172/verify.sql. Rollback: tools/sql/0172/rollback.sql (refuses while any record exists).
+-- Verify: tools/sql/0173/verify.sql. Rollback: tools/sql/0173/rollback.sql (refuses while any record exists).
 
 SET search_path = app, extensions, public;
 

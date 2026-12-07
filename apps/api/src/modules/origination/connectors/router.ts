@@ -106,7 +106,7 @@ export function createRouter(deps: ApiDeps, serviceOverride?: ConnectorService):
   });
 
   // ==========================================
-  // GET /v1/connectors/dsa-list: the DSA list for lenders (RBI 101C; migration 0172). Declared before /connectors/:id.
+  // GET /v1/connectors/dsa-list: the DSA list for lenders (RBI 101C; migration 0173). Declared before /connectors/:id.
   // ==========================================
   router.get('/connectors/dsa-list', async (req: Request, res: Response, next) => {
     try {
@@ -387,7 +387,7 @@ export function createRouter(deps: ApiDeps, serviceOverride?: ConnectorService):
   // GET /v1/connectors/:id/kyc-checks: the KYC checks recorded about this connector, for whoever may activate it (connector.manage)
   // ==========================================
   // POST /v1/connectors/:id/compliance-records and GET /v1/connectors/:id/compliance: undertaking, certification, training
-  // (RBI 101F, 101D, 101B; migration 0172)
+  // (RBI 101F, 101D, 101B; migration 0173)
   // ==========================================
   router.post('/connectors/:id/compliance-records', async (req: Request, res: Response, next) => {
     try {

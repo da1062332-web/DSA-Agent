@@ -276,7 +276,7 @@ async function assertConnectorVerification(
 }
 
 // =========================================================================
-// Connector compliance (RBI 101F undertaking, 101D certification, 101B training; migration 0172)
+// Connector compliance (RBI 101F undertaking, 101D certification, 101B training; migration 0173)
 // =========================================================================
 
 interface ComplianceRow {
@@ -940,7 +940,7 @@ export class ConnectorService {
 
           // The verification must be a VERIFIED record about this connector (app.verification, ENT-064; migration 0101).
           await assertConnectorVerification(tx, ctx, id, input.verificationId, 'ACTIVATION');
-          // RBI 101F (from 2027-01-01): a signed undertaking and an agreement in force before the connector may source (migration 0172).
+          // RBI 101F (from 2027-01-01): a signed undertaking and an agreement in force before the connector may source (migration 0173).
           await assertConnectorCompliantForActivation(tx, ctx, id);
 
           const now = new Date();
@@ -1592,7 +1592,7 @@ export class ConnectorService {
   }
 
   // =========================================================================
-  // Connector compliance (RBI 101F, 101D, 101B; migration 0172)
+  // Connector compliance (RBI 101F, 101D, 101B; migration 0173)
   // =========================================================================
 
   /**

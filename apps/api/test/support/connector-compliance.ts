@@ -1,4 +1,4 @@
-// Test support (RBI 101F; migration 0172): activation needs the connector's signed undertaking and an agreement in force. Tests that
+// Test support (RBI 101F; migration 0173): activation needs the connector's signed undertaking and an agreement in force. Tests that
 // activate a connector seed both with this, through the admin connection, so the test stays about what it checks. Synthetic data only.
 import crypto from 'node:crypto';
 

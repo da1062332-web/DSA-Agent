@@ -1,4 +1,4 @@
-// Connector compliance (RBI NBFC RBC Second Amendment Directions 2026, in force 2027-01-01; migration 0172): the signed undertaking
+// Connector compliance (RBI NBFC RBC Second Amendment Directions 2026, in force 2027-01-01; migration 0173): the signed undertaking
 // (101F), the certification (101D) and training (101B) of one connector, what it still lacks, and the DSA list for lenders (101C).
 // Activation needs the undertaking and an agreement in force; certification and training are shown so they are closed before a lender
 // asks. Records are append-only: a correction or renewal is recorded again and the newest is in force.
