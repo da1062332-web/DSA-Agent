@@ -1,11 +1,11 @@
 // apps/web/src/auth/AuthBackdrop.tsx — full-screen backdrop for the sign-in, password and invitation screens (owner: Dev 1).
 // A navy field with one soft tangerine form at its centre, the brand mark on the left and the white panel on the right. On a narrow
 // screen the brand sits above the panel. The art is drawn in SVG (no image download).
-// Motion is a short staggered entrance, a very slow drift of the orange form, a progress bar while signing in and one small shake
-// when it fails. Every animation is switched off for people who asked their system for reduced motion.
+// Motion is a short staggered entrance, a very slow drift of the orange form, a progress bar while signing in, one small shake
+// when it fails, and on success the panel turns edge-on and the screen fades out before the redirect (`leaving`). Every animation is switched off for people who asked their system for reduced motion.
 import { Box, Fade, LinearProgress, Stack, Typography } from '@mui/material';
 import { keyframes } from '@mui/material/styles';
-import { useEffect, useRef } from 'react';
+import { createContext, useContext, useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 
 const EASE = 'cubic-bezier(0.22, 1, 0.36, 1)';
@@ -16,6 +16,21 @@ const slideIn = keyframes`from { opacity: 0; transform: translateX(-18px); } to 
 const fadeIn = keyframes`from { opacity: 0; } to { opacity: 1; }`;
 const orbIn = keyframes`from { opacity: 0; transform: scale(0.94); } to { opacity: 1; transform: none; }`;
 const drift = keyframes`from { transform: translate3d(0, 0, 0) scale(1); } to { transform: translate3d(-14px, -10px, 0) scale(1.025); }`;
+
+const flipOut = keyframes`from { opacity: 1; transform: perspective(1400px) rotateY(0deg); } to { opacity: 0; transform: perspective(1400px) rotateY(-88deg) scale(0.96); }`;
+const slideOut = keyframes`from { opacity: 1; transform: none; } to { opacity: 0; transform: translateX(-28px); }`;
+const veilOut = keyframes`from { opacity: 1; } to { opacity: 0; }`;
+
+/** False when the person asked their system for reduced motion: then nothing animates and the redirect is immediate. */
+export function motionAllowed(): boolean {
+  return !(typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+}
+
+/** How long the exit takes, in milliseconds. The sign-in screen waits this long before it navigates. */
+export const EXIT_MS = 650;
+
+// True while the screen plays its exit. Set by <AuthBackdrop leaving>, read by the brand and the panel.
+const LeavingContext = createContext(false);
 
 // One animation, dropped entirely under reduced motion (the element then simply shows in its final state).
 const motion = (animation: string) => ({
@@ -200,12 +215,13 @@ function BackdropArt() {
 }
 
 function BrandMark() {
+  const leaving = useContext(LeavingContext);
   return (
     <Box
       sx={{
         textAlign: { xs: 'center', md: 'left' },
         textShadow: '0 1px 12px rgba(6, 17, 29, 0.45)',
-        ...motion(`${slideIn} 760ms ${EASE} 120ms both`),
+        ...motion(leaving ? `${slideOut} 320ms ease-in both` : `${slideIn} 760ms ${EASE} 120ms both`),
       }}
     >
       <Stack
@@ -265,11 +281,12 @@ export function AuthPanel({
   busy?: boolean;
   shake?: number;
 }) {
+  const leaving = useContext(LeavingContext);
   const panel = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = panel.current;
     if (!shake || !el || typeof el.animate !== 'function') return;
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    if (!motionAllowed()) return;
     el.animate(
       ['0px', '-8px', '7px', '-5px', '3px', '0px'].map((x) => ({ transform: `translateX(${x})` })),
       { duration: 420, easing: 'ease-out' },
@@ -292,7 +309,9 @@ export function AuthPanel({
         display: 'flex',
         flexDirection: 'column',
         minHeight: tall ? { md: 'min(620px, calc(100vh - 96px))' } : undefined,
-        ...motion(`${panelIn} 640ms ${EASE} 180ms both`),
+        ...(leaving
+          ? { willChange: 'transform', ...motion(`${flipOut} 460ms cubic-bezier(0.45, 0, 0.8, 0.4) both`) }
+          : motion(`${panelIn} 640ms ${EASE} 180ms both`)),
       }}
     >
       <Fade in={!!busy} timeout={200} unmountOnExit>
@@ -307,56 +326,68 @@ export function AuthPanel({
   );
 }
 
-export function AuthBackdrop({ children }: { children: ReactNode }) {
+export function AuthBackdrop({ children, leaving = false }: { children: ReactNode; leaving?: boolean }) {
   return (
-    <Box sx={{ position: 'relative', minHeight: '100vh', overflow: 'hidden', bgcolor: '#163552' }}>
-      <BackdropArt />
+    <LeavingContext.Provider value={leaving}>
       <Box
         sx={{
           position: 'relative',
-          zIndex: 1,
           minHeight: '100vh',
-          display: 'flex',
-          flexDirection: { xs: 'column', md: 'row' },
-          alignItems: { xs: 'stretch', md: 'center' },
-          justifyContent: { xs: 'flex-start', md: 'space-between' },
-          gap: { xs: 3.5, md: 6 },
-          px: { xs: 2, sm: 4, md: '7vw', lg: '11vw' },
-          py: { xs: 5, md: 6 },
+          overflow: 'hidden',
+          bgcolor: '#163552',
+          ...(leaving ? { pointerEvents: 'none', ...motion(`${veilOut} 240ms ease-in 390ms both`) } : {}),
         }}
       >
-        <BrandMark />
-        <Box sx={{ width: '100%', maxWidth: 440, mx: { xs: 'auto', md: 0 }, flexShrink: 0 }}>{children}</Box>
-      </Box>
-      <Stack
-        direction="row"
-        alignItems="center"
-        spacing={1}
-        sx={{
-          display: { xs: 'none', md: 'flex' },
-          position: 'absolute',
-          left: 24,
-          bottom: 18,
-          zIndex: 1,
-          ...motion(`${fadeIn} 900ms ease 900ms both`),
-        }}
-      >
+        <BackdropArt />
         <Box
           sx={{
-            width: 16,
-            height: 16,
-            borderRadius: '4px',
-            bgcolor: 'rgba(255, 255, 255, 0.9)',
-            display: 'grid',
-            placeItems: 'center',
+            position: 'relative',
+            zIndex: 1,
+            minHeight: '100vh',
+            display: 'flex',
+            flexDirection: { xs: 'column', md: 'row' },
+            alignItems: { xs: 'stretch', md: 'center' },
+            justifyContent: { xs: 'flex-start', md: 'space-between' },
+            gap: { xs: 3.5, md: 6 },
+            px: { xs: 2, sm: 4, md: '7vw', lg: '11vw' },
+            py: { xs: 5, md: 6 },
           }}
         >
-          <Box component="img" src="/logo.png" alt="" sx={{ width: 12, height: 12 }} />
+          <BrandMark />
+          <Box sx={{ width: '100%', maxWidth: 440, mx: { xs: 'auto', md: 0 }, flexShrink: 0 }}>
+            {children}
+          </Box>
         </Box>
-        <Typography sx={{ color: 'rgba(255, 255, 255, 0.72)', fontSize: '0.75rem' }}>
-          Empower · Manage · Grow
-        </Typography>
-      </Stack>
-    </Box>
+        <Stack
+          direction="row"
+          alignItems="center"
+          spacing={1}
+          sx={{
+            display: { xs: 'none', md: 'flex' },
+            position: 'absolute',
+            left: 24,
+            bottom: 18,
+            zIndex: 1,
+            ...motion(`${fadeIn} 900ms ease 900ms both`),
+          }}
+        >
+          <Box
+            sx={{
+              width: 16,
+              height: 16,
+              borderRadius: '4px',
+              bgcolor: 'rgba(255, 255, 255, 0.9)',
+              display: 'grid',
+              placeItems: 'center',
+            }}
+          >
+            <Box component="img" src="/logo.png" alt="" sx={{ width: 12, height: 12 }} />
+          </Box>
+          <Typography sx={{ color: 'rgba(255, 255, 255, 0.72)', fontSize: '0.75rem' }}>
+            Empower · Manage · Grow
+          </Typography>
+        </Stack>
+      </Box>
+    </LeavingContext.Provider>
   );
 }

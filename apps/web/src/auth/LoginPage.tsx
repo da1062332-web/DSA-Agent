@@ -1,6 +1,6 @@
 // apps/web/src/auth/LoginPage.tsx — Sign-in screen: brand backdrop, the brand on the left and a white sign-in panel on the right
 // (work email and password, then the password reset as the alternative).
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Alert,
   Box,
@@ -17,7 +17,7 @@ import {
 import type { SxProps, Theme } from '@mui/material';
 import { Link as RouterLink, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from './AuthProvider';
-import { AuthBackdrop, AuthPanel, Reveal } from './AuthBackdrop';
+import { AuthBackdrop, AuthPanel, EXIT_MS, Reveal, motionAllowed } from './AuthBackdrop';
 import { getSupabase } from './supabase';
 import { readConfig } from '../config';
 import { TimeoutError, withTimeout } from './timeout';
@@ -89,6 +89,24 @@ function KeyIcon() {
   );
 }
 
+// Tick, for the button once the sign-in has worked.
+function CheckIcon() {
+  return (
+    <Box
+      component="svg"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      sx={{ width: 16, height: 16 }}
+    >
+      <path d="M20 6 9 17l-5-5" />
+    </Box>
+  );
+}
+
 function FieldLabel({ htmlFor, children }: { htmlFor: string; children: React.ReactNode }) {
   return (
     <Typography
@@ -154,8 +172,30 @@ export function LoginPage() {
   const shownError = useRef('');
   if (errorMessage) shownError.current = errorMessage;
 
+  // After a sign-in on this page the screen plays its exit (the panel turns edge-on, everything fades), then goes to the dashboard. A
+  // session that was already signed in when the page opened is sent on at once, and so is anyone who asked for reduced motion.
+  const [leaving, setLeaving] = useState(false);
+  const leavingRef = useRef(false);
+  const signedInHere = useRef(false);
+  const exitTimer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(exitTimer.current), []);
+  const leave = useCallback(
+    (to: string) => {
+      if (leavingRef.current) return;
+      leavingRef.current = true;
+      if (!motionAllowed()) {
+        navigate(to, { replace: true });
+        return;
+      }
+      setLeaving(true);
+      exitTimer.current = window.setTimeout(() => navigate(to, { replace: true }), EXIT_MS);
+    },
+    [navigate],
+  );
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (leavingRef.current) return;
     setErrorMessage(null);
 
     const email = identifier.trim();
@@ -168,6 +208,7 @@ export function LoginPage() {
       return;
     }
 
+    signedInHere.current = true;
     setIsLoading(true);
     try {
       // The API's setting decides whether a second step follows. It is read before the password is sent, so nothing is signed in on a
@@ -272,7 +313,11 @@ export function LoginPage() {
   // A normal sign-in always starts on the person's own home, whatever page sent them to the login. Only adding an authenticator from the
   // security page returns to where it was asked.
   const finishSignIn = () => {
-    navigate(addAuthenticator ? resolveSafeRedirect(from, session) : HOME_PATH, { replace: true });
+    if (addAuthenticator) {
+      navigate(resolveSafeRedirect(from, session), { replace: true });
+      return;
+    }
+    leave(HOME_PATH);
   };
 
   const openSecondFactor = async (resetExisting: boolean) => {
@@ -319,8 +364,11 @@ export function LoginPage() {
   };
 
   const onSecondFactorVerified = async () => {
+    signedInHere.current = true;
     clearPendingEmail();
     await refreshAal();
+    // The code dialog closes before the exit starts, so it does not sit on top of it.
+    if (!addAuthenticator) setSecondFactor(null);
     finishSignIn();
   };
 
@@ -338,7 +386,7 @@ export function LoginPage() {
   const developerSkip = mfaSkipRequested();
   const mfaEnabled = authConfig?.mfaEnabled ?? null;
   useEffect(() => {
-    if (secondFactor) return;
+    if (secondFactor || leaving) return;
     if (
       !secondFactorDialogAllowed({
         session: !!session,
@@ -350,7 +398,7 @@ export function LoginPage() {
     )
       return;
     void openSecondFactor(addAuthenticator);
-  }, [session, aalLevel, addAuthenticator, secondFactor, mfaEnabled, developerSkip]);
+  }, [session, aalLevel, addAuthenticator, secondFactor, mfaEnabled, developerSkip, leaving]);
 
   const redirect = loginRedirect({
     session: !!session,
@@ -359,11 +407,17 @@ export function LoginPage() {
     developerSkip,
     addAuthenticator,
   });
-  if (redirect === 'home') return <Navigate to={HOME_PATH} replace />;
-  if (redirect === 'from') return <Navigate to={resolveSafeRedirect(from, session)} replace />;
+  const redirectTo =
+    redirect === 'home' ? HOME_PATH : redirect === 'from' ? resolveSafeRedirect(from, session) : null;
+  // Only a sign-in made on this page plays the exit; adding an authenticator goes straight back to the security page.
+  const exitPlays = signedInHere.current && !addAuthenticator && motionAllowed();
+  useEffect(() => {
+    if (redirectTo && exitPlays) leave(redirectTo);
+  }, [redirectTo, exitPlays, leave]);
+  if (redirectTo && !exitPlays) return <Navigate to={redirectTo} replace />;
 
   return (
-    <AuthBackdrop>
+    <AuthBackdrop leaving={leaving}>
       <AuthPanel
         tall
         busy={isLoading}
@@ -416,7 +470,7 @@ export function LoginPage() {
                   autoFocus
                   value={identifier}
                   onChange={(e) => setIdentifier(e.target.value)}
-                  disabled={isLoading}
+                  disabled={isLoading || leaving}
                   placeholder="name@company.com"
                   autoComplete="username"
                   inputProps={{ 'data-testid': 'auth.email' }}
@@ -434,7 +488,7 @@ export function LoginPage() {
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  disabled={isLoading}
+                  disabled={isLoading || leaving}
                   placeholder="Enter your password"
                   autoComplete="current-password"
                   inputProps={{ 'data-testid': 'auth.password' }}
@@ -484,7 +538,12 @@ export function LoginPage() {
                     },
                   }}
                 >
-                  {isLoading ? (
+                  {leaving ? (
+                    <Stack direction="row" alignItems="center" spacing={0.75}>
+                      <CheckIcon />
+                      <span>Signed in</span>
+                    </Stack>
+                  ) : isLoading ? (
                     <Stack direction="row" alignItems="center" spacing={1}>
                       <CircularProgress size={16} color="inherit" />
                       <span>Signing in…</span>
