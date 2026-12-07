@@ -24,7 +24,10 @@ describe('lenders: permissions (MOD-LND, config.manage)', () => {
         .post('/v1/lenders/lnd_1/empanelments')
         .set(IDEM)
         .send({ dsaCode: 'DSA001', validFrom: '2026-01-01', permittedCategories: ['PL'] }),
-      request(appWithout).patch('/v1/empanelments/emp_1').set('If-Match', '"0"').send({ status: 'SUSPENDED' }),
+      request(appWithout)
+        .patch('/v1/empanelments/emp_1')
+        .set('If-Match', '"0"')
+        .send({ status: 'SUSPENDED' }),
     ];
     for (const res of await Promise.all(calls)) {
       expect(res.status).toBe(403);

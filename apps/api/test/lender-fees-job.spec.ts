@@ -76,7 +76,9 @@ describe('P4-09 lender fee reminder sweep', () => {
       const badgeSaysOverdue = toLenderFeeResponse(row, on).overdue;
       const sweepRaised = (await sweepRemindableFees(tx, TENANT, repository, deps, NOW)).tasksRaised > 0;
 
-      expect(sweepRaised, `age ${age} days: badge=${badgeSaysOverdue} sweep=${sweepRaised}`).toBe(badgeSaysOverdue);
+      expect(sweepRaised, `age ${age} days: badge=${badgeSaysOverdue} sweep=${sweepRaised}`).toBe(
+        badgeSaysOverdue,
+      );
       expect(taskPort.commands.length).toBe(badgeSaysOverdue ? 1 : 0);
     }
   });
@@ -124,7 +126,11 @@ describe('P4-09 lender fee reminder sweep', () => {
     await sweepRemindableFees(tx, TENANT, repository, deps, NOW);
     expect(taskPort.commands[0]!.owner).toEqual({ userId: 'usr_ops_priya' });
     // Linked to the case, so the task opens where the work is.
-    expect(taskPort.commands[0]!.linked).toMatchObject({ type: 'LENDER_CASE', id: CASE, branchId: 'brn_mum01' });
+    expect(taskPort.commands[0]!.linked).toMatchObject({
+      type: 'LENDER_CASE',
+      id: CASE,
+      branchId: 'brn_mum01',
+    });
   });
 
   it('TEST-LFEE-036 the title stays inside the task.title CHECK', async () => {

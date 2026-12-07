@@ -5,7 +5,10 @@
 // permission-gated method is refused, retried five times and parked, with every disbursement silently unpriced.
 import type { DomainEventEnvelope, RequestContext, Tx, TxRunner } from '@dsa/contracts';
 import { describe, expect, it } from 'vitest';
-import { commissionAutoContext, createCommissionSubscriber } from '../src/modules/finance/commission-subscriber';
+import {
+  commissionAutoContext,
+  createCommissionSubscriber,
+} from '../src/modules/finance/commission-subscriber';
 import type { CommissionPlanRow, CommissionPlanSlabRow } from '../src/modules/finance/repository';
 import { relayContext } from '../src/modules/platform/outbox-relay';
 import type { ApiDeps } from '../src/modules/types';
@@ -94,7 +97,8 @@ const verifiedEvent = (over: Record<string, unknown> = {}): DomainEventEnvelope 
   }) as DomainEventEnvelope;
 
 /** Exactly what the relay passes its subscribers. */
-const realRelayCtx = (): RequestContext => relayContext(TENANT, 'corr-1', new Date('2026-11-10T09:00:00.000Z'));
+const realRelayCtx = (): RequestContext =>
+  relayContext(TENANT, 'corr-1', new Date('2026-11-10T09:00:00.000Z'));
 
 describe('P2-01 automatic commission on a verified disbursement', () => {
   it('TC-COM-AUTO-01 the relay hands subscribers a principal with no grants at all', () => {
@@ -122,7 +126,12 @@ describe('P2-01 automatic commission on a verified disbursement', () => {
     const grants = commissionAutoContext(realRelayCtx()).principal.grants;
     expect(grants).toEqual([{ code: 'commission.calculate', scope: 'TENANT', branchIds: [] }]);
     // SOD-02 and SOD-04: the automatic path must never carry an approval code.
-    for (const code of ['commission.plan.approve', 'payout.approve', 'payout.disburse', 'payout.record_payment']) {
+    for (const code of [
+      'commission.plan.approve',
+      'payout.approve',
+      'payout.disburse',
+      'payout.record_payment',
+    ]) {
       expect(grants.map((g) => g.code)).not.toContain(code);
     }
   });
@@ -150,9 +159,9 @@ describe('P2-01 automatic commission on a verified disbursement', () => {
   it('TC-COM-AUTO-06 an unpriceable tranche raises, so the event is parked and visible', async () => {
     const { repo, subscriber } = harness();
 
-    await expect(
-      subscriber(realRelayCtx(), verifiedEvent({ productCategory: null })),
-    ).rejects.toThrowError(/productCategory/);
+    await expect(subscriber(realRelayCtx(), verifiedEvent({ productCategory: null }))).rejects.toThrowError(
+      /productCategory/,
+    );
 
     expect(repo.calculations).toHaveLength(0);
   });

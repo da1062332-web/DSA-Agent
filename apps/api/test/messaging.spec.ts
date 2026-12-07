@@ -655,3 +655,27 @@ describe('Module 11: Messaging (MOD-MSG) API Unit & Route Tests', () => {
     });
   });
 });
+
+describe('RBI 101N contact window in the send-guard (from 1 January 2027)', () => {
+  // 2026-12-07; Asia/Kolkata is UTC+5:30.
+  const ist = (h: number, m = 0) => new Date(Date.UTC(2026, 11, 7, h - 6, m + 30));
+
+  it('TEST-MSG-RBI-001 by default a message is held from 19:00 to 09:00 IST and allowed from 09:00 to 18:59', () => {
+    const guard = new SendEligibilityGuard({});
+    expect(guard.isWithinQuietHours(ist(18, 59))).toBe(false);
+    expect(guard.isWithinQuietHours(ist(19, 0))).toBe(true);
+    expect(guard.isWithinQuietHours(ist(20, 30))).toBe(true);
+    expect(guard.isWithinQuietHours(ist(8, 59))).toBe(true);
+    expect(guard.isWithinQuietHours(ist(9, 0))).toBe(false);
+  });
+
+  it('TEST-MSG-RBI-002 a configured window can only add quiet time: one that starts at 22:00 still holds a message at 20:00', () => {
+    const looser = new SendEligibilityGuard({ quietHoursStartHour: 22, quietHoursEndHour: 8 });
+    expect(looser.isWithinQuietHours(ist(20, 0))).toBe(true);
+    expect(looser.isWithinQuietHours(ist(8, 30))).toBe(true);
+    const stricter = new SendEligibilityGuard({ quietHoursStartHour: 18, quietHoursEndHour: 10 });
+    expect(stricter.isWithinQuietHours(ist(18, 30))).toBe(true);
+    expect(stricter.isWithinQuietHours(ist(9, 30))).toBe(true);
+    expect(stricter.isWithinQuietHours(ist(12, 0))).toBe(false);
+  });
+});

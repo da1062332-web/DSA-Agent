@@ -17,7 +17,9 @@ describe('Messaging: simulated provider configuration gate', () => {
   });
 
   it('TEST-MSG-GATE-002 allows the simulated provider in development and test, and it is off by default', () => {
-    expect(loadConfig({ ...base, NODE_ENV: 'development', ENABLE_MOCK_PROVIDERS: 'true' }).ENABLE_MOCK_PROVIDERS).toBe(true);
+    expect(
+      loadConfig({ ...base, NODE_ENV: 'development', ENABLE_MOCK_PROVIDERS: 'true' }).ENABLE_MOCK_PROVIDERS,
+    ).toBe(true);
     expect(loadConfig({ ...base, NODE_ENV: 'test' }).ENABLE_MOCK_PROVIDERS).toBe(false);
   });
 });

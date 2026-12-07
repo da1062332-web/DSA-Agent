@@ -74,8 +74,8 @@ export function PartnerReferralDetail({ leadId }: { leadId: string }) {
         <Stack direction="row" spacing={2} alignItems="center" sx={{ mt: 0.5 }}>
           <Chip size="small" label={r.productCategory} variant="outlined" />
           <Typography variant="body2" color="text.secondary">
-            {displayMobile(r.mobileMasked)} · Submitted {new Date(r.submittedAt).toLocaleDateString('en-IN')} · Last updated{' '}
-            {new Date(r.lastUpdatedAt).toLocaleDateString('en-IN')}
+            {displayMobile(r.mobileMasked)} · Submitted {new Date(r.submittedAt).toLocaleDateString('en-IN')}{' '}
+            · Last updated {new Date(r.lastUpdatedAt).toLocaleDateString('en-IN')}
           </Typography>
         </Stack>
       </Box>

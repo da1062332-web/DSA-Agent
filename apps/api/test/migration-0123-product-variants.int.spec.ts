@@ -74,7 +74,9 @@ afterAll(async () => {
 
 describe('P4-04 TEST-M123 migration 0123 product variants', () => {
   it('TEST-M123-01 the verify script fails before the apply', async () => {
-    expect(failures(await verify())).toContain('application_transfer_detail and application_insurance_line exist');
+    expect(failures(await verify())).toContain(
+      'application_transfer_detail and application_insurance_line exist',
+    );
   });
 
   it('TEST-M123-02 applies, its verify passes, applying again changes nothing, and the existing application reads as FRESH', async () => {
@@ -82,7 +84,10 @@ describe('P4-04 TEST-M123 migration 0123 product variants', () => {
     expect(failures(await verify())).toEqual([]);
     await apply();
     expect(failures(await verify())).toEqual([]);
-    const { rows } = await exec(`select product_variant, top_up_of_application_id from app.loan_application where id = $1`, [APP]);
+    const { rows } = await exec(
+      `select product_variant, top_up_of_application_id from app.loan_application where id = $1`,
+      [APP],
+    );
     expect(rows[0]).toEqual({ product_variant: 'FRESH', top_up_of_application_id: null });
   });
 
@@ -128,8 +133,12 @@ describe('P4-04 TEST-M123 migration 0123 product variants', () => {
     try {
       await api.query('BEGIN');
       await api.query(`SELECT set_config('app.tenant_id', $1, true)`, [env.A.tenantId]);
-      expect((await api.query(`SELECT id FROM app.application_insurance_line`)).rows.map((r) => r.id)).toEqual(['ins_m123_1']);
-      await expect(api.query(`DELETE FROM app.application_insurance_line`)).rejects.toThrow(/permission denied/);
+      expect(
+        (await api.query(`SELECT id FROM app.application_insurance_line`)).rows.map((r) => r.id),
+      ).toEqual(['ins_m123_1']);
+      await expect(api.query(`DELETE FROM app.application_insurance_line`)).rejects.toThrow(
+        /permission denied/,
+      );
       await api.query('ROLLBACK');
       await api.query('BEGIN');
       await api.query(`SELECT set_config('app.tenant_id', $1, true)`, [env.B.tenantId]);
@@ -143,7 +152,9 @@ describe('P4-04 TEST-M123 migration 0123 product variants', () => {
 
   it('TEST-M123-05 the rollback removes the tables and columns, and the migration applies again afterwards', async () => {
     await exec(read(path.join(BATCH, '123.rollback.sql')));
-    expect(failures(await verify())).toContain('application_transfer_detail and application_insurance_line exist');
+    expect(failures(await verify())).toContain(
+      'application_transfer_detail and application_insurance_line exist',
+    );
     const { rows } = await exec(
       `select count(*)::int as n from information_schema.columns
         where table_schema = 'app' and table_name = 'loan_application' and column_name in ('product_variant', 'top_up_of_application_id')`,

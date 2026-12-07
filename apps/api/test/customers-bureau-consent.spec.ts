@@ -111,14 +111,11 @@ describe('P1-05 API-CUST-004: recording a BUREAU_PULL consent over HTTP', () => 
 
   beforeEach(async () => {
     repository = new InMemoryCustomerRepository();
-    const res = await request(getApp())
-      .post('/v1/customers')
-      .set('Idempotency-Key', 'idem_p105_cust')
-      .send({
-        partyType: 'INDIVIDUAL',
-        fullName: 'Rahul Sharma',
-        homeBranchId: 'br_01JTESTBRANCH00000000000001',
-      });
+    const res = await request(getApp()).post('/v1/customers').set('Idempotency-Key', 'idem_p105_cust').send({
+      partyType: 'INDIVIDUAL',
+      fullName: 'Rahul Sharma',
+      homeBranchId: 'br_01JTESTBRANCH00000000000001',
+    });
     customerId = res.body.id;
   });
 

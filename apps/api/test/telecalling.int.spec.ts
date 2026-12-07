@@ -5,7 +5,7 @@
 import type { PermissionCode, PermissionGrant } from '@dsa/contracts';
 import { handoverFollowUpDueAt, istLocalToIso } from '@dsa/contracts';
 import request from 'supertest';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { startIsolationEnv, type IsolationEnv } from '../../../tests/isolation/harness';
 import { createApp } from '../src/app';
 import { fakeAuth, testPrincipal } from './support/fake-auth';
@@ -314,7 +314,9 @@ describe('TEST-LEAD-P301 telecaller flow', () => {
       .send({});
     expect(res.status, JSON.stringify(res.body)).toBe(409);
     expect(res.body.error.code).toBe('INVALID_STATE');
-    expect(res.body.error.details).toEqual([expect.objectContaining({ field: 'ownerUserId', issue: 'NOT_ASSIGNED' })]);
+    expect(res.body.error.details).toEqual([
+      expect.objectContaining({ field: 'ownerUserId', issue: 'NOT_ASSIGNED' }),
+    ]);
   });
 
   it('TEST-LEAD-P301-07 an admin sets up a telecaller queue through the work-queue API, and new leads route to its member', async () => {
@@ -379,41 +381,70 @@ describe('TEST-LEAD-P301 telecaller flow', () => {
   });
 
   it('TEST-LEAD-P301-08 API-LEAD-017 the caller sees the full number to dial; others, closed leads and withdrawn consent do not', async () => {
-    const lead = await createLead({ preferredLanguage: 'MR', pincode: '411045' });
-    expect(lead.ownerUserId).toBe(SNEHA);
-    const sneha = telecallerApp(SNEHA, [MARATHI_QUEUE]);
+    // RBI 101N: the number is shown only between 09:00 and 19:00 in the tenant's time zone, so this runs at noon IST whatever the time of the
+    // run. Only Date is faked, and it keeps moving.
+    vi.useFakeTimers({ toFake: ['Date'], shouldAdvanceTime: true });
+    vi.setSystemTime(new Date('2026-12-07T06:30:00.000Z'));
+    try {
+      const lead = await createLead({ preferredLanguage: 'MR', pincode: '411045' });
+      expect(lead.ownerUserId).toBe(SNEHA);
+      const sneha = telecallerApp(SNEHA, [MARATHI_QUEUE]);
 
-    const shown = await request(sneha).post(`/v1/leads/${lead.id}/phone-reveal`).send({});
-    expect(shown.status, JSON.stringify(shown.body)).toBe(200);
-    expect(shown.headers['cache-control']).toBe('no-store');
-    expect(shown.body.mobile).toMatch(/^\+91\d{10}$/);
-    expect(shown.body.telUri).toBe(`tel:${shown.body.mobile}`);
-    // The lead resource and lists stay masked.
-    const detail = await request(sneha).get(`/v1/leads/${lead.id}`);
-    expect(JSON.stringify(detail.body)).not.toContain(shown.body.mobile.slice(3));
+      const shown = await request(sneha).post(`/v1/leads/${lead.id}/phone-reveal`).send({});
+      expect(shown.status, JSON.stringify(shown.body)).toBe(200);
+      expect(shown.headers['cache-control']).toBe('no-store');
+      expect(shown.body.mobile).toMatch(/^\+91\d{10}$/);
+      expect(shown.body.telUri).toBe(`tel:${shown.body.mobile}`);
+      // The lead resource and lists stay masked.
+      const detail = await request(sneha).get(`/v1/leads/${lead.id}`);
+      expect(JSON.stringify(detail.body)).not.toContain(shown.body.mobile.slice(3));
 
-    // Audited, and the audit never holds the number.
-    const audit = await env.admin.query(
-      `select actor_id, after::text as after from app.audit_event where entity_id = $1 and action = 'lead.phone_revealed'`,
-      [lead.id],
-    );
-    expect(audit.rows).toHaveLength(1);
-    expect(audit.rows[0].actor_id).toBe(SNEHA);
-    expect(audit.rows[0].after).not.toContain(shown.body.mobile.slice(3));
+      // Audited, and the audit never holds the number.
+      const audit = await env.admin.query(
+        `select actor_id, after::text as after from app.audit_event where entity_id = $1 and action = 'lead.phone_revealed'`,
+        [lead.id],
+      );
+      expect(audit.rows).toHaveLength(1);
+      expect(audit.rows[0].actor_id).toBe(SNEHA);
+      expect(audit.rows[0].after).not.toContain(shown.body.mobile.slice(3));
 
-    // Another telecaller does not learn the lead exists.
-    expect(
-      (await request(telecallerApp(AMIT)).post(`/v1/leads/${lead.id}/phone-reveal`).send({})).status,
-    ).toBe(404);
+      // Another telecaller does not learn the lead exists.
+      expect(
+        (await request(telecallerApp(AMIT)).post(`/v1/leads/${lead.id}/phone-reveal`).send({})).status,
+      ).toBe(404);
 
-    // No active contact consent: refused.
-    await env.admin.query(
-      `update app.consent_record set status = 'WITHDRAWN', withdrawn_at = now(), withdrawn_by = 'iso', withdrawal_reason = 'Test'
+      // No active contact consent: refused.
+      await env.admin.query(
+        `update app.consent_record set status = 'WITHDRAWN', withdrawn_at = now(), withdrawn_by = 'iso', withdrawal_reason = 'Test'
         where subject_type = 'LEAD' and subject_id = $1 and status = 'ACTIVE'`,
-      [lead.id],
-    );
-    const noConsent = await request(sneha).post(`/v1/leads/${lead.id}/phone-reveal`).send({});
-    expect(noConsent.status).toBe(422);
-    expect(noConsent.body.error.code).toBe('CONSENT_REQUIRED');
+        [lead.id],
+      );
+      const noConsent = await request(sneha).post(`/v1/leads/${lead.id}/phone-reveal`).send({});
+      expect(noConsent.status).toBe(422);
+      expect(noConsent.body.error.code).toBe('CONSENT_REQUIRED');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('TEST-LEAD-RBI-001 RBI 101N: at 20:00 IST the number is not shown (409 OUTSIDE_CONTACT_HOURS) and nothing is audited', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], shouldAdvanceTime: true });
+    vi.setSystemTime(new Date('2026-12-07T06:30:00.000Z'));
+    try {
+      const lead = await createLead({ preferredLanguage: 'MR', pincode: '411046' });
+      const sneha = telecallerApp(SNEHA, [MARATHI_QUEUE]);
+      vi.setSystemTime(new Date('2026-12-07T14:30:00.000Z')); // 20:00 in Asia/Kolkata
+      const late = await request(sneha).post(`/v1/leads/${lead.id}/phone-reveal`).send({});
+      expect(late.status, JSON.stringify(late.body)).toBe(409);
+      expect(late.body.error.details[0].issue).toBe('OUTSIDE_CONTACT_HOURS');
+      expect(JSON.stringify(late.body)).not.toMatch(/\+91\d{10}/);
+      const audit = await env.admin.query(
+        `select count(*)::int as n from app.audit_event where entity_id = $1 and action = 'lead.phone_revealed'`,
+        [lead.id],
+      );
+      expect(audit.rows[0].n).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

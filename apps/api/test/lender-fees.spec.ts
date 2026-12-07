@@ -2,7 +2,14 @@
 // The rules worth pinning here are the ones a screen cannot show you: what a dated status does without its date,
 // what a stale If-Match does, which day a fee counts as overdue on, and that the lender's receipt reference never
 // reaches an audit payload.
-import { AppError, type AuditEventInput, type PermissionCode, type RequestContext, type Tx, type TxRunner } from '@dsa/contracts';
+import {
+  AppError,
+  type AuditEventInput,
+  type PermissionCode,
+  type RequestContext,
+  type Tx,
+  type TxRunner,
+} from '@dsa/contracts';
 import { describe, expect, it } from 'vitest';
 import { InMemoryLenderFeeRepository } from '../src/modules/origination/lender-cases/fees-repository';
 import { LenderFeeService } from '../src/modules/origination/lender-cases/fees-service';
@@ -196,18 +203,18 @@ describe('P4-09 lender fee tracking', () => {
   it('TEST-LFEE-011 a stale If-Match is a version conflict, not a silent overwrite', async () => {
     const { service, repo } = build();
     const row = seed(repo, { lock_version: 3 });
-    await expect(
-      service.updateFee(ctx(), CASE, row.id, { status: 'WAIVED' }, 2),
-    ).rejects.toMatchObject({ code: 'VERSION_CONFLICT' });
+    await expect(service.updateFee(ctx(), CASE, row.id, { status: 'WAIVED' }, 2)).rejects.toMatchObject({
+      code: 'VERSION_CONFLICT',
+    });
   });
 
   it('TEST-LFEE-012 a fee that hangs off another case is 404 on this case path', async () => {
     const { service, repo } = build();
     const row = seed(repo, { lender_case_id: OTHER_CASE });
     // The route names the case; answering anything but 404 would tell the caller about an id it was not given.
-    await expect(
-      service.updateFee(ctx(), CASE, row.id, { status: 'WAIVED' }, 0),
-    ).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    await expect(service.updateFee(ctx(), CASE, row.id, { status: 'WAIVED' }, 0)).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
   });
 
   it('TEST-LFEE-013 marking a fee paid moves it and keeps the date it actually moved on', async () => {
@@ -258,9 +265,9 @@ describe('P4-09 lender fee tracking', () => {
     const row = seed(repo, { status: 'PAID', paid_on: new Date(2026, 11, 8) });
     // WAIVED is for a fee that was never paid. Money that moved and came back is REFUNDED, which is what the rule
     // pushes the user towards rather than letting a paid fee quietly lose its date.
-    await expect(
-      service.updateFee(ctx(), CASE, row.id, { status: 'WAIVED' }, 0),
-    ).rejects.toMatchObject({ code: 'VALIDATION_ERROR' });
+    await expect(service.updateFee(ctx(), CASE, row.id, { status: 'WAIVED' }, 0)).rejects.toMatchObject({
+      code: 'VALIDATION_ERROR',
+    });
   });
 
   it('TEST-LFEE-017 a fee moved back to EXPECTED is chased again', async () => {

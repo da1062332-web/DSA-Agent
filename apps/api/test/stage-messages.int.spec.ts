@@ -63,7 +63,7 @@ const timeout = () => Object.assign(new Error('The operation timed out'), { name
 const smsCalls = () => sent.filter((s) => s.url.includes('twilio.com'));
 const emailCalls = () => sent.filter((s) => s.url.includes('resend.com'));
 
-/** A time zone where it is `hour` o'clock now, so the quiet hours (21:00 to 09:00 local) are or are not in force as a test needs. */
+/** A time zone where it is `hour` o'clock now, so the quiet hours (19:00 to 09:00 local) are or are not in force as a test needs. */
 function zoneAt(hour: number): string {
   const utcHour = new Date().getUTCHours();
   const offset = ((((hour - utcHour + 12) % 24) + 24) % 24) - 12;

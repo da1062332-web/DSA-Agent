@@ -621,7 +621,12 @@ describe('Module 18 — Lender Cases (MOD-LCS)', () => {
     it('TEST-LCS-AUD-01 fails closed with 503 when no ConsentPort is wired, and builds nothing', async () => {
       const app = createTestApp({
         auth: fakeAuth(principalA),
-        deps: { txRunner: inMemoryTxRunner, applicationPort, taskPort, lenderCaseRepository: repository } as any,
+        deps: {
+          txRunner: inMemoryTxRunner,
+          applicationPort,
+          taskPort,
+          lenderCaseRepository: repository,
+        } as any,
       });
       const caseId = await newCase(app);
       const pkgRes = await request(app).post(`/v1/lender-cases/${caseId}/package`).send({ freeze: true });
@@ -631,7 +636,8 @@ describe('Module 18 — Lender Cases (MOD-LCS)', () => {
     });
 
     it('TEST-LCS-AUD-02 a consent for another lender does not allow sharing with this one', async () => {
-      for (const [key, c] of consentPort.consents) if (c.purposeTarget === lenderId1) consentPort.consents.delete(key);
+      for (const [key, c] of consentPort.consents)
+        if (c.purposeTarget === lenderId1) consentPort.consents.delete(key);
       const app = getApp();
       const caseId = await newCase(app);
       const pkgRes = await request(app).post(`/v1/lender-cases/${caseId}/package`).send({ freeze: true });
@@ -831,7 +837,10 @@ describe('Module 18 — Lender Cases (MOD-LCS)', () => {
 
       const res = await request(app)
         .post(`/v1/lender-queries/${queryId}/responses`)
-        .send({ text: 'Uploaded', documentReferences: ['doc_01JTESTDOC00000000000001', 'doc_01JTESTDOC00000000000001'] });
+        .send({
+          text: 'Uploaded',
+          documentReferences: ['doc_01JTESTDOC00000000000001', 'doc_01JTESTDOC00000000000001'],
+        });
 
       expect(res.status).toBe(200);
       const responsePkg = [...repository.packages.values()].find((p) => p.kind === 'QUERY_RESPONSE')!;

@@ -1,7 +1,12 @@
 // P3-02 web push, unit level (owner: Dipanshu). The request checks that run before any database call, the push config, who is told
 // about which event and what the payload says, and the web-push outcome mapping. Storage, limits and exactly-once sending against a
 // real database are in push.int.spec.ts.
-import { ErrorEnvelope, PushPayloadSchema, type DomainEventEnvelope, type RequestContext } from '@dsa/contracts';
+import {
+  ErrorEnvelope,
+  PushPayloadSchema,
+  type DomainEventEnvelope,
+  type RequestContext,
+} from '@dsa/contracts';
 import request from 'supertest';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createPushSubscriber, pushNoticesFor } from '../src/modules/crm/notifications/push/push-subscriber';
@@ -67,7 +72,10 @@ describe('P3-02 push: routes before the database', () => {
       { endpoint: 'not a url', keys: KEYS },
     ];
     for (const body of bodies) {
-      const res = await request(app()).post('/v1/me/push-subscriptions').set('Idempotency-Key', 'idem-push-0001').send(body);
+      const res = await request(app())
+        .post('/v1/me/push-subscriptions')
+        .set('Idempotency-Key', 'idem-push-0001')
+        .send(body);
       expect(res.status, JSON.stringify(body)).toBe(422);
       expect(code(res)).toBe('VALIDATION_ERROR');
     }
@@ -96,7 +104,10 @@ describe('P3-02 push: who is told and what it says', () => {
   };
 
   it('TEST-PUSH-006 a lead assigned to a person pushes to them; a lead routed to a queue pushes to nobody', async () => {
-    const [n] = await pushNoticesFor(event('lead.assigned', { ownerUserId: 'usr_rm', fullName: 'Sunita Synthetic' }), noLookup);
+    const [n] = await pushNoticesFor(
+      event('lead.assigned', { ownerUserId: 'usr_rm', fullName: 'Sunita Synthetic' }),
+      noLookup,
+    );
     expect(n!.userId).toBe('usr_rm');
     expect(n!.payload.deepLink).toBe('/leads/lead_1');
     expect(PushPayloadSchema.parse(n!.payload)).toBeTruthy();
@@ -106,12 +117,21 @@ describe('P3-02 push: who is told and what it says', () => {
 
   it('TEST-PUSH-007 a lender case status change pushes to the application RM; a new DRAFT or an unchanged status does not', async () => {
     const lookup = vi.fn(async () => 'usr_rm');
-    const data = { lenderCaseId: 'lcs_1', applicationId: 'app_1', fromStatus: 'SUBMITTED', toStatus: 'SANCTIONED' };
+    const data = {
+      lenderCaseId: 'lcs_1',
+      applicationId: 'app_1',
+      fromStatus: 'SUBMITTED',
+      toStatus: 'SANCTIONED',
+    };
     const [n] = await pushNoticesFor(event('lender_case.state_changed', data, 'lcs_1'), lookup);
     expect(lookup).toHaveBeenCalledWith('app_1');
     expect(n).toMatchObject({
       userId: 'usr_rm',
-      payload: { title: 'Lender case update', body: 'A lender case moved to sanctioned.', deepLink: '/applications/app_1' },
+      payload: {
+        title: 'Lender case update',
+        body: 'A lender case moved to sanctioned.',
+        deepLink: '/applications/app_1',
+      },
     });
     for (const d of [
       { ...data, fromStatus: null, toStatus: 'DRAFT' },
@@ -130,7 +150,10 @@ describe('P3-02 push: who is told and what it says', () => {
       ['lead.created', { leadId: 'lead_1', branchId: 'br_1', ownerUserId: 'usr_rm', ownerQueueId: null }],
     ] as const) {
       const notices = await pushNoticesFor(event(type, data), noLookup);
-      expect(notices.map((n) => n.userId), type).toEqual(['usr_rm']);
+      expect(
+        notices.map((n) => n.userId),
+        type,
+      ).toEqual(['usr_rm']);
       expect(notices[0]!.payload.deepLink).toBe('/leads/lead_1');
     }
     for (const [type, data] of [
@@ -144,16 +167,28 @@ describe('P3-02 push: who is told and what it says', () => {
   it('TEST-PUSH-011 a lender case event that names no application finds it from the case', async () => {
     const caseApp = vi.fn(async () => 'app_1');
     const data = { lenderCaseId: 'lcs_1', fromStatus: 'PACKAGE_READY', toStatus: 'SUBMITTED' };
-    const [n] = await pushNoticesFor(event('lender_case.state_changed', data, 'lcs_1'), async () => 'usr_rm', caseApp);
+    const [n] = await pushNoticesFor(
+      event('lender_case.state_changed', data, 'lcs_1'),
+      async () => 'usr_rm',
+      caseApp,
+    );
     expect(caseApp).toHaveBeenCalledWith('lcs_1');
-    expect(n).toMatchObject({ userId: 'usr_rm', payload: { deepLink: '/applications/app_1', tag: 'lender-case-lcs_1' } });
-    expect(await pushNoticesFor(event('lender_case.state_changed', data, 'lcs_1'), noLookup, async () => null)).toEqual([]);
+    expect(n).toMatchObject({
+      userId: 'usr_rm',
+      payload: { deepLink: '/applications/app_1', tag: 'lender-case-lcs_1' },
+    });
+    expect(
+      await pushNoticesFor(event('lender_case.state_changed', data, 'lcs_1'), noLookup, async () => null),
+    ).toEqual([]);
   });
 
   it('TEST-PUSH-008 other events push nothing, and with push off the subscriber touches nothing', async () => {
     expect(await pushNoticesFor(event('task.created', { ownerUserId: 'usr_rm' }), noLookup)).toEqual([]);
     const withTenantTx = vi.fn();
-    const sub = createPushSubscriber({ txRunner: { withTenantTx } as never, ids: { next: () => 'pdl_1' } }, null);
+    const sub = createPushSubscriber(
+      { txRunner: { withTenantTx } as never, ids: { next: () => 'pdl_1' } },
+      null,
+    );
     await sub({} as RequestContext, event('lead.assigned', { ownerUserId: 'usr_rm' }));
     expect(withTenantTx).not.toHaveBeenCalled();
   });

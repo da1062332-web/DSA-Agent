@@ -53,9 +53,16 @@ function sinks() {
 }
 
 const as = (tenantId: string, ...codes: PermissionCode[]) =>
-  testPrincipal({ tenantId, grants: codes.map((code) => ({ code, scope: 'TENANT' as const, branchIds: [] })) });
+  testPrincipal({
+    tenantId,
+    grants: codes.map((code) => ({ code, scope: 'TENANT' as const, branchIds: [] })),
+  });
 
-function appFor(principal: ReturnType<typeof testPrincipal>, repo: InMemoryStatusLinkRepository, audit: AuditPort) {
+function appFor(
+  principal: ReturnType<typeof testPrincipal>,
+  repo: InMemoryStatusLinkRepository,
+  audit: AuditPort,
+) {
   return createTestApp({
     auth: fakeAuth(principal),
     deps: {
@@ -96,7 +103,13 @@ describe('TEST-STATUS-01 status link token', () => {
   });
 
   it('TEST-STATUS-01 a document link, signed with the same secret, is never accepted as a status link', () => {
-    const documentLink = new FileLinkSigner(SECRET).sign({ t: TENANT_A, k: 'v', i: 'dver_1', d: 'inline', e: claims.e });
+    const documentLink = new FileLinkSigner(SECRET).sign({
+      t: TENANT_A,
+      k: 'v',
+      i: 'dver_1',
+      d: 'inline',
+      e: claims.e,
+    });
     expect(signer.verify(documentLink, NOW_S())).toBeNull();
   });
 });
@@ -137,7 +150,9 @@ describe('TEST-STATUS-02 stage labels', () => {
 describe('TEST-STATUS-03 the staff route creates the link (POST /v1/applications/{id}/status-link)', () => {
   it('TEST-STATUS-03 a caller without application.read is refused with 403', async () => {
     const { auditPort } = sinks();
-    const res = await request(appFor(as(TENANT_A), appRepo(), auditPort)).post(`/v1/applications/${APP}/status-link`);
+    const res = await request(appFor(as(TENANT_A), appRepo(), auditPort)).post(
+      `/v1/applications/${APP}/status-link`,
+    );
     expect(res.status).toBe(403);
     expect(ErrorEnvelope.parse(res.body).error.code).toBe('FORBIDDEN');
   });
@@ -181,7 +196,14 @@ describe('TEST-STATUS-04 the customer view (GET /public/v1/status/{token})', () 
     expect(res.body.pendingDocuments).toEqual([{ name: 'Salary slip', status: 'PENDING', label: 'Pending' }]);
     expect(res.body.lastUpdated).toBe('2026-11-26');
     expect(res.body.progress).toEqual({
-      steps: ['Application started', 'Under processing', 'Under review', 'Submitted to lender', 'Approved', 'Disbursed'],
+      steps: [
+        'Application started',
+        'Under processing',
+        'Under review',
+        'Submitted to lender',
+        'Approved',
+        'Disbursed',
+      ],
       currentIndex: 1,
       closed: false,
     });
@@ -227,7 +249,13 @@ describe('TEST-STATUS-04 the customer view (GET /public/v1/status/{token})', () 
   it('TEST-STATUS-04 a document link is refused on the status route', async () => {
     const { auditPort } = sinks();
     const app = appFor(as(TENANT_A), appRepo(), auditPort);
-    const documentLink = new FileLinkSigner(SECRET).sign({ t: TENANT_A, k: 'v', i: 'dver_1', d: 'inline', e: NOW_S() + 3600 });
+    const documentLink = new FileLinkSigner(SECRET).sign({
+      t: TENANT_A,
+      k: 'v',
+      i: 'dver_1',
+      d: 'inline',
+      e: NOW_S() + 3600,
+    });
     const res = await request(app).get(`/public/v1/status/${documentLink}`);
     expect(res.status).toBe(410);
   });
@@ -254,7 +282,9 @@ describe('TEST-STATUS-06 the application details and the pending documents', () 
     const created = await request(appFor(as(TENANT_A, 'application.read'), repo, auditPort)).post(
       `/v1/applications/${APP}/status-link`,
     );
-    const view = await request(appFor(as(TENANT_A), repo, auditPort)).get(`/public/v1/status/${issueFor(APP)}`);
+    const view = await request(appFor(as(TENANT_A), repo, auditPort)).get(
+      `/public/v1/status/${issueFor(APP)}`,
+    );
     expect(view.status).toBe(200);
     expect(view.body.application.reference).toBe(created.body.reference);
     expect(view.body.application.loanType).toBe('Home loan');
@@ -274,14 +304,22 @@ describe('TEST-STATUS-06 the application details and the pending documents', () 
     const repo = new InMemoryStatusLinkRepository();
     repo.add(
       TENANT_A,
-      { id: APP, status: 'UNDER_REVIEW', productCategory: 'PL', appliedOn: '2026-11-03', lastChangedAt: '2026-11-26T09:30:00.000Z' },
+      {
+        id: APP,
+        status: 'UNDER_REVIEW',
+        productCategory: 'PL',
+        appliedOn: '2026-11-03',
+        lastChangedAt: '2026-11-26T09:30:00.000Z',
+      },
       [
         { name: 'Bank statement', status: 'REJECTED' },
         { name: 'Income proof (Co-applicant)', status: 'EXPIRED' },
         { name: 'PAN card', status: 'PENDING' },
       ],
     );
-    const res = await request(appFor(as(TENANT_A), repo, auditPort)).get(`/public/v1/status/${issueFor(APP)}`);
+    const res = await request(appFor(as(TENANT_A), repo, auditPort)).get(
+      `/public/v1/status/${issueFor(APP)}`,
+    );
     expect(res.body.pendingDocuments).toEqual([
       { name: 'Bank statement', status: 'REJECTED', label: 'Resubmit required' },
       { name: 'Income proof (Co-applicant)', status: 'EXPIRED', label: 'Renewal required' },
@@ -294,10 +332,18 @@ describe('TEST-STATUS-06 the application details and the pending documents', () 
     const repo = new InMemoryStatusLinkRepository();
     repo.add(
       TENANT_A,
-      { id: APP, status: 'REJECTED', productCategory: 'ZZ', appliedOn: '2026-11-03', lastChangedAt: '2026-11-26T09:30:00.000Z' },
+      {
+        id: APP,
+        status: 'REJECTED',
+        productCategory: 'ZZ',
+        appliedOn: '2026-11-03',
+        lastChangedAt: '2026-11-26T09:30:00.000Z',
+      },
       [],
     );
-    const res = await request(appFor(as(TENANT_A), repo, auditPort)).get(`/public/v1/status/${issueFor(APP)}`);
+    const res = await request(appFor(as(TENANT_A), repo, auditPort)).get(
+      `/public/v1/status/${issueFor(APP)}`,
+    );
     expect(res.body.stage).toBe('Closed');
     expect(res.body.pendingDocuments).toEqual([]);
     expect(res.body.application.loanType).toBe('Loan');

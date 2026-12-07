@@ -30,9 +30,15 @@ const ctx = (grants: PermissionCode[] = ['payout.disburse']): RequestContext => 
   now: new Date('2026-12-01T09:00:00.000Z'),
 });
 
-const GOOD = { accountHolderName: 'Rakesh Sharma', accountNumber: '912010033445566', ifscCode: 'HDFC0001234' };
+const GOOD = {
+  accountHolderName: 'Rakesh Sharma',
+  accountNumber: '912010033445566',
+  ifscCode: 'HDFC0001234',
+};
 
-const payout = (over: Partial<PayoutRequestRow> & { id: string; connector_id: string }): PayoutRequestRow => ({
+const payout = (
+  over: Partial<PayoutRequestRow> & { id: string; connector_id: string },
+): PayoutRequestRow => ({
   tenant_id: TENANT,
   origin: 'COMMISSION',
   status: 'APPROVED',
@@ -77,9 +83,9 @@ describe('P3-04 the NEFT batch formatter', () => {
 
   it('TEST-PAY-0142-02 refuses to write anything at all when a payee is unresolved', () => {
     // Not a blank cell, not a placeholder: no file. A caller that forgets to validate still cannot produce one.
-    expect(() => formatNeftBatchFile('pbt_1', [record(), record({ id: 'pay_2', beneficiary: null })])).toThrow(
-      /Refusing to write a NEFT file/,
-    );
+    expect(() =>
+      formatNeftBatchFile('pbt_1', [record(), record({ id: 'pay_2', beneficiary: null })]),
+    ).toThrow(/Refusing to write a NEFT file/);
   });
 
   it('TEST-PAY-0142-03 names every reason at once, so finance fixes them in one pass', () => {
@@ -149,7 +155,10 @@ describe('P3-04 createPayoutBatch resolves every payee before writing a file', (
   };
 
   it('TEST-PAY-0142-08 writes the file when every payee has an approved bank account', async () => {
-    const { repo, service, port } = build({ con_1: GOOD, con_2: { ...GOOD, accountNumber: '912010099887766' } });
+    const { repo, service, port } = build({
+      con_1: GOOD,
+      con_2: { ...GOOD, accountNumber: '912010099887766' },
+    });
     await repo.insertPayoutRequest(tx, payout({ id: 'pay_1', connector_id: 'con_1', total: '5000.00' }));
     await repo.insertPayoutRequest(tx, payout({ id: 'pay_2', connector_id: 'con_2', total: '7500.00' }));
 

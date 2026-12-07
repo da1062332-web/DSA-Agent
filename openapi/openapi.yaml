@@ -89298,6 +89298,1339 @@ paths:
                       - retryable
                 required:
                   - error
+  /v1/connectors/{id}/compliance-records:
+    post:
+      operationId: CON-POST-CONNECTORS-BY-ID-COMPLIANCE-RECORDS
+      summary: POST /v1/connectors/:id/compliance-records (record the signed undertaking, a certification or a training)
+      tags:
+        - MOD-CON Connectors
+      parameters:
+        - schema:
+            type: string
+          required: true
+          name: id
+          in: path
+        - schema:
+            type: string
+            pattern: ^[A-Za-z0-9_-]{8,128}$
+          required: true
+          name: Idempotency-Key
+          in: header
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - type: object
+                  properties:
+                    kind:
+                      type: string
+                      enum:
+                        - UNDERTAKING
+                    documentVersion:
+                      type: string
+                    signedOn:
+                      type: string
+                      pattern: ^\d{4}-\d{2}-\d{2}$
+                    evidenceRef:
+                      type: string
+                      minLength: 3
+                      maxLength: 512
+                  required:
+                    - kind
+                    - documentVersion
+                    - signedOn
+                    - evidenceRef
+                  additionalProperties: false
+                - type: object
+                  properties:
+                    kind:
+                      type: string
+                      enum:
+                        - CERTIFICATION
+                    certificationType:
+                      type: string
+                      minLength: 2
+                      maxLength: 120
+                    issuer:
+                      type: string
+                      minLength: 2
+                      maxLength: 120
+                    certificateNumber:
+                      type: string
+                      minLength: 2
+                      maxLength: 60
+                    issuedOn:
+                      type: string
+                      pattern: ^\d{4}-\d{2}-\d{2}$
+                    validTo:
+                      type: string
+                      pattern: ^\d{4}-\d{2}-\d{2}$
+                    evidenceRef:
+                      type: string
+                      minLength: 3
+                      maxLength: 512
+                  required:
+                    - kind
+                    - certificationType
+                    - issuer
+                    - certificateNumber
+                    - issuedOn
+                    - validTo
+                    - evidenceRef
+                  additionalProperties: false
+                - type: object
+                  properties:
+                    kind:
+                      type: string
+                      enum:
+                        - TRAINING
+                    courseName:
+                      type: string
+                      minLength: 2
+                      maxLength: 160
+                    completedOn:
+                      type: string
+                      pattern: ^\d{4}-\d{2}-\d{2}$
+                    evidenceRef:
+                      type: string
+                      minLength: 3
+                      maxLength: 512
+                  required:
+                    - kind
+                    - courseName
+                    - completedOn
+                    - evidenceRef
+                  additionalProperties: false
+      responses:
+        "201":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                    pattern: ^ccr_[0-9A-HJKMNP-TV-Z]{26}$
+                  connectorId:
+                    type: string
+                    pattern: ^con_[0-9A-HJKMNP-TV-Z]{26}$
+                  kind:
+                    type: string
+                    enum:
+                      - UNDERTAKING
+                      - CERTIFICATION
+                      - TRAINING
+                  documentVersion:
+                    type:
+                      - string
+                      - "null"
+                  signedOn:
+                    type:
+                      - string
+                      - "null"
+                  certificationType:
+                    type:
+                      - string
+                      - "null"
+                  issuer:
+                    type:
+                      - string
+                      - "null"
+                  certificateNumber:
+                    type:
+                      - string
+                      - "null"
+                  issuedOn:
+                    type:
+                      - string
+                      - "null"
+                  validTo:
+                    type:
+                      - string
+                      - "null"
+                  courseName:
+                    type:
+                      - string
+                      - "null"
+                  completedOn:
+                    type:
+                      - string
+                      - "null"
+                  evidenceRef:
+                    type: string
+                  recordedBy:
+                    type: string
+                  recordedAt:
+                    type: string
+                    format: date-time
+                required:
+                  - id
+                  - connectorId
+                  - kind
+                  - documentVersion
+                  - signedOn
+                  - certificationType
+                  - issuer
+                  - certificateNumber
+                  - issuedOn
+                  - validTo
+                  - courseName
+                  - completedOn
+                  - evidenceRef
+                  - recordedBy
+                  - recordedAt
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "403":
+          description: Missing permission
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "404":
+          description: Not found, or outside the caller tenant or scope
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "409":
+          description: Conflict (version, state or idempotency)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "422":
+          description: Validation failed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+  /v1/connectors/{id}/compliance:
+    get:
+      operationId: CON-GET-CONNECTORS-BY-ID-COMPLIANCE
+      summary: GET /v1/connectors/:id/compliance (the connector's compliance records and what it still lacks)
+      tags:
+        - MOD-CON Connectors
+      parameters:
+        - schema:
+            type: string
+          required: true
+          name: id
+          in: path
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  connectorId:
+                    type: string
+                    pattern: ^con_[0-9A-HJKMNP-TV-Z]{26}$
+                  undertaking:
+                    type:
+                      - object
+                      - "null"
+                    properties:
+                      id:
+                        type: string
+                        pattern: ^ccr_[0-9A-HJKMNP-TV-Z]{26}$
+                      connectorId:
+                        type: string
+                        pattern: ^con_[0-9A-HJKMNP-TV-Z]{26}$
+                      kind:
+                        type: string
+                        enum:
+                          - UNDERTAKING
+                          - CERTIFICATION
+                          - TRAINING
+                      documentVersion:
+                        type:
+                          - string
+                          - "null"
+                      signedOn:
+                        type:
+                          - string
+                          - "null"
+                      certificationType:
+                        type:
+                          - string
+                          - "null"
+                      issuer:
+                        type:
+                          - string
+                          - "null"
+                      certificateNumber:
+                        type:
+                          - string
+                          - "null"
+                      issuedOn:
+                        type:
+                          - string
+                          - "null"
+                      validTo:
+                        type:
+                          - string
+                          - "null"
+                      courseName:
+                        type:
+                          - string
+                          - "null"
+                      completedOn:
+                        type:
+                          - string
+                          - "null"
+                      evidenceRef:
+                        type: string
+                      recordedBy:
+                        type: string
+                      recordedAt:
+                        type: string
+                        format: date-time
+                    required:
+                      - id
+                      - connectorId
+                      - kind
+                      - documentVersion
+                      - signedOn
+                      - certificationType
+                      - issuer
+                      - certificateNumber
+                      - issuedOn
+                      - validTo
+                      - courseName
+                      - completedOn
+                      - evidenceRef
+                      - recordedBy
+                      - recordedAt
+                  certification:
+                    type:
+                      - object
+                      - "null"
+                    properties:
+                      id:
+                        type: string
+                        pattern: ^ccr_[0-9A-HJKMNP-TV-Z]{26}$
+                      connectorId:
+                        type: string
+                        pattern: ^con_[0-9A-HJKMNP-TV-Z]{26}$
+                      kind:
+                        type: string
+                        enum:
+                          - UNDERTAKING
+                          - CERTIFICATION
+                          - TRAINING
+                      documentVersion:
+                        type:
+                          - string
+                          - "null"
+                      signedOn:
+                        type:
+                          - string
+                          - "null"
+                      certificationType:
+                        type:
+                          - string
+                          - "null"
+                      issuer:
+                        type:
+                          - string
+                          - "null"
+                      certificateNumber:
+                        type:
+                          - string
+                          - "null"
+                      issuedOn:
+                        type:
+                          - string
+                          - "null"
+                      validTo:
+                        type:
+                          - string
+                          - "null"
+                      courseName:
+                        type:
+                          - string
+                          - "null"
+                      completedOn:
+                        type:
+                          - string
+                          - "null"
+                      evidenceRef:
+                        type: string
+                      recordedBy:
+                        type: string
+                      recordedAt:
+                        type: string
+                        format: date-time
+                    required:
+                      - id
+                      - connectorId
+                      - kind
+                      - documentVersion
+                      - signedOn
+                      - certificationType
+                      - issuer
+                      - certificateNumber
+                      - issuedOn
+                      - validTo
+                      - courseName
+                      - completedOn
+                      - evidenceRef
+                      - recordedBy
+                      - recordedAt
+                  training:
+                    type:
+                      - object
+                      - "null"
+                    properties:
+                      id:
+                        type: string
+                        pattern: ^ccr_[0-9A-HJKMNP-TV-Z]{26}$
+                      connectorId:
+                        type: string
+                        pattern: ^con_[0-9A-HJKMNP-TV-Z]{26}$
+                      kind:
+                        type: string
+                        enum:
+                          - UNDERTAKING
+                          - CERTIFICATION
+                          - TRAINING
+                      documentVersion:
+                        type:
+                          - string
+                          - "null"
+                      signedOn:
+                        type:
+                          - string
+                          - "null"
+                      certificationType:
+                        type:
+                          - string
+                          - "null"
+                      issuer:
+                        type:
+                          - string
+                          - "null"
+                      certificateNumber:
+                        type:
+                          - string
+                          - "null"
+                      issuedOn:
+                        type:
+                          - string
+                          - "null"
+                      validTo:
+                        type:
+                          - string
+                          - "null"
+                      courseName:
+                        type:
+                          - string
+                          - "null"
+                      completedOn:
+                        type:
+                          - string
+                          - "null"
+                      evidenceRef:
+                        type: string
+                      recordedBy:
+                        type: string
+                      recordedAt:
+                        type: string
+                        format: date-time
+                    required:
+                      - id
+                      - connectorId
+                      - kind
+                      - documentVersion
+                      - signedOn
+                      - certificationType
+                      - issuer
+                      - certificateNumber
+                      - issuedOn
+                      - validTo
+                      - courseName
+                      - completedOn
+                      - evidenceRef
+                      - recordedBy
+                      - recordedAt
+                  activeAgreement:
+                    type:
+                      - object
+                      - "null"
+                    properties:
+                      id:
+                        type: string
+                        pattern: ^cag_[0-9A-HJKMNP-TV-Z]{26}$
+                      validFrom:
+                        type: string
+                        format: date-time
+                      validTo:
+                        type: string
+                        format: date-time
+                      permittedProducts:
+                        type: array
+                        items:
+                          type: string
+                    required:
+                      - id
+                      - validFrom
+                      - validTo
+                      - permittedProducts
+                  gaps:
+                    type: array
+                    items:
+                      type: string
+                      enum:
+                        - UNDERTAKING
+                        - ACTIVE_AGREEMENT
+                        - CERTIFICATION
+                        - CERTIFICATION_EXPIRED
+                        - TRAINING
+                  activationBlockers:
+                    type: array
+                    items:
+                      type: string
+                      enum:
+                        - UNDERTAKING
+                        - ACTIVE_AGREEMENT
+                        - CERTIFICATION
+                        - CERTIFICATION_EXPIRED
+                        - TRAINING
+                  history:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                          pattern: ^ccr_[0-9A-HJKMNP-TV-Z]{26}$
+                        connectorId:
+                          type: string
+                          pattern: ^con_[0-9A-HJKMNP-TV-Z]{26}$
+                        kind:
+                          type: string
+                          enum:
+                            - UNDERTAKING
+                            - CERTIFICATION
+                            - TRAINING
+                        documentVersion:
+                          type:
+                            - string
+                            - "null"
+                        signedOn:
+                          type:
+                            - string
+                            - "null"
+                        certificationType:
+                          type:
+                            - string
+                            - "null"
+                        issuer:
+                          type:
+                            - string
+                            - "null"
+                        certificateNumber:
+                          type:
+                            - string
+                            - "null"
+                        issuedOn:
+                          type:
+                            - string
+                            - "null"
+                        validTo:
+                          type:
+                            - string
+                            - "null"
+                        courseName:
+                          type:
+                            - string
+                            - "null"
+                        completedOn:
+                          type:
+                            - string
+                            - "null"
+                        evidenceRef:
+                          type: string
+                        recordedBy:
+                          type: string
+                        recordedAt:
+                          type: string
+                          format: date-time
+                      required:
+                        - id
+                        - connectorId
+                        - kind
+                        - documentVersion
+                        - signedOn
+                        - certificationType
+                        - issuer
+                        - certificateNumber
+                        - issuedOn
+                        - validTo
+                        - courseName
+                        - completedOn
+                        - evidenceRef
+                        - recordedBy
+                        - recordedAt
+                required:
+                  - connectorId
+                  - undertaking
+                  - certification
+                  - training
+                  - activeAgreement
+                  - gaps
+                  - activationBlockers
+                  - history
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "403":
+          description: Missing permission
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "404":
+          description: Not found, or outside the caller tenant or scope
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "409":
+          description: Conflict (version, state or idempotency)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "422":
+          description: Validation failed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+  /v1/connectors/dsa-list:
+    get:
+      operationId: CON-GET-CONNECTORS-DSA-LIST
+      summary: "GET /v1/connectors/dsa-list (the DSA list for lenders: agreement, undertaking, certification, training)"
+      tags:
+        - MOD-CON Connectors
+      parameters:
+        - schema:
+            type: string
+            enum:
+              - DRAFT
+              - PENDING_VERIFICATION
+              - ACTIVE
+              - SUSPENDED
+              - TERMINATED
+          required: false
+          name: status
+          in: query
+        - schema:
+            type: string
+            maxLength: 200
+          required: false
+          name: cursor
+          in: query
+        - schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 200
+          required: false
+          name: limit
+          in: query
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        connectorId:
+                          type: string
+                          pattern: ^con_[0-9A-HJKMNP-TV-Z]{26}$
+                        legalName:
+                          type: string
+                        connectorType:
+                          type: string
+                        status:
+                          type: string
+                        primaryBranchId:
+                          type: string
+                        agreementValidFrom:
+                          type:
+                            - string
+                            - "null"
+                          format: date-time
+                        agreementValidTo:
+                          type:
+                            - string
+                            - "null"
+                          format: date-time
+                        permittedProducts:
+                          type: array
+                          items:
+                            type: string
+                        undertakingVersion:
+                          type:
+                            - string
+                            - "null"
+                        undertakingSignedOn:
+                          type:
+                            - string
+                            - "null"
+                        certificationType:
+                          type:
+                            - string
+                            - "null"
+                        certificationIssuer:
+                          type:
+                            - string
+                            - "null"
+                        certificateNumber:
+                          type:
+                            - string
+                            - "null"
+                        certificationValidTo:
+                          type:
+                            - string
+                            - "null"
+                        trainingCompletedOn:
+                          type:
+                            - string
+                            - "null"
+                        gaps:
+                          type: array
+                          items:
+                            type: string
+                            enum:
+                              - UNDERTAKING
+                              - ACTIVE_AGREEMENT
+                              - CERTIFICATION
+                              - CERTIFICATION_EXPIRED
+                              - TRAINING
+                      required:
+                        - connectorId
+                        - legalName
+                        - connectorType
+                        - status
+                        - primaryBranchId
+                        - agreementValidFrom
+                        - agreementValidTo
+                        - permittedProducts
+                        - undertakingVersion
+                        - undertakingSignedOn
+                        - certificationType
+                        - certificationIssuer
+                        - certificateNumber
+                        - certificationValidTo
+                        - trainingCompletedOn
+                        - gaps
+                  meta:
+                    type: object
+                    properties:
+                      nextCursor:
+                        type:
+                          - string
+                          - "null"
+                      limit:
+                        type: integer
+                    required:
+                      - nextCursor
+                      - limit
+                required:
+                  - data
+                  - meta
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "403":
+          description: Missing permission
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "404":
+          description: Not found, or outside the caller tenant or scope
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "409":
+          description: Conflict (version, state or idempotency)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "422":
+          description: Validation failed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
   /v1/connectors/{id}/users:
     post:
       operationId: API-CON-011

@@ -33,7 +33,10 @@ describe('the production wiring provides what the routes require', () => {
     ['partyPort', 'applications created from a customer and added parties (503 without it)'],
     ['outboxPort', 'domain events from finance, reconciliation and automation'],
     ['activityPort', 'telecaller call outcomes on a lead (P3-01; 503 without it)'],
-    ['connectorPayoutAccountPort', 'payout requests and approvals need the partner to have an approved bank account (AUD-P1-02)'],
+    [
+      'connectorPayoutAccountPort',
+      'payout requests and approvals need the partner to have an approved bank account (AUD-P1-02)',
+    ],
     ['connectorConsentPort', "a connector's KYC consent (503 without it)"],
   ])('TEST-WIRING-%# createProductionDeps provides %s (%s)', (key) => {
     expect(depsBlock).toMatch(new RegExp(String.raw`\b${key}\b`));

@@ -71,7 +71,11 @@ describe('DEF-28 the MOCK provider answers PAN, GST and bank checks', () => {
   it('TEST-INT-MOCKKYC-007 nothing typed comes back: no full PAN, account number or name in the answer', async () => {
     const shown = JSON.stringify([
       await check('VERIFICATION.PAN', { idNumber: 'ABCDE1234F', name: 'PRIYA NAIR' }),
-      await check('VERIFICATION.BANK', { accountNumber: '123456789012', ifsc: 'HDFC0000123', name: 'PRIYA NAIR' }),
+      await check('VERIFICATION.BANK', {
+        accountNumber: '123456789012',
+        ifsc: 'HDFC0000123',
+        name: 'PRIYA NAIR',
+      }),
     ]);
     for (const secret of ['ABCDE1234F', '123456789012', 'PRIYA NAIR']) expect(shown).not.toContain(secret);
   });
@@ -89,10 +93,18 @@ describe('DEF-28 the KYC port stores only an answer that holds a decision', () =
     expect(hasDecision(undefined)).toBe(false);
     expect(hasDecision({ mocked: true } as unknown as KycCheckOutput)).toBe(false);
     expect(
-      hasDecision({ outcome: 'ERROR', verificationResult: null, minimalResult: { statusDescription: 'x' } } as never),
+      hasDecision({
+        outcome: 'ERROR',
+        verificationResult: null,
+        minimalResult: { statusDescription: 'x' },
+      } as never),
     ).toBe(false);
     expect(
-      hasDecision({ outcome: 'VERIFIED', verificationResult: 'MATCH', minimalResult: { statusDescription: 'x' } } as never),
+      hasDecision({
+        outcome: 'VERIFIED',
+        verificationResult: 'MATCH',
+        minimalResult: { statusDescription: 'x' },
+      } as never),
     ).toBe(false);
     expect(hasDecision({ outcome: 'VERIFIED', verificationResult: 'VERIFIED' } as never)).toBe(false);
   });

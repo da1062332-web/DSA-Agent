@@ -13,7 +13,9 @@ const verify = readFileSync(path.join(ROOT, 'tools/sql/0168/verify.sql'), 'utf8'
 const rollback = readFileSync(path.join(ROOT, 'tools/sql/0168/rollback.sql'), 'utf8');
 
 const pairsIn = (text: string): string[] =>
-  [...text.matchAll(/\(\s*'(ROLE-[A-Z-]+)'\s*,\s*'(automation\.[a-z]+)'\s*\)/g)].map((m) => `${m[1]} ${m[2]}`).sort();
+  [...text.matchAll(/\(\s*'(ROLE-[A-Z-]+)'\s*,\s*'(automation\.[a-z]+)'\s*\)/g)]
+    .map((m) => `${m[1]} ${m[2]}`)
+    .sort();
 const seedPairs = Object.entries(ROLE_GRANTS_M168)
   .flatMap(([role, codes]) => codes.map((c) => `${role} ${c}`))
   .sort();
@@ -35,7 +37,8 @@ describe('migration 0168 automation grants (static)', () => {
   });
 
   it('TEST-PERM-M168-03 the codes are in the contracts catalogue; the migration only adds grants', () => {
-    for (const c of ROLE_GRANTS_M168['ROLE-ORG-OWNER']!) expect(PERMISSION_CODES as readonly string[]).toContain(c);
+    for (const c of ROLE_GRANTS_M168['ROLE-ORG-OWNER']!)
+      expect(PERMISSION_CODES as readonly string[]).toContain(c);
     expect(sql).not.toMatch(/INSERT INTO app\.permission/i);
     expect(sql).not.toMatch(/\bDELETE\s+FROM\b|\bDROP\b|\bALTER TABLE\b|\bGRANT\b/i);
     expect(sql).toMatch(/tenant_type <> 'PLATFORM'/);

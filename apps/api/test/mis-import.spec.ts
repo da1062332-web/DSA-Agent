@@ -68,7 +68,10 @@ interface FakeCase {
   lockVersion: number;
 }
 
-function buildPorts(cases: Record<string, FakeCase>, opts: { sanction?: boolean; trancheThrows?: string } = {}) {
+function buildPorts(
+  cases: Record<string, FakeCase>,
+  opts: { sanction?: boolean; trancheThrows?: string } = {},
+) {
   const applied: Array<{ caseId: string; toStatus: string; source: string }> = [];
   const tranches: Array<{ sanctionId: string; amount: number; disbursedOn: string }> = [];
   let sweepBooked = 0;
@@ -135,7 +138,11 @@ describe('P1-07 lender MIS status import', () => {
     repository = new InMemoryImportRepository();
   });
 
-  function getApp(ports: ReturnType<typeof buildPorts>, misRepo: FakeMisMappingRepository, principal = opsUser) {
+  function getApp(
+    ports: ReturnType<typeof buildPorts>,
+    misRepo: FakeMisMappingRepository,
+    principal = opsUser,
+  ) {
     return createTestApp({
       auth: fakeAuth(principal),
       deps: {
@@ -153,13 +160,15 @@ describe('P1-07 lender MIS status import', () => {
     Buffer.from(['App No,Stage,Remarks,Disb Amt,Disb Date', ...rows].join('\n')).toString('base64');
 
   async function runImport(app: ReturnType<typeof getApp>, contentBase64: string) {
-    const created = await request(app).post('/v1/imports').send({
-      targetEntity: 'LENDER_CASE_STATUS',
-      fileFormat: 'CSV',
-      filename: 'hdfc_status.csv',
-      contentBase64,
-      importOptions: { lenderId: LENDER },
-    });
+    const created = await request(app)
+      .post('/v1/imports')
+      .send({
+        targetEntity: 'LENDER_CASE_STATUS',
+        fileFormat: 'CSV',
+        filename: 'hdfc_status.csv',
+        contentBase64,
+        importOptions: { lenderId: LENDER },
+      });
     expect(created.status, JSON.stringify(created.body)).toBe(201);
 
     const id = created.body.id as string;
@@ -180,7 +189,10 @@ describe('P1-07 lender MIS status import', () => {
 
   it('TEST-MIS-IMP-01 moves a matched case through the port, tagged LENDER_FILE', async () => {
     const ports = buildPorts({ 'HDFC-1': { id: 'lcs_1', status: 'SUBMITTED', lockVersion: 4 } });
-    const res = await runImport(getApp(ports, new FakeMisMappingRepository()), sheet(['HDFC-1,Sanctioned,,,']));
+    const res = await runImport(
+      getApp(ports, new FakeMisMappingRepository()),
+      sheet(['HDFC-1,Sanctioned,,,']),
+    );
 
     expect(res.status).toBe(200);
     // LENDER_FILE is what tells an auditor months later that a spreadsheet moved this case, not a person.
@@ -188,7 +200,7 @@ describe('P1-07 lender MIS status import', () => {
     expect(res.body.importedRows).toBe(1);
   });
 
-  it('TEST-MIS-IMP-02 records a disbursement tranche, reading the lender\'s date format', async () => {
+  it("TEST-MIS-IMP-02 records a disbursement tranche, reading the lender's date format", async () => {
     const ports = buildPorts({ 'HDFC-1': { id: 'lcs_1', status: 'SANCTIONED', lockVersion: 1 } });
     const res = await runImport(
       getApp(ports, new FakeMisMappingRepository()),
@@ -235,13 +247,16 @@ describe('P1-07 lender MIS status import', () => {
 
   it('TEST-MIS-IMP-05 a refused move is an exception, not a failed batch', async () => {
     const ports = buildPorts({ 'HDFC-1': { id: 'lcs_1', status: 'CLOSED', lockVersion: 1 } });
-    const res = await runImport(getApp(ports, new FakeMisMappingRepository()), sheet(['HDFC-1,Sanctioned,,,']));
+    const res = await runImport(
+      getApp(ports, new FakeMisMappingRepository()),
+      sheet(['HDFC-1,Sanctioned,,,']),
+    );
 
     expect(res.status).toBe(200);
     expect((res.body.errorSummary as Array<{ issue: string }>)[0]!.issue).toBe('ILLEGAL_TRANSITION');
   });
 
-  it('TEST-MIS-IMP-06 re-sending yesterday\'s sheet changes nothing', async () => {
+  it("TEST-MIS-IMP-06 re-sending yesterday's sheet changes nothing", async () => {
     // Operations really do re-upload: two people, one email thread, the same attachment. A case already in the
     // status the row asks for must not get a fresh history entry and outbox event every morning.
     const ports = buildPorts({ 'HDFC-1': { id: 'lcs_1', status: 'SANCTIONED', lockVersion: 1 } });
@@ -254,7 +269,10 @@ describe('P1-07 lender MIS status import', () => {
   });
 
   it('TEST-MIS-IMP-07 a disbursed row with no active sanction is an exception, not a tranche', async () => {
-    const ports = buildPorts({ 'HDFC-1': { id: 'lcs_1', status: 'SANCTIONED', lockVersion: 1 } }, { sanction: false });
+    const ports = buildPorts(
+      { 'HDFC-1': { id: 'lcs_1', status: 'SANCTIONED', lockVersion: 1 } },
+      { sanction: false },
+    );
     const res = await runImport(
       getApp(ports, new FakeMisMappingRepository()),
       sheet(['HDFC-1,Disb Done,,400000,03-04-2026']),
@@ -295,7 +313,10 @@ describe('P1-07 lender MIS status import', () => {
   it('TEST-MIS-IMP-10 a batch with no saved mapping is refused whole', async () => {
     // Not 2,000 identical exceptions: the report would hide the single action the operator has to take.
     const ports = buildPorts({ 'HDFC-1': { id: 'lcs_1', status: 'SUBMITTED', lockVersion: 1 } });
-    const res = await runImport(getApp(ports, new FakeMisMappingRepository(null)), sheet(['HDFC-1,Sanctioned,,,']));
+    const res = await runImport(
+      getApp(ports, new FakeMisMappingRepository(null)),
+      sheet(['HDFC-1,Sanctioned,,,']),
+    );
 
     expect(res.status).toBe(422);
     expect(res.body.error?.code).toBe('VALIDATION_ERROR');
@@ -317,12 +338,14 @@ describe('P1-07 lender MIS status import', () => {
     const ports = buildPorts({});
     const app = getApp(ports, new FakeMisMappingRepository());
 
-    const res = await request(app).post('/v1/imports').send({
-      targetEntity: 'LENDER_CASE_STATUS',
-      fileFormat: 'CSV',
-      filename: 'hdfc.csv',
-      contentBase64: sheet(['HDFC-1,Sanctioned,,,']),
-    });
+    const res = await request(app)
+      .post('/v1/imports')
+      .send({
+        targetEntity: 'LENDER_CASE_STATUS',
+        fileFormat: 'CSV',
+        filename: 'hdfc.csv',
+        contentBase64: sheet(['HDFC-1,Sanctioned,,,']),
+      });
 
     expect(res.status).toBe(422);
     expect(res.body.error?.message).toContain('lenderId');
@@ -339,13 +362,15 @@ describe('P1-07 lender MIS status import', () => {
     const ports = buildPorts({});
     const app = getApp(ports, new FakeMisMappingRepository(), leadOnly);
 
-    const res = await request(app).post('/v1/imports').send({
-      targetEntity: 'LENDER_CASE_STATUS',
-      fileFormat: 'CSV',
-      filename: 'hdfc.csv',
-      contentBase64: sheet(['HDFC-1,Sanctioned,,,']),
-      importOptions: { lenderId: LENDER },
-    });
+    const res = await request(app)
+      .post('/v1/imports')
+      .send({
+        targetEntity: 'LENDER_CASE_STATUS',
+        fileFormat: 'CSV',
+        filename: 'hdfc.csv',
+        contentBase64: sheet(['HDFC-1,Sanctioned,,,']),
+        importOptions: { lenderId: LENDER },
+      });
 
     // lead.create used to satisfy this, because the permission was chosen by a two-way ternary.
     expect(res.status).toBe(403);

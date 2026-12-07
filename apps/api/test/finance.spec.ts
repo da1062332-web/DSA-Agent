@@ -38,8 +38,6 @@ const appWith = (...grants: PermissionCode[]) =>
     deps: { txRunner: fakeTxRunner },
   });
 
-
-
 describe('Module 30 Part A: Commission (MOD-COM)', () => {
   it('TC-COM-001 POST /v1/commission-plans enforces permission commission.plan.edit', async () => {
     const app = appWith('lead.read');
@@ -106,7 +104,9 @@ describe('Module 30 Part A: Commission (MOD-COM)', () => {
     );
 
     const calcCtx: RequestContext = {
-      principal: testPrincipal({ grants: [{ code: 'commission.calculate', scope: 'TENANT', branchIds: [] }] }),
+      principal: testPrincipal({
+        grants: [{ code: 'commission.calculate', scope: 'TENANT', branchIds: [] }],
+      }),
       correlationId: 'c2',
       now: new Date(),
     };
@@ -121,7 +121,9 @@ describe('Module 30 Part A: Commission (MOD-COM)', () => {
       now: new Date(),
     };
     // FIN-01: a read permission no longer creates calculations and payables
-    await expect(service.calculateCommission(tx, viewCtx, validCalc)).rejects.toMatchObject({ code: 'FORBIDDEN' });
+    await expect(service.calculateCommission(tx, viewCtx, validCalc)).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+    });
   });
 
   it('TC-COM-005 Full Commission Workflow: plan creation, SOD-02 approval, disbursement calculation and clawback', async () => {

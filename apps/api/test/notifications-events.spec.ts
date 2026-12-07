@@ -15,7 +15,12 @@ import { fakeAuth, testPrincipal, createTestDeps } from './support/fake-auth';
 const tenant = 'ten_01JTESTTENANT00000000000000';
 const owner = 'usr_01JTESTUSER0000000000000001';
 
-function event(type: string, subjectId: string, data: Record<string, unknown>, id = 'evt_01JTEST0000000000000000001') {
+function event(
+  type: string,
+  subjectId: string,
+  data: Record<string, unknown>,
+  id = 'evt_01JTEST0000000000000000001',
+) {
   return {
     id,
     type,
@@ -44,7 +49,9 @@ describe('MOD-NTF domain-event notifications (CMP-NTF.01.1)', () => {
   });
 
   it('TEST-NTF-EV-002 a lead routed to a queue notifies nobody (no person is named)', () => {
-    expect(noticesFor(event('lead.assigned', 'led_1', { ownerUserId: null, ownerQueueId: 'q_1' }))).toEqual([]);
+    expect(noticesFor(event('lead.assigned', 'led_1', { ownerUserId: null, ownerQueueId: 'q_1' }))).toEqual(
+      [],
+    );
   });
 
   // The payloads below are the ones the services write, as they come back from the jsonb column (undefined keys are dropped).
@@ -54,7 +61,12 @@ describe('MOD-NTF domain-event notifications (CMP-NTF.01.1)', () => {
       const written = JSON.parse(JSON.stringify({ leadId: 'led_1', toUserId: owner, toQueueId: undefined }));
       for (const data of [written, { leadId: 'led_1', toUserId: owner, toQueueId: null }]) {
         expect(noticesFor(event(type, 'led_1', data))).toEqual([
-          { userId: owner, category: 'LEAD', title: 'A lead has been assigned to you', deepLink: '/leads/led_1' },
+          {
+            userId: owner,
+            category: 'LEAD',
+            title: 'A lead has been assigned to you',
+            deepLink: '/leads/led_1',
+          },
         ]);
       }
     },
@@ -64,7 +76,9 @@ describe('MOD-NTF domain-event notifications (CMP-NTF.01.1)', () => {
     'TEST-NTF-EV-009 the Assign action to a queue (%s with toQueueId) notifies nobody',
     (type) => {
       expect(noticesFor(event(type, 'led_1', { leadId: 'led_1', toQueueId: 'q_1' }))).toEqual([]);
-      expect(noticesFor(event(type, 'led_1', { leadId: 'led_1', toUserId: null, toQueueId: 'q_1' }))).toEqual([]);
+      expect(noticesFor(event(type, 'led_1', { leadId: 'led_1', toUserId: null, toQueueId: 'q_1' }))).toEqual(
+        [],
+      );
     },
   );
 
@@ -77,9 +91,15 @@ describe('MOD-NTF domain-event notifications (CMP-NTF.01.1)', () => {
   });
 
   it('TEST-NTF-EV-003 a new task notifies its owner', () => {
-    const notices = noticesFor(event('task.created', 'tsk_1', { ownerUserId: owner, title: 'Collect salary slip' }));
+    const notices = noticesFor(
+      event('task.created', 'tsk_1', { ownerUserId: owner, title: 'Collect salary slip' }),
+    );
     expect(notices).toHaveLength(1);
-    expect(notices[0]).toMatchObject({ userId: owner, category: 'TASK', title: 'New task: Collect salary slip' });
+    expect(notices[0]).toMatchObject({
+      userId: owner,
+      category: 'TASK',
+      title: 'New task: Collect salary slip',
+    });
   });
 
   it('TEST-NTF-EV-004 an application with the same sales and operations owner tells that person once', () => {
@@ -87,7 +107,11 @@ describe('MOD-NTF domain-event notifications (CMP-NTF.01.1)', () => {
       event('application.assigned', 'app_1', { salesOwnerId: owner, opsOwnerId: owner, opsQueueId: null }),
     );
     expect(notices).toHaveLength(1);
-    expect(notices[0]).toMatchObject({ userId: owner, category: 'APPLICATION', deepLink: '/applications/app_1' });
+    expect(notices[0]).toMatchObject({
+      userId: owner,
+      category: 'APPLICATION',
+      deepLink: '/applications/app_1',
+    });
   });
 
   it('TEST-NTF-EV-005 events without a named recipient notify nobody', () => {
@@ -96,9 +120,18 @@ describe('MOD-NTF domain-event notifications (CMP-NTF.01.1)', () => {
   });
 
   it('TEST-NTF-EV-006 the same source event creates one notification per user, even if delivered twice', async () => {
-    const ctx = { principal: testPrincipal({ id: owner, tenantId: tenant }), now: new Date() } as unknown as RequestContext;
+    const ctx = {
+      principal: testPrincipal({ id: owner, tenantId: tenant }),
+      now: new Date(),
+    } as unknown as RequestContext;
     const service = new NotificationService(undefined, NotificationStreamHub.getInstance());
-    const input = { userId: owner, category: 'TASK' as const, title: 'New task', deepLink: '/tasks', sourceEventId: 'evt_9' };
+    const input = {
+      userId: owner,
+      category: 'TASK' as const,
+      title: 'New task',
+      deepLink: '/tasks',
+      sourceEventId: 'evt_9',
+    };
 
     expect(await service.createNotification(ctx, input)).not.toBeNull();
     expect(await service.createNotification(ctx, input)).toBeNull(); // the retry creates nothing
@@ -121,7 +154,14 @@ describe('MOD-NTF domain-event notifications (CMP-NTF.01.1)', () => {
     const app = express();
     app.use(express.json());
     app.use(fakeAuth(principal));
-    app.use('/v1', createRouter(createTestDeps({ txRunner: undefined as never }), service, NotificationStreamHub.getInstance()));
+    app.use(
+      '/v1',
+      createRouter(
+        createTestDeps({ txRunner: undefined as never }),
+        service,
+        NotificationStreamHub.getInstance(),
+      ),
+    );
     app.use(errorHandler());
 
     const res = await request(app).post('/v1/notifications/read-all').send({});
