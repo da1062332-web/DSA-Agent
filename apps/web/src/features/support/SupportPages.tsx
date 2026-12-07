@@ -28,6 +28,7 @@ import { useParams, useSearchParams } from 'react-router-dom';
 import { errorText } from '../../api/client';
 import { hasPermission, useMe } from '../../api/useMe';
 import { PageContainer, PageHeader } from '../../ui';
+import { useTypingGuard } from '../lenders/typing-guard';
 import { useSaveSla, useSlaSettings, useTickets } from './api';
 import { ReportProblemButton } from './ReportProblemButton';
 import { STATUS_LABELS } from './support';
@@ -49,9 +50,7 @@ export function MyTicketsPage() {
       <Card variant="outlined">
         <CardContent>
           {tickets.isError && <Alert severity="error">{errorText(tickets.error)}</Alert>}
-          {tickets.data && (
-            <TicketTable tickets={tickets.data.data} manage={false} highlight={highlight} />
-          )}
+          {tickets.data && <TicketTable tickets={tickets.data.data} manage={false} highlight={highlight} />}
         </CardContent>
       </Card>
     </PageContainer>
@@ -147,13 +146,23 @@ export function SupportDeskPage() {
 function SlaSettingsCard() {
   const sla = useSlaSettings();
   const save = useSaveSla();
-  const [hours, setHours] = useState<SupportSlaSettings['hours'] | null>(null);
+  // The boxes hold what was typed, so an emptied box stays empty (not 0) until a number is typed.
+  const [text, setText] = useState<Record<SupportPriority, string> | null>(null);
+  const tg = useTypingGuard();
   useEffect(() => {
-    if (sla.data) setHours(sla.data.data.hours);
+    if (sla.data) {
+      const h = sla.data.data.hours;
+      setText({ P1: String(h.P1), P2: String(h.P2), P3: String(h.P3) });
+    }
   }, [sla.data]);
-  if (!hours) return null;
+  if (!text) return null;
+  const hours = {
+    P1: Number(text.P1),
+    P2: Number(text.P2),
+    P3: Number(text.P3),
+  } as SupportSlaSettings['hours'];
   const invalid = SUPPORT_PRIORITIES.some(
-    (p) => !Number.isInteger(hours[p]) || hours[p] < 1 || hours[p] > 720,
+    (p) => text[p] === '' || !Number.isInteger(hours[p]) || hours[p] < 1 || hours[p] > 720,
   );
   return (
     <Card variant="outlined" data-testid="support.sla">
@@ -175,11 +184,14 @@ function SlaSettingsCard() {
             <TextField
               key={p}
               size="small"
-              type="number"
               label={`${p} (hours)`}
-              value={hours[p]}
-              onChange={(e) => setHours({ ...hours, [p]: Number(e.target.value) })}
-              inputProps={{ min: 1, max: 720, step: 1, 'data-testid': `support.sla.${p}` }}
+              required
+              value={text[p]}
+              onChange={tg.guard(`sla${p}`, 'integer', (v) => setText((t) => (t ? { ...t, [p]: v } : t)), {
+                max: 720,
+              })}
+              {...tg.props(`sla${p}`, '1 to 720', text[p] === '' ? 'Required.' : undefined)}
+              inputProps={{ inputMode: 'numeric', 'data-testid': `support.sla.${p}` }}
               sx={{ maxWidth: 140 }}
             />
           ))}

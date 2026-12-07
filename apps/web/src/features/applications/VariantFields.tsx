@@ -4,6 +4,7 @@
 import { MenuItem, Stack, TextField, Typography } from '@mui/material';
 import { PRODUCT_VARIANTS, type TopUpCandidate } from '@dsa/contracts';
 import { useLookup } from '../admin/api';
+import { useTypingGuard } from '../lenders/typing-guard';
 import { VARIANT_LABELS, inr, type VariantForm, type VariantProblem } from './variants';
 
 export function VariantFields({
@@ -24,6 +25,7 @@ export function VariantFields({
   disabled?: boolean;
 }) {
   const set = (patch: Partial<VariantForm>) => onChange({ ...value, ...patch });
+  const tg = useTypingGuard();
   const err = (field: keyof VariantForm) => problems.find((p) => p.field === field)?.message;
   const wantsTopUp = value.productVariant === 'TOP_UP' && !!customerId;
   const candidates = useLookup<TopUpCandidate>(
@@ -59,6 +61,7 @@ export function VariantFields({
           <TextField
             size="small"
             label="Current lender"
+            required
             value={value.existingLenderName}
             disabled={disabled}
             onChange={(e) => set({ existingLenderName: e.target.value })}
@@ -70,33 +73,33 @@ export function VariantFields({
             <TextField
               size="small"
               label="Outstanding principal (₹)"
+              required
               value={value.outstandingPrincipal}
               disabled={disabled}
-              onChange={(e) => set({ outstandingPrincipal: e.target.value })}
-              error={!!err('outstandingPrincipal')}
-              helperText={err('outstandingPrincipal')}
+              onChange={tg.guard('outstandingPrincipal', 'rupees', (v) => set({ outstandingPrincipal: v }))}
+              {...tg.props('outstandingPrincipal', undefined, err('outstandingPrincipal'))}
               inputProps={{ inputMode: 'decimal', 'data-testid': 'applications.variant.outstanding' }}
               fullWidth
             />
             <TextField
               size="small"
               label="Current EMI (₹)"
+              required
               value={value.currentEmi}
               disabled={disabled}
-              onChange={(e) => set({ currentEmi: e.target.value })}
-              error={!!err('currentEmi')}
-              helperText={err('currentEmi')}
+              onChange={tg.guard('currentEmi', 'rupees', (v) => set({ currentEmi: v }))}
+              {...tg.props('currentEmi', undefined, err('currentEmi'))}
               inputProps={{ inputMode: 'decimal', 'data-testid': 'applications.variant.emi' }}
               fullWidth
             />
             <TextField
               size="small"
               label="EMIs paid"
+              required
               value={value.monthsPaid}
               disabled={disabled}
-              onChange={(e) => set({ monthsPaid: e.target.value })}
-              error={!!err('monthsPaid')}
-              helperText={err('monthsPaid')}
+              onChange={tg.guard('monthsPaid', 'integer', (v) => set({ monthsPaid: v }), { max: 480 })}
+              {...tg.props('monthsPaid', undefined, err('monthsPaid'))}
               inputProps={{ inputMode: 'numeric', 'data-testid': 'applications.variant.monthsPaid' }}
               fullWidth
             />
@@ -109,6 +112,7 @@ export function VariantFields({
           select
           size="small"
           label="Tops up"
+          required
           value={parents.some((p) => p.id === value.topUpOfApplicationId) ? value.topUpOfApplicationId : ''}
           disabled={disabled || !customerId}
           onChange={(e) => set({ topUpOfApplicationId: e.target.value })}

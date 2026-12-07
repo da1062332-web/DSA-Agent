@@ -247,6 +247,7 @@ function PackProfileDialog({
           <TextField
             size="small"
             label="File name pattern"
+            required
             value={pattern}
             onChange={(e) => setPattern(e.target.value)}
             error={!!error}

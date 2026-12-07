@@ -50,6 +50,7 @@ import {
   type PolicyForm,
   type PolicyFormErrors,
 } from './policy-form';
+import { useTypingGuard, type GuardKind, type GuardOptions } from './typing-guard';
 
 const LIST = '/v1/lender-policies';
 const STATUS_COLOR = { DRAFT: 'default', ACTIVE: 'success', RETIRED: 'warning' } as const;
@@ -249,6 +250,8 @@ function PolicyDialog({
   const [form, setForm] = useState<PolicyForm>(policy ? policyToForm(policy) : EMPTY_POLICY_FORM);
   const [errors, setErrors] = useState<PolicyFormErrors>({});
   const [productId, setProductId] = useState('');
+  const [productError, setProductError] = useState<string | null>(null);
+  const tg = useTypingGuard();
   const versions = useResource<{ data: ProductVersion[] }>(
     productId ? `/v1/products/${productId}/versions` : null,
   );
@@ -264,16 +267,29 @@ function PolicyDialog({
   );
   const set = (field: keyof PolicyForm) => (e: { target: { value: string } }) =>
     setForm((f) => ({ ...f, [field]: e.target.value }));
-  const field = (name: keyof PolicyForm, label: string, help?: string, type = 'text') => (
+  /** A policy box. `kind` guards what can be typed (numbers only, and so on); `required` adds the * and is checked on save. */
+  const field = (
+    name: keyof PolicyForm,
+    label: string,
+    help?: string,
+    type = 'text',
+    opts: { kind?: GuardKind; limits?: GuardOptions; required?: boolean } = {},
+  ) => (
     <TextField
       fullWidth
       size="small"
       label={label}
       type={type}
       value={form[name] as string}
-      onChange={set(name)}
-      error={!!errors[name]}
-      helperText={errors[name] ?? help}
+      required={opts.required}
+      onChange={
+        opts.kind
+          ? tg.guard(name, opts.kind, (v) => setForm((f) => ({ ...f, [name]: v })), opts.limits)
+          : set(name)
+      }
+      {...(opts.kind
+        ? tg.props(name, help, errors[name])
+        : { error: !!errors[name], helperText: errors[name] ?? help })}
       InputLabelProps={type === 'date' ? { shrink: true } : undefined}
       inputProps={{ 'data-testid': `lenderPolicy.field.${name}` }}
     />
@@ -282,7 +298,9 @@ function PolicyDialog({
   const save = () => {
     const result = policy ? formToPatch(form) : formToCreate(lenderId, form);
     setErrors(result.errors);
-    if (!result.body) return;
+    const noProduct = !policy && !productId;
+    setProductError(noProduct ? 'Pick a product.' : null);
+    if (!result.body || noProduct) return;
     const cmd = policy ? patch : create;
     cmd.mutate(result.body, { onSuccess: onClose });
   };
@@ -293,6 +311,7 @@ function PolicyDialog({
       <DialogTitle>{policy ? `Edit draft v${policy.versionNo}` : 'New policy draft'}</DialogTitle>
       <DialogContent dividers>
         <Stack spacing={3}>
+          <FormHelperText sx={{ mt: -1 }}>Fields marked * are required.</FormHelperText>
           {!policy && (
             <Grid container spacing={2}>
               <Grid item xs={12} sm={6}>
@@ -301,9 +320,13 @@ function PolicyDialog({
                   fullWidth
                   size="small"
                   label="Product"
+                  required
                   value={productId}
+                  error={!!productError}
+                  helperText={productError ?? undefined}
                   onChange={(e) => {
                     setProductId(e.target.value);
+                    setProductError(null);
                     setForm((f) => ({ ...f, productVersionId: '' }));
                   }}
                   inputProps={{ 'data-testid': 'lenderPolicy.field.product' }}
@@ -321,6 +344,7 @@ function PolicyDialog({
                   fullWidth
                   size="small"
                   label="Product version"
+                  required
                   value={form.productVersionId}
                   onChange={set('productVersionId')}
                   disabled={!productId}
@@ -345,13 +369,21 @@ function PolicyDialog({
             <FormLabel>Pricing</FormLabel>
             <Grid container spacing={2} sx={{ mt: 0 }}>
               <Grid item xs={12} sm={4}>
-                {field('rateMin', 'Lowest rate (% a year)', 'For example 10.5')}
+                {field('rateMin', 'Lowest rate (% a year)', 'For example 10.5', 'text', {
+                  kind: 'percent',
+                  required: true,
+                })}
               </Grid>
               <Grid item xs={12} sm={4}>
-                {field('rateMax', 'Highest rate (% a year)', 'Loans are sized at this rate')}
+                {field('rateMax', 'Highest rate (% a year)', 'Loans are sized at this rate', 'text', {
+                  kind: 'percent',
+                  required: true,
+                })}
               </Grid>
               <Grid item xs={12} sm={4}>
-                {field('processingFee', 'Processing fee (%)', 'Of the eligible amount')}
+                {field('processingFee', 'Processing fee (%)', 'Of the eligible amount', 'text', {
+                  kind: 'percent',
+                })}
               </Grid>
             </Grid>
           </Box>
@@ -360,13 +392,15 @@ function PolicyDialog({
             <FormLabel>Limits</FormLabel>
             <Grid container spacing={2} sx={{ mt: 0 }}>
               <Grid item xs={12} sm={4}>
-                {field('foirCap', 'FOIR cap (%)', 'EMIs as a share of income')}
+                {field('foirCap', 'FOIR cap (%)', 'EMIs as a share of income', 'text', { kind: 'percent' })}
               </Grid>
               <Grid item xs={12} sm={4}>
-                {field('ltvCap', 'LTV cap (%)', 'Secured loans: loan to collateral value')}
+                {field('ltvCap', 'LTV cap (%)', 'Secured loans: loan to collateral value', 'text', {
+                  kind: 'percent',
+                })}
               </Grid>
               <Grid item xs={12} sm={4}>
-                {field('minIncome', 'Minimum monthly income (₹)')}
+                {field('minIncome', 'Minimum monthly income (₹)', undefined, 'text', { kind: 'rupees' })}
               </Grid>
             </Grid>
           </Box>
@@ -375,22 +409,33 @@ function PolicyDialog({
             <FormLabel>Applicant</FormLabel>
             <Grid container spacing={2} sx={{ mt: 0 }}>
               <Grid item xs={12} sm={3}>
-                {field('minBureauScore', 'Minimum bureau score', '300 to 900')}
+                {field('minBureauScore', 'Minimum bureau score', '300 to 900', 'text', {
+                  kind: 'integer',
+                  limits: { max: 900 },
+                })}
               </Grid>
               <Grid item xs={12} sm={3}>
-                {field('minAge', 'Minimum age')}
+                {field('minAge', 'Minimum age', undefined, 'text', { kind: 'integer', limits: { max: 100 } })}
               </Grid>
               <Grid item xs={12} sm={3}>
-                {field('maxAgeAtMaturity', 'Maximum age at maturity')}
+                {field('maxAgeAtMaturity', 'Maximum age at maturity', undefined, 'text', {
+                  kind: 'integer',
+                  limits: { max: 100 },
+                })}
               </Grid>
               <Grid item xs={12} sm={3}>
-                {field('minVintageMonths', 'Minimum vintage (months)', 'Business or job vintage')}
+                {field('minVintageMonths', 'Minimum vintage (months)', 'Business or job vintage', 'text', {
+                  kind: 'integer',
+                  limits: { max: 1200 },
+                })}
               </Grid>
               <Grid item xs={12} sm={6}>
                 {field(
                   'serviceablePincodes',
                   'Serviceable pincodes',
                   'Pincodes or prefixes such as 411, 560034. Empty serves everywhere.',
+                  'text',
+                  { kind: 'pincodeList' },
                 )}
               </Grid>
               <Grid item xs={12} sm={6}>
@@ -398,6 +443,8 @@ function PolicyDialog({
                   'allowedConstitutions',
                   'Allowed constitutions',
                   'Such as PROPRIETORSHIP, PVT_LTD. Empty allows all.',
+                  'text',
+                  { kind: 'codeList' },
                 )}
               </Grid>
               <Grid item xs={12} sm={6}>
@@ -441,7 +488,7 @@ function PolicyDialog({
             <FormLabel>Validity</FormLabel>
             <Grid container spacing={2} sx={{ mt: 0 }}>
               <Grid item xs={12} sm={6}>
-                {field('effectiveFrom', 'Effective from', undefined, 'date')}
+                {field('effectiveFrom', 'Effective from', undefined, 'date', { required: true })}
               </Grid>
               <Grid item xs={12} sm={6}>
                 {field('effectiveTo', 'Effective to (optional)', 'Leave empty for no end date', 'date')}

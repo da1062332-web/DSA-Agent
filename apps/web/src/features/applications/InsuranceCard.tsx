@@ -24,6 +24,7 @@ import { useToast } from '../../shell/toast';
 import { hasPermission, useMe } from '../../api/useMe';
 import { AppButton } from '../../ui';
 import { useCommand, useLookup } from '../admin/api';
+import { useTypingGuard } from '../lenders/typing-guard';
 import { ErrorAlert } from '../admin/components';
 import type { Application } from './ApplicationsPage';
 import {
@@ -31,6 +32,7 @@ import {
   INSURANCE_LABELS,
   INSURANCE_TYPES,
   inr,
+  rupees,
   insuranceBody,
   insuranceProblem,
   type InsuranceForm,
@@ -45,6 +47,7 @@ export function InsuranceCard({ app }: { app: Application }) {
   const lines = useLookup<InsuranceLine>(path);
   const [form, setForm] = useState<InsuranceForm>(EMPTY_INSURANCE);
   const [tried, setTried] = useState(false);
+  const tg = useTypingGuard();
   const add = useCommand<ReturnType<typeof insuranceBody>, InsuranceLine>(
     () => ({ path, method: 'POST' }),
     [[path]],
@@ -62,6 +65,9 @@ export function InsuranceCard({ app }: { app: Application }) {
     onError: (err) => toast.error(errorText(err)),
   });
   const problem = insuranceProblem(form);
+  // Each box says its own problem: the premium and the insurer are checked apart.
+  const premiumProblem = tried && !rupees(form.premium) ? 'Enter the premium in rupees.' : undefined;
+  const providerProblem = tried ? (insuranceProblem({ ...form, premium: '1' }) ?? undefined) : undefined;
   const rows = lines.data ?? [];
   const total = rows.reduce((s, l) => s + Number(l.premium.amount), 0);
 
@@ -124,11 +130,17 @@ export function InsuranceCard({ app }: { app: Application }) {
           </Table>
         )}
         {canEdit && (
-          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} alignItems={{ sm: 'flex-start' }} sx={{ mt: 2 }}>
+          <Stack
+            direction={{ xs: 'column', sm: 'row' }}
+            spacing={1.5}
+            alignItems={{ sm: 'flex-start' }}
+            sx={{ mt: 2 }}
+          >
             <TextField
               select
               size="small"
               label="Cover"
+              required
               value={form.insuranceType}
               onChange={(e) => setForm({ ...form, insuranceType: e.target.value as InsuranceType })}
               sx={{ minWidth: 150 }}
@@ -143,17 +155,20 @@ export function InsuranceCard({ app }: { app: Application }) {
             <TextField
               size="small"
               label="Premium (₹)"
+              required
               value={form.premium}
-              onChange={(e) => setForm({ ...form, premium: e.target.value })}
+              onChange={tg.guard('premium', 'rupees', (v) => setForm((f) => ({ ...f, premium: v })))}
+              {...tg.props('premium', undefined, premiumProblem)}
               inputProps={{ inputMode: 'decimal', 'data-testid': 'applications.insurance.premium' }}
             />
             <TextField
               size="small"
               label="Insurer"
+              required
               value={form.provider}
               onChange={(e) => setForm({ ...form, provider: e.target.value })}
-              error={tried && !!problem}
-              helperText={tried ? problem : undefined}
+              error={!!providerProblem}
+              helperText={providerProblem}
               inputProps={{ 'data-testid': 'applications.insurance.provider' }}
               sx={{ flexGrow: 1 }}
             />
@@ -164,7 +179,9 @@ export function InsuranceCard({ app }: { app: Application }) {
               onClick={() => {
                 setTried(true);
                 if (problem) return;
-                add.mutate(insuranceBody(form), { onSuccess: () => (setForm(EMPTY_INSURANCE), setTried(false)) });
+                add.mutate(insuranceBody(form), {
+                  onSuccess: () => (setForm(EMPTY_INSURANCE), setTried(false)),
+                });
               }}
             >
               Add
