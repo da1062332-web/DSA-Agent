@@ -214,7 +214,10 @@ export type VerificationPurpose = (typeof VERIFICATION_PURPOSES)[number];
 export const VERIFICATION_RESULTS = ['VERIFIED', 'REJECTED', 'FLAGGED', 'INCONCLUSIVE'] as const;
 export type VerificationResult = (typeof VERIFICATION_RESULTS)[number];
 
-export const VERIFICATION_SUBJECT_TYPES = ['CUSTOMER', 'LOAN_APPLICATION', 'LEAD'] as const;
+// CONNECTOR added 2026-12-07 (additive, Contracts §15; owner decision 2026-12-07, option A of docs/CONNECTOR_VERIFICATION_DECISION.md):
+// the KYC check of a connector, recorded against the connector's own VERIFICATION_CHECK consent (migration 0169). The row names its
+// connector (verification.connector_id, migration 0101), and connector activation needs a VERIFIED one.
+export const VERIFICATION_SUBJECT_TYPES = ['CUSTOMER', 'LOAN_APPLICATION', 'LEAD', 'CONNECTOR'] as const;
 export type VerificationSubjectType = (typeof VERIFICATION_SUBJECT_TYPES)[number];
 
 /**

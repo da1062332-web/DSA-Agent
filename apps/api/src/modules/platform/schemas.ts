@@ -248,6 +248,8 @@ export const WorkQueueMembersPut = z
 export const UserSummary = z.object({
   id: z.string(),
   displayName: z.string(),
+  /** STAFF, or CONNECTOR for a partner portal login. */
+  userType: z.string().optional(),
   primaryBranchId: z.string(),
   status: z.string(),
   availability: z.string(),

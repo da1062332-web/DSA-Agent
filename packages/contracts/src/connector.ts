@@ -2,6 +2,7 @@
 import { z } from 'zod';
 import { containsS2SensitiveData } from './activity';
 import { IdSchema } from './ids';
+import { freeTextNoS3 } from './s3-text';
 
 export const CONNECTOR_TYPES = [
   'INDIVIDUAL',
@@ -200,6 +201,62 @@ export const CreateConnectorAgreementSchema = z.object({
   evidenceRef: z.string().min(3),
 });
 export type CreateConnectorAgreementInput = z.infer<typeof CreateConnectorAgreementSchema>;
+
+// ==========================================
+// POST and GET /v1/connectors/{id}/kyc-consent (CON-POST- and CON-GET-CONNECTORS-BY-ID-KYC-CONSENT)
+// Added 2026-12-07 (additive, Contracts §15; owner decision 2026-12-07, option A, migration 0169).
+// ==========================================
+
+/** How the connector gave the consent. The same values consent_record accepts for every subject. */
+export const CONNECTOR_CONSENT_CHANNELS = [
+  'IN_PERSON',
+  'PHONE',
+  'WEB_FORM',
+  'EMAIL',
+  'OTP',
+  'DOCUMENT',
+] as const;
+export type ConnectorConsentChannel = (typeof CONNECTOR_CONSENT_CHANNELS)[number];
+
+/**
+ * The connector's consent to its own KYC check, given with the onboarding agreement and recorded by staff. `noticeVersion` is the
+ * version of the consent text the connector signed (upper case, as the database requires: CON-KYC-V1). `evidenceRef` points at the
+ * signed copy (a document id or file reference), never at an identity number. `.strict()`: an unknown key is a 422, never ignored.
+ */
+export const RecordConnectorKycConsentSchema = z
+  .object({
+    noticeVersion: z
+      .string()
+      .trim()
+      .transform((s) => s.toUpperCase())
+      .refine(
+        (s) => /^[A-Z0-9._-]{2,40}$/.test(s),
+        'must be 2-40 letters, digits, dots, dashes or underscores',
+      ),
+    channel: z.enum(CONNECTOR_CONSENT_CHANNELS),
+    evidenceRef: z
+      .string()
+      .trim()
+      .min(3)
+      .max(512)
+      .refine((s) => !freeTextNoS3(s), 'must not contain identity or account numbers'),
+    expiresAt: z.string().datetime().optional(),
+  })
+  .strict();
+export type RecordConnectorKycConsentInput = z.input<typeof RecordConnectorKycConsentSchema>;
+
+/** The connector's active KYC consent. The verification records of the check name it as consentRecordId. */
+export const ConnectorKycConsentSchema = z.object({
+  consentId: IdSchema('cnst'),
+  connectorId: IdSchema('con'),
+  noticeVersion: z.string(),
+  channel: z.enum(CONNECTOR_CONSENT_CHANNELS),
+  evidenceRef: z.string().nullable(),
+  capturedBy: z.string(),
+  capturedAt: z.string().datetime(),
+  expiresAt: z.string().datetime().nullable(),
+});
+export type ConnectorKycConsent = z.infer<typeof ConnectorKycConsentSchema>;
 
 // ==========================================
 // API-CON-011: POST /v1/connectors/{id}/users

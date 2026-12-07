@@ -4035,6 +4035,7 @@ paths:
                             - verification.complete
                             - connector.manage
                             - connector.read
+                            - connector.read_all
                             - connector.bank_change_approve
                             - connector.attribution_change
                             - connector.dispute_resolve
@@ -4540,6 +4541,8 @@ paths:
                         id:
                           type: string
                         displayName:
+                          type: string
+                        userType:
                           type: string
                         primaryBranchId:
                           type: string
@@ -88490,6 +88493,581 @@ paths:
                       - retryable
                 required:
                   - error
+  /v1/connectors/{id}/kyc-consent:
+    post:
+      operationId: CON-POST-CONNECTORS-BY-ID-KYC-CONSENT
+      summary: POST /v1/connectors/:id/kyc-consent (record the connector's consent to its own KYC check)
+      tags:
+        - MOD-CON Connectors
+      parameters:
+        - schema:
+            type: string
+          required: true
+          name: id
+          in: path
+        - schema:
+            type: string
+            pattern: ^[A-Za-z0-9_-]{8,128}$
+          required: true
+          name: Idempotency-Key
+          in: header
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                noticeVersion:
+                  type: string
+                channel:
+                  type: string
+                  enum:
+                    - IN_PERSON
+                    - PHONE
+                    - WEB_FORM
+                    - EMAIL
+                    - OTP
+                    - DOCUMENT
+                evidenceRef:
+                  type: string
+                  minLength: 3
+                  maxLength: 512
+                expiresAt:
+                  type: string
+                  format: date-time
+              required:
+                - noticeVersion
+                - channel
+                - evidenceRef
+              additionalProperties: false
+      responses:
+        "201":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  consentId:
+                    type: string
+                    pattern: ^cnst_[0-9A-HJKMNP-TV-Z]{26}$
+                  connectorId:
+                    type: string
+                    pattern: ^con_[0-9A-HJKMNP-TV-Z]{26}$
+                  noticeVersion:
+                    type: string
+                  channel:
+                    type: string
+                    enum:
+                      - IN_PERSON
+                      - PHONE
+                      - WEB_FORM
+                      - EMAIL
+                      - OTP
+                      - DOCUMENT
+                  evidenceRef:
+                    type:
+                      - string
+                      - "null"
+                  capturedBy:
+                    type: string
+                  capturedAt:
+                    type: string
+                    format: date-time
+                  expiresAt:
+                    type:
+                      - string
+                      - "null"
+                    format: date-time
+                required:
+                  - consentId
+                  - connectorId
+                  - noticeVersion
+                  - channel
+                  - evidenceRef
+                  - capturedBy
+                  - capturedAt
+                  - expiresAt
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "403":
+          description: Missing permission
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "404":
+          description: Not found, or outside the caller tenant or scope
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "409":
+          description: Conflict (version, state or idempotency)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "422":
+          description: Validation failed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+    get:
+      operationId: CON-GET-CONNECTORS-BY-ID-KYC-CONSENT
+      summary: GET /v1/connectors/:id/kyc-consent (the connector's active KYC consent; 404 when none)
+      tags:
+        - MOD-CON Connectors
+      parameters:
+        - schema:
+            type: string
+          required: true
+          name: id
+          in: path
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  consentId:
+                    type: string
+                    pattern: ^cnst_[0-9A-HJKMNP-TV-Z]{26}$
+                  connectorId:
+                    type: string
+                    pattern: ^con_[0-9A-HJKMNP-TV-Z]{26}$
+                  noticeVersion:
+                    type: string
+                  channel:
+                    type: string
+                    enum:
+                      - IN_PERSON
+                      - PHONE
+                      - WEB_FORM
+                      - EMAIL
+                      - OTP
+                      - DOCUMENT
+                  evidenceRef:
+                    type:
+                      - string
+                      - "null"
+                  capturedBy:
+                    type: string
+                  capturedAt:
+                    type: string
+                    format: date-time
+                  expiresAt:
+                    type:
+                      - string
+                      - "null"
+                    format: date-time
+                required:
+                  - consentId
+                  - connectorId
+                  - noticeVersion
+                  - channel
+                  - evidenceRef
+                  - capturedBy
+                  - capturedAt
+                  - expiresAt
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "403":
+          description: Missing permission
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "404":
+          description: Not found, or outside the caller tenant or scope
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "409":
+          description: Conflict (version, state or idempotency)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "422":
+          description: Validation failed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
   /v1/connectors/{id}/users:
     post:
       operationId: API-CON-011
@@ -95630,6 +96208,7 @@ paths:
                     - CUSTOMER
                     - LOAN_APPLICATION
                     - LEAD
+                    - CONNECTOR
                 subjectId:
                   type: string
                   minLength: 5
@@ -95963,6 +96542,7 @@ paths:
               - CUSTOMER
               - LOAN_APPLICATION
               - LEAD
+              - CONNECTOR
           required: false
           name: subjectType
           in: query
@@ -96250,6 +96830,7 @@ paths:
                         - CUSTOMER
                         - LOAN_APPLICATION
                         - LEAD
+                        - CONNECTOR
                     subjectId:
                       type: string
                       minLength: 5
@@ -96291,6 +96872,7 @@ paths:
                         - CUSTOMER
                         - LOAN_APPLICATION
                         - LEAD
+                        - CONNECTOR
                     subjectId:
                       type: string
                       minLength: 5
@@ -96332,6 +96914,7 @@ paths:
                         - CUSTOMER
                         - LOAN_APPLICATION
                         - LEAD
+                        - CONNECTOR
                     subjectId:
                       type: string
                       minLength: 5

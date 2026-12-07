@@ -58,5 +58,16 @@ export function createConnectorPayoutAccountPort(): ConnectorPayoutAccountPort {
         ifscCode: row.ifsc_code,
       };
     },
+
+    async hasActiveAccount(tx: Tx, ctx: RequestContext, connectorId: string): Promise<boolean> {
+      // The same rule as getActiveAccount (ACTIVE only), asked without reading or decrypting the number.
+      const res = await sql<{ id: string }>`
+        SELECT id FROM app.connector_bank_account
+         WHERE tenant_id = ${ctx.principal.tenantId}
+           AND connector_id = ${connectorId}
+           AND status = 'ACTIVE'
+         LIMIT 1`.execute(tx);
+      return res.rows.length > 0;
+    },
   };
 }

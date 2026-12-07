@@ -16,22 +16,31 @@ const none = {
   canReadAgreements: false,
   canReadReferrals: false,
   canReadEarnings: false,
+  canReadAttributions: false,
+  canReadPortal: false,
 };
 
 describe('connector workspace rules (TEST-CWS)', () => {
   it('TEST-CWS-01 a caller with no finance, lead or bank permission sees only the tabs it may read', () => {
-    expect(visibleConnectorTabs(none)).toEqual([
-      'overview',
-      'profile',
-      'verification',
-      'attributions',
-      'portal',
-      'activity',
-    ]);
+    expect(visibleConnectorTabs(none)).toEqual(['overview', 'profile', 'verification', 'activity']);
+  });
+
+  it('TEST-CWS-01b a relationship manager, finance or compliance login sees no attribution or portal tab; each opens with its own permission', () => {
+    expect(visibleConnectorTabs({ ...none, canReadAttributions: true })).toContain('attributions');
+    expect(visibleConnectorTabs({ ...none, canReadAttributions: true })).not.toContain('portal');
+    expect(visibleConnectorTabs({ ...none, canReadPortal: true })).toContain('portal');
+    expect(visibleConnectorTabs({ ...none, canReadPortal: true })).not.toContain('attributions');
   });
 
   it('TEST-CWS-02 a manager with every permission sees every tab, in order, and nothing is shown empty', () => {
-    const all = { canReadBank: true, canReadAgreements: true, canReadReferrals: true, canReadEarnings: true };
+    const all = {
+      canReadBank: true,
+      canReadAgreements: true,
+      canReadReferrals: true,
+      canReadEarnings: true,
+      canReadAttributions: true,
+      canReadPortal: true,
+    };
     expect(visibleConnectorTabs(all)).toEqual([
       'overview',
       'profile',

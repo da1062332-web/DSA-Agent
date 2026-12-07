@@ -15,6 +15,9 @@ export class FakeConnectorPayoutAccountPort implements ConnectorPayoutAccountPor
   /** Every connectorId asked about, in order, so a test can assert the file resolved each payee exactly once. */
   readonly asked: string[] = [];
 
+  /** Every connectorId hasActiveAccount was asked about, kept apart from `asked` so the bank file's one-lookup-per-payee test stays exact. */
+  readonly checked: string[] = [];
+
   set(connectorId: string, account: ConnectorPayoutAccount): this {
     this.accounts.set(connectorId, account);
     return this;
@@ -27,5 +30,10 @@ export class FakeConnectorPayoutAccountPort implements ConnectorPayoutAccountPor
   ): Promise<ConnectorPayoutAccount | null> {
     this.asked.push(connectorId);
     return this.accounts.get(connectorId) ?? null;
+  }
+
+  async hasActiveAccount(_tx: Tx, _ctx: RequestContext, connectorId: string): Promise<boolean> {
+    this.checked.push(connectorId);
+    return this.accounts.has(connectorId);
   }
 }

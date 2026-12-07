@@ -14,6 +14,7 @@ import type {
 import { ConnectorActivityTab } from './ConnectorActivityTab';
 import { ConnectorDashboard } from './ConnectorDashboard';
 import { ConnectorEarningsTab } from './ConnectorEarningsTab';
+import { ConnectorOverviewTab } from './ConnectorOverviewTab';
 import { ConnectorReferralsTab } from './ConnectorReferralsTab';
 import { ConnectorVerificationTab } from './ConnectorVerificationTab';
 
@@ -93,6 +94,60 @@ describe('connector workspace (TEST-CWS-UI)', () => {
     expect(html).not.toContain('+9198');
   });
 
+  it('TEST-CWS-UI-06 the overview names the branch and the relationship manager, never their ids', () => {
+    const html = render(
+      (qc) => {
+        qc.setQueryData(['/v1/branches', undefined], [{ id: 'br_1', name: 'Mumbai' }]);
+        qc.setQueryData(['/v1/users', undefined], [{ id: 'usr_1', displayName: 'Riya Rao' }]);
+      },
+      <ConnectorOverviewTab
+        connector={connector('ACTIVE')}
+        canReadReferrals={false}
+        canReadPortalUsers={false}
+        agreementCount={0}
+        bankAccountCount={null}
+      />,
+    );
+    expect(html).toContain('Mumbai');
+    expect(html).toContain('Riya Rao');
+    expect(html).not.toContain('br_1');
+    expect(html).not.toContain('usr_1');
+  });
+
+  it('TEST-CWS-UI-07 a name that cannot be found says so, and an owner who is not set says unassigned; an id is still never shown', () => {
+    const unknown = render(
+      (qc) => {
+        qc.setQueryData(['/v1/branches', undefined], []);
+        qc.setQueryData(['/v1/users', undefined], []);
+      },
+      <ConnectorOverviewTab
+        connector={connector('ACTIVE')}
+        canReadReferrals={false}
+        canReadPortalUsers={false}
+        agreementCount={0}
+        bankAccountCount={null}
+      />,
+    );
+    expect(unknown).toContain('Branch name not available');
+    expect(unknown).toContain('Name not available');
+    expect(unknown).not.toContain('br_1');
+    expect(unknown).not.toContain('usr_1');
+    const unassigned = render(
+      (qc) => {
+        qc.setQueryData(['/v1/branches', undefined], []);
+        qc.setQueryData(['/v1/users', undefined], []);
+      },
+      <ConnectorOverviewTab
+        connector={{ ...connector('ACTIVE'), relationshipOwnerUserId: null as unknown as string }}
+        canReadReferrals={false}
+        canReadPortalUsers={false}
+        agreementCount={0}
+        bankAccountCount={null}
+      />,
+    );
+    expect(unassigned).toContain('Unassigned');
+  });
+
   it('TEST-CWS-UI-03 the activity tab shows what happened, by whom and why, with the readable label', () => {
     const activity: ConnectorActivityResource[] = [
       {
@@ -115,7 +170,7 @@ describe('connector workspace (TEST-CWS-UI)', () => {
     expect(html).toContain('Contact details refreshed');
   });
 
-  it('TEST-CWS-UI-04 an active connector cannot be activated again from the verification tab, and reject and request-information are shown as unavailable', () => {
+  it('TEST-CWS-UI-04 an active connector cannot be activated again from the verification tab, and its KYC is shown as done', () => {
     const html = render(
       (qc) => qc.setQueryData(['connector-activity', 'con_1'], { items: [] }),
       <ConnectorVerificationTab connector={connector('ACTIVE')} canManage onActivate={() => undefined} />,
@@ -124,7 +179,7 @@ describe('connector workspace (TEST-CWS-UI)', () => {
     expect(idx).toBeGreaterThan(-1);
     expect(html.slice(Math.max(0, idx - 400), idx)).toMatch(/disabled/);
     expect(html).toContain('No verification decisions are recorded');
-    expect(html).toContain('a connector has no verification record to reject yet');
+    expect(html).toContain('The connector is active.');
   });
 
   it('TEST-CWS-UI-05 a pending connector with connector.manage can be activated, and the payables show their amounts exactly', () => {

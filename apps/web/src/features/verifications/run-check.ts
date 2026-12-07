@@ -27,6 +27,7 @@ export const SUBJECT_TYPE_LABELS: Record<VerificationSubjectType, string> = {
   CUSTOMER: 'Customer',
   LOAN_APPLICATION: 'Loan application',
   LEAD: 'Lead',
+  CONNECTOR: 'Connector',
 };
 
 /** Everything the person types. Strings only; the sensitive ones are idNumber, accountNumber and name. */
@@ -107,11 +108,13 @@ const SUBJECT_ID_PREFIX: Record<VerificationSubjectType, string> = {
   CUSTOMER: 'cust_',
   LOAN_APPLICATION: 'app_',
   LEAD: 'lead_',
+  CONNECTOR: 'con_',
 };
 const SUBJECT_ID_KIND: Record<VerificationSubjectType, string> = {
   CUSTOMER: 'a customer id',
   LOAN_APPLICATION: 'a loan application id',
   LEAD: 'a lead id',
+  CONNECTOR: 'a connector id',
 };
 
 /**

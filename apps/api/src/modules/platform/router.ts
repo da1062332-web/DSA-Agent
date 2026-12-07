@@ -1478,6 +1478,9 @@ export function createRouter(deps: ApiDeps): Router {
             : rows.map((u) => ({
                 id: u.id,
                 displayName: u.displayName,
+                // The kind of account (STAFF or CONNECTOR) is not contact data. The relationship-manager picker needs it to offer
+                // internal staff only; without it a login that lacks user.manage (the DSA owner) sees an empty list.
+                userType: u.userType,
                 primaryBranchId: u.primaryBranchId,
                 status: u.status,
                 availability: u.availability,

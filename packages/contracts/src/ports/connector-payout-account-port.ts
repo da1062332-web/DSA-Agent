@@ -28,4 +28,11 @@ export interface ConnectorPayoutAccountPort {
    * placeholder account number or IFSC: a syntactically valid IFSC that belongs to nobody is worse than no file.
    */
   getActiveAccount(tx: Tx, ctx: RequestContext, connectorId: string): Promise<ConnectorPayoutAccount | null>;
+  /**
+   * Added 2026-12-07 (additive, Contracts §15; owner Bhushan; AUD-P1-02). True when getActiveAccount would return an account:
+   * the connector has an ACTIVE (approved) bank account in the caller's tenant. It answers without decrypting the number, so a
+   * payout request or its approval can ask "can this partner be paid at all?" without holding an account number. The same three
+   * cases as above (no account, an unapproved one, an unknown connector) are all false.
+   */
+  hasActiveAccount(tx: Tx, ctx: RequestContext, connectorId: string): Promise<boolean>;
 }

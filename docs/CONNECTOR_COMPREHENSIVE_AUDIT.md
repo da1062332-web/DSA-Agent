@@ -117,7 +117,7 @@ Status key: **Pass** (verified in code and, where stated, in tests) · **Partial
 | Bank accounts: create | Partial | Created as `PENDING_APPROVAL` (line 844). Account numbers are validated (9–18 digits) and IFSC format is checked. Masked display helper exists (`maskAccountNumber`); response masking was not checked on every path. | — |
 | Bank accounts: approval and SOD | Pass | `approveBankAccount` requires `connector.bank_change_approve` and refuses the creator as approver (`SOD_SELF_APPROVAL_PROHIBITED`, line 931). | AUD-P1-08 (no step-up) |
 | Bank accounts: rejection, primary, change history | Fail | No rejection path (only approve and disable). No primary-account concept. Disable overwrites status without a separate change record. | AUD-P2-02 |
-| Bank accounts: use in payouts | Fail | No finance code reads `connector_bank_account`. Payouts are not tied to an approved account. | AUD-P1-02 |
+| Bank accounts: use in payouts | Pass (fixed 2026-12-08) | A payout request (staff and partner portal) and its approval need an ACTIVE bank account, asked through `ConnectorPayoutAccountPort.hasActiveAccount`; the bank file already refused a payee without one (P3-04). Tests TEST-PBA-01..05, TEST-PBA-INT-01..03. | AUD-P1-02 (closed) |
 | Agreements: versions and validity | Partial | Agreements carry `version`, `valid_from`, `valid_to`, `lock_version`, and a check that `valid_to > valid_from`. No overlap check. | AUD-P2-03 |
 | Agreements: rate cards and commission | Fail | The rate card is shown from `connector_agreement`. Commission is calculated from rule sets (`commission_calculation`, `rule_set_version`). The two are not linked. | AUD-P1-06 |
 | Referrals: connector list | Pass | `GET /v1/connectors/:id/referrals` requires `lead.read` and the caller's visibility. | — |
@@ -166,7 +166,7 @@ Status key: **Pass** (verified in code and, where stated, in tests) · **Partial
 | Payouts: payable validation | Pass | Every payable must belong to the connector, be ELIGIBLE or APPROVED, not be in an included payout line, and have no open dispute. Rows are locked with `FOR UPDATE`. | — |
 | Payouts: amount | Pass | The amount is summed on the server from stored payables. The client sends only payable ids. | — |
 | Payouts: step-up | Pass | `requireStepUp` is called before the request is processed. | — |
-| Payouts: bank account | Fail | The request does not check for an approved bank account. | AUD-P1-02 |
+| Payouts: bank account | Pass (fixed 2026-12-08) | The request is refused (409 INVALID_STATE, issue `PAYEE_BANK_ACCOUNT_REQUIRED`) when the partner has no approved bank account; an approval is refused the same way if the account was disabled since. | AUD-P1-02 (closed) |
 | Payouts: duplicate prevention | Pass | Included payout lines and the `Idempotency-Key` both guard against duplicates. | — |
 | Payouts: after the request | Fail | The staff payment path can be the simulated gateway (AUD-P0-02). The manual payment path was not reviewed. | AUD-P0-02 |
 | Disputes: raise | Pass | Categories depend on the item type (`DISPUTE_CATEGORIES_FOR`). A reason may not contain an identity or account number. One open dispute per item. | — |
@@ -229,7 +229,7 @@ Each refused row has a fixed message and reveals no connector data. The lifecycl
 | 8 | MFA enforcement | Partial | Step-up on partner payouts and gateway disbursement. No step-up on connector approvals (AUD-P1-08). |
 | 9 | Consent ownership | Fail | Consent subject is not matched to the verified subject (AUD-P1-03). |
 | 10 | Verification subject integrity | Fail | The activation check is correct, but the status route bypasses it (AUD-P0-01). |
-| 11 | Bank account security | Partial | Maskable, approval with SOD. Not linked to payouts (AUD-P1-02). |
+| 11 | Bank account security | Partial | Maskable, approval with SOD. Linked to payouts since 2026-12-08 (AUD-P1-02 closed); no step-up on approval (AUD-P1-08). |
 | 12 | Payout authorization | Fail | Server-side amounts and step-up are correct. The gateway records fabricated payments (AUD-P0-02). |
 | 13 | Document upload scanning | Pass | Fail-closed without a working scanner (tests DOC-01, DOC-02, DOC-07). Real ClamAV not exercised. |
 | 14 | Signed URL validation | Partial | Canonical signature and exact segment count (F21, earlier phase). Bearer link; lifetime and reuse not reviewed. |
@@ -263,7 +263,7 @@ Each refused row has a fixed message and reveals no connector data. The lifecycl
 | Approve attribution change | `connector.attribution_change`, requester cannot approve | `approveAttributionChangeRequest` | No step-up. |
 | Resolve attribution dispute | `connector.dispute_resolve` | `resolveAttributionDispute` | No segregation-of-duties check (AUD-P1-05). |
 | Read commission payables | `finance.view` | `listPayables` (`assertCommissionRead`) | |
-| Request payout (partner) | Partner standing (ELIGIBLE) and step-up | `payout-requests` (portal) | No bank check (AUD-P1-02). |
+| Request payout (partner) | Partner standing (ELIGIBLE) and step-up | `payout-requests` (portal) | Needs an approved bank account (AUD-P1-02, fixed 2026-12-08). |
 | Approve, record, or gateway-disburse payout | `payout.approve`, `payout.record_payment`, `payout.disburse` | finance routes | Gateway also needs step-up (AUD-P0-02). |
 | Create verification | `verification.perform` | `createVerification` | Connector subject refused. |
 | Read verifications | `verification.read` | `listVerifications` | |

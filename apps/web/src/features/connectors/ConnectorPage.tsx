@@ -235,11 +235,15 @@ export function ConnectorPage() {
     hasPermission(me.data, 'finance.view') ||
     hasPermission(me.data, 'commission.plan.edit') ||
     hasPermission(me.data, 'commission.plan.approve');
+  const canReadAttributionChanges = hasPermission(me.data, 'connector.attribution_change');
+  const canReadDisputes = hasPermission(me.data, 'connector.dispute_resolve');
   const visibleTabs = visibleConnectorTabs({
     canReadBank: canSeeBankAccounts,
     canReadAgreements: canSeeAgreements,
     canReadReferrals,
     canReadEarnings,
+    canReadAttributions: canReadAttributionChanges || canReadDisputes,
+    canReadPortal: hasPermission(me.data, 'connector.portal_user_manage'),
   });
   const tab: ConnectorTabKey = visibleTabs.includes(activeConnectorTab) ? activeConnectorTab : 'overview';
 
@@ -297,6 +301,7 @@ export function ConnectorPage() {
         : 'Choose the verification that supports this activation.';
 
   const attributionRequestsQuery = useQuery({
+    enabled: canReadAttributionChanges,
     queryKey: ['attribution-change-requests'],
     queryFn: async () => {
       const res = await apiFetch<{ items: AttributionChangeRequestResource[] }>(
@@ -307,6 +312,7 @@ export function ConnectorPage() {
   });
 
   const disputesQuery = useQuery({
+    enabled: canReadDisputes,
     queryKey: ['attribution-disputes'],
     queryFn: async () => {
       const res = await apiFetch<{ items: AttributionDisputeResource[] }>('/v1/attribution-disputes');
@@ -664,6 +670,7 @@ export function ConnectorPage() {
               <ConnectorOverviewTab
                 connector={selectedConnector}
                 canReadReferrals={canReadReferrals}
+                canReadPortalUsers={hasPermission(me.data, 'connector.portal_user_manage')}
                 agreementCount={selectedAgreementsQuery.data?.length || 0}
                 bankAccountCount={canSeeBankAccounts ? selectedBankAccountsQuery.data?.length || 0 : null}
                 canManage={hasPermission(me.data, 'connector.manage')}
@@ -679,6 +686,8 @@ export function ConnectorPage() {
               <ConnectorVerificationTab
                 connector={selectedConnector}
                 canManage={hasPermission(me.data, 'connector.manage')}
+                canRecordCheck={hasPermission(me.data, 'verification.perform')}
+                canReadChecks={canReadVerifications}
                 onActivate={() => setActivateModalOpen(true)}
               />
             </CardContent>
@@ -1385,9 +1394,14 @@ export function ConnectorPage() {
           variant="scrollable"
           scrollButtons="auto"
         >
-          <Tab label="Directory" />
-          <Tab label={`Attribution Requests (${attributionRequestsQuery.data?.length || 0})`} />
-          <Tab label={`Disputes & Duplicate Referrals (${disputesQuery.data?.length || 0})`} />
+          <Tab value={0} label="Directory" />
+          {/* The API lists these only for connector.attribution_change and connector.dispute_resolve, so the others do not see the tab. */}
+          {canReadAttributionChanges && (
+            <Tab value={1} label={`Attribution Requests (${attributionRequestsQuery.data?.length || 0})`} />
+          )}
+          {canReadDisputes && (
+            <Tab value={2} label={`Disputes & Duplicate Referrals (${disputesQuery.data?.length || 0})`} />
+          )}
         </Tabs>
       </Paper>
 

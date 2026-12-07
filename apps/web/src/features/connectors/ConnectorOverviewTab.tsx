@@ -6,7 +6,7 @@ import { useQuery } from '@tanstack/react-query';
 import type { ConnectorActivityResource, ConnectorReferralResource, ConnectorResource } from '@dsa/contracts';
 import { apiFetch, errorText } from '../../api/client';
 import { StatCard, StatCardGrid } from '../../ui';
-import { displayEmail, displayMobile } from '../../shell/display';
+import { BranchName, UserName, displayEmail, displayMobile } from '../../shell/display';
 import { connectorPortalUsersQuery } from './ConnectorPortalUsers';
 import { activityLabel } from './connector-workspace-model';
 import { ConnectorShareSection } from './ConnectorShareSection';
@@ -24,6 +24,7 @@ const Field = ({ label, value }: { label: string; value: React.ReactNode }) => (
 export function ConnectorOverviewTab({
   connector,
   canReadReferrals,
+  canReadPortalUsers = true,
   agreementCount,
   bankAccountCount,
   canManage = false,
@@ -31,6 +32,8 @@ export function ConnectorOverviewTab({
 }: {
   connector: ConnectorResource;
   canReadReferrals: boolean;
+  /** connector.portal_user_manage: the portal-users list is refused for everyone else, so it is not asked for. */
+  canReadPortalUsers?: boolean;
   agreementCount: number;
   bankAccountCount: number | null;
   canManage?: boolean;
@@ -43,7 +46,10 @@ export function ConnectorOverviewTab({
       apiFetch<{ items: ConnectorReferralResource[] }>(`/v1/connectors/${connector.id}/referrals`),
     enabled: canReadReferrals,
   });
-  const portalUsers = useQuery(connectorPortalUsersQuery(connector.id));
+  const portalUsers = useQuery({
+    ...connectorPortalUsersQuery(connector.id),
+    enabled: canReadPortalUsers,
+  });
   const recent = useQuery<{ items: ConnectorActivityResource[] }>({
     queryKey: ['connector-activity', connector.id, 'recent'],
     queryFn: () =>
@@ -68,8 +74,19 @@ export function ConnectorOverviewTab({
           <Field label="Contact person" value={connector.contactPerson} />
           <Field label="Mobile" value={displayMobile(connector.mobileE164)} />
           <Field label="Email" value={displayEmail(connector.email)} />
-          <Field label="Branch" value={connector.primaryBranchId} />
-          <Field label="Relationship manager" value={connector.relationshipOwnerUserId} />
+          <Field
+            label="Branch"
+            value={<BranchName id={connector.primaryBranchId} fallback="Branch name not available" />}
+          />
+          <Field
+            label="Relationship manager"
+            value={
+              <UserName
+                id={connector.relationshipOwnerUserId}
+                fallback={connector.relationshipOwnerUserId ? 'Name not available' : 'Unassigned'}
+              />
+            }
+          />
           <Field label="Created" value={new Date(connector.createdAt).toLocaleDateString('en-IN')} />
         </Stack>
       </Box>
@@ -88,10 +105,14 @@ export function ConnectorOverviewTab({
         />
         <StatCard
           title="PORTAL LOGINS"
-          value={users.length}
-          format="number"
+          value={canReadPortalUsers ? users.length : 'Not visible to you'}
+          format={canReadPortalUsers ? 'number' : 'raw'}
           status="info"
-          subtext={`${users.filter((u) => u.status === 'ACTIVE').length} active`}
+          subtext={
+            canReadPortalUsers
+              ? `${users.filter((u) => u.status === 'ACTIVE').length} active`
+              : 'Needs portal user permission'
+          }
         />
         <StatCard
           title="AGREEMENTS"

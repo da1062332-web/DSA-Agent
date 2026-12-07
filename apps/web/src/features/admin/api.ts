@@ -88,6 +88,8 @@ export interface WorkQueueDetail extends WorkQueue {
 export interface UserSummary {
   id: string;
   displayName: string;
+  /** STAFF, or CONNECTOR for a partner portal login. */
+  userType?: string;
   primaryBranchId: string;
   status: string;
   availability: string;

@@ -322,6 +322,16 @@ export const ROLE_GRANTS_M167: Record<string, string[]> = {
   'ROLE-FINANCE-EXEC': ['export.run'],
 };
 
+// What migration M-170 (owner decision 2026-12-08, connector flow review) grants: connector access for the roles that work with partners.
+// The relationship manager reads the connectors it owns (connector.read; the visibility rule limits it to those), finance reads partners and
+// approves bank accounts that someone else added (connector.read + connector.bank_change_approve), and compliance reviews every partner
+// read-only (connector.read + the new connector.read_all). TEST-PERM-M170 compares this list with the migration, verify and rollback.
+export const ROLE_GRANTS_M170: Record<string, string[]> = {
+  'ROLE-RM': ['connector.read'],
+  'ROLE-FINANCE-EXEC': ['connector.read', 'connector.bank_change_approve'],
+  'ROLE-COMPLIANCE': ['connector.read', 'connector.read_all'],
+};
+
 // What migration M-161 (manual test re-test 7 of 2026-12-03, DEF-22, owner Prathamesh) grants: message.send, the list of M-045. M-006 and
 // M-045 granted it only to the roles of the tenants that existed when they ran, and this seed never had it, so a tenant provisioned from it
 // had no Dispatch Message button. A test compares this list with the migration's rows and with tools/sql/0161/verify.sql (TEST-PERM-M161).
@@ -457,6 +467,7 @@ export const ROLES: RoleSeed[] = BASE_ROLES.map((r) => ({
       ...(ROLE_GRANTS_M165[r.code] ?? []),
       ...(ROLE_GRANTS_M167[r.code] ?? []),
       ...(ROLE_GRANTS_M168[r.code] ?? []),
+      ...(ROLE_GRANTS_M170[r.code] ?? []),
     ]),
   ]
     .filter((p) => !(ROLE_GRANT_TRIMS[r.code] ?? []).includes(p))
