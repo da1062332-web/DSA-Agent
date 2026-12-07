@@ -2,7 +2,9 @@
 // A navy field with one soft tangerine form at its centre, the brand mark on the left and the white panel on the right. On a narrow
 // screen the brand sits above the panel. The art is drawn in SVG (no image download).
 // Motion is a short staggered entrance, a very slow drift of the orange form, a progress bar while signing in, one small shake
-// when it fails, and on success the panel turns edge-on and the screen fades out before the redirect (`leaving`). Every animation is switched off for people who asked their system for reduced motion.
+// when it fails, and on success the panel turns edge-on while the orange form dissolves (`leaving`), which leaves the plain navy
+// background that HandoverCurtain then keeps on screen across the page change. Every animation is switched off for people who asked
+// their system for reduced motion.
 import { Box, Fade, LinearProgress, Stack, Typography } from '@mui/material';
 import { keyframes } from '@mui/material/styles';
 import { createContext, useContext, useEffect, useRef } from 'react';
@@ -17,17 +19,26 @@ const fadeIn = keyframes`from { opacity: 0; } to { opacity: 1; }`;
 const orbIn = keyframes`from { opacity: 0; transform: scale(0.94); } to { opacity: 1; transform: none; }`;
 const drift = keyframes`from { transform: translate3d(0, 0, 0) scale(1); } to { transform: translate3d(-14px, -10px, 0) scale(1.025); }`;
 
-const flipOut = keyframes`from { opacity: 1; transform: perspective(1400px) rotateY(0deg); } to { opacity: 0; transform: perspective(1400px) rotateY(-88deg) scale(0.96); }`;
-const slideOut = keyframes`from { opacity: 1; transform: none; } to { opacity: 0; transform: translateX(-28px); }`;
-const veilOut = keyframes`from { opacity: 1; } to { opacity: 0; }`;
+// The panel stays fully visible for most of the turn and only thins out as it goes edge-on, so the turn reads as a solid object.
+const flipOut = keyframes`
+  0% { opacity: 1; transform: perspective(1400px) rotateY(0deg) translateX(0); }
+  72% { opacity: 1; }
+  100% { opacity: 0; transform: perspective(1400px) rotateY(-90deg) translateX(-24px) scale(0.95); }
+`;
+const slideOut = keyframes`from { opacity: 1; transform: none; } to { opacity: 0; transform: translateX(-26px); }`;
+const orbOut = keyframes`from { opacity: 1; transform: none; } to { opacity: 0; transform: scale(1.06); }`;
+const fadeOut = keyframes`from { opacity: 1; } to { opacity: 0; }`;
 
 /** False when the person asked their system for reduced motion: then nothing animates and the redirect is immediate. */
 export function motionAllowed(): boolean {
   return !(typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
 }
 
-/** How long the exit takes, in milliseconds. The sign-in screen waits this long before it navigates. */
-export const EXIT_MS = 650;
+// The exit, in milliseconds: a short hold so the "Signed in" tick is seen, then the panel turns, the brand slides off and the orange
+// form dissolves. The last of them ends at 700 ms; the sign-in screen navigates at EXIT_MS, when only the navy background is left.
+const HOLD_MS = 100;
+const SMOOTH = 'cubic-bezier(0.4, 0, 0.2, 1)';
+export const EXIT_MS = 720;
 
 // True while the screen plays its exit. Set by <AuthBackdrop leaving>, read by the brand and the panel.
 const LeavingContext = createContext(false);
@@ -106,33 +117,67 @@ function Layer({ children }: { children: ReactNode }) {
   );
 }
 
-// Three layers: the sky, then the orange form (the only layer that moves), then the vignette and film grain over both. The form is
-// moved as a whole by its wrapper, so the browser draws its blur once and the drift costs almost nothing.
+// The sky: the plain navy gradient. Shared with HandoverCurtain, which must match it exactly.
+export function SkyLayer() {
+  return (
+    <Layer>
+      <defs>
+        <linearGradient id="dsa-auth-sky" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#1C3F60" />
+          <stop offset="0.55" stopColor="#163552" />
+          <stop offset="1" stopColor="#0D2136" />
+        </linearGradient>
+      </defs>
+      <rect width="1600" height="1000" fill="url(#dsa-auth-sky)" />
+    </Layer>
+  );
+}
+
+// The vignette and film grain over everything. Shared with HandoverCurtain.
+export function FinishLayer() {
+  return (
+    <Layer>
+      <defs>
+        <radialGradient id="dsa-auth-vignette" cx="0.5" cy="0.5" r="0.75">
+          <stop offset="0.55" stopColor="#06111D" stopOpacity="0" />
+          <stop offset="1" stopColor="#06111D" stopOpacity="0.6" />
+        </radialGradient>
+        {/* Film grain over the whole picture. */}
+        <filter id="dsa-auth-grain">
+          <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" stitchTiles="stitch" />
+          <feColorMatrix type="saturate" values="0" />
+        </filter>
+      </defs>
+      <rect width="1600" height="1000" fill="url(#dsa-auth-vignette)" />
+      <rect
+        width="1600"
+        height="1000"
+        filter="url(#dsa-auth-grain)"
+        opacity="0.07"
+        style={{ mixBlendMode: 'overlay' }}
+      />
+    </Layer>
+  );
+}
+
+// Three layers: the sky, then the orange form with its glow (the only layer that moves), then the vignette and film grain over both.
+// The form is moved as a whole by its wrapper, so the browser draws its blur once and the drift costs almost nothing. On exit the form
+// and its glow dissolve together, leaving exactly the sky, vignette and grain.
 function BackdropArt() {
+  const leaving = useContext(LeavingContext);
   return (
     <>
-      <Layer>
-        <defs>
-          <linearGradient id="dsa-auth-sky" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#1C3F60" />
-            <stop offset="0.55" stopColor="#163552" />
-            <stop offset="1" stopColor="#0D2136" />
-          </linearGradient>
-          <radialGradient id="dsa-auth-glow" cx="850" cy="680" r="620" gradientUnits="userSpaceOnUse">
-            <stop offset="0" stopColor="#F89344" stopOpacity="0.38" />
-            <stop offset="0.45" stopColor="#F89344" stopOpacity="0.1" />
-            <stop offset="1" stopColor="#F89344" stopOpacity="0" />
-          </radialGradient>
-        </defs>
-        <rect width="1600" height="1000" fill="url(#dsa-auth-sky)" />
-        <rect width="1600" height="1000" fill="url(#dsa-auth-glow)" />
-      </Layer>
+      <SkyLayer />
 
       <Box
         sx={{
           position: 'absolute',
           inset: 0,
-          ...motion(`${orbIn} 1600ms cubic-bezier(0.16, 1, 0.3, 1) both`),
+          ...motion(
+            leaving
+              ? `${orbOut} 560ms ${SMOOTH} 140ms both`
+              : `${orbIn} 1600ms cubic-bezier(0.16, 1, 0.3, 1) both`,
+          ),
         }}
       >
         <Box
@@ -145,6 +190,11 @@ function BackdropArt() {
         >
           <Layer>
             <defs>
+              <radialGradient id="dsa-auth-glow" cx="850" cy="680" r="620" gradientUnits="userSpaceOnUse">
+                <stop offset="0" stopColor="#F89344" stopOpacity="0.38" />
+                <stop offset="0.45" stopColor="#F89344" stopOpacity="0.1" />
+                <stop offset="1" stopColor="#F89344" stopOpacity="0" />
+              </radialGradient>
               {/* Curly, slightly out-of-focus edge: turbulence displaces the discs, then a light blur softens them. */}
               <filter id="dsa-auth-fluff" x="-20%" y="-20%" width="140%" height="140%">
                 <feTurbulence
@@ -173,6 +223,7 @@ function BackdropArt() {
                 <feGaussianBlur stdDeviation="28" />
               </filter>
             </defs>
+            <rect width="1600" height="1000" fill="url(#dsa-auth-glow)" />
             <circle
               cx={CENTRE.x}
               cy={CENTRE.y}
@@ -189,27 +240,7 @@ function BackdropArt() {
         </Box>
       </Box>
 
-      <Layer>
-        <defs>
-          <radialGradient id="dsa-auth-vignette" cx="0.5" cy="0.5" r="0.75">
-            <stop offset="0.55" stopColor="#06111D" stopOpacity="0" />
-            <stop offset="1" stopColor="#06111D" stopOpacity="0.6" />
-          </radialGradient>
-          {/* Film grain over the whole picture. */}
-          <filter id="dsa-auth-grain">
-            <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" stitchTiles="stitch" />
-            <feColorMatrix type="saturate" values="0" />
-          </filter>
-        </defs>
-        <rect width="1600" height="1000" fill="url(#dsa-auth-vignette)" />
-        <rect
-          width="1600"
-          height="1000"
-          filter="url(#dsa-auth-grain)"
-          opacity="0.07"
-          style={{ mixBlendMode: 'overlay' }}
-        />
-      </Layer>
+      <FinishLayer />
     </>
   );
 }
@@ -221,7 +252,7 @@ function BrandMark() {
       sx={{
         textAlign: { xs: 'center', md: 'left' },
         textShadow: '0 1px 12px rgba(6, 17, 29, 0.45)',
-        ...motion(leaving ? `${slideOut} 320ms ease-in both` : `${slideIn} 760ms ${EASE} 120ms both`),
+        ...motion(leaving ? `${slideOut} 380ms ${SMOOTH} 60ms both` : `${slideIn} 760ms ${EASE} 120ms both`),
       }}
     >
       <Stack
@@ -310,7 +341,7 @@ export function AuthPanel({
         flexDirection: 'column',
         minHeight: tall ? { md: 'min(620px, calc(100vh - 96px))' } : undefined,
         ...(leaving
-          ? { willChange: 'transform', ...motion(`${flipOut} 460ms cubic-bezier(0.45, 0, 0.8, 0.4) both`) }
+          ? { willChange: 'transform', ...motion(`${flipOut} 580ms ${SMOOTH} ${HOLD_MS}ms both`) }
           : motion(`${panelIn} 640ms ${EASE} 180ms both`)),
       }}
     >
@@ -335,7 +366,7 @@ export function AuthBackdrop({ children, leaving = false }: { children: ReactNod
           minHeight: '100vh',
           overflow: 'hidden',
           bgcolor: '#163552',
-          ...(leaving ? { pointerEvents: 'none', ...motion(`${veilOut} 240ms ease-in 390ms both`) } : {}),
+          ...(leaving ? { pointerEvents: 'none' } : {}),
         }}
       >
         <BackdropArt />
@@ -368,7 +399,7 @@ export function AuthBackdrop({ children, leaving = false }: { children: ReactNod
             left: 24,
             bottom: 18,
             zIndex: 1,
-            ...motion(`${fadeIn} 900ms ease 900ms both`),
+            ...motion(leaving ? `${fadeOut} 300ms ease both` : `${fadeIn} 900ms ease 900ms both`),
           }}
         >
           <Box

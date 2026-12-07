@@ -18,6 +18,7 @@ import type { SxProps, Theme } from '@mui/material';
 import { Link as RouterLink, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from './AuthProvider';
 import { AuthBackdrop, AuthPanel, EXIT_MS, Reveal, motionAllowed } from './AuthBackdrop';
+import { coverScreen, revealScreen } from './HandoverCurtain';
 import { getSupabase } from './supabase';
 import { readConfig } from '../config';
 import { TimeoutError, withTimeout } from './timeout';
@@ -179,6 +180,10 @@ export function LoginPage() {
   const signedInHere = useRef(false);
   const exitTimer = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(exitTimer.current), []);
+  // Arriving here with the curtain still up (sent back to sign in from the dashboard) lifts it.
+  useEffect(() => {
+    revealScreen();
+  }, []);
   const leave = useCallback(
     (to: string) => {
       if (leavingRef.current) return;
@@ -188,7 +193,12 @@ export function LoginPage() {
         return;
       }
       setLeaving(true);
-      exitTimer.current = window.setTimeout(() => navigate(to, { replace: true }), EXIT_MS);
+      // By now only the navy background is left. The curtain is the same picture, so it takes over without a visible change and then
+      // stays up until the dashboard has drawn.
+      exitTimer.current = window.setTimeout(() => {
+        coverScreen();
+        navigate(to, { replace: true });
+      }, EXIT_MS);
     },
     [navigate],
   );

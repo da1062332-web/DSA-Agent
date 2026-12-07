@@ -1,7 +1,7 @@
 import React from 'react';
 import { describe, expect, it } from 'vitest';
 import { renderToString } from 'react-dom/server';
-import { AuthBackdrop, AuthPanel, EXIT_MS } from './AuthBackdrop';
+import { AuthBackdrop, AuthPanel, EXIT_MS, FinishLayer, SkyLayer } from './AuthBackdrop';
 
 // Every class that runs a CSS animation must also have a reduced-motion rule that turns it off.
 function unguardedAnimations(html: string): string[] {
@@ -21,11 +21,11 @@ const render = (leaving: boolean) =>
   );
 
 describe('AuthBackdrop exit animation', () => {
-  it('TEST-AUTH-LOGIN-ANIM-002 while leaving, the panel flips out, the screen fades and clicks are ignored', () => {
+  it('TEST-AUTH-LOGIN-ANIM-002 while leaving, the panel turns edge-on, the orange form dissolves and clicks are ignored', () => {
     const html = render(true);
-    expect(html).toMatch(/perspective\(1400px\) rotateY/); // the flip keyframes are in the page
+    expect(html).toMatch(/perspective\(1400px\) rotateY\(-90deg\)/); // the turn
+    expect(html).toMatch(/scale\(1\.06\)/); // the orange form dissolving
     expect(html).toMatch(/pointer-events:none/);
-    expect(html).toMatch(/240ms ease-in 390ms both/); // the fade-out of the whole screen
   });
 
   it('TEST-AUTH-LOGIN-ANIM-003 the exit animations are switched off for reduced motion', () => {
@@ -34,14 +34,24 @@ describe('AuthBackdrop exit animation', () => {
   });
 
   it('TEST-AUTH-LOGIN-ANIM-004 the redirect waits for the longest exit animation, and not much longer', () => {
-    // flip 460 ms; the fade starts at 390 ms and lasts 240 ms, so everything is done at 630 ms
-    expect(EXIT_MS).toBeGreaterThanOrEqual(630);
-    expect(EXIT_MS).toBeLessThanOrEqual(700);
+    // hold 100 ms + turn 580 ms = 680; the orange form dissolves 140 ms + 560 ms = 700. Navigating before 700 would cut it off.
+    expect(EXIT_MS).toBeGreaterThanOrEqual(700);
+    expect(EXIT_MS).toBeLessThanOrEqual(800);
   });
 
-  it('TEST-AUTH-LOGIN-ANIM-005 when not leaving, the screen keeps its entrance and ignores nothing', () => {
+  it('TEST-AUTH-LOGIN-ANIM-005 when not leaving, the screen shows its entrance and takes clicks', () => {
     const html = render(false);
     expect(html).not.toMatch(/pointer-events:none/);
-    expect(html).not.toMatch(/rotateY\(-88deg\)/);
+    expect(html).not.toMatch(/rotateY\(-90deg\)/);
+  });
+
+  it('TEST-AUTH-LOGIN-ANIM-006 the sky, vignette and grain are one shared picture, so the hand-over curtain matches the screen', () => {
+    // The curtain renders these same two components. If the backdrop drew its own copy they could drift apart and the hand-over
+    // would show a visible change.
+    const svgOf = (markup: string) => markup.match(/<svg[\s\S]*?<\/svg>/)?.[0] ?? '';
+    const html = render(true);
+    expect(svgOf(renderToString(<SkyLayer />))).not.toBe('');
+    expect(html).toContain(svgOf(renderToString(<SkyLayer />)));
+    expect(html).toContain(svgOf(renderToString(<FinishLayer />)));
   });
 });

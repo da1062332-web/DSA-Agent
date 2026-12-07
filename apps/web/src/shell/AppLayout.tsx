@@ -27,6 +27,7 @@ import { ApiError, errorText, registerStepUpRefusedHandler } from '../api/client
 import { PLATFORM_TENANT_ID } from '@dsa/contracts';
 import { hasPermission, mfaRequired, useMe, useTenant } from '../api/useMe';
 import { useAuth } from '../auth/AuthProvider';
+import { HandoverDone } from '../auth/HandoverCurtain';
 import { readActiveRole, subscribeActiveRole } from '../auth/session-prefs';
 import { StepUpProvider } from '../auth/StepUpProvider';
 import { RouteAccessProvider } from './RouteAccess';
@@ -326,6 +327,8 @@ export function AppLayout() {
           '@media (prefers-reduced-motion: reduce)': { animation: 'none' },
         }}
       >
+        {/* The shell has drawn: lifts the sign-in curtain, if one is up. */}
+        <HandoverDone />
         {/* Permanently fixed to top of viewport while content scrolls underneath */}
         <AppBar
           position="fixed"
