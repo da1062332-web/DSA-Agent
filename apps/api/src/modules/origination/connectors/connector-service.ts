@@ -14,6 +14,7 @@ import {
   type AttributionDisputeResource,
   type ConnectorAgreementResource,
   type ConnectorBankAccountResource,
+  type ConnectorKycConsent,
   type ConnectorLookupItem,
   type ConnectorLookupQuery,
   type ConnectorPortalAccessInput,
@@ -25,6 +26,8 @@ import {
   type CreateConnectorBankAccountInput,
   type CreateConnectorInput,
   type InviteConnectorUserInput,
+  RecordConnectorKycConsentSchema,
+  type RecordConnectorKycConsentInput,
   type ListConnectorsQuery,
   type RequestContext,
   type ResolveAttributionDisputeInput,
@@ -49,21 +52,23 @@ const managesConnectors = (ctx: RequestContext): boolean =>
 
 /**
  * The connectors this principal may see and change, as a SQL condition on app.connector (empty when it sees the whole tenant).
- *   - Tenant-wide: connector.manage at TENANT scope (tenant administration) and bank_change_approve at TENANT scope (the approvers).
+ *   - Tenant-wide: connector.manage at TENANT scope (tenant administration), connector.bank_change_approve at TENANT scope (the approvers)
+ *     and connector.read_all at TENANT scope (read-only reviewers such as compliance; it widens what is seen, never what may be changed).
  *   - Otherwise, the connectors it is the relationship owner of, plus the connectors of each branch it manages (connector.manage at
- *     BRANCH scope). A relationship manager (connector.read only) therefore sees only its own connectors.
+ *     BRANCH scope) or reviews (connector.read_all at BRANCH scope). A relationship manager (connector.read only) therefore sees only
+ *     its own connectors.
  * Permission and scope decide it, not the name of the role. The owner clause is what a relationship manager is left with.
  */
+const WIDE_VIEW_CODES = ['connector.manage', 'connector.bank_change_approve', 'connector.read_all'];
 export function visibility(ctx: RequestContext): RawBuilder<unknown> {
   const grants = ctx.principal.grants;
-  const tenantWide = grants.some(
-    (g) =>
-      (g.code === 'connector.manage' || g.code === 'connector.bank_change_approve') && g.scope === 'TENANT',
-  );
+  const tenantWide = grants.some((g) => WIDE_VIEW_CODES.includes(g.code) && g.scope === 'TENANT');
   if (tenantWide) return sql``;
   const branchIds = [
     ...new Set(
-      grants.filter((g) => g.code === 'connector.manage' && g.scope === 'BRANCH').flatMap((g) => g.branchIds),
+      grants
+        .filter((g) => (g.code === 'connector.manage' || g.code === 'connector.read_all') && g.scope === 'BRANCH')
+        .flatMap((g) => g.branchIds),
     ),
   ];
   const conditions = [sql`relationship_owner_user_id = ${ctx.principal.id}`];
@@ -1305,6 +1310,67 @@ export class ConnectorService {
         updatedAt: r.updated_at.toISOString(),
         updatedBy: r.updated_by,
       }));
+    });
+  }
+
+  // =========================================================================
+  // Connector KYC consent (owner decision 2026-12-07, option A; migration 0169)
+  // =========================================================================
+
+  private consentPort() {
+    const port = this.deps.connectorConsentPort;
+    if (!port) throw AppError.of('DEPENDENCY_UNAVAILABLE', 'Connector KYC consent is not available.');
+    return port;
+  }
+
+  /**
+   * POST /v1/connectors/{id}/kyc-consent (CON-POST-CONNECTORS-BY-ID-KYC-CONSENT). Records the connector's consent to its own KYC check, given with the onboarding
+   * agreement. The KYC check (POST /v1/verifications, subject CONNECTOR) is then recorded against it, and activation uses that check.
+   * Refused for a TERMINATED connector, and while an unexpired consent is active (409). Idempotent on the Idempotency-Key.
+   */
+  async recordKycConsent(
+    ctx: RequestContext,
+    connectorId: string,
+    input: RecordConnectorKycConsentInput,
+    idempotencyKey: string,
+  ): Promise<{ consent: ConnectorKycConsent; isReplayed?: boolean }> {
+    this.deps.authz.requirePermission(ctx, 'connector.manage');
+    const port = this.consentPort();
+    const parsed = RecordConnectorKycConsentSchema.parse(input);
+
+    return this.deps.txRunner.withTenantTx(ctx, async (tx) => {
+      const result = await withIdempotency(
+        tx,
+        ctx,
+        { key: idempotencyKey, method: 'POST', path: `/v1/connectors/${connectorId}/kyc-consent`, body: parsed },
+        async () => {
+          const connector = await this.readConnector(tx, ctx, connectorId);
+          if (connector.status === 'TERMINATED') {
+            throw AppError.of('INVALID_STATE', 'A terminated connector cannot give a KYC consent.', [
+              { field: 'status', issue: 'CONNECTOR_TERMINATED' },
+            ]);
+          }
+          const consent = await port.record(tx, ctx, { connectorId, ...parsed });
+          return { status: 201, body: consent };
+        },
+      );
+      return { consent: result.body as ConnectorKycConsent, isReplayed: result.replayed };
+    });
+  }
+
+  /** GET /v1/connectors/{id}/kyc-consent (CON-GET-CONNECTORS-BY-ID-KYC-CONSENT). The connector's active, unexpired KYC consent; 404 when it has none. */
+  async getKycConsent(ctx: RequestContext, connectorId: string): Promise<ConnectorKycConsent> {
+    this.deps.authz.requirePermission(ctx, 'connector.read');
+    const port = this.consentPort();
+    return this.deps.txRunner.withTenantTx(ctx, async (tx) => {
+      await assertVisible(tx, ctx, connectorId);
+      const consent = await port.findActive(tx, ctx, connectorId);
+      if (!consent) {
+        throw AppError.of('NOT_FOUND', 'This connector has no active KYC consent.', [
+          { field: 'connectorId', issue: 'NO_ACTIVE_KYC_CONSENT' },
+        ]);
+      }
+      return consent;
     });
   }
 

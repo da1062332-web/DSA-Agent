@@ -24,6 +24,7 @@ const Field = ({ label, value }: { label: string; value: React.ReactNode }) => (
 export function ConnectorOverviewTab({
   connector,
   canReadReferrals,
+  canReadPortalUsers = true,
   agreementCount,
   bankAccountCount,
   canManage = false,
@@ -31,6 +32,8 @@ export function ConnectorOverviewTab({
 }: {
   connector: ConnectorResource;
   canReadReferrals: boolean;
+  /** connector.portal_user_manage: the portal-users list is refused for everyone else, so it is not asked for. */
+  canReadPortalUsers?: boolean;
   agreementCount: number;
   bankAccountCount: number | null;
   canManage?: boolean;
@@ -43,7 +46,10 @@ export function ConnectorOverviewTab({
       apiFetch<{ items: ConnectorReferralResource[] }>(`/v1/connectors/${connector.id}/referrals`),
     enabled: canReadReferrals,
   });
-  const portalUsers = useQuery(connectorPortalUsersQuery(connector.id));
+  const portalUsers = useQuery({
+    ...connectorPortalUsersQuery(connector.id),
+    enabled: canReadPortalUsers,
+  });
   const recent = useQuery<{ items: ConnectorActivityResource[] }>({
     queryKey: ['connector-activity', connector.id, 'recent'],
     queryFn: () =>
@@ -88,10 +94,14 @@ export function ConnectorOverviewTab({
         />
         <StatCard
           title="PORTAL LOGINS"
-          value={users.length}
-          format="number"
+          value={canReadPortalUsers ? users.length : 'Not visible to you'}
+          format={canReadPortalUsers ? 'number' : 'raw'}
           status="info"
-          subtext={`${users.filter((u) => u.status === 'ACTIVE').length} active`}
+          subtext={
+            canReadPortalUsers
+              ? `${users.filter((u) => u.status === 'ACTIVE').length} active`
+              : 'Needs portal user permission'
+          }
         />
         <StatCard
           title="AGREEMENTS"

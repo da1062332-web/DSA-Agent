@@ -21,6 +21,10 @@ export interface ConnectorTabAccess {
   canReadAgreements: boolean;
   canReadReferrals: boolean;
   canReadEarnings: boolean;
+  /** connector.attribution_change or connector.dispute_resolve: the API lists change requests and disputes only for these. */
+  canReadAttributions: boolean;
+  /** connector.portal_user_manage: the portal-users list is refused for everyone else. */
+  canReadPortal: boolean;
 }
 
 /** The tabs this caller sees, in order. A tab the caller may not read is left out, not shown empty. */
@@ -35,6 +39,10 @@ export function visibleConnectorTabs(access: ConnectorTabAccess): ConnectorTabKe
         return access.canReadReferrals;
       case 'earnings':
         return access.canReadEarnings;
+      case 'attributions':
+        return access.canReadAttributions;
+      case 'portal':
+        return access.canReadPortal;
       default:
         return true;
     }

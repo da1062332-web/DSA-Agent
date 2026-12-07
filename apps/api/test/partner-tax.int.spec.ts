@@ -15,6 +15,7 @@ import { createTxRunner } from '../src/kernel-min/tx-runner';
 import { financialPeriod, indiaDate } from '../src/modules/finance/partner-tax';
 import { createProductionDeps } from '../src/wiring';
 import { startIsolationEnv, type IsolationEnv } from '../../../tests/isolation/harness';
+import { seedApprovedBankAccount } from './support/bank-account-fixture';
 import { fakeAuth, testPrincipal } from './support/fake-auth';
 
 let env: IsolationEnv;
@@ -62,6 +63,8 @@ async function seedConnector(id: string, tenant: IsolationEnv['A'], n: number) {
       tenant.userIds[0],
     ],
   );
+  // A payout is requested only for a partner with an approved bank account (AUD-P1-02).
+  await seedApprovedBankAccount(env.admin, tenant.tenantId, id);
 }
 
 async function seedPayable(id: string, tenantId: string, connectorId: string, amount: string) {

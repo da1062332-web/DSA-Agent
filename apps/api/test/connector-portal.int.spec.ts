@@ -8,6 +8,7 @@ import { createApp } from '../src/app';
 import { createTxRunner } from '../src/kernel-min/tx-runner';
 import { createProductionDeps } from '../src/wiring';
 import { startIsolationEnv, type IsolationEnv } from '../../../tests/isolation/harness';
+import { seedApprovedBankAccount } from './support/bank-account-fixture';
 import { fakeAuth, testPrincipal } from './support/fake-auth';
 
 let env: IsolationEnv;
@@ -28,6 +29,8 @@ beforeAll(async () => {
              $5, $6, 'XXXXX1234X', $7, $8, 'ACTIVE', 'iso', 'iso')`,
     [CONNECTOR, a.tenantId, h('m'), h('e'), Buffer.from('synthetic'), h('p'), a.branchId, a.userIds[0]],
   );
+  // A payout is requested only for a partner with an approved bank account (AUD-P1-02).
+  await seedApprovedBankAccount(env.admin, a.tenantId, CONNECTOR);
   await q(
     `insert into app.app_user (id, tenant_id, idp_subject, email, display_name, user_type, primary_branch_id, connector_id,
                                created_by, updated_by)

@@ -33,6 +33,43 @@ export interface ConsentPort {
   ): Promise<{ consentIds: string[] }>;
 }
 
+/**
+ * A connector's consent to its own KYC check (owner decision 2026-12-07, option A; migration 0169). Added 2026-12-07 (Contracts §15,
+ * additive; owner Bhushan, customers lane, which holds consent_record). The consent is a VERIFICATION_CHECK consent whose subject is the
+ * connector. The caller (MOD-CON) checks permission and that the connector is visible; the port writes the consent, its audit event
+ * and its consent.granted outbox event in the caller's transaction.
+ */
+export interface ConnectorKycConsentRecord {
+  consentId: string;
+  connectorId: string;
+  noticeVersion: string;
+  channel: 'IN_PERSON' | 'PHONE' | 'WEB_FORM' | 'EMAIL' | 'OTP' | 'DOCUMENT';
+  evidenceRef: string | null;
+  capturedBy: string;
+  capturedAt: string;
+  expiresAt: string | null;
+}
+
+export interface ConnectorConsentPort {
+  /** The connector's ACTIVE KYC consent that has not expired, or null. */
+  findActive(tx: Tx, ctx: RequestContext, connectorId: string): Promise<ConnectorKycConsentRecord | null>;
+  /**
+   * Records a new KYC consent. An ACTIVE consent that has expired is withdrawn first (only one ACTIVE consent per subject and purpose);
+   * an unexpired one is refused with 409 INVALID_STATE, so a consent is never silently replaced.
+   */
+  record(
+    tx: Tx,
+    ctx: RequestContext,
+    input: {
+      connectorId: string;
+      noticeVersion: string;
+      channel: ConnectorKycConsentRecord['channel'];
+      evidenceRef: string;
+      expiresAt?: string;
+    },
+  ): Promise<ConnectorKycConsentRecord>;
+}
+
 export interface Party {
   customerId: string;
   partyType: 'INDIVIDUAL' | 'ENTITY';
