@@ -39,6 +39,7 @@ import {
   type RunCheckKind,
 } from './run-check';
 import { RunCheckSession } from './run-check-session';
+import { ConsentSelect } from './ConsentSelect';
 
 const tid = (element: string) => `verifications.run-check-${element}`;
 
@@ -241,7 +242,17 @@ function RunCheckCard({ session: injected }: { session?: RunCheckSession }) {
                 </TextField>
                 {text('subjectId', 'Customer, application or lead id', 'subject-id')}
               </Stack>
-              {text('consentRecordId', 'Consent record id (cnst_…)', 'consent-id')}
+              {/* DEF-26: the consent is chosen from the subject's verification consents, not typed. */}
+              <ConsentSelect
+                subjectType={form.subjectType}
+                subjectId={form.subjectId}
+                value={form.consentRecordId}
+                onChange={(v) => session.setField('consentRecordId', v)}
+                disabled={!editing}
+                error={Boolean(fieldErrors.consentRecordId)}
+                helperText={fieldErrors.consentRecordId}
+                testId={tid('consent-id')}
+              />
 
               {isBank ? (
                 <>

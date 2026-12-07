@@ -36,6 +36,7 @@ import { ApplicationName, CustomerName, LeadName } from '../../shell/display';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiFetch, ApiError } from '../../api/client';
 import { RunCheckPanel } from './RunCheckPanel';
+import { ConsentSelect } from './ConsentSelect';
 import type {
   CreateVerificationInput,
   ListVerificationsResponse,
@@ -584,14 +585,14 @@ export function VerificationPage() {
               <Typography variant="subtitle2" fontWeight={700} color="#1e293b">
                 2. Consent Reference (VERIFICATION_CHECK Gate)
               </Typography>
-              <TextField
-                label="Consent Record ID"
-                fullWidth
-                size="small"
-                required
+              {/* DEF-26: chosen from the subject's verification consents instead of a typed consent record id. */}
+              <ConsentSelect
+                subjectType={formSubjectType}
+                subjectId={formSubjectId}
                 value={formConsentId}
-                onChange={(e) => setFormConsentId(e.target.value)}
-                helperText="Active app.consent_record ID for VERIFICATION_CHECK"
+                onChange={setFormConsentId}
+                required
+                testId="verifications.create-consent"
               />
 
               <Divider />
