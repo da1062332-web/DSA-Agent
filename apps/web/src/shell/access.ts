@@ -233,6 +233,8 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: 'Lead sources', to: '/settings/lead-sources', anyOf: ['integration.manage', 'integration.read'] },
       // P4-14: the phone each user takes calls on (API-TEL-006/007 answer 403 without settings.manage or config.manage).
       { label: 'Telephony', to: '/settings/telephony', anyOf: ['settings.manage', 'config.manage'] },
+      // F-09 (Bhushan): the DSA owner's switch for the partner portal.
+      { label: 'Partner portal', to: '/settings/partner-portal', anyOf: ['partner_portal.manage'] },
       {
         label: 'Import and export',
         to: '/admin/import-export',
@@ -867,6 +869,15 @@ export const ALL_SEARCHABLE_ITEMS: SearchableItem[] = [
     keywords: ['dialler', 'dialer', 'click to call', 'exotel', 'agent number', 'call recording'],
   },
   {
+    id: 'partner-portal',
+    label: 'Partner portal',
+    category: 'Governance & Administration',
+    to: '/settings/partner-portal',
+    anyOf: ['partner_portal.manage'],
+    description: 'Switch the partner portal on or off for your connectors and choose which sections they see',
+    keywords: ['connector portal', 'agents', 'referral', 'switch off portal', 'sub-dsa'],
+  },
+  {
     id: 'import-export',
     label: 'Import and export',
     category: 'Governance & Administration',
@@ -1005,6 +1016,8 @@ export type ActionId =
   | 'disbursement.exception_approve'
   // Connectors
   | 'connector.manage'
+  | 'partner_portal.manage'
+  | 'partner_signup.approve'
   | 'connector.attribution_change'
   | 'connector.bank_change_approve'
   | 'connector.dispute_resolve'
@@ -1102,6 +1115,9 @@ export const ACTION_RULES: Record<ActionId, string[]> = {
 
   // Connectors
   'connector.manage': ['connector.manage'],
+  // F-09: the DSA owner's switch for the partner portal, and the approval of partner sign-ups.
+  'partner_portal.manage': ['partner_portal.manage'],
+  'partner_signup.approve': ['partner_signup.approve'],
   // The API checks each of these three on its own, so connector.manage is not a way to a button it would refuse.
   'connector.attribution_change': ['connector.attribution_change'],
   'connector.bank_change_approve': ['connector.bank_change_approve'],

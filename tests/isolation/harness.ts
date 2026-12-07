@@ -158,6 +158,14 @@ async function seedTenant(admin: pg.Client, s: string): Promise<TenantFixture> {
       [`set_iso_${s}_${key.replace(/\W/g, '_')}`, f.tenantId, key, JSON.stringify(value)],
     );
   }
+  // F-09: a tenant made after migration 0172 has the partner portal OFF until its owner switches it on. The fixture is the state of a tenant
+  // that existed before it: the portal on with every section on, so the portal routes under test are reachable. Tests of the switch itself
+  // change this row.
+  await q(
+    `insert into app.partner_portal_setting (tenant_id, enabled, sections, updated_by)
+           values ($1, true, '{"submitLeads": true, "trackCases": true, "earnings": true, "rateCard": true, "disputes": true, "payoutRequests": true, "documentUpload": true, "selfSignUp": true}'::jsonb, 'iso')`,
+    [f.tenantId],
+  );
   await q(
     `insert into app.organisation (id, tenant_id, legal_name, constitution, created_by, updated_by)
            values ($1, $2, 'Same Name Pvt Ltd', 'PVT_LTD', 'iso', 'iso')`,

@@ -117,6 +117,10 @@ export const PERMISSION_CODES = [
   // Added 2026-12-08 (additive, Contracts §15; owner decision 2026-12-08, migration 0170). Widens connector.read from "the connectors I own" to every
   // connector of the tenant, read-only (contact details masked, no bank accounts). The holder also holds connector.read, which opens the screens.
   'connector.read_all',
+  // Added 2026-12-08 (additive, Contracts §15; task F-09, migration 0172). The DSA owner's own switch for the partner portal and each of its
+  // sections, and the approval of a partner who signed up from an invite link. Both are held by the DSA owner role only.
+  'partner_portal.manage',
+  'partner_signup.approve',
   'connector.bank_change_approve',
   'connector.attribution_change',
   'connector.dispute_resolve',

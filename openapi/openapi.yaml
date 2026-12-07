@@ -4036,6 +4036,8 @@ paths:
                             - connector.manage
                             - connector.read
                             - connector.read_all
+                            - partner_portal.manage
+                            - partner_signup.approve
                             - connector.bank_change_approve
                             - connector.attribution_change
                             - connector.dispute_resolve
@@ -73598,6 +73600,599 @@ paths:
                   - latitude
                   - longitude
                   - accuracyM
+                  - lockVersion
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "403":
+          description: Missing permission
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "404":
+          description: Not found, or outside the caller tenant or scope
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "409":
+          description: Conflict (version, state or idempotency)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "422":
+          description: Validation failed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+  /v1/partner-portal/settings:
+    get:
+      operationId: PPS-GET-PARTNER-PORTAL-SETTINGS
+      summary: GET /v1/partner-portal/settings (the owner’s partner portal switch and sections)
+      tags:
+        - MOD-CPT Partner portal
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  enabled:
+                    type: boolean
+                  sections:
+                    type: object
+                    properties:
+                      submitLeads:
+                        type: boolean
+                      trackCases:
+                        type: boolean
+                      earnings:
+                        type: boolean
+                      rateCard:
+                        type: boolean
+                      disputes:
+                        type: boolean
+                      payoutRequests:
+                        type: boolean
+                      documentUpload:
+                        type: boolean
+                      selfSignUp:
+                        type: boolean
+                    required:
+                      - submitLeads
+                      - trackCases
+                      - earnings
+                      - rateCard
+                      - disputes
+                      - payoutRequests
+                      - documentUpload
+                      - selfSignUp
+                    additionalProperties: false
+                  platformEnabled:
+                    type: boolean
+                  activePartners:
+                    type: integer
+                    minimum: 0
+                  portalLogins:
+                    type: integer
+                    minimum: 0
+                  lockVersion:
+                    type: integer
+                    minimum: 0
+                required:
+                  - enabled
+                  - sections
+                  - platformEnabled
+                  - activePartners
+                  - portalLogins
+                  - lockVersion
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "403":
+          description: Missing permission
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "404":
+          description: Not found, or outside the caller tenant or scope
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "409":
+          description: Conflict (version, state or idempotency)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "422":
+          description: Validation failed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+    put:
+      operationId: PPS-PUT-PARTNER-PORTAL-SETTINGS
+      summary: PUT /v1/partner-portal/settings (switch the portal and its sections; DSA owner)
+      tags:
+        - MOD-CPT Partner portal
+      parameters:
+        - schema:
+            type: string
+          required: true
+          name: If-Match
+          in: header
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                enabled:
+                  type: boolean
+                sections:
+                  type: object
+                  properties:
+                    submitLeads:
+                      type: boolean
+                    trackCases:
+                      type: boolean
+                    earnings:
+                      type: boolean
+                    rateCard:
+                      type: boolean
+                    disputes:
+                      type: boolean
+                    payoutRequests:
+                      type: boolean
+                    documentUpload:
+                      type: boolean
+                    selfSignUp:
+                      type: boolean
+                  required:
+                    - submitLeads
+                    - trackCases
+                    - earnings
+                    - rateCard
+                    - disputes
+                    - payoutRequests
+                    - documentUpload
+                    - selfSignUp
+                  additionalProperties: false
+              required:
+                - enabled
+                - sections
+              additionalProperties: false
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  enabled:
+                    type: boolean
+                  sections:
+                    type: object
+                    properties:
+                      submitLeads:
+                        type: boolean
+                      trackCases:
+                        type: boolean
+                      earnings:
+                        type: boolean
+                      rateCard:
+                        type: boolean
+                      disputes:
+                        type: boolean
+                      payoutRequests:
+                        type: boolean
+                      documentUpload:
+                        type: boolean
+                      selfSignUp:
+                        type: boolean
+                    required:
+                      - submitLeads
+                      - trackCases
+                      - earnings
+                      - rateCard
+                      - disputes
+                      - payoutRequests
+                      - documentUpload
+                      - selfSignUp
+                    additionalProperties: false
+                  platformEnabled:
+                    type: boolean
+                  activePartners:
+                    type: integer
+                    minimum: 0
+                  portalLogins:
+                    type: integer
+                    minimum: 0
+                  lockVersion:
+                    type: integer
+                    minimum: 0
+                required:
+                  - enabled
+                  - sections
+                  - platformEnabled
+                  - activePartners
+                  - portalLogins
                   - lockVersion
         "401":
           description: Not authenticated

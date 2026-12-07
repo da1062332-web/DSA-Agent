@@ -29,6 +29,7 @@ import { createPublicAuthRouter } from './http/public-auth-router';
 import { createAuthConfigRouter } from './http/auth-config-router';
 import type { TestAuthConfig } from './test-auth';
 import { createConnectorPortalRouter } from './modules/finance/connector-portal';
+import { createPartnerPortalGate } from './modules/partner-portal/switch';
 import { createPublicIntegrationWebhookRouter } from './modules/integrations/inbound-webhooks';
 import { createPublicTelephonyRouter } from './modules/crm/activities/telephony/routes';
 import { createLeadService } from './modules/crm/leads/router';
@@ -224,6 +225,8 @@ export function createApp(opts: CreateAppOptions): Express {
   portalV1.use(opts.auth ?? authPlaceholder);
   portalV1.use(rateLimit());
   portalV1.use(express.json({ limit: '1mb' }));
+  // F-09 (Bhushan): the owner's switch and sections, and the platform's MOD-CPT entitlement, are checked before any portal route runs.
+  portalV1.use(createPartnerPortalGate(opts.deps));
   portalV1.use(createConnectorPortalRouter(opts.deps));
   portalV1.use(createPartnerUploadRouter(opts.deps));
   portalV1.use(notFound);
