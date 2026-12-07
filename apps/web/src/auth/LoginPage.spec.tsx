@@ -55,4 +55,24 @@ describe('LoginPage Component — Clean Sign In UI', () => {
     expect(html).not.toContain('Test OTP Bypass');
     expect(html).not.toContain('Quick Select User');
   });
+
+  it('TEST-AUTH-LOGIN-ANIM-001 every animation on the sign-in screen is switched off for reduced motion', () => {
+    const html = renderToString(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter>
+          <LoginPage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    // Every class that runs a CSS animation (entrance, drifting background, brand slide) has a reduced-motion rule that sets it to none.
+    const animated = new Set(
+      [...html.matchAll(/\.(css-[\w-]+)\{[^}]*?animation:(?!none)[^}]*\}/g)].map((m) => m[1]),
+    );
+    expect(animated.size).toBeGreaterThan(0);
+    for (const cls of animated) {
+      expect(html, cls).toMatch(
+        new RegExp(`prefers-reduced-motion: reduce\\)\\{\\.${cls}\\{[^}]*animation:none`),
+      );
+    }
+  });
 });

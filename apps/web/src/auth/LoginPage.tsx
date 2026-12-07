@@ -6,6 +6,7 @@ import {
   Box,
   Button,
   CircularProgress,
+  Collapse,
   Divider,
   IconButton,
   InputAdornment,
@@ -16,7 +17,7 @@ import {
 import type { SxProps, Theme } from '@mui/material';
 import { Link as RouterLink, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from './AuthProvider';
-import { AuthBackdrop, AuthPanel } from './AuthBackdrop';
+import { AuthBackdrop, AuthPanel, Reveal } from './AuthBackdrop';
 import { getSupabase } from './supabase';
 import { readConfig } from '../config';
 import { TimeoutError, withTimeout } from './timeout';
@@ -102,7 +103,7 @@ function FieldLabel({ htmlFor, children }: { htmlFor: string; children: React.Re
 
 // Border, radius and the focus ring come from the theme; the sign-in fields are a little taller than the in-app default.
 const fieldSx: SxProps<Theme> = {
-  '& .MuiOutlinedInput-root': { fontSize: '0.9375rem' },
+  '& .MuiOutlinedInput-root': { fontSize: '0.9375rem', transition: 'box-shadow 150ms ease' },
   '& .MuiOutlinedInput-input': { py: 1.25 },
 };
 
@@ -138,6 +139,20 @@ export function LoginPage() {
   const [secondFactor, setSecondFactor] = useState<SecondFactorState | null>(null);
   const opening = useRef(false);
   const [pendingEmail, setPendingEmail] = useState('');
+
+  // Shakes the panel once each time a new error appears. The notice that was already there when the page opened (session ended) does not.
+  const [shake, setShake] = useState(0);
+  const firstError = useRef(true);
+  useEffect(() => {
+    if (firstError.current) {
+      firstError.current = false;
+      return;
+    }
+    if (errorMessage) setShake((n) => n + 1);
+  }, [errorMessage]);
+  // The text stays while the alert slides shut, so it does not go blank halfway.
+  const shownError = useRef('');
+  if (errorMessage) shownError.current = errorMessage;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -351,140 +366,169 @@ export function LoginPage() {
     <AuthBackdrop>
       <AuthPanel
         tall
+        busy={isLoading}
+        shake={shake}
         footer={
-          <Typography sx={{ fontSize: '0.8125rem', color: 'text.secondary' }}>
-            Need access? Contact your administrator.
-          </Typography>
+          <Reveal delay={720}>
+            <Typography sx={{ fontSize: '0.8125rem', color: 'text.secondary' }}>
+              Need access? Contact your administrator.
+            </Typography>
+          </Reveal>
         }
       >
-        <Typography
-          component="h1"
-          sx={{
-            color: 'text.primary',
-            fontSize: { xs: '1.75rem', sm: '2rem' },
-            fontWeight: 700,
-            letterSpacing: '-0.02em',
-            lineHeight: 1.2,
-          }}
-        >
-          Sign in
-        </Typography>
-        <Typography sx={{ color: 'text.secondary', fontSize: '0.875rem', mt: 0.75, mb: 3.5 }}>
-          Use your work email and password to continue.
-        </Typography>
+        <Reveal delay={320}>
+          <Typography
+            component="h1"
+            sx={{
+              color: 'text.primary',
+              fontSize: { xs: '1.75rem', sm: '2rem' },
+              fontWeight: 700,
+              letterSpacing: '-0.02em',
+              lineHeight: 1.2,
+            }}
+          >
+            Sign in
+          </Typography>
+          <Typography sx={{ color: 'text.secondary', fontSize: '0.875rem', mt: 0.75, mb: 3.5 }}>
+            Use your work email and password to continue.
+          </Typography>
+        </Reveal>
 
-        {errorMessage && (
-          <Alert severity="error" sx={{ mb: 2.5 }} onClose={() => setErrorMessage(null)}>
-            {errorMessage}
-          </Alert>
-        )}
+        <Collapse in={!!errorMessage} unmountOnExit>
+          <Box sx={{ pb: 2.5 }}>
+            <Alert severity="error" onClose={() => setErrorMessage(null)}>
+              {shownError.current}
+            </Alert>
+          </Box>
+        </Collapse>
 
-        <Box component="form" onSubmit={handleSubmit} noValidate>
-          <Stack spacing={2.25}>
-            <Stack spacing={0.5}>
-              <FieldLabel htmlFor="auth-email-input">Work email address</FieldLabel>
-              <TextField
-                id="auth-email-input"
-                name="email"
-                type="email"
-                fullWidth
-                required
-                autoFocus
-                value={identifier}
-                onChange={(e) => setIdentifier(e.target.value)}
-                disabled={isLoading}
-                placeholder="name@company.com"
-                autoComplete="username"
-                inputProps={{ 'data-testid': 'auth.email' }}
-                sx={fieldSx}
-              />
+        <Reveal delay={440}>
+          <Box component="form" onSubmit={handleSubmit} noValidate>
+            <Stack spacing={2.25}>
+              <Stack spacing={0.5}>
+                <FieldLabel htmlFor="auth-email-input">Work email address</FieldLabel>
+                <TextField
+                  id="auth-email-input"
+                  name="email"
+                  type="email"
+                  fullWidth
+                  required
+                  autoFocus
+                  value={identifier}
+                  onChange={(e) => setIdentifier(e.target.value)}
+                  disabled={isLoading}
+                  placeholder="name@company.com"
+                  autoComplete="username"
+                  inputProps={{ 'data-testid': 'auth.email' }}
+                  sx={fieldSx}
+                />
+              </Stack>
+
+              <Stack spacing={0.5}>
+                <FieldLabel htmlFor="auth-password-input">Password</FieldLabel>
+                <TextField
+                  id="auth-password-input"
+                  name="password"
+                  type={showPassword ? 'text' : 'password'}
+                  fullWidth
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  disabled={isLoading}
+                  placeholder="Enter your password"
+                  autoComplete="current-password"
+                  inputProps={{ 'data-testid': 'auth.password' }}
+                  InputProps={{
+                    endAdornment: (
+                      <InputAdornment position="end">
+                        <IconButton
+                          aria-label={showPassword ? 'Hide password' : 'Show password'}
+                          onClick={() => setShowPassword((prev) => !prev)}
+                          edge="end"
+                          size="small"
+                          sx={{ color: 'grey.500' }}
+                        >
+                          <EyeIcon off={showPassword} />
+                        </IconButton>
+                      </InputAdornment>
+                    ),
+                  }}
+                  sx={fieldSx}
+                />
+              </Stack>
+
+              <Stack direction="row" alignItems="center" justifyContent="space-between" spacing={2}>
+                <Typography sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
+                  {authConfig?.mfaEnabled ? 'Next, you confirm with your authenticator app.' : ''}
+                </Typography>
+                <Button
+                  type="submit"
+                  data-testid="auth.submit"
+                  variant="contained"
+                  disabled={isLoading}
+                  sx={{
+                    borderRadius: 999,
+                    px: 3,
+                    minWidth: 104,
+                    height: 38,
+                    flexShrink: 0,
+                    transition: 'transform 150ms ease, box-shadow 150ms ease, background-color 150ms ease',
+                    '&:hover:not(:disabled)': {
+                      transform: 'translateY(-1px)',
+                      boxShadow: '0 6px 14px rgba(33, 89, 136, 0.3)',
+                    },
+                    '&:active:not(:disabled)': { transform: 'translateY(0) scale(0.98)', boxShadow: 'none' },
+                    '@media (prefers-reduced-motion: reduce)': {
+                      transition: 'none',
+                      '&:hover:not(:disabled), &:active:not(:disabled)': { transform: 'none' },
+                    },
+                  }}
+                >
+                  {isLoading ? (
+                    <Stack direction="row" alignItems="center" spacing={1}>
+                      <CircularProgress size={16} color="inherit" />
+                      <span>Signing in…</span>
+                    </Stack>
+                  ) : (
+                    'Sign in'
+                  )}
+                </Button>
+              </Stack>
             </Stack>
+          </Box>
+        </Reveal>
 
-            <Stack spacing={0.5}>
-              <FieldLabel htmlFor="auth-password-input">Password</FieldLabel>
-              <TextField
-                id="auth-password-input"
-                name="password"
-                type={showPassword ? 'text' : 'password'}
-                fullWidth
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                disabled={isLoading}
-                placeholder="Enter your password"
-                autoComplete="current-password"
-                inputProps={{ 'data-testid': 'auth.password' }}
-                InputProps={{
-                  endAdornment: (
-                    <InputAdornment position="end">
-                      <IconButton
-                        aria-label={showPassword ? 'Hide password' : 'Show password'}
-                        onClick={() => setShowPassword((prev) => !prev)}
-                        edge="end"
-                        size="small"
-                        sx={{ color: 'grey.500' }}
-                      >
-                        <EyeIcon off={showPassword} />
-                      </IconButton>
-                    </InputAdornment>
-                  ),
-                }}
-                sx={fieldSx}
-              />
-            </Stack>
+        <Reveal delay={560}>
+          <Divider
+            sx={{
+              my: 3.5,
+              color: 'text.secondary',
+              fontSize: '0.8125rem',
+              '&::before, &::after': { borderColor: 'grey.200' },
+            }}
+          >
+            Or
+          </Divider>
 
-            <Stack direction="row" alignItems="center" justifyContent="space-between" spacing={2}>
-              <Typography sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
-                {authConfig?.mfaEnabled ? 'Next, you confirm with your authenticator app.' : ''}
-              </Typography>
-              <Button
-                type="submit"
-                data-testid="auth.submit"
-                variant="contained"
-                disabled={isLoading}
-                sx={{ borderRadius: 999, px: 3, minWidth: 104, height: 38, flexShrink: 0 }}
-              >
-                {isLoading ? (
-                  <Stack direction="row" alignItems="center" spacing={1}>
-                    <CircularProgress size={16} color="inherit" />
-                    <span>Signing in…</span>
-                  </Stack>
-                ) : (
-                  'Sign in'
-                )}
-              </Button>
-            </Stack>
-          </Stack>
-        </Box>
-
-        <Divider
-          sx={{
-            my: 3.5,
-            color: 'text.secondary',
-            fontSize: '0.8125rem',
-            '&::before, &::after': { borderColor: 'grey.200' },
-          }}
-        >
-          Or
-        </Divider>
-
-        <Button
-          component={RouterLink}
-          to="/forgot-password"
-          data-testid="auth.forgot"
-          variant="outlined"
-          fullWidth
-          startIcon={<KeyIcon />}
-          sx={{
-            borderRadius: 999,
-            height: 44,
-            color: 'text.primary',
-            borderColor: 'grey.300',
-            '&:hover': { borderColor: 'grey.400', bgcolor: 'grey.50' },
-          }}
-        >
-          Forgot password? Reset it by email
-        </Button>
+          <Button
+            component={RouterLink}
+            to="/forgot-password"
+            data-testid="auth.forgot"
+            variant="outlined"
+            fullWidth
+            startIcon={<KeyIcon />}
+            sx={{
+              borderRadius: 999,
+              height: 44,
+              color: 'text.primary',
+              borderColor: 'grey.300',
+              transition: 'background-color 150ms ease, border-color 150ms ease',
+              '&:hover': { borderColor: 'grey.400', bgcolor: 'grey.50' },
+            }}
+          >
+            Forgot password? Reset it by email
+          </Button>
+        </Reveal>
       </AuthPanel>
 
       {/* Second factor (authenticator code) dialog */}

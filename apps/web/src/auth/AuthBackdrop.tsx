@@ -1,8 +1,32 @@
 // apps/web/src/auth/AuthBackdrop.tsx — full-screen backdrop for the sign-in, password and invitation screens (owner: Dev 1).
 // A navy field with one soft tangerine form at its centre, the brand mark on the left and the white panel on the right. On a narrow
-// screen the brand sits above the panel. The art is one static SVG: no image download, no animation.
-import { Box, Stack, Typography } from '@mui/material';
+// screen the brand sits above the panel. The art is drawn in SVG (no image download).
+// Motion is a short staggered entrance, a very slow drift of the orange form, a progress bar while signing in and one small shake
+// when it fails. Every animation is switched off for people who asked their system for reduced motion.
+import { Box, Fade, LinearProgress, Stack, Typography } from '@mui/material';
+import { keyframes } from '@mui/material/styles';
+import { useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
+
+const EASE = 'cubic-bezier(0.22, 1, 0.36, 1)';
+
+const rise = keyframes`from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; }`;
+const panelIn = keyframes`from { opacity: 0; transform: translateY(22px) scale(0.985); } to { opacity: 1; transform: none; }`;
+const slideIn = keyframes`from { opacity: 0; transform: translateX(-18px); } to { opacity: 1; transform: none; }`;
+const fadeIn = keyframes`from { opacity: 0; } to { opacity: 1; }`;
+const orbIn = keyframes`from { opacity: 0; transform: scale(0.94); } to { opacity: 1; transform: none; }`;
+const drift = keyframes`from { transform: translate3d(0, 0, 0) scale(1); } to { transform: translate3d(-14px, -10px, 0) scale(1.025); }`;
+
+// One animation, dropped entirely under reduced motion (the element then simply shows in its final state).
+const motion = (animation: string) => ({
+  animation,
+  '@media (prefers-reduced-motion: reduce)': { animation: 'none' },
+});
+
+// Fades a block of content up into place. `delay` in milliseconds staggers blocks one after another.
+export function Reveal({ delay = 0, children }: { delay?: number; children: ReactNode }) {
+  return <Box sx={motion(`${rise} 560ms ${EASE} ${delay}ms both`)}>{children}</Box>;
+}
 
 // Deterministic pseudo-random numbers (mulberry32), so every render draws the same art and server and client output match.
 function seeded(seed: number) {
@@ -52,7 +76,8 @@ const BLOBS: Blob[] = (() => {
   return out;
 })();
 
-function BackdropArt() {
+// One full-screen SVG layer. All layers share a viewBox and `slice`, so they line up on every screen shape.
+function Layer({ children }: { children: ReactNode }) {
   return (
     <Box
       component="svg"
@@ -61,78 +86,128 @@ function BackdropArt() {
       preserveAspectRatio="xMidYMid slice"
       sx={{ position: 'absolute', inset: 0, width: '100%', height: '100%', display: 'block' }}
     >
-      <defs>
-        <linearGradient id="dsa-auth-sky" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#1C3F60" />
-          <stop offset="0.55" stopColor="#163552" />
-          <stop offset="1" stopColor="#0D2136" />
-        </linearGradient>
-        <radialGradient id="dsa-auth-glow" cx="850" cy="680" r="620" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#F89344" stopOpacity="0.38" />
-          <stop offset="0.45" stopColor="#F89344" stopOpacity="0.1" />
-          <stop offset="1" stopColor="#F89344" stopOpacity="0" />
-        </radialGradient>
-        <radialGradient id="dsa-auth-vignette" cx="0.5" cy="0.5" r="0.75">
-          <stop offset="0.55" stopColor="#06111D" stopOpacity="0" />
-          <stop offset="1" stopColor="#06111D" stopOpacity="0.6" />
-        </radialGradient>
-        {/* Curly, slightly out-of-focus edge: turbulence displaces the discs, then a light blur softens them. */}
-        <filter id="dsa-auth-fluff" x="-20%" y="-20%" width="140%" height="140%">
-          <feTurbulence type="fractalNoise" baseFrequency="0.018" numOctaves="3" seed="4" result="noise" />
-          <feDisplacementMap
-            in="SourceGraphic"
-            in2="noise"
-            scale="46"
-            xChannelSelector="R"
-            yChannelSelector="G"
-            result="moved"
-          />
-          <feGaussianBlur in="moved" stdDeviation="5" />
-        </filter>
-        <radialGradient id="dsa-auth-body" cx="0.42" cy="0.38" r="0.62">
-          <stop offset="0" stopColor="#FBA867" />
-          <stop offset="0.6" stopColor="#EE7538" />
-          <stop offset="1" stopColor="#C94C2C" />
-        </radialGradient>
-        <filter id="dsa-auth-soft" x="-30%" y="-30%" width="160%" height="160%">
-          <feGaussianBlur stdDeviation="28" />
-        </filter>
-        {/* Film grain over the whole picture. */}
-        <filter id="dsa-auth-grain">
-          <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" stitchTiles="stitch" />
-          <feColorMatrix type="saturate" values="0" />
-        </filter>
-      </defs>
-
-      <rect width="1600" height="1000" fill="url(#dsa-auth-sky)" />
-      <rect width="1600" height="1000" fill="url(#dsa-auth-glow)" />
-      <circle
-        cx={CENTRE.x}
-        cy={CENTRE.y}
-        r={CENTRE.r * 0.92}
-        fill="url(#dsa-auth-body)"
-        filter="url(#dsa-auth-soft)"
-      />
-      <g filter="url(#dsa-auth-fluff)">
-        {BLOBS.map((b, i) => (
-          <circle key={i} cx={b.cx} cy={b.cy} r={b.r} fill={b.fill} fillOpacity={b.opacity} />
-        ))}
-      </g>
-      <rect width="1600" height="1000" fill="url(#dsa-auth-vignette)" />
-      <rect
-        width="1600"
-        height="1000"
-        filter="url(#dsa-auth-grain)"
-        opacity="0.07"
-        style={{ mixBlendMode: 'overlay' }}
-      />
+      {children}
     </Box>
+  );
+}
+
+// Three layers: the sky, then the orange form (the only layer that moves), then the vignette and film grain over both. The form is
+// moved as a whole by its wrapper, so the browser draws its blur once and the drift costs almost nothing.
+function BackdropArt() {
+  return (
+    <>
+      <Layer>
+        <defs>
+          <linearGradient id="dsa-auth-sky" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor="#1C3F60" />
+            <stop offset="0.55" stopColor="#163552" />
+            <stop offset="1" stopColor="#0D2136" />
+          </linearGradient>
+          <radialGradient id="dsa-auth-glow" cx="850" cy="680" r="620" gradientUnits="userSpaceOnUse">
+            <stop offset="0" stopColor="#F89344" stopOpacity="0.38" />
+            <stop offset="0.45" stopColor="#F89344" stopOpacity="0.1" />
+            <stop offset="1" stopColor="#F89344" stopOpacity="0" />
+          </radialGradient>
+        </defs>
+        <rect width="1600" height="1000" fill="url(#dsa-auth-sky)" />
+        <rect width="1600" height="1000" fill="url(#dsa-auth-glow)" />
+      </Layer>
+
+      <Box
+        sx={{
+          position: 'absolute',
+          inset: 0,
+          ...motion(`${orbIn} 1600ms cubic-bezier(0.16, 1, 0.3, 1) both`),
+        }}
+      >
+        <Box
+          sx={{
+            position: 'absolute',
+            inset: 0,
+            willChange: 'transform',
+            ...motion(`${drift} 28s ease-in-out infinite alternate`),
+          }}
+        >
+          <Layer>
+            <defs>
+              {/* Curly, slightly out-of-focus edge: turbulence displaces the discs, then a light blur softens them. */}
+              <filter id="dsa-auth-fluff" x="-20%" y="-20%" width="140%" height="140%">
+                <feTurbulence
+                  type="fractalNoise"
+                  baseFrequency="0.018"
+                  numOctaves="3"
+                  seed="4"
+                  result="noise"
+                />
+                <feDisplacementMap
+                  in="SourceGraphic"
+                  in2="noise"
+                  scale="46"
+                  xChannelSelector="R"
+                  yChannelSelector="G"
+                  result="moved"
+                />
+                <feGaussianBlur in="moved" stdDeviation="5" />
+              </filter>
+              <radialGradient id="dsa-auth-body" cx="0.42" cy="0.38" r="0.62">
+                <stop offset="0" stopColor="#FBA867" />
+                <stop offset="0.6" stopColor="#EE7538" />
+                <stop offset="1" stopColor="#C94C2C" />
+              </radialGradient>
+              <filter id="dsa-auth-soft" x="-30%" y="-30%" width="160%" height="160%">
+                <feGaussianBlur stdDeviation="28" />
+              </filter>
+            </defs>
+            <circle
+              cx={CENTRE.x}
+              cy={CENTRE.y}
+              r={CENTRE.r * 0.92}
+              fill="url(#dsa-auth-body)"
+              filter="url(#dsa-auth-soft)"
+            />
+            <g filter="url(#dsa-auth-fluff)">
+              {BLOBS.map((b, i) => (
+                <circle key={i} cx={b.cx} cy={b.cy} r={b.r} fill={b.fill} fillOpacity={b.opacity} />
+              ))}
+            </g>
+          </Layer>
+        </Box>
+      </Box>
+
+      <Layer>
+        <defs>
+          <radialGradient id="dsa-auth-vignette" cx="0.5" cy="0.5" r="0.75">
+            <stop offset="0.55" stopColor="#06111D" stopOpacity="0" />
+            <stop offset="1" stopColor="#06111D" stopOpacity="0.6" />
+          </radialGradient>
+          {/* Film grain over the whole picture. */}
+          <filter id="dsa-auth-grain">
+            <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" stitchTiles="stitch" />
+            <feColorMatrix type="saturate" values="0" />
+          </filter>
+        </defs>
+        <rect width="1600" height="1000" fill="url(#dsa-auth-vignette)" />
+        <rect
+          width="1600"
+          height="1000"
+          filter="url(#dsa-auth-grain)"
+          opacity="0.07"
+          style={{ mixBlendMode: 'overlay' }}
+        />
+      </Layer>
+    </>
   );
 }
 
 function BrandMark() {
   return (
-    <Box sx={{ textAlign: { xs: 'center', md: 'left' }, textShadow: '0 1px 12px rgba(6, 17, 29, 0.45)' }}>
+    <Box
+      sx={{
+        textAlign: { xs: 'center', md: 'left' },
+        textShadow: '0 1px 12px rgba(6, 17, 29, 0.45)',
+        ...motion(`${slideIn} 760ms ${EASE} 120ms both`),
+      }}
+    >
       <Stack
         direction="row"
         alignItems="center"
@@ -175,19 +250,38 @@ function BrandMark() {
   );
 }
 
-// The white panel on the right. `tall` stretches it down the screen like a sheet, with `footer` pinned to its bottom.
+// The white panel on the right. `tall` stretches it down the screen like a sheet, with `footer` pinned to its bottom. `busy` shows a
+// thin progress bar along its top edge. Raising `shake` (any new number) shakes the panel once, for a failed attempt.
 export function AuthPanel({
   children,
   footer,
   tall,
+  busy,
+  shake,
 }: {
   children: ReactNode;
   footer?: ReactNode;
   tall?: boolean;
+  busy?: boolean;
+  shake?: number;
 }) {
+  const panel = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = panel.current;
+    if (!shake || !el || typeof el.animate !== 'function') return;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    el.animate(
+      ['0px', '-8px', '7px', '-5px', '3px', '0px'].map((x) => ({ transform: `translateX(${x})` })),
+      { duration: 420, easing: 'ease-out' },
+    );
+  }, [shake]);
+
   return (
     <Box
+      ref={panel}
       sx={{
+        position: 'relative',
+        overflow: 'hidden',
         bgcolor: '#FFFFFF',
         color: 'text.primary',
         borderRadius: '6px',
@@ -198,8 +292,15 @@ export function AuthPanel({
         display: 'flex',
         flexDirection: 'column',
         minHeight: tall ? { md: 'min(620px, calc(100vh - 96px))' } : undefined,
+        ...motion(`${panelIn} 640ms ${EASE} 180ms both`),
       }}
     >
+      <Fade in={!!busy} timeout={200} unmountOnExit>
+        <LinearProgress
+          aria-hidden
+          sx={{ position: 'absolute', top: 0, left: 0, right: 0, height: 3, bgcolor: 'transparent' }}
+        />
+      </Fade>
       <Box>{children}</Box>
       {footer && <Box sx={{ mt: 'auto', pt: 4 }}>{footer}</Box>}
     </Box>
@@ -231,7 +332,14 @@ export function AuthBackdrop({ children }: { children: ReactNode }) {
         direction="row"
         alignItems="center"
         spacing={1}
-        sx={{ display: { xs: 'none', md: 'flex' }, position: 'absolute', left: 24, bottom: 18, zIndex: 1 }}
+        sx={{
+          display: { xs: 'none', md: 'flex' },
+          position: 'absolute',
+          left: 24,
+          bottom: 18,
+          zIndex: 1,
+          ...motion(`${fadeIn} 900ms ease 900ms both`),
+        }}
       >
         <Box
           sx={{
