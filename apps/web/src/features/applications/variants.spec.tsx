@@ -8,6 +8,7 @@ import * as useMeModule from '../../api/useMe';
 import type { Application } from './ApplicationsPage';
 import { InsuranceCard } from './InsuranceCard';
 import { ProductVariantCard, canEditVariant } from './ProductVariantCard';
+import { VariantFields } from './VariantFields';
 import {
   EMPTY_INSURANCE,
   EMPTY_VARIANT,
@@ -69,12 +70,14 @@ function setMe(codes: string[]) {
 describe('P4-04 variant forms', () => {
   it('TEST-VAR-WEB-001 a balance transfer needs the lender, both amounts and EMIs paid, and never asks for an account number', () => {
     expect(variantProblems(bt)).toEqual([]);
-    expect(variantProblems({ ...bt, existingLenderName: '', currentEmi: '0', monthsPaid: 'x' }).map((p) => p.field)).toEqual([
-      'existingLenderName',
-      'currentEmi',
-      'monthsPaid',
-    ]);
-    expect(variantProblems({ ...bt, existingLenderName: 'Bank 004512345678' })[0]!.message).toMatch(/no account/);
+    expect(
+      variantProblems({ ...bt, existingLenderName: '', currentEmi: '0', monthsPaid: 'x' }).map(
+        (p) => p.field,
+      ),
+    ).toEqual(['existingLenderName', 'currentEmi', 'monthsPaid']);
+    expect(variantProblems({ ...bt, existingLenderName: 'Bank 004512345678' })[0]!.message).toMatch(
+      /no account/,
+    );
     const body = variantBody(bt);
     expect(body).toEqual({
       productVariant: 'BALANCE_TRANSFER',
@@ -90,13 +93,21 @@ describe('P4-04 variant forms', () => {
   });
 
   it('TEST-VAR-WEB-002 a top-up needs its parent loan; fresh sends no detail; a saved file fills the form back', () => {
-    expect(variantProblems({ ...EMPTY_VARIANT, productVariant: 'TOP_UP' })[0]!.field).toBe('topUpOfApplicationId');
-    expect(variantBody({ ...EMPTY_VARIANT, productVariant: 'TOP_UP', topUpOfApplicationId: 'app_9' })).toEqual({
+    expect(variantProblems({ ...EMPTY_VARIANT, productVariant: 'TOP_UP' })[0]!.field).toBe(
+      'topUpOfApplicationId',
+    );
+    expect(
+      variantBody({ ...EMPTY_VARIANT, productVariant: 'TOP_UP', topUpOfApplicationId: 'app_9' }),
+    ).toEqual({
       productVariant: 'TOP_UP',
       topUpOfApplicationId: 'app_9',
       balanceTransfer: null,
     });
-    expect(variantBody(EMPTY_VARIANT)).toEqual({ productVariant: 'FRESH', balanceTransfer: null, topUpOfApplicationId: null });
+    expect(variantBody(EMPTY_VARIANT)).toEqual({
+      productVariant: 'FRESH',
+      balanceTransfer: null,
+      topUpOfApplicationId: null,
+    });
     const saved = variantFormOf({
       productVariant: 'BALANCE_TRANSFER',
       balanceTransfer: {
@@ -182,7 +193,8 @@ describe('P4-04 cards', () => {
         createdAt: '2026-12-01T05:00:00.000Z',
       },
     ];
-    const seed = (qc: QueryClient) => qc.setQueryData(['/v1/applications/app_1/insurance-lines', 'lookup', {}], lines);
+    const seed = (qc: QueryClient) =>
+      qc.setQueryData(['/v1/applications/app_1/insurance-lines', 'lookup', {}], lines);
     const html = render(<InsuranceCard app={app()} />, seed);
     expect(html).toContain('Credit life');
     expect(html).toContain('Synthetic Health');
@@ -192,5 +204,30 @@ describe('P4-04 cards', () => {
     const readOnly = render(<InsuranceCard app={app()} />, seed);
     expect(readOnly).not.toContain('data-testid="applications.insurance.add"');
     expect(readOnly).not.toContain('data-testid="applications.insurance.remove.ins_1"');
+  });
+
+  it('TEST-VAR-WEB-006 the mandatory boxes carry a * : the insurance form asks for all three, a balance transfer for all four', () => {
+    const stars = (html: string) => (html.match(/aria-hidden="true" class="MuiFormLabel-asterisk/g) ?? []).length;
+    // Cover, Premium and Insurer are all required before a line can be added.
+    expect(
+      stars(
+        render(<InsuranceCard app={app()} />, (qc) =>
+          qc.setQueryData(['/v1/applications/app_1/insurance-lines', 'lookup', {}], []),
+        ),
+      ),
+    ).toBe(3);
+    // Current lender, outstanding principal, current EMI and EMIs paid.
+    const bt = render(
+      <VariantFields
+        value={{ ...EMPTY_VARIANT, productVariant: 'BALANCE_TRANSFER' }}
+        onChange={() => undefined}
+        customerId="cust_1"
+      />,
+    );
+    expect(stars(bt)).toBe(4);
+    // A fresh loan has nothing to fill in.
+    expect(
+      stars(render(<VariantFields value={EMPTY_VARIANT} onChange={() => undefined} customerId="cust_1" />)),
+    ).toBe(0);
   });
 });

@@ -280,3 +280,72 @@ test('TEST-LMR-E2E-002 a lender match is run on an application and the eligible 
     empanelmentId: 'emp_01JPWE2E000000000000000001',
   });
 });
+
+test('TEST-LMR-E2E-003 a letter typed into a rate box is refused with a warning, and the mandatory boxes carry a *', async ({
+  page,
+}) => {
+  await setupPersonaSession(page, owner);
+  await mockApi(page, {
+    [`GET /v1/lenders/${LENDER}`]: (r) =>
+      json(r, {
+        id: LENDER,
+        name: 'Synthetic Bank A',
+        type: 'NBFC',
+        status: 'ACTIVE',
+        version: 0,
+        createdAt: NOW,
+      }),
+    [`GET /v1/lenders/${LENDER}/pack-profile`]: (r) =>
+      json(r, {
+        lenderId: LENDER,
+        isDefault: true,
+        documentOrder: [],
+        filenamePattern: '{seq}_{docType}',
+        mergePdf: false,
+        version: 0,
+        updatedAt: null,
+        updatedBy: null,
+      }),
+    'GET /v1/products': (r) =>
+      json(r, list([{ id: PRODUCT, lenderId: LENDER, name: 'Synthetic Personal Loan', category: 'PL' }])),
+    'GET /v1/lender-policies': (r) => json(r, list([])),
+  });
+
+  await page.goto(`/lenders/${LENDER}`);
+  await page.getByRole('button', { name: 'New policy draft' }).click();
+  const dialog = page.getByTestId('lenderPolicy.dialog');
+  await expect(dialog).toBeVisible();
+
+  // Product, Product version, Lowest rate, Highest rate and Effective from are mandatory.
+  await expect(dialog.locator('label .MuiFormLabel-asterisk')).toHaveCount(5);
+  await expect(dialog).toContainText('Fields marked * are required.');
+
+  // Typing letters: they never reach the box, and the warning says why (until the next valid key).
+  const rateMin = page.getByTestId('lenderPolicy.field.rateMin');
+  await rateMin.pressSequentially('10a');
+  await expect(rateMin).toHaveValue('10');
+  await expect(dialog.getByRole('status').filter({ hasText: 'Alphabets are not allowed' })).toBeVisible();
+  // The next valid keystroke clears the warning.
+  await rateMin.pressSequentially('.5');
+  await expect(rateMin).toHaveValue('10.5');
+  await expect(dialog.getByRole('status')).toHaveCount(0);
+
+  // The same for a whole-number box (bureau score) and a list box (pincodes).
+  const score = page.getByTestId('lenderPolicy.field.minBureauScore');
+  await score.pressSequentially('74x');
+  await expect(score).toHaveValue('74');
+  await expect(dialog.getByRole('status').filter({ hasText: 'Alphabets are not allowed' })).toBeVisible();
+  await score.blur();
+  await expect(dialog.getByRole('status')).toHaveCount(0);
+  const pins = page.getByTestId('lenderPolicy.field.serviceablePincodes');
+  await pins.pressSequentially('411, 560abc');
+  await expect(pins).toHaveValue('411, 560');
+  await expect(dialog.getByRole('status').filter({ hasText: 'Alphabets are not allowed' })).toBeVisible();
+
+  // Saving with the mandatory boxes empty names each one.
+  await page.getByTestId('lenderPolicy.save').click();
+  await expect(dialog).toContainText('Pick a product.');
+  await expect(dialog).toContainText('Pick a product version.');
+  await expect(dialog).toContainText('Required.');
+  await expect(dialog).toContainText('Pick the date the policy starts.');
+});

@@ -36,6 +36,7 @@ import {
   LEAD_SOURCES,
   PRODUCT_CATEGORIES,
 } from '../features/leads/validation';
+import { useTypingGuard } from '../features/lenders/typing-guard';
 import { useConnection, type Connection } from './connectivity';
 import { fieldReturnPath } from './field-redirect';
 import { useFieldReference } from './field-reference';
@@ -138,8 +139,9 @@ function LeadForm({
   const saved = useSaved();
   // Branches and connectors to pick from: kept on the phone, refreshed whenever there is a connection.
   const ref = useFieldReference(ownerOf(session), online);
-  const set = (k: keyof FieldLeadForm) => (e: React.ChangeEvent<HTMLInputElement>) => {
-    const next = { ...f, [k]: k === 'consent' ? e.target.checked : e.target.value };
+  const tg = useTypingGuard();
+  const change = (k: keyof FieldLeadForm, value: string | boolean) => {
+    const next = { ...f, [k]: value };
     // While correcting a saved lead, a different purpose or channel is a different consent: it is confirmed again.
     if (editing && (k === 'consentPurpose' || k === 'consentChannel')) next.consent = false;
     setF(next);
@@ -147,6 +149,8 @@ function LeadForm({
     if (kept) kept.current = next;
     if (carried) holdLeadDraft(session?.user.id, draftFromFieldLead(next));
   };
+  const set = (k: keyof FieldLeadForm) => (e: React.ChangeEvent<HTMLInputElement>) =>
+    change(k, k === 'consent' ? e.target.checked : e.target.value);
 
   const save = () =>
     once.run(async () => {
@@ -180,7 +184,9 @@ function LeadForm({
       {editing && (
         <Alert severity="info" data-testid="field.lead.editing">
           Correcting “{editing.label.replace(/^Lead: /, '')}”, saved on this phone.
-          {editing.lastError && editing.status === 'FAILED' ? ` The server refused it: ${editing.lastError}` : ''}
+          {editing.lastError && editing.status === 'FAILED'
+            ? ` The server refused it: ${editing.lastError}`
+            : ''}
         </Alert>
       )}
       {tooLate && (
@@ -211,9 +217,8 @@ function LeadForm({
       <TextField
         label="Mobile"
         value={f.mobile}
-        onChange={set('mobile')}
-        error={!!errors.mobile}
-        helperText={errors.mobile ?? '10-digit Indian mobile number'}
+        onChange={tg.guard('mobile', 'phone', (v) => change('mobile', v), { maxLength: 16 })}
+        {...tg.props('mobile', '10-digit Indian mobile number', errors.mobile)}
         inputProps={{ inputMode: 'tel', maxLength: 16, 'data-testid': 'field.lead.mobile' }}
         required
       />
@@ -229,9 +234,8 @@ function LeadForm({
       <TextField
         label="Pincode (optional)"
         value={f.pincode}
-        onChange={set('pincode')}
-        error={!!errors.pincode}
-        helperText={errors.pincode ?? '6-digit postal code'}
+        onChange={tg.guard('pincode', 'digits', (v) => change('pincode', v), { maxLength: 6 })}
+        {...tg.props('pincode', '6-digit postal code', errors.pincode)}
         inputProps={{ inputMode: 'numeric', maxLength: 6, 'data-testid': 'field.lead.pincode' }}
       />
       <TextField
@@ -267,9 +271,8 @@ function LeadForm({
       <TextField
         label="Amount needed (₹, optional)"
         value={f.amount}
-        onChange={set('amount')}
-        error={!!errors.amount}
-        helperText={errors.amount}
+        onChange={tg.guard('amount', 'rupees', (v) => change('amount', v))}
+        {...tg.props('amount', undefined, errors.amount)}
         inputProps={{ inputMode: 'numeric', 'data-testid': 'field.lead.amount' }}
       />
       <TextField
@@ -426,7 +429,13 @@ function LeadForm({
         />
         {errors.consent && <FormHelperText error>{errors.consent}</FormHelperText>}
       </Box>
-      <Button type="submit" variant="contained" size="large" disabled={once.busy} data-testid="field.lead.save">
+      <Button
+        type="submit"
+        variant="contained"
+        size="large"
+        disabled={once.busy}
+        data-testid="field.lead.save"
+      >
         {editing ? 'Save changes' : 'Save lead'}
       </Button>
       {editing && (
@@ -454,9 +463,12 @@ function ActivityForm({ online }: { online: boolean }) {
   // A chosen lead that has since been sent or deleted is no longer a choice.
   useEffect(() => {
     setF((cur) =>
-      cur.subject.startsWith('queued:') && !queuedKeys.split(' ').includes(cur.subject) ? { ...cur, subject: '' } : cur,
+      cur.subject.startsWith('queued:') && !queuedKeys.split(' ').includes(cur.subject)
+        ? { ...cur, subject: '' }
+        : cur,
     );
   }, [queuedKeys]);
+  const tg = useTypingGuard();
   const set = (k: keyof FieldActivityForm) => (e: React.ChangeEvent<HTMLInputElement>) =>
     setF({ ...f, [k]: e.target.value });
 
@@ -497,6 +509,7 @@ function ActivityForm({ online }: { online: boolean }) {
         <TextField
           select
           label="About"
+          required
           value={f.subject}
           onChange={set('subject')}
           error={!!errors.subject}
@@ -512,6 +525,7 @@ function ActivityForm({ online }: { online: boolean }) {
       ) : (
         <TextField
           label="Lead, customer or application ID"
+          required
           placeholder="lead_…, cust_… or app_…"
           value={f.subject}
           onChange={set('subject')}
@@ -533,6 +547,7 @@ function ActivityForm({ online }: { online: boolean }) {
       <TextField
         select
         label="What"
+        required
         value={f.kind}
         onChange={set('kind')}
         inputProps={{ 'data-testid': 'field.activity.kind' }}
@@ -547,6 +562,7 @@ function ActivityForm({ online }: { online: boolean }) {
         <TextField
           select
           label="Outcome"
+          required
           value={f.outcome}
           onChange={set('outcome')}
           error={!!errors.outcome}
@@ -563,6 +579,7 @@ function ActivityForm({ online }: { online: boolean }) {
       <TextField
         type="datetime-local"
         label="When"
+        required
         value={f.occurredAt}
         onChange={set('occurredAt')}
         error={!!errors.occurredAt}
@@ -573,9 +590,10 @@ function ActivityForm({ online }: { online: boolean }) {
       <TextField
         label="Minutes (optional)"
         value={f.minutes}
-        onChange={set('minutes')}
-        error={!!errors.minutes}
-        helperText={errors.minutes}
+        onChange={tg.guard('minutes', 'integer', (v) => setF((cur) => ({ ...cur, minutes: v })), {
+          maxLength: 4,
+        })}
+        {...tg.props('minutes', undefined, errors.minutes)}
         inputProps={{ inputMode: 'numeric', 'data-testid': 'field.activity.minutes' }}
       />
       <TextField
@@ -588,7 +606,13 @@ function ActivityForm({ online }: { online: boolean }) {
         minRows={3}
         inputProps={{ 'data-testid': 'field.activity.note' }}
       />
-      <Button type="submit" variant="contained" size="large" disabled={once.busy} data-testid="field.activity.save">
+      <Button
+        type="submit"
+        variant="contained"
+        size="large"
+        disabled={once.busy}
+        data-testid="field.activity.save"
+      >
         Save activity
       </Button>
     </Stack>
@@ -735,7 +759,12 @@ export function FieldPage() {
         )}
         <SyncStatusBar onEdit={startEdit} />
         {changed && (
-          <Alert severity="success" sx={{ mb: 2 }} onClose={() => setChanged(false)} data-testid="field.edit.saved">
+          <Alert
+            severity="success"
+            sx={{ mb: 2 }}
+            onClose={() => setChanged(false)}
+            data-testid="field.edit.saved"
+          >
             Changes saved on this phone.
           </Alert>
         )}

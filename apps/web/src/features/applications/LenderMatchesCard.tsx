@@ -38,6 +38,7 @@ import { createLenderCase, fetchLenderCases } from '../lender-cases/api';
 import type { Empanelment } from '../lenders/types';
 import { DataTable } from '../../ui';
 import { EMPLOYMENT_LABELS, EMPLOYMENT_OPTIONS } from '../lenders/policy-form';
+import { useTypingGuard, type GuardKind, type GuardOptions } from '../lenders/typing-guard';
 import {
   FIELD_TEXT,
   LIMIT_TEXT,
@@ -107,6 +108,8 @@ export function LenderMatchesCard({
     if (prefill.data && form === null) setForm(inputsToForm(prefill.data.inputs));
   }, [prefill.data, form]);
 
+  const tg = useTypingGuard();
+
   // One Idempotency-Key per run: a retry after a network error returns the same run.
   const key = useRef(newIdempotencyKey());
   const run = useMutation({
@@ -129,7 +132,8 @@ export function LenderMatchesCard({
   };
   const set = (f: keyof MatchForm) => (e: { target: { value: string } }) =>
     setForm((s) => (s ? { ...s, [f]: e.target.value } : s));
-  const field = (f: keyof MatchForm, help?: string) => {
+  /** An input box; `kind` guards what can be typed (numbers only for amounts, months, age, score and pincode). */
+  const field = (f: keyof MatchForm, help?: string, kind?: GuardKind, limits?: GuardOptions) => {
     const source = prefill.data?.sources[f];
     return (
       <TextField
@@ -137,9 +141,12 @@ export function LenderMatchesCard({
         size="small"
         label={FIELD_TEXT[f]}
         value={form?.[f] ?? ''}
-        onChange={set(f)}
-        error={!!errors[f]}
-        helperText={errors[f] ?? (source ? SOURCE_TEXT[source] : help)}
+        onChange={
+          kind ? tg.guard(f, kind, (v) => setForm((s) => (s ? { ...s, [f]: v } : s)), limits) : set(f)
+        }
+        {...(kind
+          ? tg.props(f, source ? SOURCE_TEXT[source] : help, errors[f])
+          : { error: !!errors[f], helperText: errors[f] ?? (source ? SOURCE_TEXT[source] : help) })}
         inputProps={{ 'data-testid': `lenderMatches.input.${f}` }}
       />
     );
@@ -158,28 +165,28 @@ export function LenderMatchesCard({
         {form && (
           <Grid container spacing={2}>
             <Grid item xs={12} sm={4}>
-              {field('requestedAmount', '₹')}
+              {field('requestedAmount', '₹', 'rupees')}
             </Grid>
             <Grid item xs={12} sm={4}>
-              {field('tenureMonths', 'Months')}
+              {field('tenureMonths', 'Months', 'integer', { max: 480 })}
             </Grid>
             <Grid item xs={12} sm={4}>
-              {field('monthlyIncome', '₹ a month')}
+              {field('monthlyIncome', '₹ a month', 'rupees')}
             </Grid>
             <Grid item xs={12} sm={4}>
-              {field('monthlyObligations', 'Existing EMIs, ₹ a month; enter 0 for none')}
+              {field('monthlyObligations', 'Existing EMIs, ₹ a month; enter 0 for none', 'rupees')}
             </Grid>
             <Grid item xs={12} sm={4}>
-              {field('ageYears', 'Completed years')}
+              {field('ageYears', 'Completed years', 'integer', { max: 100 })}
             </Grid>
             <Grid item xs={12} sm={4}>
-              {field('pincode')}
+              {field('pincode', undefined, 'digits', { maxLength: 6 })}
             </Grid>
             <Grid item xs={12} sm={4}>
-              {field('bureauScore', '300 to 900')}
+              {field('bureauScore', '300 to 900', 'integer', { max: 900 })}
             </Grid>
             <Grid item xs={12} sm={4}>
-              {field('collateralValue', '₹, secured loans')}
+              {field('collateralValue', '₹, secured loans', 'rupees')}
             </Grid>
             <Grid item xs={12} sm={4}>
               <TextField
@@ -205,10 +212,10 @@ export function LenderMatchesCard({
               </TextField>
             </Grid>
             <Grid item xs={12} sm={4}>
-              {field('constitution', 'Such as PROPRIETORSHIP')}
+              {field('constitution', 'Such as PROPRIETORSHIP', 'codeList')}
             </Grid>
             <Grid item xs={12} sm={4}>
-              {field('vintageMonths', 'Months in business or job')}
+              {field('vintageMonths', 'Months in business or job', 'integer', { max: 1200 })}
             </Grid>
             <Grid item xs={12} sm={4} sx={{ display: 'flex', alignItems: 'flex-start' }}>
               <Button
@@ -448,6 +455,7 @@ function OverrideControl({
             multiline
             minRows={3}
             label="Reason"
+            required
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             helperText="10 to 500 characters. Do not write PAN, Aadhaar or account numbers."
