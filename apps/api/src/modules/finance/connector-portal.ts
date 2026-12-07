@@ -24,6 +24,7 @@ import { partnerLeadStatus, partnerTimeline, PARTNER_LEAD_STATUS } from '../part
 import { portalMe as me, PORTAL_STATE_MESSAGE, standing } from '../partner-view/portal-standing';
 import type { ApiDeps } from '../types';
 import { createPartnerTaxEngine } from './partner-tax';
+import { assertPayeeHasBankAccount } from './payee-bank-account';
 
 // Shown when a referral duplicates an open enquiry. It names no customer, lead or connector.
 const DUPLICATE_REFERRAL =
@@ -381,6 +382,8 @@ export function createConnectorPortalRouter(deps: ApiDeps): Router {
         { key, method: 'POST', path: '/portal/v1/payout-requests', body: input },
         async () => {
           const m = await me(tx, ctx);
+          // AUD-P1-02: no payout is requested for a partner who cannot be paid. The partner is told whom to ask, not shown any account.
+          await assertPayeeHasBankAccount(deps.connectorPayoutAccountPort, tx, ctx, m.connectorId, 'PARTNER');
           const lines = await sql<Row>`
           select p.id, p.amount, p.currency, p.calculation_id from commission_payable p
            where p.id = any(${input.payableIds}::text[]) and p.connector_id = ${m.connectorId}

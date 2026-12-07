@@ -50,6 +50,7 @@ import { createHash } from 'crypto';
 import { ulid } from 'ulid';
 import { encryptPaymentRef, maskPaymentRef } from './crypto';
 import { paymentGatewayService } from './payment-gateway';
+import { assertPayeeHasBankAccount } from './payee-bank-account';
 import {
   financialPeriod,
   indiaDate,
@@ -897,6 +898,9 @@ export class FinanceService {
       });
     }
 
+    // AUD-P1-02: a partner with no approved bank account cannot be paid, so the request is refused here, before anything is written.
+    await assertPayeeHasBankAccount(this.deps.connectorPayoutAccount, tx, ctx, input.connectorId, 'STAFF');
+
     const payoutId = this.nextId('prq');
     const now = new Date();
 
@@ -1123,6 +1127,11 @@ export class FinanceService {
           [{ field: payable.id, issue: 'PAYABLE_ON_HOLD' }],
         );
       }
+    }
+
+    // AUD-P1-02: the account may have been disabled since the request was made. Only an approval needs one; a rejection needs none.
+    if (input.decision === 'APPROVED') {
+      await assertPayeeHasBankAccount(this.deps.connectorPayoutAccount, tx, ctx, payout.connector_id, 'APPROVER');
     }
 
     const now = new Date();
