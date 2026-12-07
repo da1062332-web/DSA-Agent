@@ -167,7 +167,7 @@ function requireAnyGrant(ctx: RequestContext, codes: readonly string[]): void {
 
 // The keys come from configuration (src/secrets.ts): ENCRYPTION_KEY for PAN and account encryption, HMAC_SECRET for the blind indexes that find
 // rows. Production requires both; there is no literal fallback. Rows are written with the current key.
-function computeBlindIndex(
+export function computeBlindIndex(
   tenantId: string,
   value: string,
   key: string = blindIndexKeys('HMAC_SECRET').current,
@@ -183,7 +183,7 @@ export function blindIndexCandidates(tenantId: string, value: string): Buffer[] 
   return hashes;
 }
 
-function encryptData(plaintext: string): Buffer {
+export function encryptData(plaintext: string): Buffer {
   const iv = crypto.randomBytes(12);
   const key = crypto.createHash('sha256').update(secretFromEnv('ENCRYPTION_KEY')).digest();
   const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
@@ -1818,59 +1818,72 @@ export class ConnectorService {
         ctx,
         { key: idempotencyKey, method: 'POST', path: `/v1/connectors/${connectorId}/users`, body: input },
         async () => {
-          const connector = await this.readConnector(tx, ctx, connectorId);
-          // A login can be prepared while the connector is being onboarded; the portal itself opens only once the connector is ACTIVE.
-          if (connector.status === 'SUSPENDED' || connector.status === 'TERMINATED') {
-            throw AppError.of(
-              'INVALID_STATE',
-              `Portal users cannot be invited for a ${connector.status.toLowerCase()} connector.`,
-            );
-          }
-
-          const email = input.email.trim().toLowerCase();
-          const taken = await sql<{ id: string }>`
-            SELECT id FROM app.app_user WHERE tenant_id = ${ctx.principal.tenantId} AND lower(email::text) = ${email}`.execute(
-            tx,
-          );
-          if (taken.rows.length > 0) {
-            throw AppError.of(
-              'VALIDATION_ERROR',
-              'A user with this email address already exists in this organization.',
-              [{ field: 'email', issue: 'DUPLICATE_EMAIL' }],
-            );
-          }
-
-          const userId = this.deps.ids.next('usr');
-          await sql`
-            INSERT INTO app.app_user (id, tenant_id, idp_subject, email, mobile_e164, display_name, user_type, status, availability,
-                                      primary_branch_id, connector_id, created_by, updated_by)
-            VALUES (${userId}, ${ctx.principal.tenantId}, ${unboundSubject(userId)}, ${email}, ${input.mobileE164 ?? null},
-                    ${input.displayName.trim()}, 'CONNECTOR', 'INVITED', 'OFF_DUTY', ${connector.primaryBranchId}, ${connectorId},
-                    ${ctx.principal.id}, ${ctx.principal.id})`.execute(tx);
-          // One PENDING invitation, QUEUED for the provisioning worker; it cannot activate anyone until the worker marks it SENT.
-          const invitationId = this.deps.ids.next('inv');
-          await sql`
-            INSERT INTO app.staff_invitation (id, tenant_id, user_id, status, delivery_state, requested_at, next_attempt_at, sent_at,
-                                              expires_at, created_by, updated_by)
-            VALUES (${invitationId}, ${ctx.principal.tenantId}, ${userId}, 'PENDING', 'QUEUED', ${ctx.now}::timestamptz,
-                    ${ctx.now}::timestamptz, ${ctx.now}::timestamptz, ${invitationExpiry(ctx.now)}::timestamptz,
-                    ${ctx.principal.id}, ${ctx.principal.id})`.execute(tx);
-          await this.deps.audit.record(tx, ctx, {
-            action: 'connector.portal_user_invited',
-            entityType: 'USER',
-            entityId: userId,
-            after: { connectorId, status: 'INVITED', invitationId, delivery: 'QUEUED' },
-            permissionUsed: 'connector.portal_user_manage',
-          });
-          return {
-            status: 201,
-            body: await this.readPortalUser(tx, ctx, connectorId, userId),
-            resourceRef: userId,
-          };
+          const user = await this.inviteConnectorUserInTx(tx, ctx, connectorId, input);
+          return { status: 201, body: user, resourceRef: user.id };
         },
       );
       return { user: result.body as ConnectorPortalUser, isReplayed: result.replayed };
     });
+  }
+
+  /**
+   * The insert behind API-CON-011, inside the caller's transaction and without its permission check: the connector's portal login and its
+   * one QUEUED invitation. The caller checks the permission (connector.portal_user_manage, or partner_signup.approve for an approved
+   * partner sign-up, F-09).
+   */
+  async inviteConnectorUserInTx(
+    tx: Tx,
+    ctx: RequestContext,
+    connectorId: string,
+    input: InviteConnectorUserInput,
+    scoped = true,
+  ): Promise<ConnectorPortalUser> {
+    // `scoped` false: the caller has just created the connector in this transaction (F-09 approval), so it need not be one the caller may see.
+    const connector = await this.readConnector(tx, ctx, connectorId, scoped);
+    // A login can be prepared while the connector is being onboarded; the portal itself opens only once the connector is ACTIVE.
+    if (connector.status === 'SUSPENDED' || connector.status === 'TERMINATED') {
+      throw AppError.of(
+        'INVALID_STATE',
+        `Portal users cannot be invited for a ${connector.status.toLowerCase()} connector.`,
+      );
+    }
+
+    const email = input.email.trim().toLowerCase();
+    const taken = await sql<{ id: string }>`
+      SELECT id FROM app.app_user WHERE tenant_id = ${ctx.principal.tenantId} AND lower(email::text) = ${email}`.execute(
+      tx,
+    );
+    if (taken.rows.length > 0) {
+      throw AppError.of(
+        'VALIDATION_ERROR',
+        'A user with this email address already exists in this organization.',
+        [{ field: 'email', issue: 'DUPLICATE_EMAIL' }],
+      );
+    }
+
+    const userId = this.deps.ids.next('usr');
+    await sql`
+      INSERT INTO app.app_user (id, tenant_id, idp_subject, email, mobile_e164, display_name, user_type, status, availability,
+                                primary_branch_id, connector_id, created_by, updated_by)
+      VALUES (${userId}, ${ctx.principal.tenantId}, ${unboundSubject(userId)}, ${email}, ${input.mobileE164 ?? null},
+              ${input.displayName.trim()}, 'CONNECTOR', 'INVITED', 'OFF_DUTY', ${connector.primaryBranchId}, ${connectorId},
+              ${ctx.principal.id}, ${ctx.principal.id})`.execute(tx);
+    // One PENDING invitation, QUEUED for the provisioning worker; it cannot activate anyone until the worker marks it SENT.
+    const invitationId = this.deps.ids.next('inv');
+    await sql`
+      INSERT INTO app.staff_invitation (id, tenant_id, user_id, status, delivery_state, requested_at, next_attempt_at, sent_at,
+                                        expires_at, created_by, updated_by)
+      VALUES (${invitationId}, ${ctx.principal.tenantId}, ${userId}, 'PENDING', 'QUEUED', ${ctx.now}::timestamptz,
+              ${ctx.now}::timestamptz, ${ctx.now}::timestamptz, ${invitationExpiry(ctx.now)}::timestamptz,
+              ${ctx.principal.id}, ${ctx.principal.id})`.execute(tx);
+    await this.deps.audit.record(tx, ctx, {
+      action: 'connector.portal_user_invited',
+      entityType: 'USER',
+      entityId: userId,
+      after: { connectorId, status: 'INVITED', invitationId, delivery: 'QUEUED' },
+      permissionUsed: 'connector.portal_user_manage',
+    });
+    return this.readPortalUser(tx, ctx, connectorId, userId);
   }
 
   /** GET /v1/connectors/{id}/users: the connector's portal logins and the state of each one's latest invitation. */

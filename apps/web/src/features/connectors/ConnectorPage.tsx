@@ -57,6 +57,8 @@ import {
   type ConnectorTabKey,
 } from './connector-workspace-model';
 import { Can } from '../../shell/Can';
+import { InvitePartnerDialog } from '../partner-portal/InvitePartnerDialog'; // F-09
+import { PartnerSignupQueue, usePendingSignups } from '../partner-portal/PartnerSignupQueue'; // F-09
 import { ConnectorSelect, LeadSelect, UserSelect } from '../../shell/selectors';
 import {
   BranchName,
@@ -106,6 +108,8 @@ export function ConnectorPage() {
 
   // Top-level tab state (when in directory view)
   const [activeMainTab, setActiveMainTab] = useState(0);
+  // F-09: the invite dialog, and the queue of partners who signed up from an invite.
+  const [inviteOpen, setInviteOpen] = useState(false);
 
   // Selected Connector for Detail / Workspace view
   const [selectedConnector, setSelectedConnector] = useState<ConnectorResource | null>(null);
@@ -238,6 +242,16 @@ export function ConnectorPage() {
     hasPermission(me.data, 'commission.plan.approve');
   const canReadAttributionChanges = hasPermission(me.data, 'connector.attribution_change');
   const canReadDisputes = hasPermission(me.data, 'connector.dispute_resolve');
+  // F-09: partners who signed up from an invite link. The queue is read by the people who send invites and by the owner who approves.
+  const canSeeSignups =
+    hasPermission(me.data, 'partner_signup.approve') || hasPermission(me.data, 'connector.manage');
+  const pendingSignups = usePendingSignups(canSeeSignups);
+  const openConnectorById = async (id: string) => {
+    const connector = await apiFetch<ConnectorResource>(`/v1/connectors/${id}`);
+    setSelectedConnector(connector);
+    setActiveConnectorTab('overview');
+    setActiveMainTab(0);
+  };
   const visibleTabs = visibleConnectorTabs({
     canReadBank: canSeeBankAccounts,
     canReadAgreements: canSeeAgreements,
@@ -1399,11 +1413,23 @@ export function ConnectorPage() {
         title="Connectors"
         subtitle="Direct Selling Agents (DSA), Broker Onboarding, Dual-Control Bank Accounts & Attribution Dispute Workbench"
         actions={
-          <Can action="connector.manage">
-            <Button variant="contained" color="primary" onClick={openCreate} sx={{ fontWeight: 600, px: 3 }}>
-              + Add Connector
-            </Button>
-          </Can>
+          <Stack direction="row" spacing={1}>
+            <Can action="connector.manage">
+              <Button
+                variant="outlined"
+                onClick={() => setInviteOpen(true)}
+                sx={{ fontWeight: 600 }}
+                data-testid="con.invite-partner"
+              >
+                Invite a partner
+              </Button>
+            </Can>
+            <Can action="connector.manage">
+              <Button variant="contained" color="primary" onClick={openCreate} sx={{ fontWeight: 600, px: 3 }}>
+                + Add Connector
+              </Button>
+            </Can>
+          </Stack>
         }
       />
 
@@ -1422,6 +1448,9 @@ export function ConnectorPage() {
           )}
           {canReadDisputes && (
             <Tab value={2} label={`Disputes & Duplicate Referrals (${disputesQuery.data?.length || 0})`} />
+          )}
+          {canSeeSignups && (
+            <Tab value={3} label={`Sign-ups (${pendingSignups.data?.data.length ?? 0})`} data-testid="con.tab-signups" />
           )}
         </Tabs>
       </Paper>
@@ -1720,6 +1749,16 @@ export function ConnectorPage() {
       )}
 
       {/* TAB 2: Disputes & Duplicate Referrals */}
+      {/* TAB 3: partners who signed up from an invite link (F-09) */}
+      {activeMainTab === 3 && canSeeSignups && (
+        <Card variant="outlined" sx={{ borderRadius: 2 }}>
+          <CardContent sx={{ p: 3 }}>
+            <PartnerSignupQueue onOpenConnector={openConnectorById} />
+          </CardContent>
+        </Card>
+      )}
+      <InvitePartnerDialog open={inviteOpen} onClose={() => setInviteOpen(false)} />
+
       {activeMainTab === 2 && (
         <Card variant="outlined" sx={{ borderRadius: 2 }}>
           <CardContent sx={{ p: 3 }}>

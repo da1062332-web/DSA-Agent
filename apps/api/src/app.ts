@@ -29,6 +29,7 @@ import { createPublicAuthRouter } from './http/public-auth-router';
 import { createAuthConfigRouter } from './http/auth-config-router';
 import type { TestAuthConfig } from './test-auth';
 import { createConnectorPortalRouter } from './modules/finance/connector-portal';
+import { createPublicPartnerSignupRouter } from './modules/partner-portal/public-router';
 import { createPartnerPortalGate } from './modules/partner-portal/switch';
 import { createPublicIntegrationWebhookRouter } from './modules/integrations/inbound-webhooks';
 import { createPublicTelephonyRouter } from './modules/crm/activities/telephony/routes';
@@ -189,6 +190,8 @@ export function createApp(opts: CreateAppOptions): Express {
   publicV1.use(createPublicDocumentSharingRouter(opts.deps));
   publicV1.use(createPublicDocumentRouter(opts.deps));
   publicV1.use(createPublicApplyRouter(opts.deps, () => createLeadService(opts.deps)));
+  // F-09: the partner sign-up behind an invite link.
+  publicV1.use(createPublicPartnerSignupRouter(opts.deps));
   // P4-02: an ad platform's signed lead webhook (API-LSC-006/007).
   publicV1.use(createPublicLeadSourceRouter(opts.deps, () => createLeadService(opts.deps)));
   publicV1.use(createPublicStatusRouter(opts.deps));

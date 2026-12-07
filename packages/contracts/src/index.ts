@@ -16,6 +16,7 @@ export * from './config';
 export * from './activity';
 export * from './visit-plan'; // F-06 (Bhushan)
 export * from './partner-portal'; // F-09 (Bhushan)
+export * from './partner-signup'; // F-09 (Bhushan)
 export * from './messaging';
 export * from './drip'; // P4-08 (Prathamesh)
 export * from './notification';
