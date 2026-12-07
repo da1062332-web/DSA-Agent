@@ -251,3 +251,19 @@ describe('finance executive: reads connectors and approves bank accounts (TEST-C
     expect(patch.status).toBe(403);
   });
 });
+
+describe('names on the connector overview (TEST-CRG-NAME)', () => {
+  it('TEST-CRG-NAME-01 the relationship manager, finance and compliance logins resolve the branch and the owner to names, with no e-mail or mobile', async () => {
+    for (const app of [relationshipManager(), financeExecutive(), complianceOfficer()]) {
+      const users = await request(app).get('/v1/users?limit=100');
+      expect(users.status, JSON.stringify(users.body)).toBe(200);
+      const owner = (users.body.items ?? users.body.data).find((u: { id: string }) => u.id === RM_ONE);
+      expect(owner.displayName).toBe('RM One');
+      expect(JSON.stringify(owner)).not.toMatch(/@|\+91/);
+      const branches = await request(app).get('/v1/branches?limit=100');
+      expect(branches.status, JSON.stringify(branches.body)).toBe(200);
+      const list = branches.body.items ?? branches.body.data;
+      expect(list.some((b: { id: string; name: string }) => b.id === env.A.branchId && b.name)).toBe(true);
+    }
+  });
+});

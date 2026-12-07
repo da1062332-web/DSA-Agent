@@ -6,7 +6,7 @@ import { useQuery } from '@tanstack/react-query';
 import type { ConnectorActivityResource, ConnectorReferralResource, ConnectorResource } from '@dsa/contracts';
 import { apiFetch, errorText } from '../../api/client';
 import { StatCard, StatCardGrid } from '../../ui';
-import { displayEmail, displayMobile } from '../../shell/display';
+import { BranchName, UserName, displayEmail, displayMobile } from '../../shell/display';
 import { connectorPortalUsersQuery } from './ConnectorPortalUsers';
 import { activityLabel } from './connector-workspace-model';
 import { ConnectorShareSection } from './ConnectorShareSection';
@@ -74,8 +74,19 @@ export function ConnectorOverviewTab({
           <Field label="Contact person" value={connector.contactPerson} />
           <Field label="Mobile" value={displayMobile(connector.mobileE164)} />
           <Field label="Email" value={displayEmail(connector.email)} />
-          <Field label="Branch" value={connector.primaryBranchId} />
-          <Field label="Relationship manager" value={connector.relationshipOwnerUserId} />
+          <Field
+            label="Branch"
+            value={<BranchName id={connector.primaryBranchId} fallback="Branch name not available" />}
+          />
+          <Field
+            label="Relationship manager"
+            value={
+              <UserName
+                id={connector.relationshipOwnerUserId}
+                fallback={connector.relationshipOwnerUserId ? 'Name not available' : 'Unassigned'}
+              />
+            }
+          />
           <Field label="Created" value={new Date(connector.createdAt).toLocaleDateString('en-IN')} />
         </Stack>
       </Box>

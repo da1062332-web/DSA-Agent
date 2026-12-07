@@ -14,6 +14,7 @@ import type {
 import { ConnectorActivityTab } from './ConnectorActivityTab';
 import { ConnectorDashboard } from './ConnectorDashboard';
 import { ConnectorEarningsTab } from './ConnectorEarningsTab';
+import { ConnectorOverviewTab } from './ConnectorOverviewTab';
 import { ConnectorReferralsTab } from './ConnectorReferralsTab';
 import { ConnectorVerificationTab } from './ConnectorVerificationTab';
 
@@ -91,6 +92,60 @@ describe('connector workspace (TEST-CWS-UI)', () => {
     expect(html).toContain('app_1');
     expect(html).toContain('Converted');
     expect(html).not.toContain('+9198');
+  });
+
+  it('TEST-CWS-UI-06 the overview names the branch and the relationship manager, never their ids', () => {
+    const html = render(
+      (qc) => {
+        qc.setQueryData(['/v1/branches', undefined], [{ id: 'br_1', name: 'Mumbai' }]);
+        qc.setQueryData(['/v1/users', undefined], [{ id: 'usr_1', displayName: 'Riya Rao' }]);
+      },
+      <ConnectorOverviewTab
+        connector={connector('ACTIVE')}
+        canReadReferrals={false}
+        canReadPortalUsers={false}
+        agreementCount={0}
+        bankAccountCount={null}
+      />,
+    );
+    expect(html).toContain('Mumbai');
+    expect(html).toContain('Riya Rao');
+    expect(html).not.toContain('br_1');
+    expect(html).not.toContain('usr_1');
+  });
+
+  it('TEST-CWS-UI-07 a name that cannot be found says so, and an owner who is not set says unassigned; an id is still never shown', () => {
+    const unknown = render(
+      (qc) => {
+        qc.setQueryData(['/v1/branches', undefined], []);
+        qc.setQueryData(['/v1/users', undefined], []);
+      },
+      <ConnectorOverviewTab
+        connector={connector('ACTIVE')}
+        canReadReferrals={false}
+        canReadPortalUsers={false}
+        agreementCount={0}
+        bankAccountCount={null}
+      />,
+    );
+    expect(unknown).toContain('Branch name not available');
+    expect(unknown).toContain('Name not available');
+    expect(unknown).not.toContain('br_1');
+    expect(unknown).not.toContain('usr_1');
+    const unassigned = render(
+      (qc) => {
+        qc.setQueryData(['/v1/branches', undefined], []);
+        qc.setQueryData(['/v1/users', undefined], []);
+      },
+      <ConnectorOverviewTab
+        connector={{ ...connector('ACTIVE'), relationshipOwnerUserId: null as unknown as string }}
+        canReadReferrals={false}
+        canReadPortalUsers={false}
+        agreementCount={0}
+        bankAccountCount={null}
+      />,
+    );
+    expect(unassigned).toContain('Unassigned');
   });
 
   it('TEST-CWS-UI-03 the activity tab shows what happened, by whom and why, with the readable label', () => {
