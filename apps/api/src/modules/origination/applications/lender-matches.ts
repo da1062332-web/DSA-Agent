@@ -392,7 +392,8 @@ export function registerLenderMatchRoutes(router: Router, deps: ApiDeps): void {
             inputsHash,
             policyCount: results.length,
             eligibleCount,
-            results,
+            // A new run has no manager overrides yet; GET .../latest says the same, so the two bodies are identical (TEST-LMR-INT-004).
+            results: results.map((r) => ({ ...r, override: null })),
             createdBy: ctx.principal.id,
           };
           return { status: 201, body, resourceRef: runId };
