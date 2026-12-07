@@ -19,6 +19,7 @@ import type {
   ProductVersionPort,
   Authz,
   Clock,
+  ConnectorConsentPort,
   ConsentPort,
   DataSharingPort,
   DecisionPort,
@@ -138,6 +139,9 @@ export interface ApiDeps {
   userDirectoryPort?: UserDirectoryPort;
   userDirectory: UserDirectoryPort;
   consentPort?: ConsentPort;
+  /** A connector's KYC consent (owner decision 2026-12-07, migration 0169); implemented in crm/customers. The connector KYC consent routes
+   *  fail closed (503) without it. */
+  connectorConsentPort?: ConnectorConsentPort;
   dataSharingPort?: DataSharingPort;
   clock?: Clock;
   leadRepository?: unknown;

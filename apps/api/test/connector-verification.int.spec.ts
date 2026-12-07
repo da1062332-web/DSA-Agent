@@ -1,6 +1,6 @@
 // Connector verification (migration 0101) against a real database: activation and bank accounts take only a VERIFIED verification of the
 // connector itself, and the database refuses an invalid subject combination (TEST-CVER). Synthetic data only. The verification rows are
-// written directly, because the API cannot record a connector verification until connector consent is decided (see the decision note).
+// written directly, so each refusal is tested on its own; the API path (KYC consent, then the check) is in connector-kyc-consent.int.spec.ts.
 import crypto from 'node:crypto';
 import type { PermissionCode, Principal } from '@dsa/contracts';
 import request from 'supertest';

@@ -115,7 +115,7 @@ describe('connector workspace (TEST-CWS-UI)', () => {
     expect(html).toContain('Contact details refreshed');
   });
 
-  it('TEST-CWS-UI-04 an active connector cannot be activated again from the verification tab, and reject and request-information are shown as unavailable', () => {
+  it('TEST-CWS-UI-04 an active connector cannot be activated again from the verification tab, and its KYC is shown as done', () => {
     const html = render(
       (qc) => qc.setQueryData(['connector-activity', 'con_1'], { items: [] }),
       <ConnectorVerificationTab connector={connector('ACTIVE')} canManage onActivate={() => undefined} />,
@@ -124,7 +124,7 @@ describe('connector workspace (TEST-CWS-UI)', () => {
     expect(idx).toBeGreaterThan(-1);
     expect(html.slice(Math.max(0, idx - 400), idx)).toMatch(/disabled/);
     expect(html).toContain('No verification decisions are recorded');
-    expect(html).toContain('a connector has no verification record to reject yet');
+    expect(html).toContain('The connector is active.');
   });
 
   it('TEST-CWS-UI-05 a pending connector with connector.manage can be activated, and the payables show their amounts exactly', () => {

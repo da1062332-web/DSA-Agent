@@ -679,6 +679,8 @@ export function ConnectorPage() {
               <ConnectorVerificationTab
                 connector={selectedConnector}
                 canManage={hasPermission(me.data, 'connector.manage')}
+                canRecordCheck={hasPermission(me.data, 'verification.perform')}
+                canReadChecks={canReadVerifications}
                 onActivate={() => setActivateModalOpen(true)}
               />
             </CardContent>

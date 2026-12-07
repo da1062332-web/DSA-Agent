@@ -17,6 +17,7 @@ import { pushTransportFromEnv } from './modules/crm/notifications/push/push-tran
 import { createCommissionSubscriber } from './modules/finance/commission-subscriber';
 import { createClawbackSubscriber } from './modules/finance/clawback-subscriber';
 import { PostgresDataSharingPort } from './modules/compliance/data-sharing-port';
+import { createConnectorConsentPort } from './modules/crm/customers/connector-consent-port';
 import { createConsentPort, createPartyPort } from './modules/crm/customers/consent-port';
 import { createBorrowerFinancialsPort } from './modules/crm/customers/borrower-financials-port';
 import { createCompositeComplaintSubjectPort } from './modules/crm/leads/subject-port';
@@ -163,6 +164,8 @@ export function createProductionDeps(
     ),
     // Lender packages and submissions fail closed (503) without it: nothing is shared without consent.
     consentPort,
+    // A connector's KYC consent (option A, 2026-12-07): MOD-CON records it through this port, never by writing consent_record itself.
+    connectorConsentPort: createConnectorConsentPort({ audit, outbox: outboxPort, ids }),
     // Applications created from a customer (API-APP-001) and added parties (API-APP-006) read the customer through it.
     partyPort: createPartyPort(),
     // Lender matching clubs co-applicant income and reads EMIs, age, pincode and vintage from the customer profiles through it.

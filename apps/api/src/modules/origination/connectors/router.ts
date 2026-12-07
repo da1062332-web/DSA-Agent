@@ -18,6 +18,7 @@ import {
   CreateConnectorSchema,
   InviteConnectorUserSchema,
   ListConnectorsQuerySchema,
+  RecordConnectorKycConsentSchema,
   ResolveAttributionDisputeSchema,
   UpdateConnectorSchema,
   UpdateConnectorStatusSchema,
@@ -337,6 +338,32 @@ export function createRouter(deps: ApiDeps, serviceOverride?: ConnectorService):
       res.setHeader('ETag', `"${agreement.lockVersion}"`);
       if (isReplayed) res.setHeader('Idempotent-Replayed', 'true');
       res.status(isReplayed ? 200 : 201).json(agreement);
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // ==========================================
+  // POST and GET /v1/connectors/:id/kyc-consent: the connector's KYC consent (owner decision 2026-12-07, option A; migration 0169)
+  // ==========================================
+  router.post('/connectors/:id/kyc-consent', async (req: Request, res: Response, next) => {
+    try {
+      const ctx = requireContext(req);
+      const id = String(req.params.id);
+      const idemKey = requireIdempotencyKey(req);
+      const input = RecordConnectorKycConsentSchema.parse(req.body);
+      const { consent, isReplayed } = await service.recordKycConsent(ctx, id, input, idemKey);
+      if (isReplayed) res.setHeader('Idempotent-Replayed', 'true');
+      res.status(isReplayed ? 200 : 201).json(consent);
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.get('/connectors/:id/kyc-consent', async (req: Request, res: Response, next) => {
+    try {
+      const ctx = requireContext(req);
+      res.status(200).json(await service.getKycConsent(ctx, String(req.params.id)));
     } catch (err) {
       next(err);
     }

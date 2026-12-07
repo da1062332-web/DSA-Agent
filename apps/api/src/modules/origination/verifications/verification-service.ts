@@ -29,6 +29,14 @@ export function checkTypeIsListed(definitions: readonly string[], checkType: str
   return definitions.every((definition) => definition.includes(`'${checkType}'`));
 }
 
+/**
+ * The connector a verification is about, for verification.connector_id (migration 0101): the subject itself for a CONNECTOR subject
+ * (owner decision 2026-12-07, option A), null for every other subject. The consent gate has already proved the connector exists in this
+ * tenant (its CONNECTOR consent names it through a foreign key), and the database checks subject_id = connector_id.
+ */
+export const connectorIdOf = (input: { subjectType: VerificationSubjectType; subjectId: string }): string | null =>
+  input.subjectType === 'CONNECTOR' ? input.subjectId : null;
+
 export class VerificationService {
   constructor(private readonly deps: ApiDeps) {}
 
@@ -91,12 +99,12 @@ export class VerificationService {
           // 3. Insert immutable verification row (ENT-064)
           await sql`
             INSERT INTO app.verification (
-              id, tenant_id, subject_type, subject_id, check_type, method,
+              id, tenant_id, subject_type, subject_id, connector_id, check_type, method,
               purpose, consent_record_id, result, minimal_result, evidence_ref,
               validity_expires_at, performed_by, performed_at, notes,
               lock_version, created_at
             ) VALUES (
-              ${verId}, ${ctx.principal.tenantId}, ${input.subjectType}, ${input.subjectId},
+              ${verId}, ${ctx.principal.tenantId}, ${input.subjectType}, ${input.subjectId}, ${connectorIdOf(input)},
               ${input.checkType}, ${input.method}, ${input.purpose}, ${input.consentRecordId},
               ${input.result}, ${JSON.stringify(input.minimalResult)}::jsonb, ${input.evidenceRef},
               ${validityExpiresAt}, ${ctx.principal.id}, ${ctx.now}, ${input.notes ?? null},
@@ -295,12 +303,12 @@ export class VerificationService {
           const evidenceRef = `${outcome.provider}:${outcome.referenceId ?? caseId}`;
           await sql`
             INSERT INTO app.verification (
-              id, tenant_id, subject_type, subject_id, check_type, method,
+              id, tenant_id, subject_type, subject_id, connector_id, check_type, method,
               purpose, consent_record_id, result, minimal_result, evidence_ref,
               validity_expires_at, performed_by, performed_at, notes,
               lock_version, created_at
             ) VALUES (
-              ${verId}, ${ctx.principal.tenantId}, ${input.subjectType}, ${input.subjectId},
+              ${verId}, ${ctx.principal.tenantId}, ${input.subjectType}, ${input.subjectId}, ${connectorIdOf(input)},
               ${input.check}, 'PROVIDER_AUTOMATED', ${input.purpose}, ${input.consentRecordId},
               ${outcome.verificationResult}, ${JSON.stringify(outcome.minimalResult)}::jsonb, ${evidenceRef},
               ${null}, ${ctx.principal.id}, ${ctx.now}, ${null},

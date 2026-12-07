@@ -6,6 +6,7 @@ import {
   ApproveAttributionChangeRequestSchema,
   ApproveConnectorBankAccountSchema,
   ConnectorActivityQuerySchema,
+  ConnectorKycConsentSchema,
   ConnectorPortalAccessSchema,
   ConnectorPortalRevocationSchema,
   ConnectorSummaryQuerySchema,
@@ -15,6 +16,7 @@ import {
   CreateConnectorSchema,
   InviteConnectorUserSchema,
   ListConnectorsQuerySchema,
+  RecordConnectorKycConsentSchema,
   ResolveAttributionDisputeSchema,
   UpdateConnectorSchema,
   UpdateConnectorStatusSchema,
@@ -134,6 +136,26 @@ export function registerPaths(registry: OpenAPIRegistry): void {
     tag,
     body: CreateConnectorAgreementSchema,
     idempotent: true,
+  });
+  // The connector's KYC consent (owner decision 2026-12-07, option A; migration 0169).
+  registerOperation(registry, {
+    method: 'post',
+    path: '/v1/connectors/:id/kyc-consent',
+    operationId: 'CON-POST-CONNECTORS-BY-ID-KYC-CONSENT',
+    summary: "POST /v1/connectors/:id/kyc-consent (record the connector's consent to its own KYC check)",
+    tag,
+    body: RecordConnectorKycConsentSchema,
+    response: ConnectorKycConsentSchema,
+    status: 201,
+    idempotent: true,
+  });
+  registerOperation(registry, {
+    method: 'get',
+    path: '/v1/connectors/:id/kyc-consent',
+    operationId: 'CON-GET-CONNECTORS-BY-ID-KYC-CONSENT',
+    summary: "GET /v1/connectors/:id/kyc-consent (the connector's active KYC consent; 404 when none)",
+    tag,
+    response: ConnectorKycConsentSchema,
   });
   registerOperation(registry, {
     method: 'post',

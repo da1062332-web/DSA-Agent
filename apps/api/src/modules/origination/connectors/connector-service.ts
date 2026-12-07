@@ -14,6 +14,7 @@ import {
   type AttributionDisputeResource,
   type ConnectorAgreementResource,
   type ConnectorBankAccountResource,
+  type ConnectorKycConsent,
   type ConnectorLookupItem,
   type ConnectorLookupQuery,
   type ConnectorPortalAccessInput,
@@ -25,6 +26,8 @@ import {
   type CreateConnectorBankAccountInput,
   type CreateConnectorInput,
   type InviteConnectorUserInput,
+  RecordConnectorKycConsentSchema,
+  type RecordConnectorKycConsentInput,
   type ListConnectorsQuery,
   type RequestContext,
   type ResolveAttributionDisputeInput,
@@ -1305,6 +1308,67 @@ export class ConnectorService {
         updatedAt: r.updated_at.toISOString(),
         updatedBy: r.updated_by,
       }));
+    });
+  }
+
+  // =========================================================================
+  // Connector KYC consent (owner decision 2026-12-07, option A; migration 0169)
+  // =========================================================================
+
+  private consentPort() {
+    const port = this.deps.connectorConsentPort;
+    if (!port) throw AppError.of('DEPENDENCY_UNAVAILABLE', 'Connector KYC consent is not available.');
+    return port;
+  }
+
+  /**
+   * POST /v1/connectors/{id}/kyc-consent (CON-POST-CONNECTORS-BY-ID-KYC-CONSENT). Records the connector's consent to its own KYC check, given with the onboarding
+   * agreement. The KYC check (POST /v1/verifications, subject CONNECTOR) is then recorded against it, and activation uses that check.
+   * Refused for a TERMINATED connector, and while an unexpired consent is active (409). Idempotent on the Idempotency-Key.
+   */
+  async recordKycConsent(
+    ctx: RequestContext,
+    connectorId: string,
+    input: RecordConnectorKycConsentInput,
+    idempotencyKey: string,
+  ): Promise<{ consent: ConnectorKycConsent; isReplayed?: boolean }> {
+    this.deps.authz.requirePermission(ctx, 'connector.manage');
+    const port = this.consentPort();
+    const parsed = RecordConnectorKycConsentSchema.parse(input);
+
+    return this.deps.txRunner.withTenantTx(ctx, async (tx) => {
+      const result = await withIdempotency(
+        tx,
+        ctx,
+        { key: idempotencyKey, method: 'POST', path: `/v1/connectors/${connectorId}/kyc-consent`, body: parsed },
+        async () => {
+          const connector = await this.readConnector(tx, ctx, connectorId);
+          if (connector.status === 'TERMINATED') {
+            throw AppError.of('INVALID_STATE', 'A terminated connector cannot give a KYC consent.', [
+              { field: 'status', issue: 'CONNECTOR_TERMINATED' },
+            ]);
+          }
+          const consent = await port.record(tx, ctx, { connectorId, ...parsed });
+          return { status: 201, body: consent };
+        },
+      );
+      return { consent: result.body as ConnectorKycConsent, isReplayed: result.replayed };
+    });
+  }
+
+  /** GET /v1/connectors/{id}/kyc-consent (CON-GET-CONNECTORS-BY-ID-KYC-CONSENT). The connector's active, unexpired KYC consent; 404 when it has none. */
+  async getKycConsent(ctx: RequestContext, connectorId: string): Promise<ConnectorKycConsent> {
+    this.deps.authz.requirePermission(ctx, 'connector.read');
+    const port = this.consentPort();
+    return this.deps.txRunner.withTenantTx(ctx, async (tx) => {
+      await assertVisible(tx, ctx, connectorId);
+      const consent = await port.findActive(tx, ctx, connectorId);
+      if (!consent) {
+        throw AppError.of('NOT_FOUND', 'This connector has no active KYC consent.', [
+          { field: 'connectorId', issue: 'NO_ACTIVE_KYC_CONSENT' },
+        ]);
+      }
+      return consent;
     });
   }
 
