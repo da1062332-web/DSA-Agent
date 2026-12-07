@@ -35,10 +35,19 @@ function render(props: Partial<ConsentSelectProps>, cached?: ConsentResource[], 
   const client = new QueryClient();
   if (cached) client.setQueryData(['customer-consents', CUSTOMER], cached);
   const select = (
-    <ConsentSelect subjectType="CUSTOMER" subjectId="" value="" onChange={() => {}} testId="t.consent" {...props} />
+    <ConsentSelect
+      subjectType="CUSTOMER"
+      subjectId=""
+      value=""
+      onChange={() => {}}
+      testId="t.consent"
+      {...props}
+    />
   );
   return renderToString(
-    <QueryClientProvider client={client}>{router ? <MemoryRouter>{select}</MemoryRouter> : select}</QueryClientProvider>,
+    <QueryClientProvider client={client}>
+      {router ? <MemoryRouter>{select}</MemoryRouter> : select}
+    </QueryClientProvider>,
   );
 }
 
@@ -112,7 +121,8 @@ describe('DEF-26 the consent picker', () => {
         </MemoryRouter>
       </QueryClientProvider>,
     );
-    expect(none).toContain("Record it on the connector's Verification tab");
+    // renderToString writes the apostrophe as &#x27;
+    expect(none).toContain('Record it on the connector&#x27;s Verification tab');
     expect(none).toContain('href="/connectors"');
   });
 });
