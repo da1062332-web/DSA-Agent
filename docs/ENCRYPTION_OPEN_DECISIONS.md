@@ -72,6 +72,9 @@ FROM payout_request;
 If `legacy_unreadable` is `0`, option C costs nothing and option B is free. That is the likely answer in any
 environment seeded after the change, and it should be checked on the hosted database before the decision is taken.
 
+**Hosted, checked 2026-12-08 (Bhushan):** `payout_request` has 0 rows, so `legacy_unreadable` is 0. Nothing on hosted is lost
+whichever option is chosen, and option B costs nothing there.
+
 ---
 
 ## 2. Historic `disbursement_tranche` values are base64, not ciphertext
@@ -147,6 +150,14 @@ FROM disbursement_tranche;
 ```
 
 If the first two counts are `0`, there is nothing to clean and this item closes as "no action required".
+
+**Hosted, 2026-12-08 (Bhushan, with the product owner's approval): option A applied.** The query found 5 tranches, 1 of them
+(`trn_01M92F4NGSW5S0E9976B7Z36PH`) holding a base64 UTR and loan account number. Its two `_ciphertext` columns were set to
+null in one transaction that would have rolled back unless exactly that row changed and none remained (`lock_version`
+bumped). The values were not read, decoded or backed up. After: `utr_recoverable` 0, `loan_account_recoverable` 0; the
+masked pair is kept, so the screen and its search are unchanged. Not checked: local and seeded databases, and database
+backups taken before 2026-12-08, which still carry the old value until they expire. Still open: compliance sign-off
+for the record, and whether the columns are dropped in a later migration.
 
 ---
 
