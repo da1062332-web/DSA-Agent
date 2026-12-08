@@ -6,12 +6,14 @@ import {
   ListPartnerSignupsQuerySchema,
   PartnerInviteInfoSchema,
   PartnerInviteSchema,
+  PartnerReferralLinkSchema,
   PartnerPortalSettingsSchema,
   PartnerSignupSchema,
   SubmitPartnerSignupSchema,
   UpdatePartnerPortalSettingsSchema,
 } from '@dsa/contracts';
 import type { OpenAPIRegistry } from '@dsa/contracts/openapi';
+import { z } from 'zod';
 import { registerOperation } from '../../http/openapi-op';
 
 const tag = 'MOD-CPT Partner portal';
@@ -94,5 +96,22 @@ export function registerPaths(registry: OpenAPIRegistry): void {
     body: SubmitPartnerSignupSchema,
     status: 201,
     public: true,
+  });
+  registerOperation(registry, {
+    method: 'get',
+    path: '/portal/v1/sections',
+    operationId: 'PPS-GET-PORTAL-SECTIONS',
+    summary: 'GET /portal/v1/sections (the partner portal sections the DSA owner has switched on)',
+    tag,
+    response: z.object({ sections: PartnerPortalSettingsSchema.shape.sections }),
+  });
+  registerOperation(registry, {
+    method: 'get',
+    path: '/portal/v1/referral-link',
+    operationId: 'PPS-GET-PORTAL-REFERRAL-LINK',
+    summary:
+      'GET /portal/v1/referral-link (the partner’s own referral link for customers; made on first use)',
+    tag,
+    response: PartnerReferralLinkSchema,
   });
 }

@@ -8,6 +8,7 @@ import { ForgotPasswordPage, ResetPasswordPage } from './auth/PasswordPages';
 import { SecurityPage } from './auth/SecurityPage';
 import { PublicUploadPage } from './features/document-sharing/PublicUploadPage';
 import { PartnerSignupPage } from './features/partner-portal/PartnerSignupPage'; // F-09 (Bhushan)
+import { PublicApplyPage } from './features/partner-portal/PublicApplyPage'; // F-09 (Bhushan)
 import { StatusPage } from './features/status-link/StatusPage';
 import { FieldPage } from './pwa/FieldPage'; // P3-02 (Dipanshu)
 import { AppLayout } from './shell/AppLayout';
@@ -46,6 +47,8 @@ export const routes: RouteObject[] = [
       { path: '/status/:token', element: <StatusPage /> },
       // F-09 (Bhushan): the partner sign-up behind an invite link; no sign-in.
       { path: '/partner-signup/:token', element: <PartnerSignupPage /> },
+      // F-09 (Bhushan): the customer's enquiry form behind a partner's referral link and QR; no sign-in.
+      { path: '/apply/:token', element: <PublicApplyPage /> },
       // P3-02 (Dipanshu): field mode works with no signal, so it does not wait for /v1/me like the pages inside AppLayout.
       { path: '/field', element: <FieldPage /> },
       {

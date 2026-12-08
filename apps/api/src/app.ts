@@ -30,6 +30,7 @@ import { createAuthConfigRouter } from './http/auth-config-router';
 import type { TestAuthConfig } from './test-auth';
 import { createConnectorPortalRouter } from './modules/finance/connector-portal';
 import { createPublicPartnerSignupRouter } from './modules/partner-portal/public-router';
+import { createPartnerReferralRouter } from './modules/partner-portal/referral-link';
 import { createPartnerPortalGate } from './modules/partner-portal/switch';
 import { createPublicIntegrationWebhookRouter } from './modules/integrations/inbound-webhooks';
 import { createPublicTelephonyRouter } from './modules/crm/activities/telephony/routes';
@@ -232,6 +233,7 @@ export function createApp(opts: CreateAppOptions): Express {
   portalV1.use(createPartnerPortalGate(opts.deps));
   portalV1.use(createConnectorPortalRouter(opts.deps));
   portalV1.use(createPartnerUploadRouter(opts.deps));
+  portalV1.use(createPartnerReferralRouter(opts.deps)); // F-09: the partner's own referral link
   portalV1.use(notFound);
   app.use('/portal/v1', portalV1);
 

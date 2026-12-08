@@ -30,6 +30,7 @@ import {
   sendResource,
 } from '../../../http/request';
 import { rateLimit } from '../../../http/rate-limit';
+import { portalRefusal, readPortalSwitch } from '../../partner-portal/switch';
 import type { ApiDeps } from '../../types';
 import { isLeadInScope, requireLeadAccess, requirePermission } from './authz-helper';
 import type { LeadService } from './lead-service';
@@ -668,6 +669,18 @@ export function createPublicApplyRouter(deps: ApiDeps, makeService: () => LeadSe
       ]);
     }
     const ctx = serviceCtx(String(resolved.tenant_id), String(resolved.branch_id));
+    // F-09: a partner's own referral link carries the connector, so the lead is attributed to them. It is only open while the DSA has the
+    // partner portal and its "refer a customer" section switched on, and the answer for a closed one is the same as for an unknown link.
+    const connectorId = await deps.txRunner.withTenantTx(ctx, async (tx) => {
+      const link = (
+        await sql<Row>`select connector_id from apply_link where id = ${String(resolved.apply_link_id)}`.execute(tx)
+      ).rows[0];
+      const id = (link?.connector_id as string | null) ?? null;
+      if (id && portalRefusal(await readPortalSwitch(tx, String(resolved.tenant_id)), 'submitLeads')) {
+        throw AppError.of('NOT_FOUND', 'This link is not valid or has expired.');
+      }
+      return id;
+    });
     const lead = CreateLeadInputSchema.parse({
       fullName: input.fullName,
       mobile: input.mobile,
@@ -676,6 +689,7 @@ export function createPublicApplyRouter(deps: ApiDeps, makeService: () => LeadSe
       indicativeAmount: input.indicativeAmount ?? null,
       pincode: input.pincode ?? null,
       branchId: resolved.branch_id,
+      connectorId,
       source: 'WEBSITE',
       subSource: 'APPLY_LINK',
       campaign: (resolved.campaign as string | null) ?? null,
@@ -686,17 +700,25 @@ export function createPublicApplyRouter(deps: ApiDeps, makeService: () => LeadSe
         evidenceRef: `apply_link:${String(resolved.apply_link_id)}`,
       },
     });
-    const created = await deps.txRunner.withTenantTx(ctx, async (tx) => {
-      const out = await makeService().createLead(
-        tx,
-        ctx,
-        lead,
-        `apl_${crypto.randomUUID().replace(/-/g, '')}`,
-      );
-      await sql`update apply_link set submissions = submissions + 1, updated_by = ${ctx.principal.id}
-                 where id = ${String(resolved.apply_link_id)}`.execute(tx);
-      return out.resource;
-    });
+    const created = await deps.txRunner
+      .withTenantTx(ctx, async (tx) => {
+        const out = await makeService().createLead(
+          tx,
+          ctx,
+          lead,
+          `apl_${crypto.randomUUID().replace(/-/g, '')}`,
+        );
+        await sql`update apply_link set submissions = submissions + 1, updated_by = ${ctx.principal.id}
+                   where id = ${String(resolved.apply_link_id)}`.execute(tx);
+        return out.resource;
+      })
+      .catch((err: unknown) => {
+        // A partner who is no longer active cannot take referrals; the public form is told only that the link is not valid.
+        if (connectorId && err instanceof AppError && err.details?.some((d) => d.issue === 'CONNECTOR_NOT_ACTIVE')) {
+          throw AppError.of('NOT_FOUND', 'This link is not valid or has expired.');
+        }
+        throw err;
+      });
     // The enquirer gets a reference, never the internal record.
     res.status(201).json({ status: 'RECEIVED', reference: created.id.slice(-8) });
   });

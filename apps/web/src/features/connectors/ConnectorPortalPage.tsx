@@ -24,6 +24,7 @@ import { apiFetch } from '../../api/client';
 import { useToast } from '../../shell/toast';
 import { useMe } from '../../api/useMe';
 import { DataTable, DetailCard, PageHeader, StatCard, StatCardGrid, StatusBadge } from '../../ui';
+import { ReferralLinkCard } from '../partner-portal/ReferralLinkCard'; // F-09
 import { PartnerReferralDetail } from './PartnerReferralDetail';
 import type { ColumnDef } from '../../ui';
 import {
@@ -504,6 +505,8 @@ export function ConnectorPortalPage() {
             ))}
           </Tabs>
         )}
+
+        {shownTab === 0 && canRefer && sectionsSettled && <ReferralLinkCard />}
 
         {shownTab === 0 && (
           <DataTable<PortalReferral>
