@@ -13,6 +13,7 @@ import { searchAuditEvents } from '../audit/api';
 import { DashboardDateFilter, type DateRangeScope, KpiMetricCard, PipelineFunnelChart } from './components';
 import { NotSet } from '../../ui/NotSet';
 import { DsaDashboardCards } from './dsa/DsaDashboardCards';
+import { ExpiringAgreementsCard } from '../lenders/ExpiringAgreementsCard'; // F-03 (Dipanshu)
 
 interface AdminDashboardProps {
   role?: 'ROLE-TENANT-ADMIN' | 'ROLE-ORG-OWNER';
@@ -271,6 +272,9 @@ export function AdminDashboard({ role }: AdminDashboardProps) {
 
       {/* P2-05 (Dipanshu): funnel by lender, commission earned vs received, turnaround — the owner's morning figures */}
       {isOwner && <DsaDashboardCards />}
+
+      {/* F-03 (Dipanshu): lender agreements ending in the next 60 days, so the owner renews before cases stop */}
+      {isOwner && <ExpiringAgreementsCard />}
 
       {/* KPI Overview Cards */}
       <Grid container spacing={2.5} sx={{ mb: 2.5 }}>

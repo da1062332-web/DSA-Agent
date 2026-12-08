@@ -18,6 +18,8 @@ import {
   Empanelment,
   EmpanelmentCreate,
   EmpanelmentPatch,
+  ExpiringEmpanelment,
+  ExpiringEmpanelmentsQuery,
   Lender,
   LenderContact,
   LenderCreate,
@@ -112,6 +114,21 @@ export function registerOpenApi(registry: OpenAPIRegistry): void {
       200: { description: 'Updated', content: json(Lender) },
       403: { description: 'FORBIDDEN' },
       409: { description: 'VERSION_CONFLICT' },
+      422: { description: 'VALIDATION_ERROR' },
+    },
+  });
+
+  registry.registerPath({
+    method: 'get',
+    path: '/v1/empanelments/expiring',
+    tags: tag,
+    operationId: 'API-LND-008',
+    summary:
+      'F-03: ACTIVE lender agreements ending within withinDays (default 60) of today (India), soonest first, with the days left (any signed-in staff)',
+    request: { query: ExpiringEmpanelmentsQuery as never },
+    responses: {
+      200: { description: 'Agreements ending soon', content: json(listResponse(ExpiringEmpanelment)) },
+      401: { description: 'UNAUTHENTICATED' },
       422: { description: 'VALIDATION_ERROR' },
     },
   });

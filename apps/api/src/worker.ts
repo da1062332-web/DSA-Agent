@@ -45,6 +45,10 @@ import {
 import { SUPPORT_SLA_JOB, createSupportSlaJobHandler } from './modules/support/sla-job'; // P4-12 (Dipanshu)
 import { VISIT_DAY_END_JOB } from './modules/crm/visits/service';
 import { createVisitDayEndJobHandler } from './modules/crm/visits/day-end-job'; // F-06 (Bhushan)
+import {
+  EMPANELMENT_EXPIRY_JOB,
+  createEmpanelmentExpiryJobHandler,
+} from './modules/origination/catalogue/empanelment-expiry'; // F-03 (Dipanshu)
 import { createAutoReviewHandler } from './modules/origination/applications/auto-review';
 import { AUTO_REVIEW_JOB } from './modules/origination/applications/auto-review-rules';
 
@@ -99,6 +103,9 @@ globalJobQueue.registerHandler(BANK_ANALYSIS_POLL_JOB, createBankAnalysisPollHan
 globalJobQueue.registerHandler(LENDER_CASE_STALENESS_JOB, createStalenessJobHandler(deps));
 // F-06 (Bhushan): marks a day's unvisited field visits MISSED and raises one follow-up task each; booked when a plan for the date is made.
 globalJobQueue.registerHandler(VISIT_DAY_END_JOB, createVisitDayEndJobHandler(deps));
+// F-03 (Dipanshu): nightly, per tenant: marks lender agreements past their end date EXPIRED and reminds the owner 60, 30 and 7 days before;
+// booked when an agreement with an end date is added or edited (and once by migration 0126), and books its own next run.
+globalJobQueue.registerHandler(EMPANELMENT_EXPIRY_JOB, createEmpanelmentExpiryJobHandler(deps));
 // P4-08: one stage message (SMS, email or WhatsApp) for one event; the handler sends it through the guarded messaging service.
 globalJobQueue.registerHandler(STAGE_MESSAGE_JOB, createStageMessageJobHandler(deps));
 // P4-08: one step of one drip enrolment; it re-checks every stop condition before it sends.

@@ -97,6 +97,9 @@ export const DOMAIN_EVENT_TYPES = [
   // match kind and the outcome only; never a PAN, a name or the lender's reference.
   'customer.duplicate_suspected',
   'lender_case.dedupe_recorded',
+  // Added 2026-12-08 (F-03, Dipanshu; Contracts §15): the nightly job found a lender agreement (empanelment) past its end date and marked it
+  // EXPIRED. IDs, the DSA code and the end date only.
+  'empanelment.expired',
 ] as const;
 export type DomainEventType = (typeof DOMAIN_EVENT_TYPES)[number];
 

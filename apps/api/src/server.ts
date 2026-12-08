@@ -57,6 +57,10 @@ import {
 } from './modules/origination/lender-cases/staleness-job';
 import { VISIT_DAY_END_JOB } from './modules/crm/visits/service';
 import { createVisitDayEndJobHandler } from './modules/crm/visits/day-end-job'; // F-06 (Bhushan)
+import {
+  EMPANELMENT_EXPIRY_JOB,
+  createEmpanelmentExpiryJobHandler,
+} from './modules/origination/catalogue/empanelment-expiry'; // F-03 (Dipanshu)
 import { REPORT_SCHEDULE_JOB, createReportScheduleJobHandler } from './modules/reporting/mis/schedule';
 
 // The HTTP API never holds the service-role key (ADR-SB-02, Architecture B): only the provisioning worker does. It is removed from this
@@ -185,6 +189,9 @@ globalJobQueue.registerHandler(SUPPORT_SLA_JOB, createSupportSlaJobHandler(deps)
 globalJobQueue.registerHandler(LENDER_CASE_STALENESS_JOB, createStalenessJobHandler(deps));
 // F-06 (Bhushan): marks a day's unvisited field visits MISSED and raises one follow-up task each; booked when a plan for the date is made.
 globalJobQueue.registerHandler(VISIT_DAY_END_JOB, createVisitDayEndJobHandler(deps));
+// F-03 (Dipanshu): nightly, per tenant: marks lender agreements past their end date EXPIRED and reminds the owner 60, 30 and 7 days before;
+// booked when an agreement with an end date is added or edited (and once by migration 0126), and books its own next run.
+globalJobQueue.registerHandler(EMPANELMENT_EXPIRY_JOB, createEmpanelmentExpiryJobHandler(deps));
 // P4-05 (Bhushan): emails one scheduled MIS report (CSV attached) and books the schedule's next delivery.
 globalJobQueue.registerHandler(REPORT_SCHEDULE_JOB, createReportScheduleJobHandler(deps));
 

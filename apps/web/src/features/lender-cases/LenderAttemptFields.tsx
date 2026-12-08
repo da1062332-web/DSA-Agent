@@ -6,6 +6,7 @@ import { MenuItem, Stack, TextField } from '@mui/material';
 import { useState } from 'react';
 import { errorText } from '../../api/client';
 import { useLookup } from '../admin/api';
+import { agreementBlockReason } from '../lenders/agreement-expiry'; // F-03 (Dipanshu; guest work, Devyani to review)
 import type { Product, ProductVersion } from '../admin/ProductsPage';
 
 interface LenderRow {
@@ -18,6 +19,8 @@ interface EmpanelmentRow {
   dsaCode: string;
   status: string;
   permittedCategories: string[];
+  validFrom?: string;
+  validTo?: string | null;
 }
 
 export interface LenderAttemptValue {
@@ -49,13 +52,19 @@ export function LenderAttemptFields({
     !!value.lenderId,
   );
   const versions = useLookup<ProductVersion>(`/v1/products/${productId}/versions`, {}, !!productId);
-  const usableEmpanelments = (empanelments.data ?? []).filter(
+  const forCategory = (empanelments.data ?? []).filter(
     (e) =>
       e.status === 'ACTIVE' &&
       (!productCategory ||
         e.permittedCategories.length === 0 ||
         e.permittedCategories.includes(productCategory)),
   );
+  // F-03: an agreement whose dates do not cover today cannot take a case even while it still says ACTIVE (the API refuses it with
+  // EMPANELMENT_INACTIVE). It stays in the list, disabled, with the reason, so the person knows to ask for the renewal.
+  const usableEmpanelments = forCategory.filter((e) => agreementBlockReason(e) === null);
+  const blockedEmpanelments = forCategory
+    .map((e) => ({ e, reason: agreementBlockReason(e) }))
+    .filter((x): x is { e: EmpanelmentRow; reason: string } => x.reason !== null);
   const inForce = (versions.data ?? []).filter((v) => v.isCurrent);
 
   return (
@@ -91,14 +100,32 @@ export function LenderAttemptFields({
         disabled={!value.lenderId || empanelments.isPending}
         helperText={
           value.lenderId && !empanelments.isPending && usableEmpanelments.length === 0
-            ? 'This lender has no active empanelment for this product category.'
+            ? blockedEmpanelments.length > 0
+              ? `Cases cannot be sent to this lender now. ${blockedEmpanelments[0]!.reason}.`
+              : 'This lender has no active empanelment for this product category.'
             : undefined
+        }
+        error={
+          !!value.lenderId &&
+          !empanelments.isPending &&
+          usableEmpanelments.length === 0 &&
+          blockedEmpanelments.length > 0
         }
         inputProps={{ 'data-testid': 'lender-case.create.empanelment' }}
       >
         {usableEmpanelments.map((e) => (
           <MenuItem key={e.id} value={e.id}>
             DSA code {e.dsaCode}
+          </MenuItem>
+        ))}
+        {blockedEmpanelments.map(({ e, reason }) => (
+          <MenuItem
+            key={e.id}
+            value={e.id}
+            disabled
+            data-testid={`lender-case.create.empanelment.blocked.${e.id}`}
+          >
+            DSA code {e.dsaCode} ({reason})
           </MenuItem>
         ))}
       </TextField>

@@ -64,6 +64,7 @@ export const SEGMENT_TABLE: Record<string, string> = {
   'insurance-lines': 'application_insurance_line', // P4-04 (Dipanshu)
   'support-tickets': 'support_ticket', // P4-12 (Dipanshu)
   lenders: 'lender',
+  'lender-emails': 'inbound_lender_email', // F-05: the lender email review queue
   'negative-list': 'negative_list', // P4-16 (Prathamesh)
   organisations: 'organisation',
   'payout-batches': 'payout_batch',

@@ -238,6 +238,21 @@ describe('Module 18 — Lender Cases (MOD-LCS)', () => {
       expect(res.body.error.code).toBe('EMPANELMENT_INACTIVE');
     });
 
+    it('TEST-EMPEXP-011 F-03 refuses an ACTIVE empanelment whose end date has passed with 422 EMPANELMENT_INACTIVE and says when it ended', async () => {
+      // The nightly job has not run yet, so the status still says ACTIVE: the dates alone must stop the case.
+      repository.empanelments.set(`${tenantA}:${empanelmentId1}`, {
+        ...repository.empanelments.get(`${tenantA}:${empanelmentId1}`)!,
+        valid_from: '2020-02-01',
+        valid_to: '2021-01-31',
+      });
+      const res = await request(getApp()).post(`/v1/applications/${appId}/lender-cases`).send(validPayload);
+
+      expect(res.status).toBe(422);
+      expect(res.body.error.code).toBe('EMPANELMENT_INACTIVE');
+      expect(res.body.error.message).toContain('ended on 2021-01-31');
+      expect(res.body.error.details[0]).toMatchObject({ field: 'empanelmentId', issue: 'AGREEMENT_ENDED' });
+    });
+
     it('blocks duplicate active case for the same lender with 409 ACTIVE_CASE_EXISTS', async () => {
       const app = getApp();
       const first = await request(app).post(`/v1/applications/${appId}/lender-cases`).send(validPayload);

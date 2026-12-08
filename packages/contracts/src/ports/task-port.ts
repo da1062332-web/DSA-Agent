@@ -8,7 +8,9 @@ export interface CreateTaskCommand {
   type: 'FOLLOW_UP' | 'CALL' | 'MEETING' | 'DOCUMENT_COLLECTION' | 'LENDER_QUERY' | 'REVIEW' | 'GENERAL';
   title: string; // 3–200 chars; never contains mobile/email/PAN values
   owner: { userId: string } | { queueId: string };
-  linked: { type: 'LEAD' | 'LOAN_APPLICATION' | 'LENDER_CASE'; id: string; branchId: string };
+  // 'LENDER' added 2026-12-08 (F-03, Dipanshu; Contracts §15; migration 0126), additive: a lender agreement reminder is about the lender,
+  // not a lead, application or case. Only the workflow creates one (API-TASK-001 still takes the first three).
+  linked: { type: 'LEAD' | 'LOAN_APPLICATION' | 'LENDER_CASE' | 'LENDER'; id: string; branchId: string };
   priority?: 'HIGH' | 'MEDIUM' | 'LOW'; // default MEDIUM
   slaClass?: SlaClass; // if present → dueAt = evaluationTime + DK-sla.target minutes (calendar ALWAYS)
   dueAt?: Iso8601; // required when slaClass is absent
