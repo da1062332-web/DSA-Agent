@@ -213,13 +213,14 @@ describe('TEST-STATUS-04 the customer view (GET /public/v1/status/{token})', () 
     expect(audit.map((a) => a.action)).toEqual(['status_link.viewed']);
   });
 
-  it('TEST-STATUS-04 the view carries only stage, pending documents, last update and expiry (no name, mobile, amount or PAN)', async () => {
+  it('TEST-STATUS-04 the view carries only the DSA business name, stage, pending documents, last update and expiry (no customer name, mobile, amount or PAN)', async () => {
     const { auditPort } = sinks();
     const res = await request(appFor(as(TENANT_A), appRepo(), auditPort)).get(
       `/public/v1/status/${issue(TENANT_A, APP)}`,
     );
     expect(Object.keys(res.body).sort()).toEqual([
       'application',
+      'businessName', // the DSA's own legal name (RBI 101O), never the customer's
       'expiresAt',
       'lastUpdated',
       'pendingDocuments',
