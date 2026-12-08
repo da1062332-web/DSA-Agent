@@ -1,26 +1,42 @@
 // apps/api/src/modules/finance/crypto.ts — Cryptographic utilities for MOD-PAY
 import crypto from 'node:crypto';
-import { financeEncryptionKeySource } from '../../secrets';
+import { financeEncryptionKeySource, hkdfKey } from '../../secrets';
 
 const ALGORITHM = 'aes-256-gcm';
 
-// The key comes from configuration (FINANCE_ENCRYPTION_KEY, else ENCRYPTION_KEY). Production refuses to start without one; there is no literal
-// fallback. Encryption is write-only in the application, so a change of key affects new rows only.
+// The secret comes from FINANCE_ENCRYPTION_KEY, or ENCRYPTION_KEY when that is unset (src/secrets.ts); production refuses to start without
+// one. The KEY is derived from it with HKDF-SHA-256 under this module's own info string, so even when the secret is shared with customer
+// identity the bytes differ, and a ciphertext written here cannot be read with that module's key.
+//
+// Changing the info string changes the key. Existing payment_ref_ciphertext rows were written under the previous derivation and are not
+// readable after this change; that is safe only because nothing in the application decrypts them (decryptPaymentRef has no production
+// caller). Add a version marker before that stops being true.
 function resolveKey(keySource?: string): Buffer {
-  return crypto
-    .createHash('sha256')
-    .update(keySource || financeEncryptionKeySource())
-    .digest();
+  return hkdfKey(keySource ?? financeEncryptionKeySource(), 'dsa:finance:payment-ref:v1');
+}
+
+/**
+ * Additional authenticated data. It binds a ciphertext to the tenant and the payout it belongs to, so a value copied into another row or
+ * another tenant fails to decrypt instead of returning the wrong payout's reference. The same idea as customer identity encryption.
+ */
+export interface PaymentRefScope {
+  tenantId: string;
+  payoutId: string;
+}
+
+function aad(scope: PaymentRefScope): Buffer {
+  return Buffer.from(`payout_payment_ref:${scope.tenantId}:${scope.payoutId}`, 'utf8');
 }
 
 /**
  * Encrypts sensitive financial identifiers (e.g. payment UTR, bank account number) using AES-256-GCM.
  * Formats output as: "aes256gcm:<iv_hex>:<tag_hex>:<ciphertext_hex>"
  */
-export function encryptPaymentRef(plaintext: string, secretKey?: string): string {
+export function encryptPaymentRef(plaintext: string, scope: PaymentRefScope, secretKey?: string): string {
   const key = resolveKey(secretKey);
   const iv = crypto.randomBytes(12); // 96-bit IV recommended for GCM
   const cipher = crypto.createCipheriv(ALGORITHM, key, iv);
+  cipher.setAAD(aad(scope));
 
   const encrypted = Buffer.concat([cipher.update(plaintext, 'utf8'), cipher.final()]);
   const tag = cipher.getAuthTag();
@@ -31,10 +47,11 @@ export function encryptPaymentRef(plaintext: string, secretKey?: string): string
 /**
  * Decrypts sensitive financial identifiers previously encrypted with AES-256-GCM.
  */
-export function decryptPaymentRef(ciphertext: string, secretKey?: string): string {
+export function decryptPaymentRef(ciphertext: string, scope: PaymentRefScope, secretKey?: string): string {
+  // A value that is not in the authenticated format is refused. It used to be base64-decoded and returned as though it had been decrypted,
+  // which accepted any unauthenticated string as plaintext and silently kept the pre-encryption rows readable.
   if (!ciphertext.startsWith('aes256gcm:')) {
-    // If legacy base64 encoded string, decode directly
-    return Buffer.from(ciphertext, 'base64').toString('utf8');
+    throw new Error('Payment reference is not in the authenticated AES-256-GCM format.');
   }
 
   const parts = ciphertext.split(':');
@@ -49,6 +66,7 @@ export function decryptPaymentRef(ciphertext: string, secretKey?: string): strin
   const encrypted = Buffer.from(dataHex!, 'hex');
 
   const decipher = crypto.createDecipheriv(ALGORITHM, key, iv);
+  decipher.setAAD(aad(scope));
   decipher.setAuthTag(tag);
 
   const decrypted = Buffer.concat([decipher.update(encrypted), decipher.final()]);
