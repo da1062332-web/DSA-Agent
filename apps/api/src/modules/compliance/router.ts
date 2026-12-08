@@ -1,6 +1,7 @@
 // apps/api/src/modules/compliance/router.ts
 // Module: compliance — owner: Dev 5 (MOD-PRV Privacy and Consent: SUB-PRV.01 to SUB-PRV.05)
 // P0-05: one copy of each route, under /v1/privacy/*. The older /v1/compliance/* twins were removed (the web now calls /v1/privacy/*).
+import { registerDataBreachRoutes } from './data-breaches';
 import { registerPrivacyControlRoutes } from './privacy-controls';
 import { Router, type Request, type Response } from 'express';
 import {
@@ -20,6 +21,8 @@ export function createRouter(deps: ApiDeps, serviceOverride?: ComplianceService)
   const service = serviceOverride ?? new ComplianceService(deps);
   // API-PRV-001..003 and 005..006 (privacy-controls.ts).
   registerPrivacyControlRoutes(router, deps);
+  // DPDP personal data breach register (data-breaches.ts, migration 0176).
+  registerDataBreachRoutes(router, deps);
 
   /**
    * Helper to extract authenticated request context

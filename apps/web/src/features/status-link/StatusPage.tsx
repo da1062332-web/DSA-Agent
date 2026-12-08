@@ -71,20 +71,21 @@ export function StatusPage() {
     refetchOnWindowFocus: false,
   });
 
+  const businessName = status.data?.businessName ?? null;
   useEffect(() => {
     const previous = document.title;
-    document.title = 'Application status · DSA CRM';
+    document.title = businessName ? `Application status · ${businessName}` : 'Application status';
     return () => {
       document.title = previous;
     };
-  }, []);
+  }, [businessName]);
 
   return (
     <Box
       component="main"
       sx={{ minHeight: '100vh', bgcolor: '#FFFFFF', display: 'flex', flexDirection: 'column' }}
     >
-      <Header />
+      <Header businessName={status.data?.businessName ?? null} />
 
       <Box
         sx={{ flex: 1, width: '100%', maxWidth: 560, mx: 'auto', px: { xs: 2, sm: 3 }, py: { xs: 3, sm: 5 } }}
@@ -110,7 +111,7 @@ export function StatusPage() {
   );
 }
 
-function Header() {
+function Header({ businessName }: { businessName: string | null }) {
   return (
     <Box
       component="header"
@@ -124,8 +125,11 @@ function Header() {
     >
       <Stack direction="row" spacing={1.25} alignItems="center" sx={{ maxWidth: 560, mx: 'auto' }}>
         <Box component="img" src="/logo.png" alt="" sx={{ height: 26, width: 'auto', display: 'block' }} />
-        <Typography sx={{ fontWeight: 600, color: NAVY_DARK, fontSize: 15, lineHeight: 1.2 }}>
-          DSA CRM
+        <Typography
+          sx={{ fontWeight: 600, color: NAVY_DARK, fontSize: 15, lineHeight: 1.2 }}
+          data-testid="status.business-name"
+        >
+          {businessName ?? 'Loan application status'}
         </Typography>
         <Typography
           sx={{

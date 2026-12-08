@@ -51,7 +51,13 @@ export class LeadPage extends BasePage {
     if (data.amount !== undefined) await this.type(this.amountInput, data.amount);
   }
 
+  /** The unticked "The customer gave this consent" box (RBI 101X / DPDP): a lead is saved only once staff confirm the consent. */
+  readonly consentConfirmBox = this.page.locator('input[data-testid="lead-form.consentConfirmed"]');
+
   async submitLead(delayMs = 2000): Promise<void> {
+    if ((await this.consentConfirmBox.count()) > 0 && !(await this.consentConfirmBox.isChecked())) {
+      await this.consentConfirmBox.check();
+    }
     await this.click(this.submitLeadBtn, delayMs);
   }
 

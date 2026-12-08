@@ -174,6 +174,8 @@ export interface StatusLinkRepository {
   findForLink(tx: Tx, tenantId: string, applicationId: string): Promise<StatusLinkApplication | null>;
   /** The mandatory documents the customer still has to send or fix, with their status. */
   pendingDocuments(tx: Tx, tenantId: string, applicationId: string): Promise<PendingDocument[]>;
+  /** The DSA's business name (the tenant's legal name), shown on the customer's page (RBI 101O). Optional: null when unknown. */
+  businessName?(tx: Tx, tenantId: string): Promise<string | null>;
 }
 
 const toApplication = (r: Row): StatusLinkApplication => ({
@@ -220,6 +222,12 @@ export const pgStatusLinkRepository: StatusLinkRepository = {
       status: row.status as CustomerDocumentStatus,
     }));
   },
+  async businessName(tx, tenantId) {
+    const r = await sql<{
+      legal_name: string;
+    }>`select legal_name from app.tenant where id = ${tenantId}`.execute(tx);
+    return r.rows[0]?.legal_name ?? null;
+  },
 };
 
 /** In-memory repository for the route tests. It keeps the tenant rule; the branch and owner scope is tested in the integration suite. */
@@ -246,6 +254,12 @@ export class InMemoryStatusLinkRepository implements StatusLinkRepository {
   async pendingDocuments(_tx: Tx, tenantId: string, applicationId: string) {
     const row = this.apps.get(applicationId);
     return row && row.tenantId === tenantId ? row.pending : [];
+  }
+
+  /** Business names by tenant; tests set them. */
+  readonly businessNames = new Map<string, string>();
+  async businessName(_tx: Tx, tenantId: string) {
+    return this.businessNames.get(tenantId) ?? null;
   }
 }
 
@@ -328,6 +342,8 @@ export function createPublicStatusRouter(deps: ApiDeps, opts: PublicStatusRouter
         const app = await repo.findForLink(tx, claims.t, claims.a);
         if (!app) throw AppError.of('LINK_EXPIRED', 'This link is invalid or has expired.');
         const pending = await repo.pendingDocuments(tx, claims.t, claims.a);
+        // RBI 101O: the page names the DSA, so the customer knows whose file it is (the tenant's legal name, as messages use).
+        const businessName = repo.businessName ? await repo.businessName(tx, claims.t) : null;
         const stage = customerStageLabel(app.status);
         await deps.audit.record(tx, ctx, {
           action: 'status_link.viewed',
@@ -341,6 +357,7 @@ export function createPublicStatusRouter(deps: ApiDeps, opts: PublicStatusRouter
             loanType: loanTypeLabel(app.productCategory),
             appliedOn: app.appliedOn,
           },
+          businessName,
           stage,
           progress: customerProgress(app.status),
           pendingDocuments: pending.map((d) => ({

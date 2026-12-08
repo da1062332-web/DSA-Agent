@@ -29,6 +29,8 @@ export interface PublicApplicationDetails {
 /** The view the public status endpoint returns. It carries nothing that names the customer or the internal application. */
 export interface PublicStatusView {
   application: PublicApplicationDetails;
+  /** The DSA's business name (RBI 101O), or null when the server does not know it. */
+  businessName?: string | null;
   stage: string;
   progress: PublicStatusProgress;
   pendingDocuments: PendingDocument[];

@@ -8,8 +8,11 @@ import {
   Button,
   Card,
   CardContent,
+  Checkbox,
   CircularProgress,
   Divider,
+  FormControlLabel,
+  FormHelperText,
   Grid,
   MenuItem,
   Stack,
@@ -67,6 +70,10 @@ export function LeadCreate() {
   const [consentChannel, setConsentChannel] = useState(carried?.consentChannel || 'IN_PERSON');
 
   const [errors, setErrors] = useState<LeadFieldErrors>({});
+  // RBI 101X / DPDP: the consent is recorded only when staff confirm the customer gave it. Never ticked by default (the field app has the
+  // same box). Each new lead starts unticked, also one carried over from a draft.
+  const [consentConfirmed, setConsentConfirmed] = useState(false);
+  const [consentConfirmError, setConsentConfirmError] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -117,7 +124,8 @@ export function LeadCreate() {
 
     const found = validateLead(form);
     setErrors(found);
-    if (Object.keys(found).length > 0) {
+    setConsentConfirmError(!consentConfirmed);
+    if (Object.keys(found).length > 0 || !consentConfirmed) {
       toast.error('Please fix the highlighted fields.');
       return;
     }
@@ -489,6 +497,28 @@ export function LeadCreate() {
                   helperText={errors.evidenceRef ?? 'Optional: where the consent proof is kept'}
                   inputProps={{ 'data-testid': 'lead-form.evidenceRef', maxLength: 200 }}
                 />
+              </Grid>
+              <Grid item xs={12}>
+                <FormControlLabel
+                  control={
+                    <Checkbox
+                      checked={consentConfirmed}
+                      onChange={(e) => {
+                        setConsentConfirmed(e.target.checked);
+                        if (e.target.checked) setConsentConfirmError(false);
+                      }}
+                      inputProps={{ 'data-testid': 'lead-form.consentConfirmed' } as Record<string, string>}
+                    />
+                  }
+                  label={`The customer gave this consent (${
+                    CONSENT_PURPOSES.find((p) => p.value === consentPurpose)?.label ?? consentPurpose
+                  }, ${CONSENT_CHANNELS.find((c) => c.value === consentChannel)?.label ?? consentChannel})`}
+                />
+                {consentConfirmError && (
+                  <FormHelperText error data-testid="lead-form.consentConfirmed-error">
+                    Confirm that the customer gave this consent before saving the lead.
+                  </FormHelperText>
+                )}
               </Grid>
             </Grid>
 

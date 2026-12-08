@@ -361,8 +361,8 @@ export function PublicUploadPage() {
       <Container maxWidth="sm" sx={{ py: 8 }}>
         <Card sx={{ borderRadius: 3, boxShadow: 4, overflow: 'hidden' }}>
           <Box sx={{ bgcolor: '#0f172a', color: 'white', p: 3, textAlign: 'center' }}>
-            <Typography variant="h5" fontWeight={700}>
-              DSA Loan Portal
+            <Typography variant="h5" fontWeight={700} data-testid="public-upload.business-name">
+              {linkStatus.businessName ?? 'Loan document upload'}
             </Typography>
             <Typography variant="body2" sx={{ opacity: 0.8, mt: 0.5 }}>
               Secure Customer Document Upload
@@ -460,6 +460,9 @@ export function PublicUploadPage() {
               📋 Requested Documents Checklist
             </Typography>
             <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+              {linkStatus.businessName
+                ? `${linkStatus.businessName} asked for these documents for your loan application. `
+                : ''}
               Please upload clear, legible documents corresponding to the requested checklist below:
             </Typography>
 

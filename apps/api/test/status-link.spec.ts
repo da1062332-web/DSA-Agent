@@ -195,6 +195,8 @@ describe('TEST-STATUS-04 the customer view (GET /public/v1/status/{token})', () 
     expect(res.body.stage).toBe('Under processing');
     expect(res.body.pendingDocuments).toEqual([{ name: 'Salary slip', status: 'PENDING', label: 'Pending' }]);
     expect(res.body.lastUpdated).toBe('2026-11-26');
+    // RBI 101O: the page names the DSA; unknown here, so null rather than a made-up name.
+    expect(res.body).toHaveProperty('businessName', null);
     expect(res.body.progress).toEqual({
       steps: [
         'Application started',

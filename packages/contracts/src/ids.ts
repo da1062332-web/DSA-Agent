@@ -70,6 +70,7 @@ export const ID_PREFIXES = [
   'lcsh',
   'qry',
   'dsr',
+  'dbr', // data_breach (M-176, DPDP breach register)
   'arv',
   'ari',
   'rfl',
