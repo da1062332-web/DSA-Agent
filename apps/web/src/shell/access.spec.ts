@@ -61,7 +61,8 @@ describe('F-08 the route guard and the sidebar agree, for every role', () => {
   });
 
   it('TEST-ACC-03 every route the web app defines is covered by a rule or is deliberately open', () => {
-    const open = new Set(['/', '/notifications', '/account/security']);
+    // /my-incentives (F-04): a staff user's own incentives; GET /v1/staff-incentives/me needs no permission.
+    const open = new Set(['/', '/notifications', '/account/security', '/my-incentives']);
     for (const route of featureRoutes) {
       const path = (route.path ?? '').replace(/:[A-Za-z]+/g, 'x1');
       if (!path || path === '*') continue;

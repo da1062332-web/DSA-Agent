@@ -3,6 +3,7 @@ import type {
   AuditPort,
   BankAnalysisPort,
   AaConsentPort,
+  StaffPerformancePort,
   CommissionPort,
   ConnectorSharePort,
   ConnectorPayoutAccountPort,
@@ -105,6 +106,8 @@ export interface ApiDeps {
   /** Account Aggregator consent requests and the one fetch of an approved one (F-08). Provided by integrations. POST
    *  /v1/applications/{id}/aa-consents fails closed (503) without it, and the callback subscriber and fetch job do nothing. */
   aaConsentPort?: AaConsentPort;
+  /** F-04: each user's approved monthly target and actual, for the staff incentive run (implemented by the reporting read model). */
+  staffPerformancePort?: StaffPerformancePort;
   /** Pulls credit-bureau summaries for POST /v1/customers/{id}/credit-reports. Provided by integrations. Fails closed (503) without it. */
   bureauPort?: BureauPullPort;
   /** Sends WhatsApp templates and reads a template's approval (P3-03). Provided by integrations. Without it WhatsApp is not configured:

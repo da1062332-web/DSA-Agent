@@ -76,6 +76,8 @@ export const NAV_GROUPS: NavGroup[] = [
       // F-06 (Bhushan): the RM's planned visits for the day, and the team's planned against done for a manager.
       { label: 'Field visits', to: '/visits', anyOf: ['activity.create', 'attendance.manage'] },
       { label: 'Notifications', to: '/notifications' },
+      // F-04: every staff user's own incentives of approved months (GET /v1/staff-incentives/me needs no permission).
+      { label: 'My incentives', to: '/my-incentives' },
       // P4-12 (Dipanshu): the problems I reported to the support desk, and the desk queue for managers.
       {
         label: 'My support tickets',
@@ -159,6 +161,12 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: 'Commission', to: '/commission', anyOf: opens('commission.view'), module: 'MOD-COM' },
       { label: 'Payouts', to: '/payouts', anyOf: opens('payout.view'), module: 'MOD-PAY' },
       { label: 'Invoices', to: '/invoices', anyOf: opens('invoice.view'), module: 'MOD-INV' },
+      // F-04: plans, the monthly runs, approval and the payroll file (incentive.read for a branch manager's own branch lines).
+      {
+        label: 'Staff incentives',
+        to: '/staff-incentives',
+        anyOf: ['incentive.read', 'incentive.manage', 'incentive.approve'],
+      },
       {
         label: 'Reconciliation',
         to: '/reconciliation',

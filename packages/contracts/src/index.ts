@@ -112,5 +112,7 @@ export * from './support-ticket'; // P4-12 (Dipanshu)
 export * from './dedupe'; // P4-03 (Bhushan)
 export * from './partner-tax'; // F-01 (tax on partner payouts)
 export type * from './ports/partner-tax-ports'; // F-01
+export * from './staff-incentives'; // F-04 (Devyani; built by Bhushan)
+export type * from './ports/staff-performance-port'; // F-04
 export * from './data-migration'; // F-02 (import of a DSA's existing data)
 export * from './contact-hours'; // RBI 101N contact window 09:00-19:00 (from 1 Jan 2027), shared by messaging and calls

@@ -41,6 +41,7 @@ import { createDigiLockerPort } from './modules/integrations/digilocker-port';
 import { createKycCheckPort } from './modules/integrations/kyc-port';
 import { createBankAnalysisPort } from './modules/integrations/bank-analysis-port';
 import { createAaConsentPort } from './modules/integrations/aa-consent-port';
+import { createStaffPerformancePort } from './modules/reporting/staff-performance-port';
 import { createBankAnalysisWebhookSubscriber } from './modules/origination/applications/bank-analyses';
 import { createAaConsentWebhookSubscriber } from './modules/origination/applications/aa-consents';
 import { createApplicationPort } from './modules/origination/applications/application-port';
@@ -192,6 +193,8 @@ export function createProductionDeps(
     bankAnalysisPort: createBankAnalysisPort({ registry: new IntegrationRegistry() }),
     // F-08: Account Aggregator consent requests and the one fetch of an approved consent; without it the POST is refused (503).
     aaConsentPort: createAaConsentPort({ registry: new IntegrationRegistry() }),
+    // F-04: the staff incentive run reads each user's approved target and monthly actual through this port; without it a run is refused (503).
+    staffPerformancePort: createStaffPerformancePort(),
     // Credit-bureau pulls (POST /v1/customers/{id}/credit-reports) run through this port; without it they fail closed (503).
     bureauPort: createBureauPullPort({ registry: new IntegrationRegistry() }),
     // WhatsApp template sends and template approval lookups (P3-03) go through this port; without it WhatsApp is "not configured".
