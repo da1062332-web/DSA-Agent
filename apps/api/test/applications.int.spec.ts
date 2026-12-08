@@ -116,7 +116,7 @@ async function seedApp(
 }
 
 const readGrants = tenantGrants('application.read');
-const writeGrants = tenantGrants('application.read', 'application.update');
+const writeGrants = tenantGrants('application.read', 'application.update', 'application.hold');
 
 describe('TEST-APP-INT loan applications against the database', () => {
   it('TEST-APP-INT-01 tenant scope lists and reads the tenant applications; another tenant reads none of them', async () => {
