@@ -1,7 +1,7 @@
 // apps/web/src/features/lender-cases/LenderCaseListPage.tsx — owner: Dev 4 (MOD-LCS Case Overview)
 import React, { useMemo, useState } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { Link as RouterLink, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import {
   Box,
   Button,
@@ -103,19 +103,6 @@ export function LenderCaseListPage(): React.ReactElement {
           <Box sx={{ fontWeight: 600, mb: 0.25 }}>
             <LenderName id={c.lenderId} typographyProps={{ fontWeight: 600, variant: 'body2' }} />
           </Box>
-          <Typography
-            component={RouterLink}
-            to={`/lender-cases/${c.id}`}
-            variant="caption"
-            sx={{
-              color: 'primary.main',
-              textDecoration: 'none',
-              fontFamily: 'monospace',
-              '&:hover': { textDecoration: 'underline' },
-            }}
-          >
-            Open case
-          </Typography>
           {c.lenderReference && (
             <Typography variant="caption" display="block" color="text.secondary">
               Ref: {c.lenderReference}
@@ -172,8 +159,9 @@ export function LenderCaseListPage(): React.ReactElement {
             variant="outlined"
             onClick={() => navigate(`/lender-cases/${c.id}`)}
             sx={{ borderRadius: 1.5, textTransform: 'none', fontWeight: 600, fontSize: 12 }}
+            data-testid={`lenderCases.view.${c.id}`}
           >
-            View Details
+            View
           </Button>
           <Can action="sanction.record">
             <Button

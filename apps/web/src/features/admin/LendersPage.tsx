@@ -1,6 +1,7 @@
 // /lenders (owner: Dev 3; DSA Notion MODULE 14, SUB-LND.01 and .05). List and create lenders. Writes need
 // config.manage; the list is visible to any signed-in staff, as the API allows.
 import {
+  Box,
   Button,
   Card,
   Dialog,
@@ -23,7 +24,7 @@ import { DataTable } from '../../ui';
 import { useCommand, useList } from './api';
 import { ErrorAlert, LoadMore, Loading, PageHeader, StatusChip } from './components';
 import { NotSet } from '../../ui/NotSet';
-import { RecordLink } from '../../ui/RecordLink';
+import { ViewButton } from '../../ui/ViewButton';
 
 export interface Lender {
   id: string;
@@ -97,9 +98,9 @@ export function LendersPage() {
               id: 'name',
               header: 'Name',
               render: (l) => (
-                <RecordLink to={`/lenders/${l.id}`} data-testid="admin.lender.open">
+                <Box component="span" sx={{ fontWeight: 600 }}>
                   {l.name}
-                </RecordLink>
+                </Box>
               ),
             },
             { id: 'type', header: 'Type', render: (l) => l.lenderType },
@@ -110,6 +111,12 @@ export function LendersPage() {
               render: (l) => <StatusChip active={l.status === 'ACTIVE'} label={l.status} />,
             },
             { id: 'reason', header: 'Reason', render: (l) => l.statusReason ?? <NotSet /> },
+            {
+              id: 'actions',
+              header: 'Actions',
+              align: 'right',
+              render: (l) => <ViewButton to={`/lenders/${l.id}`} data-testid={`admin.lender.view.${l.id}`} />,
+            },
           ]}
         />
       )}

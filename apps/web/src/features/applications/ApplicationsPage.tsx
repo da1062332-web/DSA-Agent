@@ -9,7 +9,9 @@ import { LoadMore } from '../admin/components';
 import { CustomerName } from '../../shell/display';
 import { APPLICATION_STATUSES, STATUS_LABELS, type ApplicationStatus } from './rules';
 import { AppButton, PageHeader, FilterToolbar, DataTable, StatusBadge, type ColumnDef } from '../../ui';
-import { RecordLink } from '../../ui/RecordLink';
+import { ViewButton } from '../../ui/ViewButton';
+import { moneyLabel } from '../leads/lead-labels';
+import { PRODUCT_LABELS } from './loan-file';
 import { NewApplicationDialog } from './NewApplicationDialog';
 
 export interface Application {
@@ -99,31 +101,23 @@ function ApplicationsList() {
       header: 'Application',
       accessor: (a) => (
         <Box>
-          <RecordLink
-            to={`/applications/${a.id}`}
-            data-testid="applications.open"
-            sx={{
-              fontWeight: 600,
-              display: 'block',
-              color: 'primary.main',
-              textDecoration: 'none',
-              '&:hover': { textDecoration: 'underline' },
-            }}
-          >
+          <Box component="span" sx={{ fontWeight: 600, color: 'text.primary' }}>
             <CustomerName id={a.customerId} fallback="Application" />
-          </RecordLink>
+          </Box>
         </Box>
       ),
     },
     {
       id: 'productCategory',
       header: 'Product',
-      accessor: (a) => a.productCategory,
+      accessor: (a) => PRODUCT_LABELS[a.productCategory] ?? a.productCategory,
     },
     {
       id: 'amount',
       header: 'Amount',
-      accessor: (a) => `${a.currency} ${a.requestedAmount}`,
+      accessor: (a) =>
+        moneyLabel({ amount: a.requestedAmount, currency: a.currency }) ??
+        `${a.currency} ${a.requestedAmount}`,
     },
     {
       id: 'tenureMonths',
@@ -140,6 +134,12 @@ function ApplicationsList() {
       header: 'Hold',
       accessor: (a) =>
         a.onHold ? <StatusBadge status="warning" label="On hold" /> : <NotSet>Not on hold</NotSet>,
+    },
+    {
+      id: 'actions',
+      header: 'Actions',
+      align: 'right',
+      accessor: (a) => <ViewButton to={`/applications/${a.id}`} data-testid={`applications.view.${a.id}`} />,
     },
   ];
 

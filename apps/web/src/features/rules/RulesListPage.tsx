@@ -214,8 +214,9 @@ export function RulesListPage() {
             navigate(`/rules/${rs.id}`);
           }}
           sx={{ textTransform: 'none', borderRadius: 1.5 }}
+          data-testid={`rules.view.${rs.id}`}
         >
-          View Details
+          View
         </Button>
       ),
     },
@@ -345,7 +346,6 @@ export function RulesListPage() {
                 Create First Rule Set
               </Button>
             }
-            onRowClick={(rs) => navigate(`/rules/${rs.id}`)}
           />
         </>
       )}

@@ -2,6 +2,7 @@
 // and the intake form for anyone with complaint.create. Complaints are never deleted.
 import {
   Alert,
+  Box,
   Button,
   Dialog,
   DialogActions,
@@ -32,7 +33,7 @@ import {
 import { ApplicationSelect, LeadSelect } from '../../shell/selectors';
 import { ApplicationName, LeadName } from '../../shell/display';
 import { NotSet } from '../../ui/NotSet';
-import { RecordLink } from '../../ui/RecordLink';
+import { ViewButton } from '../../ui/ViewButton';
 
 export interface Complaint {
   id: string;
@@ -136,13 +137,9 @@ export function ComplaintsPage() {
                 id: 'reference',
                 header: 'Reference',
                 accessor: (c) => (
-                  <RecordLink
-                    to={`/complaints/${c.id}`}
-                    data-testid="complaints.open"
-                    sx={{ fontWeight: 600, fontFamily: 'monospace' }}
-                  >
+                  <Box component="span" sx={{ fontWeight: 600, fontFamily: 'monospace' }}>
                     {c.ackRef}
-                  </RecordLink>
+                  </Box>
                 ),
               },
               {
@@ -174,6 +171,14 @@ export function ComplaintsPage() {
                 id: 'status',
                 header: 'Status',
                 accessor: (c) => <StatusBadge status={c.status} />,
+              },
+              {
+                id: 'actions',
+                header: 'Actions',
+                align: 'right',
+                accessor: (c) => (
+                  <ViewButton to={`/complaints/${c.id}`} data-testid={`complaints.view.${c.id}`} />
+                ),
               },
             ]}
             data={rows}

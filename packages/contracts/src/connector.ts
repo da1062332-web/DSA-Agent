@@ -262,7 +262,7 @@ export type ConnectorKycConsent = z.infer<typeof ConnectorKycConsentSchema>;
 // ==========================================
 // Connector compliance: undertaking, certification, training (RBI NBFC RBC Second Amendment Directions 2026, 101F, 101D, 101B; in
 // force 2027-01-01). POST /v1/connectors/{id}/compliance-records, GET /v1/connectors/{id}/compliance, GET /v1/connectors/dsa-list.
-// Added 2026-12-07 (additive, Contracts §15; migration 0172).
+// Added 2026-12-07 (additive, Contracts §15; migration 0173).
 // ==========================================
 
 export const CONNECTOR_COMPLIANCE_KINDS = ['UNDERTAKING', 'CERTIFICATION', 'TRAINING'] as const;

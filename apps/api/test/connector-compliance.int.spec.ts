@@ -1,5 +1,5 @@
 // Connector compliance (RBI NBFC RBC Second Amendment Directions 2026: 101F undertaking, 101D certification, 101B training, 101C DSA
-// list; migration 0172) against a real database (TEST-CCOMP). Activation needs a signed undertaking and an agreement in force, on top of
+// list; migration 0173) against a real database (TEST-CCOMP). Activation needs a signed undertaking and an agreement in force, on top of
 // the VERIFIED KYC check of the connector. Synthetic data only.
 import crypto from 'node:crypto';
 import type { PermissionCode, Principal } from '@dsa/contracts';

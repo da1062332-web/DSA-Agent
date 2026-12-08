@@ -1,5 +1,5 @@
 // TEST-SEC-001 cases for connector compliance (CON-POST-CONNECTORS-BY-ID-COMPLIANCE-RECORDS, CON-GET-CONNECTORS-BY-ID-COMPLIANCE,
-// CON-GET-CONNECTORS-DSA-LIST; RBI 101F/101D/101B/101C, migration 0172). Tenant B holds every connector and admin permission and can
+// CON-GET-CONNECTORS-DSA-LIST; RBI 101F/101D/101B/101C, migration 0173). Tenant B holds every connector and admin permission and can
 // neither read nor add to tenant A's connector compliance, and tenant A's connector never appears in tenant B's DSA list.
 import crypto from 'node:crypto';
 import type { PermissionCode } from '@dsa/contracts';

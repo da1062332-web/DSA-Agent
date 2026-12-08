@@ -1,5 +1,5 @@
 // Connector compliance (RBI NBFC RBC Second Amendment Directions 2026, in force 2027-01-01): the signed undertaking (101F), the
-// certification (101D), training (101B), and the DSA list a lender asks for (101C). Migration 0172. Rules only, no rendering: the form,
+// certification (101D), training (101B), and the DSA list a lender asks for (101C). Migration 0173. Rules only, no rendering: the form,
 // its errors, the request body, the readable gaps and the CSV of the DSA list. The API applies the same rules.
 import {
   RecordConnectorComplianceSchema,

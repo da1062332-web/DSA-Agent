@@ -171,7 +171,7 @@ export function registerPaths(registry: OpenAPIRegistry): void {
       'GET /v1/connectors/:id/kyc-checks (the KYC checks recorded about this connector; connector.manage)',
     tag,
   });
-  // Connector compliance: undertaking, certification, training (RBI 101F, 101D, 101B) and the DSA list (101C); migration 0172.
+  // Connector compliance: undertaking, certification, training (RBI 101F, 101D, 101B) and the DSA list (101C); migration 0173.
   registerOperation(registry, {
     method: 'post',
     path: '/v1/connectors/:id/compliance-records',

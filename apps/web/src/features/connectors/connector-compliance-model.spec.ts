@@ -1,4 +1,4 @@
-// Connector compliance model (RBI 101F/101D/101B/101C; migration 0172).
+// Connector compliance model (RBI 101F/101D/101B/101C; migration 0173).
 import { describe, expect, it } from 'vitest';
 import type { DsaListItem } from '@dsa/contracts';
 import {

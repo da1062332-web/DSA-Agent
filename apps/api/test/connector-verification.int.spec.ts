@@ -80,7 +80,7 @@ beforeAll(async () => {
   await connector(CV_A, 1);
   await connector(CV_B, 2);
   await connector(CV_C, 3);
-  // RBI 101F (migration 0172): activation also needs a signed undertaking and an agreement in force.
+  // RBI 101F (migration 0173): activation also needs a signed undertaking and an agreement in force.
   await seedActivationCompliance(env.admin, env.A.tenantId, CV_A);
 
   await q(
