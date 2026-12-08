@@ -93,6 +93,18 @@ function renderSlaBadge(item: TaskWorkQueueItem) {
   return null;
 }
 
+const headSx = {
+  fontWeight: 700,
+  fontSize: 11,
+  textTransform: 'uppercase',
+  letterSpacing: 0.5,
+  py: 0.75,
+  px: 1,
+  whiteSpace: 'nowrap',
+  overflow: 'hidden',
+  textOverflow: 'ellipsis',
+} as const;
+
 export function TaskWorkQueue({
   title,
   subtitle,
@@ -107,6 +119,10 @@ export function TaskWorkQueue({
   // A link to a screen the user may not open is shown as plain text (or left out), not as a route to "You do not have permission".
   const allowed = useRouteAllowed();
   const linkable = (to?: string): to is string => Boolean(to) && allowed(to as string);
+  // The SLA column shows only when a row has something to put in it.
+  const showSla = displayItems.some(
+    (i) => i.isOverdue || i.slaMinutesRemaining !== undefined || Boolean(i.dueDate),
+  );
 
   return (
     <Card
@@ -178,69 +194,16 @@ export function TaskWorkQueue({
             </Typography>
           </Box>
         ) : (
-          <TableContainer>
-            <Table size="small">
+          // Fixed layout: the columns share the card's width, so the table never scrolls sideways; long text ends in "…".
+          <TableContainer sx={{ overflowX: 'hidden' }}>
+            <Table size="small" sx={{ tableLayout: 'fixed', width: '100%' }}>
               <TableHead>
                 <TableRow>
-                  <TableCell
-                    sx={{
-                      fontWeight: 700,
-                      fontSize: 11,
-                      textTransform: 'uppercase',
-                      letterSpacing: 0.5,
-                      py: 0.75,
-                      px: 1,
-                    }}
-                  >
-                    Task / Action
-                  </TableCell>
-                  <TableCell
-                    sx={{
-                      fontWeight: 700,
-                      fontSize: 11,
-                      textTransform: 'uppercase',
-                      letterSpacing: 0.5,
-                      py: 0.75,
-                      px: 1,
-                    }}
-                  >
-                    Priority
-                  </TableCell>
-                  <TableCell
-                    sx={{
-                      fontWeight: 700,
-                      fontSize: 11,
-                      textTransform: 'uppercase',
-                      letterSpacing: 0.5,
-                      py: 0.75,
-                      px: 1,
-                    }}
-                  >
-                    Entity
-                  </TableCell>
-                  <TableCell
-                    sx={{
-                      fontWeight: 700,
-                      fontSize: 11,
-                      textTransform: 'uppercase',
-                      letterSpacing: 0.5,
-                      py: 0.75,
-                      px: 1,
-                    }}
-                  >
-                    SLA / Due
-                  </TableCell>
-                  <TableCell
-                    align="right"
-                    sx={{
-                      fontWeight: 700,
-                      fontSize: 11,
-                      textTransform: 'uppercase',
-                      letterSpacing: 0.5,
-                      py: 0.75,
-                      px: 1,
-                    }}
-                  >
+                  <TableCell sx={headSx}>Task / Action</TableCell>
+                  <TableCell sx={{ ...headSx, width: 76 }}>Priority</TableCell>
+                  <TableCell sx={{ ...headSx, width: 104 }}>Entity</TableCell>
+                  {showSla && <TableCell sx={{ ...headSx, width: 76 }}>SLA / Due</TableCell>}
+                  <TableCell align="right" sx={{ ...headSx, width: 92 }}>
                     Action
                   </TableCell>
                 </TableRow>
@@ -255,17 +218,18 @@ export function TaskWorkQueue({
                       '&:last-child td, &:last-child th': { border: 0 },
                     }}
                   >
-                    <TableCell sx={{ py: 1, px: 1 }}>
+                    <TableCell sx={{ py: 1, px: 1 }} title={item.title}>
                       <Typography
                         variant="body2"
                         fontWeight={600}
                         color="text.primary"
+                        noWrap
                         sx={{ lineHeight: 1.25 }}
                       >
                         {item.title}
                       </Typography>
                       {item.category && (
-                        <Typography variant="caption" color="text.secondary" display="block">
+                        <Typography variant="caption" color="text.secondary" display="block" noWrap>
                           {item.category}
                         </Typography>
                       )}
@@ -288,13 +252,14 @@ export function TaskWorkQueue({
                           clickable={linkable(item.entityLink.to)}
                           variant="outlined"
                           color="primary"
-                          sx={{ height: 20, fontSize: 10, fontWeight: 600 }}
+                          title={item.entityLink.label}
+                          sx={{ height: 20, fontSize: 10, fontWeight: 600, maxWidth: '100%' }}
                         />
                       ) : (
                         <NotSet />
                       )}
                     </TableCell>
-                    <TableCell sx={{ py: 1, px: 1 }}>{renderSlaBadge(item)}</TableCell>
+                    {showSla && <TableCell sx={{ py: 1, px: 1 }}>{renderSlaBadge(item)}</TableCell>}
                     <TableCell align="right" sx={{ py: 1, px: 1 }}>
                       {item.actionLabel && (
                         <Button
