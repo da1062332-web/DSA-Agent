@@ -36,6 +36,7 @@ export * from './lender-policy'; // P1-04 (Dipanshu)
 export * from './lender-pack'; // P2-04 (Dipanshu)
 export * from './dsa-dashboard'; // P2-05 (Dipanshu)
 export * from './bank-analysis'; // P4-15 (Vaibhav)
+export * from './aa-consent'; // F-08 (Vaibhav; built by Bhushan)
 export * from './masters'; // P4-06 (Vaibhav)
 export * from './commission';
 export * from './payouts';
@@ -76,6 +77,7 @@ export type * from './ports/connector-share-port'; // P2-03 (Bhushan)
 export type * from './ports/activity-port'; // P3-01 (Bhushan)
 export type * from './ports/kyc-port';
 export type * from './ports/bank-analysis-port'; // P4-15 (Vaibhav)
+export type * from './ports/aa-consent-port'; // F-08 (Vaibhav; built by Bhushan)
 export type * from './ports/bureau-port';
 export type * from './ports/whatsapp-port'; // P3-03 (Prathamesh)
 export type * from './ports/channel-provider-port'; // P4-08 (Prathamesh)

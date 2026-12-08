@@ -37,6 +37,8 @@ export const ConsentPurposeEnum = z.enum([
   'BUREAU_PULL',
   // P4-14 (guest edit, Bhushan, 2026-12-04): a dialler call to the customer is recorded only with this consent; no target.
   'CALL_RECORDING',
+  // F-08 (guest edit, Bhushan for Vaibhav, 2026-12-08): staff record it before asking the customer's Account Aggregator for statements.
+  'BANK_STATEMENT_AA',
 ]);
 
 export const ConsentStatusEnum = z.enum(['ACTIVE', 'WITHDRAWN', 'EXPIRED']);

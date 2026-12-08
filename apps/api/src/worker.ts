@@ -3,6 +3,7 @@ import {
   BANK_ANALYSIS_POLL_JOB,
   createBankAnalysisPollHandler,
 } from './modules/origination/applications/bank-analyses';
+import { AA_FETCH_JOB, createAaFetchHandler } from './modules/origination/applications/aa-consents';
 import dns from 'node:dns';
 
 try {
@@ -98,6 +99,7 @@ const deps = createProductionDeps(txRunner, {
 globalJobQueue.registerHandler(USER_TRANSFER_JOB, createUserTransferHandler(deps));
 globalJobQueue.registerHandler(WEBHOOK_DELIVERY_JOB, createWebhookDeliveryHandler(deps));
 globalJobQueue.registerHandler(BANK_ANALYSIS_POLL_JOB, createBankAnalysisPollHandler(deps)); // P4-15
+globalJobQueue.registerHandler(AA_FETCH_JOB, createAaFetchHandler(deps)); // F-08: the one fetch of an approved AA consent
 // P1-07: the daily sweep for lender cases nobody has heard about in a week. The handler books its own next run, so
 // registering it here is all the worker does; the first run is booked by the first lender status import that
 // commits for a tenant (ensureStalenessJobScheduled), which keeps the worker out of enumerating tenants.

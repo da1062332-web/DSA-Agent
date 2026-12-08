@@ -27,6 +27,9 @@ export const CONSENT_PURPOSES = [
   'BUREAU_PULL',
   // Added 2026-12-04 (additive, P4-14, migration 0117): consent to record a phone call. No purpose_target.
   'CALL_RECORDING',
+  // Added 2026-12-08 (additive, F-08, migration 0179): consent to ask the customer, through an Account Aggregator, for a one-time share of
+  // bank statements for one period, and to analyse them. No purpose_target.
+  'BANK_STATEMENT_AA',
 ] as const;
 export type ConsentPurposeCode = (typeof CONSENT_PURPOSES)[number];
 export const ConsentPurposeSchema = z.enum(CONSENT_PURPOSES);

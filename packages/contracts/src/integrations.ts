@@ -236,6 +236,19 @@ export const STANDARD_CAPABILITY_DESCRIPTORS: CapabilityDescriptor[] = [
     supportedProviders: ['MOCK_BANKING'],
   },
   {
+    // F-08 (additive, 2026-12-08, owner Vaibhav). A one-time Account Aggregator consent for a statement period: create the request, receive
+    // the signed consent callback, fetch the data once on an approved consent and hand it to the analysis (then poll like BANKING.ANALYSE).
+    // The AA technical provider is undecided, so only the simulated provider is listed; it is refused in production.
+    capability: 'BANKING.AA_CONSENT',
+    displayName: 'Account Aggregator Bank Statements',
+    category: 'BANKING',
+    description:
+      'One-time Account Aggregator consent for a statement period, then a single fetch handed to the bank-statement analysis',
+    requiredConfigFields: [],
+    dataClassification: 'S3',
+    supportedProviders: ['MOCK_AA'],
+  },
+  {
     capability: 'BUREAU.SOFT_PULL',
     displayName: 'Credit Bureau Soft Pull',
     category: 'BUREAU',

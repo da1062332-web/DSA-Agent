@@ -100,6 +100,12 @@ export const DOMAIN_EVENT_TYPES = [
   // Added 2026-12-08 (F-03, Dipanshu; Contracts §15): the nightly job found a lender agreement (empanelment) past its end date and marked it
   // EXPIRED. IDs, the DSA code and the end date only.
   'empanelment.expired',
+  // Added 2026-12-08 (F-08, Vaibhav, built by Bhushan; Contracts §15): an Account Aggregator consent request was raised, and the customer's
+  // decision on it (or its expiry). IDs and the status only; never the consent handle, a mobile number or any account detail.
+  'aa_consent.requested',
+  'aa_consent.approved',
+  'aa_consent.rejected',
+  'aa_consent.expired',
 ] as const;
 export type DomainEventType = (typeof DOMAIN_EVENT_TYPES)[number];
 

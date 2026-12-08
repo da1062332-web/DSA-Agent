@@ -3,6 +3,7 @@ import {
   BANK_ANALYSIS_POLL_JOB,
   createBankAnalysisPollHandler,
 } from './modules/origination/applications/bank-analyses';
+import { AA_FETCH_JOB, createAaFetchHandler } from './modules/origination/applications/aa-consents';
 import dns from 'node:dns';
 
 // Ensure IPv4 is resolved first on dual-stack networks (prevents ENOTFOUND on Windows with pooler.supabase.com)
@@ -170,6 +171,7 @@ const deps = createProductionDeps(txRunner, {
 globalJobQueue.registerHandler(USER_TRANSFER_JOB, createUserTransferHandler(deps));
 globalJobQueue.registerHandler(WEBHOOK_DELIVERY_JOB, createWebhookDeliveryHandler(deps));
 globalJobQueue.registerHandler(BANK_ANALYSIS_POLL_JOB, createBankAnalysisPollHandler(deps)); // P4-15
+globalJobQueue.registerHandler(AA_FETCH_JOB, createAaFetchHandler(deps)); // F-08: the one fetch of an approved AA consent
 // Automatic credit review (migration 0155): checks a file at Credit review and marks it ready when every check passes.
 globalJobQueue.registerHandler(AUTO_REVIEW_JOB, createAutoReviewHandler(deps));
 // P4-08: one stage message (SMS, email or WhatsApp) for one event; the handler sends it through the guarded messaging service.

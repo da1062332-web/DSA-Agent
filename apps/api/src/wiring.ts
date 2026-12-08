@@ -40,7 +40,9 @@ import { createDocumentOcrPort } from './modules/integrations/document-ocr-port'
 import { createDigiLockerPort } from './modules/integrations/digilocker-port';
 import { createKycCheckPort } from './modules/integrations/kyc-port';
 import { createBankAnalysisPort } from './modules/integrations/bank-analysis-port';
+import { createAaConsentPort } from './modules/integrations/aa-consent-port';
 import { createBankAnalysisWebhookSubscriber } from './modules/origination/applications/bank-analyses';
+import { createAaConsentWebhookSubscriber } from './modules/origination/applications/aa-consents';
 import { createApplicationPort } from './modules/origination/applications/application-port';
 import { createCommissionPort } from './modules/finance/commission-port';
 import { createConnectorSharePort } from './modules/origination/connectors/share-port';
@@ -188,6 +190,8 @@ export function createProductionDeps(
     kycPort: createKycCheckPort({ registry: new IntegrationRegistry() }),
     // Bank-statement analysis (P4-15) reaches the provider through this port; without it the POST is refused (503).
     bankAnalysisPort: createBankAnalysisPort({ registry: new IntegrationRegistry() }),
+    // F-08: Account Aggregator consent requests and the one fetch of an approved consent; without it the POST is refused (503).
+    aaConsentPort: createAaConsentPort({ registry: new IntegrationRegistry() }),
     // Credit-bureau pulls (POST /v1/customers/{id}/credit-reports) run through this port; without it they fail closed (503).
     bureauPort: createBureauPullPort({ registry: new IntegrationRegistry() }),
     // WhatsApp template sends and template approval lookups (P3-03) go through this port; without it WhatsApp is "not configured".
@@ -261,6 +265,8 @@ export function createOutboxSubscribers(deps: ApiDeps): OutboxSubscriber[] {
     createClawbackSubscriber(deps),
     // P4-15: a verified bank-analysis provider webhook updates its analysis (fail closed on an unrecognised result).
     createBankAnalysisWebhookSubscriber(deps),
+    // F-08: a verified Account Aggregator consent callback moves its request on; an approval queues the one fetch.
+    createAaConsentWebhookSubscriber(deps),
     // P4-08: the customer is told at each stage (a STAGE_MESSAGE job per matching channel), only for a tenant that switched it on.
     createStageMessageSubscriber(deps),
     // F-07: a fully disbursed application books one customer feedback request, for a tenant that switched feedback on.

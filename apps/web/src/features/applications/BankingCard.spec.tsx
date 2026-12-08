@@ -93,7 +93,7 @@ describe('P4-15 TEST-BANK-UI Banking card', () => {
       <BankingSummary analysis={{ ...base, status: 'SUBMITTED', summary: null, completedAt: null }} />,
     );
     expect(running).toContain('In progress');
-    expect(running).toContain('2<!-- --> statement');
+    expect(running).toContain('analysing 2 statements.');
     const failed = renderToString(
       <BankingSummary
         analysis={{ ...base, status: 'FAILED', summary: null, failureCode: 'PASSWORD_PROTECTED' }}
