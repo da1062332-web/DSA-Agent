@@ -34226,6 +34226,805 @@ paths:
                       - retryable
                 required:
                   - error
+  /v1/applications/{id}/fee-disclosures:
+    post:
+      operationId: API-APP-FDC-001
+      summary: Record that the customer was shown a lender's interest rate range, processing fee and EMI range (RBI 101N); figures copied from the latest lender match unless terms are given (lender_match.run or lender_case.submit)
+      tags:
+        - MOD-APP Loan Applications
+      parameters:
+        - schema:
+            type: string
+          required: true
+          name: id
+          in: path
+        - schema:
+            type: string
+            pattern: ^[A-Za-z0-9_-]{8,128}$
+          required: true
+          name: Idempotency-Key
+          in: header
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                lenderId:
+                  type: string
+                  pattern: ^lnd_[0-9A-HJKMNP-TV-Z]{26}$
+                channel:
+                  type: string
+                  enum:
+                    - IN_PERSON
+                    - PHONE
+                    - VIDEO_CALL
+                    - EMAIL
+                    - WHATSAPP
+                    - SMS
+                disclosedAt:
+                  type: string
+                  format: date-time
+                otherCharges:
+                  type: string
+                  minLength: 1
+                  maxLength: 500
+                evidenceRef:
+                  type: string
+                  minLength: 3
+                  maxLength: 512
+                terms:
+                  type: object
+                  properties:
+                    rateMinBps:
+                      type: integer
+                      minimum: 0
+                      maximum: 10000
+                    rateMaxBps:
+                      type: integer
+                      minimum: 0
+                      maximum: 10000
+                    processingFeeBps:
+                      type:
+                        - integer
+                        - "null"
+                      minimum: 0
+                      maximum: 10000
+                    processingFee:
+                      type:
+                        - object
+                        - "null"
+                      properties:
+                        amount:
+                          type: string
+                          pattern: ^\d{1,16}\.\d{2}$
+                        currency:
+                          type: string
+                          pattern: ^[A-Z]{3}$
+                      required:
+                        - amount
+                        - currency
+                    emiMin:
+                      type:
+                        - object
+                        - "null"
+                      properties:
+                        amount:
+                          type: string
+                          pattern: ^\d{1,16}\.\d{2}$
+                        currency:
+                          type: string
+                          pattern: ^[A-Z]{3}$
+                      required:
+                        - amount
+                        - currency
+                    emiMax:
+                      type:
+                        - object
+                        - "null"
+                      properties:
+                        amount:
+                          type: string
+                          pattern: ^\d{1,16}\.\d{2}$
+                        currency:
+                          type: string
+                          pattern: ^[A-Z]{3}$
+                      required:
+                        - amount
+                        - currency
+                  required:
+                    - rateMinBps
+                    - rateMaxBps
+                  additionalProperties: false
+              required:
+                - lenderId
+                - channel
+                - evidenceRef
+              additionalProperties: false
+      responses:
+        "201":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                    pattern: ^fdc_[0-9A-HJKMNP-TV-Z]{26}$
+                  applicationId:
+                    type: string
+                    pattern: ^app_[0-9A-HJKMNP-TV-Z]{26}$
+                  lenderId:
+                    type: string
+                    pattern: ^lnd_[0-9A-HJKMNP-TV-Z]{26}$
+                  matchRunId:
+                    type:
+                      - string
+                      - "null"
+                  policyId:
+                    type:
+                      - string
+                      - "null"
+                  rateMinBps:
+                    type: integer
+                  rateMaxBps:
+                    type: integer
+                  processingFeeBps:
+                    type:
+                      - integer
+                      - "null"
+                  processingFee:
+                    type:
+                      - object
+                      - "null"
+                    properties:
+                      amount:
+                        type: string
+                        pattern: ^\d{1,16}\.\d{2}$
+                      currency:
+                        type: string
+                        pattern: ^[A-Z]{3}$
+                    required:
+                      - amount
+                      - currency
+                  emiMin:
+                    type:
+                      - object
+                      - "null"
+                    properties:
+                      amount:
+                        type: string
+                        pattern: ^\d{1,16}\.\d{2}$
+                      currency:
+                        type: string
+                        pattern: ^[A-Z]{3}$
+                    required:
+                      - amount
+                      - currency
+                  emiMax:
+                    type:
+                      - object
+                      - "null"
+                    properties:
+                      amount:
+                        type: string
+                        pattern: ^\d{1,16}\.\d{2}$
+                      currency:
+                        type: string
+                        pattern: ^[A-Z]{3}$
+                    required:
+                      - amount
+                      - currency
+                  otherCharges:
+                    type:
+                      - string
+                      - "null"
+                  channel:
+                    type: string
+                    enum:
+                      - IN_PERSON
+                      - PHONE
+                      - VIDEO_CALL
+                      - EMAIL
+                      - WHATSAPP
+                      - SMS
+                  disclosedAt:
+                    type: string
+                    format: date-time
+                  evidenceRef:
+                    type: string
+                  recordedBy:
+                    type: string
+                  recordedAt:
+                    type: string
+                    format: date-time
+                required:
+                  - id
+                  - applicationId
+                  - lenderId
+                  - matchRunId
+                  - policyId
+                  - rateMinBps
+                  - rateMaxBps
+                  - processingFeeBps
+                  - processingFee
+                  - emiMin
+                  - emiMax
+                  - otherCharges
+                  - channel
+                  - disclosedAt
+                  - evidenceRef
+                  - recordedBy
+                  - recordedAt
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "403":
+          description: Missing permission
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "404":
+          description: Not found, or outside the caller tenant or scope
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "409":
+          description: Conflict (version, state or idempotency)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "422":
+          description: Validation failed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+    get:
+      operationId: API-APP-FDC-002
+      summary: The application's fee disclosures, newest first
+      tags:
+        - MOD-APP Loan Applications
+      parameters:
+        - schema:
+            type: string
+          required: true
+          name: id
+          in: path
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                          pattern: ^fdc_[0-9A-HJKMNP-TV-Z]{26}$
+                        applicationId:
+                          type: string
+                          pattern: ^app_[0-9A-HJKMNP-TV-Z]{26}$
+                        lenderId:
+                          type: string
+                          pattern: ^lnd_[0-9A-HJKMNP-TV-Z]{26}$
+                        matchRunId:
+                          type:
+                            - string
+                            - "null"
+                        policyId:
+                          type:
+                            - string
+                            - "null"
+                        rateMinBps:
+                          type: integer
+                        rateMaxBps:
+                          type: integer
+                        processingFeeBps:
+                          type:
+                            - integer
+                            - "null"
+                        processingFee:
+                          type:
+                            - object
+                            - "null"
+                          properties:
+                            amount:
+                              type: string
+                              pattern: ^\d{1,16}\.\d{2}$
+                            currency:
+                              type: string
+                              pattern: ^[A-Z]{3}$
+                          required:
+                            - amount
+                            - currency
+                        emiMin:
+                          type:
+                            - object
+                            - "null"
+                          properties:
+                            amount:
+                              type: string
+                              pattern: ^\d{1,16}\.\d{2}$
+                            currency:
+                              type: string
+                              pattern: ^[A-Z]{3}$
+                          required:
+                            - amount
+                            - currency
+                        emiMax:
+                          type:
+                            - object
+                            - "null"
+                          properties:
+                            amount:
+                              type: string
+                              pattern: ^\d{1,16}\.\d{2}$
+                            currency:
+                              type: string
+                              pattern: ^[A-Z]{3}$
+                          required:
+                            - amount
+                            - currency
+                        otherCharges:
+                          type:
+                            - string
+                            - "null"
+                        channel:
+                          type: string
+                          enum:
+                            - IN_PERSON
+                            - PHONE
+                            - VIDEO_CALL
+                            - EMAIL
+                            - WHATSAPP
+                            - SMS
+                        disclosedAt:
+                          type: string
+                          format: date-time
+                        evidenceRef:
+                          type: string
+                        recordedBy:
+                          type: string
+                        recordedAt:
+                          type: string
+                          format: date-time
+                      required:
+                        - id
+                        - applicationId
+                        - lenderId
+                        - matchRunId
+                        - policyId
+                        - rateMinBps
+                        - rateMaxBps
+                        - processingFeeBps
+                        - processingFee
+                        - emiMin
+                        - emiMax
+                        - otherCharges
+                        - channel
+                        - disclosedAt
+                        - evidenceRef
+                        - recordedBy
+                        - recordedAt
+                  meta:
+                    type: object
+                    properties:
+                      nextCursor:
+                        type:
+                          - string
+                          - "null"
+                      limit:
+                        type: integer
+                    required:
+                      - nextCursor
+                      - limit
+                required:
+                  - data
+                  - meta
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "403":
+          description: Missing permission
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "404":
+          description: Not found, or outside the caller tenant or scope
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "409":
+          description: Conflict (version, state or idempotency)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "422":
+          description: Validation failed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
   /v1/lenders/{id}/pack-profile:
     get:
       operationId: API-LND-PCK-001
@@ -100667,6 +101466,595 @@ paths:
               schema:
                 type: object
                 additionalProperties: {}
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "403":
+          description: Missing permission
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "404":
+          description: Not found, or outside the caller tenant or scope
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "409":
+          description: Conflict (version, state or idempotency)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "422":
+          description: Validation failed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+  /v1/sanctions/{id}/kfs-receipts:
+    post:
+      operationId: SND-POST-SANCTIONS-BY-ID-KFS-RECEIPTS
+      summary: Record that the customer received the lender's Key Facts Statement for this sanction (sanction.record)
+      tags:
+        - MOD-SND Sanctions and Disbursements
+      parameters:
+        - schema:
+            type: string
+          required: true
+          name: id
+          in: path
+        - schema:
+            type: string
+            pattern: ^[A-Za-z0-9_-]{8,128}$
+          required: true
+          name: Idempotency-Key
+          in: header
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                receivedOn:
+                  type: string
+                  pattern: ^\d{4}-\d{2}-\d{2}$
+                channel:
+                  type: string
+                  enum:
+                    - IN_PERSON
+                    - EMAIL
+                    - WHATSAPP
+                    - SMS
+                    - LENDER_PORTAL
+                    - COURIER
+                kfsReference:
+                  type: string
+                  minLength: 2
+                  maxLength: 120
+                evidenceRef:
+                  type: string
+                  minLength: 3
+                  maxLength: 512
+              required:
+                - receivedOn
+                - channel
+                - evidenceRef
+              additionalProperties: false
+      responses:
+        "201":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                    pattern: ^kfr_[0-9A-HJKMNP-TV-Z]{26}$
+                  sanctionId:
+                    type: string
+                  receivedOn:
+                    type: string
+                  channel:
+                    type: string
+                    enum:
+                      - IN_PERSON
+                      - EMAIL
+                      - WHATSAPP
+                      - SMS
+                      - LENDER_PORTAL
+                      - COURIER
+                  kfsReference:
+                    type:
+                      - string
+                      - "null"
+                  evidenceRef:
+                    type: string
+                  recordedBy:
+                    type: string
+                  recordedAt:
+                    type: string
+                    format: date-time
+                required:
+                  - id
+                  - sanctionId
+                  - receivedOn
+                  - channel
+                  - kfsReference
+                  - evidenceRef
+                  - recordedBy
+                  - recordedAt
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "403":
+          description: Missing permission
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "404":
+          description: Not found, or outside the caller tenant or scope
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "409":
+          description: Conflict (version, state or idempotency)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "422":
+          description: Validation failed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+    get:
+      operationId: SND-GET-SANCTIONS-BY-ID-KFS-RECEIPTS
+      summary: The sanction's KFS receipts, newest first (sanction.read)
+      tags:
+        - MOD-SND Sanctions and Disbursements
+      parameters:
+        - schema:
+            type: string
+          required: true
+          name: id
+          in: path
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                          pattern: ^kfr_[0-9A-HJKMNP-TV-Z]{26}$
+                        sanctionId:
+                          type: string
+                        receivedOn:
+                          type: string
+                        channel:
+                          type: string
+                          enum:
+                            - IN_PERSON
+                            - EMAIL
+                            - WHATSAPP
+                            - SMS
+                            - LENDER_PORTAL
+                            - COURIER
+                        kfsReference:
+                          type:
+                            - string
+                            - "null"
+                        evidenceRef:
+                          type: string
+                        recordedBy:
+                          type: string
+                        recordedAt:
+                          type: string
+                          format: date-time
+                      required:
+                        - id
+                        - sanctionId
+                        - receivedOn
+                        - channel
+                        - kfsReference
+                        - evidenceRef
+                        - recordedBy
+                        - recordedAt
+                  meta:
+                    type: object
+                    properties:
+                      nextCursor:
+                        type:
+                          - string
+                          - "null"
+                      limit:
+                        type: integer
+                    required:
+                      - nextCursor
+                      - limit
+                required:
+                  - data
+                  - meta
         "401":
           description: Not authenticated
           content:

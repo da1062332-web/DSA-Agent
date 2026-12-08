@@ -410,6 +410,62 @@ describe('P3-02 push from the real lender-case API', () => {
     const version = async () =>
       (await env.admin.query(`select lock_version from app.lender_case where id = $1`, [S.caseId])).rows[0]
         .lock_version;
+    // RBI 101N (migration 0174): no submission until the customer was shown this lender's rate and fees (TEST-FDC-INT-01).
+    const undisclosed = await request(ops())
+      .post(`/v1/lender-cases/${S.caseId}/submission`)
+      .set('Idempotency-Key', 'idem-pack-submit-0')
+      .set('If-Match', `"${await version()}"`)
+      .send({ channel: 'PORTAL', lenderReference: 'REF-SYNTHETIC-1' });
+    expect(undisclosed.status, JSON.stringify(undisclosed.body)).toBe(409);
+    expect(undisclosed.body.error.details).toEqual([
+      { field: 'feeDisclosure', issue: 'FEE_DISCLOSURE_MISSING' },
+    ]);
+    expect(undisclosed.body.error.message).toMatch(/RBI 101N/);
+    // There is no lender match on this file, so the figures the lender quoted are typed in.
+    const noTerms = await request(ops())
+      .post(`/v1/applications/${S.appId}/fee-disclosures`)
+      .set('Idempotency-Key', 'idem-pack-fdc-0')
+      .send({ lenderId: S.lenderId, channel: 'IN_PERSON', evidenceRef: 'synthetic-signed-fee-sheet' });
+    expect(noTerms.status).toBe(422);
+    expect(noTerms.body.error.details?.[0]).toMatchObject({ field: 'terms', issue: 'TERMS_REQUIRED' });
+    const disclosed = await request(ops())
+      .post(`/v1/applications/${S.appId}/fee-disclosures`)
+      .set('Idempotency-Key', 'idem-pack-fdc-1')
+      .send({
+        lenderId: S.lenderId,
+        channel: 'IN_PERSON',
+        evidenceRef: 'synthetic-signed-fee-sheet',
+        otherCharges: 'Stamp duty as per state law',
+        terms: {
+          rateMinBps: 1050,
+          rateMaxBps: 1400,
+          processingFeeBps: 150,
+          processingFee: { amount: '4500.00', currency: 'INR' },
+        },
+      });
+    expect(disclosed.status, JSON.stringify(disclosed.body)).toBe(201);
+    expect(disclosed.body).toMatchObject({
+      applicationId: S.appId,
+      lenderId: S.lenderId,
+      matchRunId: null,
+      rateMinBps: 1050,
+      rateMaxBps: 1400,
+      processingFeeBps: 150,
+      processingFee: { amount: '4500.00', currency: 'INR' },
+      channel: 'IN_PERSON',
+    });
+    const listed = await request(ops()).get(`/v1/applications/${S.appId}/fee-disclosures`);
+    expect(listed.body.data.map((d: { id: string }) => d.id)).toEqual([disclosed.body.id]);
+    const audited = await env.admin.query(
+      `select after from app.audit_event where entity_id = $1 and action = 'application.fee_disclosed'`,
+      [S.appId],
+    );
+    expect(audited.rows[0].after).toMatchObject({ disclosureId: disclosed.body.id, fromMatch: false });
+    expect(JSON.stringify(audited.rows[0].after)).not.toMatch(/Stamp duty|synthetic-signed/);
+    await expect(
+      env.admin.query(`update app.fee_disclosure set rate_min_bps = 1 where id = $1`, [disclosed.body.id]),
+    ).rejects.toThrow();
+
     const submitted = await request(ops())
       .post(`/v1/lender-cases/${S.caseId}/submission`)
       .set('Idempotency-Key', 'idem-pack-submit-1')

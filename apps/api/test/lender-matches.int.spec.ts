@@ -276,4 +276,37 @@ describe('P1-04 lender matching against PostgreSQL', () => {
       totalInterest: { amount: '334667.00', currency: 'INR' },
     });
   });
+
+  it('TEST-FDC-INT-02 a fee disclosure without terms copies the lender’s figures from the latest match; a refused lender needs terms', async () => {
+    const posted = await runMatch({
+      monthlyObligations: { amount: '10000.00', currency: 'INR' },
+      pincode: '560034',
+    });
+    expect(posted.status).toBe(201);
+    const eligible = posted.body.results.find((r: { outcome: string }) => r.outcome === 'ELIGIBLE');
+    const refused = posted.body.results.find((r: { outcome: string }) => r.outcome === 'NOT_ELIGIBLE');
+    const disclose = (lenderId: string, k = key()) =>
+      request(env.appAs(env.A, RUN))
+        .post(`/v1/applications/${appId}/fee-disclosures`)
+        .set('Idempotency-Key', k)
+        .send({ lenderId, channel: 'VIDEO_CALL', evidenceRef: 'synthetic-call-note-1' });
+
+    const res = await disclose(eligible.lenderId);
+    expect(res.status, JSON.stringify(res.body)).toBe(201);
+    expect(res.body).toMatchObject({
+      lenderId: eligible.lenderId,
+      matchRunId: posted.body.id,
+      policyId: eligible.policyId,
+      rateMinBps: eligible.rateMinBps,
+      rateMaxBps: eligible.rateMaxBps,
+      processingFee: eligible.processingFee,
+      emiMin: eligible.emiMin,
+      emiMax: eligible.emiMax,
+      channel: 'VIDEO_CALL',
+    });
+
+    const none = await disclose(refused.lenderId);
+    expect(none.status).toBe(422);
+    expect(none.body.error.details?.[0]).toMatchObject({ field: 'terms', issue: 'TERMS_REQUIRED' });
+  });
 });

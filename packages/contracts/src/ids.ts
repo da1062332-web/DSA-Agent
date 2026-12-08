@@ -137,6 +137,8 @@ export const ID_PREFIXES = [
   'lmx',
   // TC-WF3-014 (migration 0166): a manager's override of a lender match result.
   'lmo',
+  'fdc', // fee_disclosure (M-174, RBI 101N)
+  'kfr', // kfs_receipt (M-174)
   // P2-04 lender document packs (M-121): lender pack profile.
   'lpp',
   // P2-01 (migration 0141): commission plan slab, invoice number series.

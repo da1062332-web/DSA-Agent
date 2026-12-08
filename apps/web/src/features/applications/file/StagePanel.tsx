@@ -17,6 +17,7 @@ import { BankingCard } from '../BankingCard';
 import { CollateralCard } from '../CollateralCard';
 import { InsuranceCard } from '../InsuranceCard'; // P4-04 (Dipanshu)
 import { ProductVariantCard } from '../ProductVariantCard'; // P4-04 (Dipanshu)
+import { FeeDisclosureCard } from '../FeeDisclosureCard';
 import { LenderMatchesCard } from '../LenderMatchesCard';
 import { JOURNEY, stagePosition, type JourneyState } from '../loan-file';
 import { openChecks, stageChecks, type CheckState, type FileFacts } from '../stage-checks';
@@ -216,6 +217,7 @@ export function StagePanel({
           {hasPermission(me.data, 'lender_match.run') && (
             <LenderMatchesCard applicationId={app.id} productCategory={app.productCategory} />
           )}
+          <FeeDisclosureCard applicationId={app.id} />
           <div data-slot="application.lender-cases">
             <LenderCasePanel applicationId={app.id} />
           </div>
