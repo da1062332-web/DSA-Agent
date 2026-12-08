@@ -397,7 +397,9 @@ export class SqlLenderCaseRepository implements LenderCaseRepository {
     empanelmentId: string,
   ): Promise<EmpanelmentLookupRow | null> {
     const res = await sql<EmpanelmentLookupRow>`
-      SELECT id, tenant_id, lender_id, dsa_code, status, permitted_categories
+      SELECT id, tenant_id, lender_id, dsa_code, status, permitted_categories,
+             lower(valid_range)::text AS valid_from,
+             CASE WHEN upper_inf(valid_range) THEN NULL ELSE (upper(valid_range) - 1)::text END AS valid_to
       FROM empanelment
       WHERE tenant_id = ${tenantId} AND id = ${empanelmentId}
     `.execute(tx);

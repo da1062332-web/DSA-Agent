@@ -15,6 +15,7 @@ import { sql } from 'kysely';
 import type { ApiDeps } from '../types';
 import { sanitizeProviderPayload } from './adapter';
 import { receiveLenderWebhook } from './lender-api/webhook';
+import { receiveLenderEmail } from './lender-email/inbound';
 
 const MAX_SKEW_SECONDS = 300;
 
@@ -120,6 +121,20 @@ export function createPublicIntegrationWebhookRouter(deps: ApiDeps): Router {
       rawBody:
         (req as unknown as { rawBody?: Buffer }).rawBody ?? Buffer.from(JSON.stringify(req.body ?? {})),
       body: req.body,
+    });
+    res.status(200).json(result);
+  });
+  // F-05: a lender's email, posted by the tenant's email provider (or the relay in front of it). Its own path and signature headers: the
+  // secret is the tenant inbox's, stored sealed (see lender-email/inbound.ts).
+  router.post('/lender-email/inbound/:pathId', async (req, res) => {
+    const result = await receiveLenderEmail(deps, {
+      pathId: String(req.params.pathId),
+      timestamp: req.get('x-email-timestamp') ?? '',
+      signature: req.get('x-email-signature') ?? '',
+      rawBody:
+        (req as unknown as { rawBody?: Buffer }).rawBody ?? Buffer.from(JSON.stringify(req.body ?? {})),
+      body: req.body,
+      now: new Date(),
     });
     res.status(200).json(result);
   });

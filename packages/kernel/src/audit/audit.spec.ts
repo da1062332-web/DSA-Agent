@@ -90,3 +90,58 @@ describe('audit payload redaction (TASK-105 / MOD-AUD)', () => {
     }
   });
 });
+
+describe('ADR-4D-10 S3 data embedded in free text', () => {
+  // Before this, the value patterns were anchored, so they fired only when the sensitive value was the WHOLE field. A note or a
+  // rejection reason carrying a PAN went into audit_event in clear — append-only, kept 365 days. The patterns now come from the one
+  // definition in packages/contracts/src/s3-text.ts, which matches in text.
+
+  it('AUD-S3-01 redacts a PAN inside a sentence and keeps the rest of the sentence', () => {
+    expect(redactSensitivePayload('Verified PAN ABCDE1234F against bureau')).toBe(
+      'Verified PAN [REDACTED] against bureau',
+    );
+  });
+
+  it('AUD-S3-02 redacts an Aadhaar-shaped number, spaced or hyphenated', () => {
+    expect(redactSensitivePayload('Aadhaar 1234 5678 9012 on file')).toBe('Aadhaar [REDACTED] on file');
+    expect(redactSensitivePayload('id 1234-5678-9012 seen')).toBe('id [REDACTED] seen');
+  });
+
+  it('AUD-S3-03 redacts a bare 12-digit Aadhaar-shaped number', () => {
+    expect(redactSensitivePayload('id 123456789012 on file')).toBe('id [REDACTED] on file');
+  });
+
+  it('AUD-S3-08 keeps a mobile number, which an audit payload exists to record', () => {
+    // The generic 9-to-18-digit account pattern is not applied here on purpose: it cannot tell a bank account from a mobile, and a
+    // customer.updated event recording "phone changed from X to Y" is exactly what audit_event is for. Account-shaped FIELDS are still
+    // redacted by key (accountNumber, card_number). See the note on S3_GLOBAL_PATTERNS.
+    expect(redactSensitivePayload('9876543210')).toBe('9876543210');
+    expect(redactSensitivePayload('called 9876543210 twice')).toBe('called 9876543210 twice');
+    expect((redactSensitivePayload({ phone: '9876543210' }) as { phone: string }).phone).toBe('9876543210');
+    expect(
+      (redactSensitivePayload({ accountNumber: '9876543210' }) as { accountNumber: string }).accountNumber,
+    ).toBe('[REDACTED]');
+  });
+
+  it('AUD-S3-04 redacts a date of birth written after its key', () => {
+    expect(redactSensitivePayload('dob: 1990-01-31 recorded')).toBe('[REDACTED] recorded');
+  });
+
+  it('AUD-S3-05 redacts the whole value when it carries a credential, not just the label', () => {
+    expect(redactSensitivePayload('Authorization: Bearer abc.def.ghi')).toBe('[REDACTED]');
+    expect(redactSensitivePayload('token eyJhbGciOi.eyJzdWIi.sIG5hbWUi')).toBe('[REDACTED]');
+  });
+
+  it('AUD-S3-06 leaves ordinary text and short numbers alone', () => {
+    expect(redactSensitivePayload('Loan approved for 50000')).toBe('Loan approved for 50000');
+    expect(redactSensitivePayload('pincode 400008')).toBe('pincode 400008');
+    expect(redactSensitivePayload('Status moved to SANCTIONED')).toBe('Status moved to SANCTIONED');
+  });
+
+  it('AUD-S3-07 reaches S3 data nested in objects and arrays', () => {
+    const raw = { note: 'PAN ABCDE1234F', items: [{ comment: 'see dob: 1990-01-31' }] };
+    const r = redactSensitivePayload(raw) as { note: string; items: Array<{ comment: string }> };
+    expect(r.note).toBe('PAN [REDACTED]');
+    expect(r.items[0]!.comment).toBe('see [REDACTED]');
+  });
+});

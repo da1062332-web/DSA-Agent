@@ -32,6 +32,7 @@ import * as imports from './platform/imports/router';
 import * as reconciliation from './reconciliation/router';
 import * as workforce from './crm/workforce/router';
 import * as visits from './crm/visits/router';
+import * as feedback from './crm/feedback/router';
 import * as partnerPortal from './partner-portal/router';
 import * as invoices from './invoices/router';
 import * as support from './support/router';
@@ -55,6 +56,7 @@ export const apiModules: readonly ApiModule[] = [
   { name: 'crm/targets', owner: 'Devyani', createRouter: targets.createRouter },
   { name: 'crm/workforce', owner: 'Devyani', createRouter: workforce.createRouter },
   { name: 'crm/visits', owner: 'Bhushan', createRouter: visits.createRouter },
+  { name: 'crm/feedback', owner: 'Prathamesh', createRouter: feedback.createRouter }, // F-07, built by Bhushan
   { name: 'partner-portal', owner: 'Bhushan', createRouter: partnerPortal.createRouter },
   { name: 'reporting', owner: 'Dipanshu', createRouter: reporting.createRouter },
   { name: 'rules/api', owner: 'Dipanshu', createRouter: rulesApi.createRouter },

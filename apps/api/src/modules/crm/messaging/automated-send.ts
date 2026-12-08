@@ -77,6 +77,11 @@ export interface AutomatedSendRequest {
   preferSanctioned?: boolean;
   correlationId: string;
   now: Date;
+  /**
+   * The caller's own variables, added to the stage facts (F-07: the feedback link). They never replace a stage fact. A name the send-guard
+   * treats as sensitive (containing token, pin, pan and the like) is still redacted before the message is stored.
+   */
+  extraVariables?: Record<string, string>;
 }
 
 export const systemContext = (tenantId: string, correlationId: string, now: Date): RequestContext => ({
@@ -142,7 +147,7 @@ export class AutomatedSender {
       lenderCaseId: request.lenderCaseId ?? null,
       preferSanctioned: request.preferSanctioned ?? false,
     });
-    const variables = factsToVariables(contact.name, facts);
+    const variables = { ...(request.extraVariables ?? {}), ...factsToVariables(contact.name, facts) };
 
     try {
       const { message, isReplayed } = await this.messaging.sendMessage(

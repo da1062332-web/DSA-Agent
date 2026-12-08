@@ -45,8 +45,10 @@ describe('P1-05 consent form: the Purpose select', () => {
       'BUREAU_PULL',
       'BANK_STATEMENT_ANALYSIS',
       'CALL_RECORDING',
+      'BANK_STATEMENT_AA',
     ]);
     expect(targetKind('CALL_RECORDING')).toBe('NONE');
+    expect(targetKind('BANK_STATEMENT_AA')).toBe('NONE');
     expect(new Set(CONSENT_PURPOSE_OPTIONS).size).toBe(CONSENT_PURPOSE_OPTIONS.length);
   });
 

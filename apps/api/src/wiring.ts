@@ -28,6 +28,7 @@ import { createBureauPullPort } from './modules/integrations/bureau-port';
 import { createWhatsAppProviderPort } from './modules/integrations/whatsapp-port';
 import { createChannelProviderPort } from './modules/integrations/channel-port';
 import { createStageMessageSubscriber } from './modules/crm/messaging/stage-messages';
+import { createFeedbackSubscriber } from './modules/crm/feedback/jobs'; // F-07
 import { createDripSubscriber } from './modules/crm/messaging/drip-engine';
 import { createExtractionSubscriber } from './modules/origination/document-jobs/extraction-jobs';
 import { createTemplateMessagePort } from './modules/crm/messaging/template-message-port';
@@ -39,7 +40,9 @@ import { createDocumentOcrPort } from './modules/integrations/document-ocr-port'
 import { createDigiLockerPort } from './modules/integrations/digilocker-port';
 import { createKycCheckPort } from './modules/integrations/kyc-port';
 import { createBankAnalysisPort } from './modules/integrations/bank-analysis-port';
+import { createAaConsentPort } from './modules/integrations/aa-consent-port';
 import { createBankAnalysisWebhookSubscriber } from './modules/origination/applications/bank-analyses';
+import { createAaConsentWebhookSubscriber } from './modules/origination/applications/aa-consents';
 import { createApplicationPort } from './modules/origination/applications/application-port';
 import { createCommissionPort } from './modules/finance/commission-port';
 import { createConnectorSharePort } from './modules/origination/connectors/share-port';
@@ -63,6 +66,7 @@ import { createLenderPackPort } from './modules/origination/applications/lender-
 import { createLenderApiPort } from './modules/integrations/lender-api-port';
 import { createLenderApiPushSubscriber } from './modules/integrations/lender-api/push';
 import { createLenderApiWebhookSubscriber } from './modules/integrations/lender-api/webhook';
+import { createLenderEmailSubscriber } from './modules/integrations/lender-email/inbound';
 import { createFraudStageSubscriber } from './modules/integrations/fraud/jobs';
 import { createLeadScoreSubscriber } from './modules/crm/leads/lead-score';
 import { createCustomerDuplicateSubscriber } from './modules/crm/leads/customer-duplicates';
@@ -186,6 +190,8 @@ export function createProductionDeps(
     kycPort: createKycCheckPort({ registry: new IntegrationRegistry() }),
     // Bank-statement analysis (P4-15) reaches the provider through this port; without it the POST is refused (503).
     bankAnalysisPort: createBankAnalysisPort({ registry: new IntegrationRegistry() }),
+    // F-08: Account Aggregator consent requests and the one fetch of an approved consent; without it the POST is refused (503).
+    aaConsentPort: createAaConsentPort({ registry: new IntegrationRegistry() }),
     // Credit-bureau pulls (POST /v1/customers/{id}/credit-reports) run through this port; without it they fail closed (503).
     bureauPort: createBureauPullPort({ registry: new IntegrationRegistry() }),
     // WhatsApp template sends and template approval lookups (P3-03) go through this port; without it WhatsApp is "not configured".
@@ -259,8 +265,12 @@ export function createOutboxSubscribers(deps: ApiDeps): OutboxSubscriber[] {
     createClawbackSubscriber(deps),
     // P4-15: a verified bank-analysis provider webhook updates its analysis (fail closed on an unrecognised result).
     createBankAnalysisWebhookSubscriber(deps),
+    // F-08: a verified Account Aggregator consent callback moves its request on; an approval queues the one fetch.
+    createAaConsentWebhookSubscriber(deps),
     // P4-08: the customer is told at each stage (a STAGE_MESSAGE job per matching channel), only for a tenant that switched it on.
     createStageMessageSubscriber(deps),
+    // F-07: a fully disbursed application books one customer feedback request, for a tenant that switched feedback on.
+    createFeedbackSubscriber(deps),
     // P4-08: a new lead is enrolled in the active drip campaigns, and a reply, an opt-out or a consent withdrawal stops a running enrolment at once.
     createDripSubscriber(deps),
     // P4-07: a PAN card or a bank statement that has just been scanned clean is read, and its masked fields kept, by a DOCUMENT_EXTRACT job.
@@ -269,6 +279,8 @@ export function createOutboxSubscribers(deps: ApiDeps): OutboxSubscriber[] {
     createLenderApiPushSubscriber(deps),
     // P4-11: a lender's verified, stored status update moves its case through the same service a person's click uses.
     createLenderApiWebhookSubscriber(deps),
+    // F-05: a verified lender email that is a confident match on an automatic rule moves its case (status source EMAIL_PARSED).
+    createLenderEmailSubscriber(deps),
     // P4-16: an application that reaches review, or is ready for a lender, is checked for fraud and risk by a FRAUD_CHECK job.
     createFraudStageSubscriber(deps),
     // P4-02: a lead's score (0-100, with its reasons) follows every change of the lead and its calls; best effort.

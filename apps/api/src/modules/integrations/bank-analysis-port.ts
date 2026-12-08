@@ -15,6 +15,8 @@ import { sql } from 'kysely';
 import type { IntegrationRegistry } from './integration-registry';
 import { toConnection } from './integration-service';
 import { BANKING_ANALYSE, MOCK_BANKING_PROVIDER, toAnalysisOutcome } from './providers/mock-banking-adapter';
+import { AA_PROVIDERS, activeConnectionFor } from './aa-consent-port';
+import { BANKING_AA_CONSENT } from './providers/mock-aa-adapter';
 
 /** The result mapping of each bank-analysis provider: the adapter's own, so a webhook and a poll store the same shape. */
 const WEBHOOK_MAPPERS: Record<string, (payload: unknown) => BankAnalysisProviderOutcome | null> = {
@@ -65,10 +67,14 @@ export function createBankAnalysisPort(options: { registry: IntegrationRegistry 
     },
 
     async poll(tx, ctx, request) {
-      const connection = await activeConnection(tx, ctx, request.provider);
+      // F-08: an analysis of statements fetched through an Account Aggregator is polled at the AA provider, which ran it.
+      const viaAa = AA_PROVIDERS.includes(request.provider.toUpperCase());
+      const connection = viaAa
+        ? await activeConnectionFor(registry, tx, ctx, BANKING_AA_CONSENT, request.provider)
+        : await activeConnection(tx, ctx, request.provider);
       const result = await registry.executeOperation<unknown, BankAnalysisProviderOutcome>(
         connection,
-        BANKING_ANALYSE,
+        viaAa ? BANKING_AA_CONSENT : BANKING_ANALYSE,
         { action: 'POLL', vendorReference: request.vendorReference },
         { correlationId: ctx.correlationId },
       );

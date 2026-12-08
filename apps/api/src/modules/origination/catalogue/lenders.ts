@@ -2,15 +2,26 @@
 // ADMIN, ROLE-ORG-OWNER). Every write is audited in the same transaction (Contracts §4.1).
 //   API-LND-001 POST /v1/lenders (Idem)   API-LND-002 GET /v1/lenders   API-LND-003 PATCH /v1/lenders/{id} (If-Match)
 //   API-LND-004 POST /v1/lenders/{id}/empanelments (Idem)   API-LND-005 PATCH /v1/empanelments/{id} (If-Match)
+//   F-03 (Dipanshu): GET /v1/empanelments/expiring  agreements ending within N days (the owner's Home card). Adding or editing an agreement
+//   books the nightly expiry job (empanelment-expiry.ts) for the tenant.
 import { AppError, type Tx } from '@dsa/contracts';
 import { withIdempotency } from '@dsa/kernel';
 import type { Router } from 'express';
 import { sql, type RawBuilder } from 'kysely';
 import { idempotencyKey, ifMatchVersion, requireCtx, sendResource } from '../../../http/request';
 import type { ApiDeps } from '../../types';
+import { daysUntil, ensureEmpanelmentExpiryScheduled, indiaDate } from './empanelment-expiry';
 import { iso, keysetPage, loadForUpdate, updateVersioned, type Row } from './db';
 import type { Empanelment, Lender } from './schemas';
-import { EmpanelmentCreate, EmpanelmentPatch, LenderCreate, LenderPatch, ListQuery } from './schemas';
+import {
+  EmpanelmentCreate,
+  EmpanelmentPatch,
+  ExpiringEmpanelmentsQuery,
+  LenderCreate,
+  LenderPatch,
+  ListQuery,
+  type ExpiringEmpanelment,
+} from './schemas';
 
 export const toLender = (r: Row): Lender => ({
   id: String(r.id),
@@ -208,6 +219,9 @@ export function registerLenderRoutes(router: Router, deps: ApiDeps): void {
             },
             permissionUsed: 'config.manage',
           });
+          // F-03: an agreement with an end date needs the nightly expiry job; booked once per tenant, in this transaction.
+          if (input.validTo)
+            await ensureEmpanelmentExpiryScheduled(tx, ctx.principal.tenantId, ctx.now, deps);
           return { status: 201, body: toEmpanelment(row), resourceRef: id };
         },
       ),
@@ -228,6 +242,33 @@ export function registerLenderRoutes(router: Router, deps: ApiDeps): void {
       return r.rows;
     });
     res.json({ data: rows.map(toEmpanelment), meta: { nextCursor: null, limit: rows.length } });
+  });
+
+  // F-03: the ACTIVE agreements ending within `withinDays` (default 60) of today, soonest first, with the lender's name and the days left.
+  // Read like the lender list (any signed-in staff); the Home card shows it to the owner. Registered before /empanelments/:id routes.
+  router.get('/empanelments/expiring', async (req, res) => {
+    const ctx = requireCtx(req);
+    const q = ExpiringEmpanelmentsQuery.parse(req.query);
+    const today = indiaDate(ctx.now);
+    const rows = await deps.txRunner.withTenantTx(ctx, async (tx) => {
+      const r = await sql<Row>`
+        select x.id, x.lender_id, l.name as lender_name, x.dsa_code, x.valid_to, x.status
+          from ${EMPANELMENT_VIEW} join lender l on l.id = x.lender_id
+         where x.status = 'ACTIVE' and x.valid_to is not null
+           and x.valid_to::date between ${today}::date and ${today}::date + ${q.withinDays}::int
+         order by x.valid_to, x.id
+         limit ${q.limit}`.execute(tx);
+      return r.rows;
+    });
+    const data: ExpiringEmpanelment[] = rows.map((r) => ({
+      id: String(r.id),
+      lenderId: String(r.lender_id),
+      lenderName: String(r.lender_name),
+      dsaCode: String(r.dsa_code),
+      validTo: String(r.valid_to),
+      daysLeft: daysUntil(String(r.valid_to), today),
+    }));
+    res.json({ data, meta: { nextCursor: null, limit: q.limit } });
   });
 
   router.patch('/empanelments/:id', async (req, res) => {
@@ -291,6 +332,9 @@ export function registerLenderRoutes(router: Router, deps: ApiDeps): void {
         permissionUsed: 'config.manage',
       });
       const r = await sql<Row>`select * from ${EMPANELMENT_VIEW} where x.id = ${updated.id}`.execute(tx);
+      // F-03: a renewal (a new end date) is what makes new reminders possible; make sure the nightly job is booked to raise them.
+      if (r.rows[0]?.valid_to)
+        await ensureEmpanelmentExpiryScheduled(tx, ctx.principal.tenantId, ctx.now, deps);
       return r.rows[0]!;
     });
     sendResource(res, 200, toEmpanelment(emp));

@@ -364,7 +364,10 @@ describeLivePg('MOD-PAY: Live PostgreSQL & RLS Verification', () => {
     expect(dbRow!.payment_ref_ciphertext).toMatch(/^aes256gcm:/);
 
     // Verify decryption
-    const decrypted = decryptPaymentRef(dbRow!.payment_ref_ciphertext);
+    const decrypted = decryptPaymentRef(dbRow!.payment_ref_ciphertext, {
+      tenantId: TENANT_A,
+      payoutId: payout.id,
+    });
     expect(decrypted).toBe(liveUtr);
   });
 

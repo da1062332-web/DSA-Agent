@@ -1435,12 +1435,26 @@ describe('Module 30 Part B: Payouts (MOD-PAY)', () => {
     expect(saved?.payment_ref_ciphertext).toMatch(/^aes256gcm:[0-9a-f]{24}:[0-9a-f]{32}:[0-9a-f]+$/);
 
     // Decrypting recovers original plaintext
-    const decrypted = decryptPaymentRef(saved!.payment_ref_ciphertext!);
+    const scope = { tenantId: makerCtx.principal.tenantId, payoutId: payout.id };
+    const decrypted = decryptPaymentRef(saved!.payment_ref_ciphertext!, scope);
     expect(decrypted).toBe(rawUtr);
 
     // Tampering with ciphertext causes authentication failure
     const tampered = saved!.payment_ref_ciphertext!.slice(0, -2) + '00';
-    expect(() => decryptPaymentRef(tampered)).toThrow();
+    expect(() => decryptPaymentRef(tampered, scope)).toThrow();
+
+    // The ciphertext is bound to its tenant and payout: the same bytes read under another payout's scope fail.
+    expect(() =>
+      decryptPaymentRef(saved!.payment_ref_ciphertext!, {
+        tenantId: makerCtx.principal.tenantId,
+        payoutId: 'pyr_someone_else',
+      }),
+    ).toThrow();
+
+    // A value that is not in the authenticated format is refused, never decoded as base64.
+    expect(() => decryptPaymentRef(Buffer.from(rawUtr).toString('base64'), scope)).toThrow(
+      /authenticated AES-256-GCM format/,
+    );
   });
 
   it('TC-PAY-016 Bank file generation, formula injection protection, SHA-256 verification, and storage retrieval', async () => {

@@ -5,6 +5,7 @@ import { Router } from 'express';
 import type { ApiDeps } from '../../types';
 import { registerApplicationRoutes } from './applications';
 import { registerAutoReviewRoutes } from './auto-review';
+import { registerAaConsentRoutes } from './aa-consents';
 import { registerBankAnalysisRoutes } from './bank-analyses';
 import { registerChecklistRoutes } from './checklist';
 import { registerCollateralRoutes } from './collateral';
@@ -38,5 +39,6 @@ export function createRouter(deps: ApiDeps): Router {
   registerDocumentIntelligenceRoutes(router, deps); // P4-07: re-scan and reading of the masked fields
   registerStatusLinkRoutes(router, deps);
   registerBankAnalysisRoutes(router, deps); // P4-15 (Vaibhav)
+  registerAaConsentRoutes(router, deps); // F-08 (Vaibhav; built by Bhushan)
   return router;
 }

@@ -47,6 +47,8 @@ describe('TEST-ACC-P0-07 migration 104 removes the screens each role does not us
         'Invoices',
         // P4-02: Settings > Lead sources needs integration.read or integration.manage, as Integrations does.
         'Lead sources',
+        // F-05: reviewing lender emails moves cases (lender_case.update_status), which M-104 takes from the branch manager.
+        'Lender emails',
         'Reconciliation',
         'Verification workbench',
       ].sort(),

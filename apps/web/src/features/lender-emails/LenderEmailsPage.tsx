@@ -1,0 +1,365 @@
+// F-05 lender status from email (Prathamesh's lane, built by Dipanshu): the review queue of lender emails, and the tenant's inbound address.
+// An email that matched a lender's automatic rule with confidence has already moved its case; everything else waits here with the suggested case
+// and status. Accept applies it (the suggestion, or a corrected case and status) as the person accepting; Reject applies nothing. Only a masked
+// excerpt of an email is ever shown: the body is never stored.
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  Alert,
+  Box,
+  Button,
+  Chip,
+  CircularProgress,
+  Container,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  FormControlLabel,
+  MenuItem,
+  Paper,
+  Stack,
+  Switch,
+  TextField,
+  ToggleButton,
+  ToggleButtonGroup,
+  Typography,
+} from '@mui/material';
+import { useState } from 'react';
+import { Link as RouterLink } from 'react-router-dom';
+import type { InboundLenderEmail, LenderEmailInboxSecret, LenderEmailStatus } from '@dsa/contracts';
+import { LENDER_EMAIL_STATUSES } from '@dsa/contracts';
+import { errorText } from '../../api/client';
+import { hasPermission, useMe } from '../../api/useMe';
+import { DataTable, PageHeader } from '../../ui';
+import {
+  OUTCOME_TEXT,
+  STATUS_TEXT,
+  acceptLenderEmail,
+  fetchInbox,
+  fetchLenderEmails,
+  issueInboxSecret,
+  rejectLenderEmail,
+  setInboxActive,
+} from './api';
+
+type StateFilter = 'PENDING' | 'APPLIED' | 'REJECTED' | 'ALL';
+
+function InboxPanel({ canManage }: { canManage: boolean }) {
+  const qc = useQueryClient();
+  const inbox = useQuery({ queryKey: ['lender-email', 'inbox'], queryFn: fetchInbox });
+  const [issued, setIssued] = useState<LenderEmailInboxSecret | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const issue = useMutation({
+    mutationFn: () => issueInboxSecret(inbox.data?.version ?? null),
+    onSuccess: (data) => {
+      setIssued(data);
+      setError(null);
+      void qc.invalidateQueries({ queryKey: ['lender-email', 'inbox'] });
+    },
+    onError: (e) => setError(errorText(e)),
+  });
+  const toggle = useMutation({
+    mutationFn: (active: boolean) => setInboxActive(active, inbox.data?.version ?? 0),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ['lender-email', 'inbox'] }),
+    onError: (e) => setError(errorText(e)),
+  });
+  const data = inbox.data;
+
+  return (
+    <Paper variant="outlined" sx={{ p: 2, mb: 3 }} data-testid="lenderEmails.inbox">
+      <Typography variant="subtitle1" fontWeight={700}>
+        Inbound address
+      </Typography>
+      <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
+        Set your email provider to post each lender email here (its inbound parse webhook), signed with the
+        secret: header X-Email-Timestamp and X-Email-Signature = v1=HMAC-SHA256(secret, timestamp +
+        &quot;.&quot; + body). Attachments are ignored.
+      </Typography>
+      {inbox.isPending ? (
+        <CircularProgress size={20} />
+      ) : inbox.isError ? (
+        <Alert severity="error">{errorText(inbox.error)}</Alert>
+      ) : (
+        <Stack spacing={1.5}>
+          {data?.configured ? (
+            <>
+              <Typography
+                variant="body2"
+                sx={{ wordBreak: 'break-all' }}
+                data-testid="lenderEmails.inbox.path"
+              >
+                Path on the API host: <code>{data.inboundPath}</code>
+              </Typography>
+              <Typography variant="body2">
+                Signing secret ends in: <code>{data.secretHint}</code>
+              </Typography>
+              <FormControlLabel
+                control={
+                  <Switch
+                    checked={data.active}
+                    disabled={!canManage || toggle.isPending}
+                    onChange={(e) => toggle.mutate(e.target.checked)}
+                    inputProps={{ 'aria-label': 'Inbound address on' }}
+                    data-testid="lenderEmails.inbox.active"
+                  />
+                }
+                label={data.active ? 'On: emails are accepted' : 'Off: emails are refused'}
+              />
+            </>
+          ) : (
+            <Typography variant="body2">No inbound address yet.</Typography>
+          )}
+          {canManage && (
+            <Box>
+              <Button
+                variant="outlined"
+                size="small"
+                disabled={issue.isPending}
+                onClick={() => issue.mutate()}
+                data-testid="lenderEmails.inbox.issue"
+              >
+                {data?.configured ? 'Rotate signing secret' : 'Create inbound address'}
+              </Button>
+            </Box>
+          )}
+          {issued && (
+            <Alert severity="warning" onClose={() => setIssued(null)} data-testid="lenderEmails.inbox.secret">
+              Copy this secret into your email provider now. It is not shown again:{' '}
+              <code>{issued.signingSecret}</code>
+            </Alert>
+          )}
+          {error && <Alert severity="error">{error}</Alert>}
+        </Stack>
+      )}
+    </Paper>
+  );
+}
+
+function AcceptDialog({ email, onClose }: { email: InboundLenderEmail; onClose: () => void }) {
+  const qc = useQueryClient();
+  const [caseId, setCaseId] = useState(email.matchedCaseId ?? '');
+  const [status, setStatus] = useState<LenderEmailStatus | ''>(email.parsedStatus ?? '');
+  const accept = useMutation({
+    mutationFn: () =>
+      acceptLenderEmail(email, { caseId: caseId.trim() || undefined, status: status || undefined }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['lender-emails'] });
+      onClose();
+    },
+  });
+  return (
+    <Dialog open onClose={onClose} maxWidth="sm" fullWidth>
+      <DialogTitle>Apply this email to a lender case</DialogTitle>
+      <DialogContent>
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+          {email.lenderName ?? 'Unknown lender'}: {email.excerpt}
+        </Typography>
+        {accept.isError && (
+          <Alert severity="error" sx={{ mb: 2 }}>
+            {errorText(accept.error)}
+          </Alert>
+        )}
+        <Stack spacing={2}>
+          <TextField
+            label="Lender case ID"
+            value={caseId}
+            onChange={(e) => setCaseId(e.target.value)}
+            placeholder="lcs_…"
+            helperText={
+              email.matchedCaseId
+                ? 'Suggested from the reference in the email'
+                : 'Find the case of this lender and paste its ID'
+            }
+            inputProps={{ 'data-testid': 'lenderEmails.accept.caseId' }}
+          />
+          <TextField
+            select
+            label="Status"
+            value={status}
+            onChange={(e) => setStatus(e.target.value as LenderEmailStatus)}
+            inputProps={{ 'data-testid': 'lenderEmails.accept.status' }}
+          >
+            {LENDER_EMAIL_STATUSES.map((s) => (
+              <MenuItem key={s} value={s}>
+                {STATUS_TEXT[s]}
+              </MenuItem>
+            ))}
+          </TextField>
+        </Stack>
+      </DialogContent>
+      <DialogActions>
+        <Button onClick={onClose}>Cancel</Button>
+        <Button
+          variant="contained"
+          disabled={!caseId.trim() || !status || accept.isPending}
+          onClick={() => accept.mutate()}
+          data-testid="lenderEmails.accept.save"
+        >
+          Apply
+        </Button>
+      </DialogActions>
+    </Dialog>
+  );
+}
+
+export function LenderEmailsPage() {
+  const me = useMe();
+  const qc = useQueryClient();
+  const canReview = hasPermission(me.data, 'lender_case.update_status');
+  const canSetUp = hasPermission(me.data, 'integration.manage') || hasPermission(me.data, 'integration.read');
+  const canManage = hasPermission(me.data, 'integration.manage');
+  const [state, setState] = useState<StateFilter>('PENDING');
+  const [accepting, setAccepting] = useState<InboundLenderEmail | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+
+  const list = useInfiniteQuery({
+    queryKey: ['lender-emails', state],
+    queryFn: ({ pageParam }) =>
+      fetchLenderEmails({ state: state === 'ALL' ? undefined : state, cursor: pageParam ?? undefined }),
+    initialPageParam: null as string | null,
+    getNextPageParam: (last) => last.meta.nextCursor,
+  });
+  const reject = useMutation({
+    mutationFn: (email: InboundLenderEmail) => rejectLenderEmail(email),
+    onSuccess: () => {
+      setActionError(null);
+      void qc.invalidateQueries({ queryKey: ['lender-emails'] });
+    },
+    onError: (e) => setActionError(errorText(e)),
+  });
+  const rows = list.data?.pages.flatMap((p) => p.data) ?? [];
+
+  return (
+    <Container maxWidth="xl" sx={{ py: 3 }}>
+      <PageHeader
+        title="Lender emails"
+        subtitle="Status emails from lenders, read against each lender's email rule. Set the rules on each lender's page."
+        dataTestId="lenderEmails.header"
+      />
+      {canSetUp && <InboxPanel canManage={canManage} />}
+      <Stack direction="row" spacing={2} alignItems="center" sx={{ mb: 2 }}>
+        <ToggleButtonGroup
+          size="small"
+          exclusive
+          value={state}
+          onChange={(_e, v: StateFilter | null) => v && setState(v)}
+          data-testid="lenderEmails.filter.state"
+        >
+          <ToggleButton value="PENDING">Waiting for review</ToggleButton>
+          <ToggleButton value="APPLIED">Applied</ToggleButton>
+          <ToggleButton value="REJECTED">Rejected</ToggleButton>
+          <ToggleButton value="ALL">All</ToggleButton>
+        </ToggleButtonGroup>
+      </Stack>
+      {actionError && (
+        <Alert severity="error" sx={{ mb: 2 }} onClose={() => setActionError(null)}>
+          {actionError}
+        </Alert>
+      )}
+      <DataTable<InboundLenderEmail>
+        dataTestId="lenderEmails.table"
+        data={rows}
+        keyExtractor={(e) => e.id}
+        isLoading={list.isPending}
+        isError={list.isError}
+        error={list.isError ? errorText(list.error) : null}
+        emptyMessage={state === 'PENDING' ? 'Nothing is waiting for review.' : 'No lender emails here.'}
+        columns={[
+          {
+            id: 'received',
+            header: 'Received',
+            render: (e) => new Date(e.receivedAt).toLocaleString(),
+          },
+          {
+            id: 'lender',
+            header: 'Lender',
+            render: (e) =>
+              e.lenderId ? (
+                <RouterLink to={`/lenders/${e.lenderId}`}>{e.lenderName ?? e.lenderId}</RouterLink>
+              ) : (
+                <Typography variant="body2" color="text.secondary">
+                  {e.senderDomain}
+                </Typography>
+              ),
+          },
+          { id: 'reference', header: 'Reference', render: (e) => e.parsedReference ?? '—' },
+          {
+            id: 'status',
+            header: 'Status in email',
+            render: (e) => (e.parsedStatus ? STATUS_TEXT[e.parsedStatus] : '—'),
+          },
+          {
+            id: 'case',
+            header: 'Case',
+            render: (e) =>
+              e.matchedCaseId ? (
+                <RouterLink to={`/lender-cases/${e.matchedCaseId}`}>Open case</RouterLink>
+              ) : (
+                '—'
+              ),
+          },
+          {
+            id: 'excerpt',
+            header: 'Excerpt (masked)',
+            render: (e) => (
+              <Typography variant="body2" sx={{ maxWidth: 360, whiteSpace: 'normal' }}>
+                {e.excerpt}
+              </Typography>
+            ),
+          },
+          {
+            id: 'outcome',
+            header: 'Outcome',
+            render: (e) => (
+              <Chip
+                size="small"
+                label={OUTCOME_TEXT[e.outcome]}
+                color={e.state === 'APPLIED' ? 'success' : e.state === 'REJECTED' ? 'default' : 'warning'}
+              />
+            ),
+          },
+          {
+            id: 'actions',
+            header: 'Actions',
+            align: 'right',
+            render: (e) =>
+              e.state === 'PENDING' && canReview ? (
+                <Stack direction="row" spacing={1} justifyContent="flex-end">
+                  <Button
+                    size="small"
+                    variant="contained"
+                    disabled={!e.lenderId}
+                    onClick={() => setAccepting(e)}
+                    data-testid={`lenderEmails.accept.${e.id}`}
+                  >
+                    Accept
+                  </Button>
+                  <Button
+                    size="small"
+                    color="inherit"
+                    disabled={reject.isPending}
+                    onClick={() => reject.mutate(e)}
+                    data-testid={`lenderEmails.reject.${e.id}`}
+                  >
+                    Reject
+                  </Button>
+                </Stack>
+              ) : null,
+          },
+        ]}
+      />
+      {list.hasNextPage && (
+        <Box sx={{ mt: 2, textAlign: 'center' }}>
+          <Button
+            onClick={() => void list.fetchNextPage()}
+            disabled={list.isFetchingNextPage}
+            data-testid="lenderEmails.more"
+          >
+            Load more
+          </Button>
+        </Box>
+      )}
+      {accepting && <AcceptDialog email={accepting} onClose={() => setAccepting(null)} />}
+    </Container>
+  );
+}

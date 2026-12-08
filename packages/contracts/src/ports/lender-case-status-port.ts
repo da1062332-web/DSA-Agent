@@ -8,7 +8,7 @@
 // or roll back with the import batch that caused them, and a nested withTenantTx would take a second pooled connection:
 // not atomic, and able to deadlock against the locks the caller already holds.
 import type { RequestContext, Tx } from '../kernel';
-import type { LenderCaseStatus, StatusSource } from '../lender-case';
+import type { DeclineReasonCode, LenderCaseStatus, StatusSource } from '../lender-case';
 
 /** The case a bank's reference number points at, with what the importer needs to decide whether to move it. */
 export interface LenderCaseByReference {
@@ -39,6 +39,11 @@ export interface LenderCaseStatusPort {
       statusSource: StatusSource;
       reasonText?: string;
       lenderReference?: string;
+      /**
+       * Added 2026-12-08 (F-05, Prathamesh's task done by Dipanshu; Contracts §15), optional and additive: a move to REJECTED needs a decline
+       * reason, and a source that cannot name one (a lender's email) passes OTHER. Without it every REJECTED from a source was refused.
+       */
+      declineReasonCode?: DeclineReasonCode;
     },
     ifMatch: number,
   ): Promise<{ status: LenderCaseStatus; lockVersion: number }>;

@@ -24,7 +24,12 @@ export const TaskStatusEnum = z.enum(['OPEN', 'IN_PROGRESS', 'SNOOZED', 'COMPLET
 export type TaskStatus = z.infer<typeof TaskStatusEnum>;
 
 export const TaskLinkedTypeEnum = z.enum(['LEAD', 'LOAN_APPLICATION', 'LENDER_CASE']);
-export type TaskLinkedType = z.infer<typeof TaskLinkedTypeEnum>;
+/**
+ * What a stored task may link to (F-03, migration 0126, guest work for Dev 6 to review): the three above, and LENDER for the lender agreement
+ * reminders the workflow raises. A person still creates tasks only on the first three (CreateTaskInputSchema), so this wider set is for reads.
+ */
+export const TaskRecordLinkedTypeEnum = z.enum(['LEAD', 'LOAN_APPLICATION', 'LENDER_CASE', 'LENDER']);
+export type TaskLinkedType = z.infer<typeof TaskRecordLinkedTypeEnum>;
 
 export const TaskOutcomeCodeEnum = z.enum([
   'CONNECTED',
@@ -157,7 +162,7 @@ export const TaskListQuerySchema = z.object({
   view: z.enum(['MINE', 'QUEUES', 'ALL']).default('MINE'),
   status: TaskStatusEnum.optional(),
   priority: TaskPriorityEnum.optional(),
-  linkedType: TaskLinkedTypeEnum.optional(),
+  linkedType: TaskRecordLinkedTypeEnum.optional(),
   linkedId: z.string().optional(),
   branchId: z.string().optional(),
   limit: z.coerce.number().int().min(1).max(100).default(20),

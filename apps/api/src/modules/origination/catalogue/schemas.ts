@@ -111,6 +111,24 @@ export const Empanelment = z.object({
 });
 export type Empanelment = z.infer<typeof Empanelment>;
 
+// ---- F-03 agreements ending soon (GET /v1/empanelments/expiring) ----
+export const ExpiringEmpanelmentsQuery = z.object({
+  withinDays: z.coerce.number().int().min(1).max(366).default(60),
+  limit: z.coerce.number().int().min(1).max(200).default(50),
+});
+
+export const ExpiringEmpanelment = z.object({
+  id: IdSchema('emp'),
+  lenderId: z.string(),
+  lenderName: z.string(),
+  dsaCode: z.string(),
+  /** The last valid day (inclusive), YYYY-MM-DD. */
+  validTo: z.string(),
+  /** Whole days from today (India) to validTo; 0 on the last valid day. */
+  daysLeft: z.number().int(),
+});
+export type ExpiringEmpanelment = z.infer<typeof ExpiringEmpanelment>;
+
 export const ListQuery = z.object({
   limit: z.coerce.number().int().min(1).max(200).default(50),
   cursor: z.string().optional(),

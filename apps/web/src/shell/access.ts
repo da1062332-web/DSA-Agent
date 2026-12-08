@@ -137,6 +137,12 @@ export const NAV_GROUPS: NavGroup[] = [
         module: 'MOD-VER',
       },
       { label: 'Lender cases', to: '/lender-cases', anyOf: opens('lender_case.read') },
+      // F-05: lender emails read against each lender's rules; the ones not applied automatically wait here for review.
+      {
+        label: 'Lender emails',
+        to: '/lender-emails',
+        anyOf: ['lender_case.update_status', 'integration.manage'],
+      },
       {
         label: 'Sanction and disbursement',
         to: '/sanctions',
@@ -185,6 +191,8 @@ export const NAV_GROUPS: NavGroup[] = [
         anyOf: opens('performance.read'),
         module: 'MOD-PERF',
       },
+      // F-07: one question to each customer after disbursement; the report and the low scores to review, and its settings for an admin.
+      { label: 'Customer feedback', to: '/feedback', anyOf: ['report.read', 'report.manage', 'config.manage'] },
       {
         label: 'Reports & Catalogue',
         to: '/reports',

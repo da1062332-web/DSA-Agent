@@ -2,7 +2,18 @@
 // validate with. Every /v1 operation here needs an isolation case naming its operationId (tests/isolation/cases).
 import type { OpenAPIRegistry } from '@dsa/contracts/openapi';
 import {
+  AcceptLenderEmailSchema,
   ConfigureIntegrationRequestSchema,
+  InboundLenderEmailPayloadSchema,
+  InboundLenderEmailSchema,
+  LenderEmailInboxSchema,
+  LenderEmailInboxSecretSchema,
+  LenderEmailListQuerySchema,
+  LenderEmailRuleSchema,
+  PutLenderEmailInboxSchema,
+  PutLenderEmailRuleSchema,
+  RejectLenderEmailSchema,
+  listResponse,
   CreateNegativeListEntrySchema,
   DeactivateNegativeListEntrySchema,
   FraudCheckListQuerySchema,
@@ -202,5 +213,103 @@ export function registerPaths(registry: OpenAPIRegistry): void {
     ifMatch: true,
     body: DeactivateNegativeListEntrySchema,
     response: NegativeListEntryResourceSchema,
+  });
+  // F-05: lender status from email (Prathamesh's lane, built by Dipanshu).
+  registerOperation(registry, {
+    method: 'get',
+    path: '/v1/lender-email/inbox',
+    operationId: 'API-LEM-001',
+    summary:
+      "The tenant's inbound lender email address: whether it is on, its path and the signing secret's hint (integration.read)",
+    tag,
+    response: LenderEmailInboxSchema,
+  });
+  registerOperation(registry, {
+    method: 'post',
+    path: '/v1/lender-email/inbox/secret',
+    operationId: 'API-LEM-002',
+    summary:
+      'Create the inbound address, or rotate its signing secret (integration.manage). The secret is in this answer only; If-Match once the address exists',
+    tag,
+    ifMatch: true,
+    response: LenderEmailInboxSecretSchema,
+  });
+  registerOperation(registry, {
+    method: 'put',
+    path: '/v1/lender-email/inbox',
+    operationId: 'API-LEM-003',
+    summary: 'Switch the inbound lender email address on or off (integration.manage)',
+    tag,
+    ifMatch: true,
+    body: PutLenderEmailInboxSchema,
+    response: LenderEmailInboxSchema,
+  });
+  registerOperation(registry, {
+    method: 'get',
+    path: '/v1/lenders/:id/email-rule',
+    operationId: 'API-LEM-004',
+    summary:
+      "How this lender's emails are read: sender domain, subject phrase, reference pattern, status words (integration.read)",
+    tag,
+    response: LenderEmailRuleSchema,
+  });
+  registerOperation(registry, {
+    method: 'put',
+    path: '/v1/lenders/:id/email-rule',
+    operationId: 'API-LEM-005',
+    summary: "Create or replace this lender's email rule (integration.manage); If-Match when it exists",
+    tag,
+    ifMatch: true,
+    body: PutLenderEmailRuleSchema,
+    response: LenderEmailRuleSchema,
+  });
+  registerOperation(registry, {
+    method: 'get',
+    path: '/v1/lender-emails',
+    operationId: 'API-LEM-006',
+    summary: 'The lender email review queue, newest first (lender_case.update_status or integration.manage)',
+    tag,
+    query: LenderEmailListQuerySchema,
+    response: listResponse(InboundLenderEmailSchema),
+  });
+  registerOperation(registry, {
+    method: 'get',
+    path: '/v1/lender-emails/:id',
+    operationId: 'API-LEM-007',
+    summary:
+      'One lender email: what was read from it and what became of it (lender_case.update_status or integration.manage)',
+    tag,
+    response: InboundLenderEmailSchema,
+  });
+  registerOperation(registry, {
+    method: 'post',
+    path: '/v1/lender-emails/:id/accept',
+    operationId: 'API-LEM-008',
+    summary:
+      'Apply the email to a case (the suggested or a corrected case and status), as the person accepting: lender_case.update_status',
+    tag,
+    ifMatch: true,
+    body: AcceptLenderEmailSchema,
+    response: InboundLenderEmailSchema,
+  });
+  registerOperation(registry, {
+    method: 'post',
+    path: '/v1/lender-emails/:id/reject',
+    operationId: 'API-LEM-009',
+    summary: 'Reject the email: nothing is applied (lender_case.update_status)',
+    tag,
+    ifMatch: true,
+    body: RejectLenderEmailSchema,
+    response: InboundLenderEmailSchema,
+  });
+  registerOperation(registry, {
+    method: 'post',
+    path: '/public/v1/lender-email/inbound/:pathId',
+    operationId: 'API-LEM-010',
+    summary:
+      "A lender's email from the tenant's email provider: X-Email-Timestamp, X-Email-Signature v1=HMAC-SHA256(secret, timestamp + '.' + raw body). A repeated messageId changes nothing",
+    tag,
+    public: true,
+    body: InboundLenderEmailPayloadSchema,
   });
 }

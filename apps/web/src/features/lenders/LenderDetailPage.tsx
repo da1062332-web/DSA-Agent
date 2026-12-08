@@ -59,12 +59,15 @@ import { LenderPoliciesCard } from './LenderPoliciesCard';
 import { LenderPackProfileCard } from './LenderPackProfileCard';
 import { LenderApiConnectionCard } from './LenderApiConnectionCard'; // P4-11 (Prathamesh)
 import { LenderStatementMappingCard } from './LenderStatementMappingCard'; // P2-02 (Devyani)
+import { LenderEmailRuleCard } from './LenderEmailRuleCard'; // F-05 (Prathamesh's lane, built by Dipanshu)
 import { ReportProblemButton } from '../support/ReportProblemButton'; // P4-12 (Dipanshu)
+import { expiryBadge, indiaToday } from './agreement-expiry'; // F-03 (Dipanshu)
 
 export function LenderDetailPage() {
   const { id } = useParams<{ id: string }>();
   const me = useMe();
   const canManage = hasPermission(me.data, 'lender.manage') || hasPermission(me.data, 'config.manage');
+  const today = indiaToday(); // F-03: the India date the expiry badges count from
 
   const [lender, setLender] = useState<Lender | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
@@ -90,6 +93,12 @@ export function LenderDetailPage() {
   const [empAgreementDocId, setEmpAgreementDocId] = useState<string>('');
   const [savingEmpanelment, setSavingEmpanelment] = useState<boolean>(false);
   const [empError, setEmpError] = useState<string | null>(null);
+
+  // F-03: renew an agreement (a new end date). Renewing is what makes new expiry reminders possible.
+  const [renewEmp, setRenewEmp] = useState<Empanelment | null>(null);
+  const [renewTo, setRenewTo] = useState<string>('');
+  const [renewing, setRenewing] = useState<boolean>(false);
+  const [renewError, setRenewError] = useState<string | null>(null);
 
   // Contacts Management Dialog
   const [contactsDialogOpen, setContactsDialogOpen] = useState<boolean>(false);
@@ -196,6 +205,27 @@ export function LenderDetailPage() {
       await loadLender();
     } catch (err) {
       setError(errorText(err));
+    }
+  };
+
+  const handleRenew = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!renewEmp) return;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(renewTo)) {
+      setRenewError('Choose the new end date.');
+      return;
+    }
+    try {
+      setRenewing(true);
+      setRenewError(null);
+      await updateEmpanelment(renewEmp.id, renewEmp.version, { validTo: renewTo });
+      setSuccessMsg(`Agreement ${renewEmp.dsaCode} now runs until ${renewTo}.`);
+      setRenewEmp(null);
+      await loadLender();
+    } catch (err) {
+      setRenewError(errorText(err));
+    } finally {
+      setRenewing(false);
     }
   };
 
@@ -388,6 +418,9 @@ export function LenderDetailPage() {
       {/* How this lender's remittance statement is read (P2-02, Devyani) */}
       <LenderStatementMappingCard lenderId={lender.id} />
 
+      {/* How this lender's status emails are read (F-05) */}
+      <LenderEmailRuleCard lenderId={lender.id} />
+
       {/* Empanelment Register */}
       <Card sx={{ mb: 4 }}>
         <CardHeader
@@ -424,10 +457,25 @@ export function LenderDetailPage() {
               id: 'range',
               header: 'Valid Range',
               render: (emp) => (
-                <>
-                  {new Date(emp.validFrom).toLocaleDateString()} —{' '}
-                  {emp.validTo ? new Date(emp.validTo).toLocaleDateString() : 'Indefinite'}
-                </>
+                <Stack spacing={0.5} alignItems="flex-start">
+                  <span>
+                    {new Date(emp.validFrom).toLocaleDateString()} —{' '}
+                    {emp.validTo ? new Date(emp.validTo).toLocaleDateString() : 'Indefinite'}
+                  </span>
+                  {/* F-03: how long the agreement has left; cases stop the day after the end date. */}
+                  {(() => {
+                    const badge = expiryBadge(emp, today);
+                    return badge ? (
+                      <Chip
+                        size="small"
+                        variant="outlined"
+                        color={badge.color}
+                        label={badge.label}
+                        data-testid={`lender.empanelment.expiry.${emp.id}`}
+                      />
+                    ) : null;
+                  })()}
+                </Stack>
               ),
             },
             {
@@ -470,6 +518,19 @@ export function LenderDetailPage() {
                       onClick={() => handleToggleEmpanelmentStatus(emp, 'SUSPENDED')}
                     >
                       Suspend
+                    </Button>
+                  </RowAction>
+                  <RowAction allowed={canManage && emp.status !== 'EXPIRED'}>
+                    <Button
+                      size="small"
+                      data-testid={`lender.empanelment.renew.${emp.id}`}
+                      onClick={() => {
+                        setRenewError(null);
+                        setRenewTo(emp.validTo ?? '');
+                        setRenewEmp(emp);
+                      }}
+                    >
+                      Renew
                     </Button>
                   </RowAction>
                   <RowAction allowed={canManage && emp.status === 'SUSPENDED'}>
@@ -662,6 +723,45 @@ export function LenderDetailPage() {
             <Button onClick={() => setAddEmpDialogOpen(false)}>Cancel</Button>
             <Button type="submit" variant="contained" disabled={savingEmpanelment}>
               {savingEmpanelment ? <CircularProgress size={24} /> : 'Add Empanelment'}
+            </Button>
+          </DialogActions>
+        </form>
+      </Dialog>
+
+      {/* F-03: renew an agreement (a new end date) */}
+      <Dialog open={!!renewEmp} onClose={() => setRenewEmp(null)} maxWidth="xs" fullWidth>
+        <form onSubmit={handleRenew}>
+          <DialogTitle>Renew agreement {renewEmp?.dsaCode}</DialogTitle>
+          <DialogContent>
+            {renewError && (
+              <Alert severity="error" sx={{ mb: 2 }}>
+                {renewError}
+              </Alert>
+            )}
+            <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+              Cases can be sent to this lender through the end date, inclusive. Reminders come 60, 30 and 7
+              days before it.
+            </Typography>
+            <TextField
+              fullWidth
+              required
+              type="date"
+              label="New end date"
+              InputLabelProps={{ shrink: true }}
+              inputProps={{ min: renewEmp?.validFrom, 'data-testid': 'lender.empanelment.renew.validTo' }}
+              value={renewTo}
+              onChange={(e) => setRenewTo(e.target.value)}
+            />
+          </DialogContent>
+          <DialogActions>
+            <Button onClick={() => setRenewEmp(null)}>Cancel</Button>
+            <Button
+              type="submit"
+              variant="contained"
+              disabled={renewing}
+              data-testid="lender.empanelment.renew.save"
+            >
+              {renewing ? <CircularProgress size={24} /> : 'Renew'}
             </Button>
           </DialogActions>
         </form>
