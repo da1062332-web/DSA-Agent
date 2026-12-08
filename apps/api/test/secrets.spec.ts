@@ -180,9 +180,13 @@ describe('finance encryption key (TEST-SECRET-FIN)', () => {
 
   it('TEST-SECRET-FIN-02 a payment reference encrypts and decrypts under the configured key', () => {
     setEnv({ NODE_ENV: 'production', FINANCE_ENCRYPTION_KEY: STRONG });
-    const sealed = encryptPaymentRef('UTR123456789');
+    const scope = { tenantId: 'ten_a', payoutId: 'pyr_1' };
+    const sealed = encryptPaymentRef('UTR123456789', scope);
     expect(sealed.startsWith('aes256gcm:')).toBe(true);
-    expect(decryptPaymentRef(sealed)).toBe('UTR123456789');
+    expect(decryptPaymentRef(sealed, scope)).toBe('UTR123456789');
+
+    // Bound to its tenant: another tenant's scope cannot read it.
+    expect(() => decryptPaymentRef(sealed, { tenantId: 'ten_b', payoutId: 'pyr_1' })).toThrow();
   });
 });
 

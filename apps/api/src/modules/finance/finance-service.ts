@@ -1279,7 +1279,7 @@ export class FinanceService {
     }
 
     // Encrypt payment reference using AES-256-GCM and retain masked value for display
-    const ciphertext = encryptPaymentRef(input.paymentRef);
+    const ciphertext = encryptPaymentRef(input.paymentRef, { tenantId, payoutId: id });
     const masked = maskPaymentRef(input.paymentRef) || `******${input.paymentRef.slice(-4)}`;
     const paidOn = input.paidOn ? new Date(input.paidOn) : ctx.now;
 
