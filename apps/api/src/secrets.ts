@@ -6,9 +6,11 @@
 //
 // Blind indexes can be re-keyed without losing existing rows. Set the new value as <NAME> and the old one as <NAME>_PREVIOUS. Lookups match
 // either hash, and new rows are always written with the current key. Re-hashing the old rows is a separate backfill (docs/SECRET_ROTATION.md).
-// Encryption keys have no read path in the application today, so they have no _PREVIOUS variable.
+// Encryption keys have no _PREVIOUS variable. Where a key must be able to change, the stored format carries a version byte instead and the
+// old derivation stays readable: customer identity does this (0x01 sha256, 0x02 HKDF, see crm/customers/identity-crypto.ts). Finance
+// payment references have no read path at all, so nothing there needs either mechanism yet.
 
-import { createHmac } from 'node:crypto';
+import { createHmac, hkdfSync } from 'node:crypto';
 
 export const SECRET_MIN_LENGTH = 32;
 
@@ -61,6 +63,20 @@ export function previousSecretFromEnv(
   return value === undefined || value === '' ? undefined : value;
 }
 
+/**
+ * A 32-byte encryption key derived from a secret for ONE named purpose, with HKDF-SHA-256 (RFC 5869) and the purpose as `info`.
+ *
+ * Two reasons this is not sha256(secret), which is what the encryption code used before. A plain hash applies no key-derivation step, so a
+ * secret that is a passphrase rather than 32 random bytes is used almost as it was typed. And it returns the same bytes to every caller, so
+ * two purposes sharing one secret share one key: a ciphertext written by one could be decrypted by the other. An info string per purpose
+ * ends both. Pass a stable, versioned string, for example 'dsa:finance:payment-ref:v1'; changing it changes the key.
+ */
+export function hkdfKey(secret: string, info: string): Buffer {
+  return Buffer.from(
+    hkdfSync('sha256', Buffer.from(secret, 'utf8'), Buffer.alloc(0), Buffer.from(info, 'utf8'), 32),
+  );
+}
+
 export interface BlindIndexKeys {
   current: string;
   /** Present only when <NAME>_PREVIOUS is set. Lookups then match either hash. */
@@ -88,8 +104,12 @@ export function tenantBlindIndex(
 }
 
 /**
- * The key for finance payment-reference encryption. FINANCE_ENCRYPTION_KEY, when set, takes precedence (as before); otherwise the shared
+ * The secret behind finance payment-reference encryption. FINANCE_ENCRYPTION_KEY, when set, takes precedence; otherwise the shared
  * ENCRYPTION_KEY is used, which production requires anyway.
+ *
+ * Sharing the secret is no longer the same as sharing the key. Every caller derives through hkdfKey under its own info string, so finance
+ * and customer identity hold different bytes even when this returns the same secret, and a ciphertext from one cannot be read with the
+ * other's key. Setting FINANCE_ENCRYPTION_KEY separates the secret as well, for a deployment that wants the two kept wholly apart.
  */
 export function financeEncryptionKeySource(env: NodeJS.ProcessEnv = process.env): string {
   const explicit = env.FINANCE_ENCRYPTION_KEY;
