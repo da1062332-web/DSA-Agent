@@ -5,6 +5,7 @@ import {
   FAILSAFE_MS,
   HandoverCurtain,
   clearScreen,
+  clipToCard,
   coverScreen,
   handoverPhase,
   revealScreen,
@@ -68,5 +69,15 @@ describe('sign-in to dashboard hand-over curtain', () => {
     expect(handoverPhase()).toBe('covering');
     vi.advanceTimersByTime(100);
     expect(handoverPhase()).toBe('revealing');
+  });
+
+  it('TEST-AUTH-HANDOVER-007 the white sheet starts exactly on the card', () => {
+    const card = { top: 140, left: 842, width: 440, height: 620 };
+    expect(clipToCard(card, { width: 1440, height: 900 })).toBe('inset(140px 158px 140px 842px round 6px)');
+  });
+
+  it('TEST-AUTH-HANDOVER-008 a card taller than a small screen never gives a negative inset', () => {
+    const card = { top: -40, left: 16, width: 358, height: 900 };
+    expect(clipToCard(card, { width: 390, height: 700 })).toBe('inset(0px 16px 0px 16px round 6px)');
   });
 });
