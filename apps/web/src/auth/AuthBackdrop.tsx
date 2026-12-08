@@ -2,9 +2,8 @@
 // A navy field with one soft tangerine form at its centre, the brand mark on the left and the white panel on the right. On a narrow
 // screen the brand sits above the panel. The art is drawn in SVG (no image download).
 // Motion is a short staggered entrance, a very slow drift of the orange form, a progress bar while signing in, one small shake
-// when it fails, and on success the panel turns edge-on while the orange form dissolves (`leaving`), which leaves the plain navy
-// background that HandoverCurtain then keeps on screen across the page change. Every animation is switched off for people who asked
-// their system for reduced motion.
+// when it fails, and on success the panel makes one turn to a plain white back (`leaving`), which HandoverCurtain then grows to fill
+// the screen and dissolve into the dashboard. Every animation is switched off for people who asked their system for reduced motion.
 import { Box, Fade, LinearProgress, Stack, Typography } from '@mui/material';
 import { keyframes } from '@mui/material/styles';
 import { createContext, useContext, useEffect, useRef } from 'react';
@@ -19,14 +18,16 @@ const fadeIn = keyframes`from { opacity: 0; } to { opacity: 1; }`;
 const orbIn = keyframes`from { opacity: 0; transform: scale(0.94); } to { opacity: 1; transform: none; }`;
 const drift = keyframes`from { transform: translate3d(0, 0, 0) scale(1); } to { transform: translate3d(-14px, -10px, 0) scale(1.025); }`;
 
-// The panel stays fully visible for most of the turn and only thins out as it goes edge-on, so the turn reads as a solid object.
-const flipOut = keyframes`
-  0% { opacity: 1; transform: perspective(1400px) rotateY(0deg) translateX(0); }
-  72% { opacity: 1; }
-  100% { opacity: 0; transform: perspective(1400px) rotateY(-90deg) translateX(-24px) scale(0.95); }
+// One turn that keeps the card solid white throughout: to edge-on, then on from the opposite edge back to flat. At the edge-on moment
+// (45 %) the card is a sliver, so its content is swapped away there unseen and it comes round as a blank white back.
+const flip = keyframes`
+  0% { transform: perspective(1600px) rotateY(0deg) scale(1); animation-timing-function: cubic-bezier(0.4, 0, 1, 1); }
+  45% { transform: perspective(1600px) rotateY(90deg) scale(1.04); }
+  45.01% { transform: perspective(1600px) rotateY(-90deg) scale(1.04); animation-timing-function: cubic-bezier(0, 0, 0.4, 1); }
+  100% { transform: perspective(1600px) rotateY(0deg) scale(1); }
 `;
+const contentAway = keyframes`0%, 45% { opacity: 1; } 45.01%, 100% { opacity: 0; }`;
 const slideOut = keyframes`from { opacity: 1; transform: none; } to { opacity: 0; transform: translateX(-26px); }`;
-const orbOut = keyframes`from { opacity: 1; transform: none; } to { opacity: 0; transform: scale(1.06); }`;
 const fadeOut = keyframes`from { opacity: 1; } to { opacity: 0; }`;
 
 /** False when the person asked their system for reduced motion: then nothing animates and the redirect is immediate. */
@@ -34,11 +35,12 @@ export function motionAllowed(): boolean {
   return !(typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
 }
 
-// The exit, in milliseconds: a short hold so the "Signed in" tick is seen, then the panel turns, the brand slides off and the orange
-// form dissolves. The last of them ends at 700 ms; the sign-in screen navigates at EXIT_MS, when only the navy background is left.
-const HOLD_MS = 100;
+// The exit, in milliseconds: a short hold so the "Signed in" tick is seen, then the turn. At EXIT_MS the card is flat again and blank
+// white, which is where HandoverCurtain takes over from it.
+const HOLD_MS = 120;
+const FLIP_MS = 600;
 const SMOOTH = 'cubic-bezier(0.4, 0, 0.2, 1)';
-export const EXIT_MS = 720;
+export const EXIT_MS = HOLD_MS + FLIP_MS;
 
 // True while the screen plays its exit. Set by <AuthBackdrop leaving>, read by the brand and the panel.
 const LeavingContext = createContext(false);
@@ -117,8 +119,8 @@ function Layer({ children }: { children: ReactNode }) {
   );
 }
 
-// The sky: the plain navy gradient. Shared with HandoverCurtain, which must match it exactly.
-export function SkyLayer() {
+// The sky: the plain navy gradient.
+function SkyLayer() {
   return (
     <Layer>
       <defs>
@@ -133,8 +135,8 @@ export function SkyLayer() {
   );
 }
 
-// The vignette and film grain over everything. Shared with HandoverCurtain.
-export function FinishLayer() {
+// The vignette and film grain over everything.
+function FinishLayer() {
   return (
     <Layer>
       <defs>
@@ -161,10 +163,8 @@ export function FinishLayer() {
 }
 
 // Three layers: the sky, then the orange form with its glow (the only layer that moves), then the vignette and film grain over both.
-// The form is moved as a whole by its wrapper, so the browser draws its blur once and the drift costs almost nothing. On exit the form
-// and its glow dissolve together, leaving exactly the sky, vignette and grain.
+// The form is moved as a whole by its wrapper, so the browser draws its blur once and the drift costs almost nothing.
 function BackdropArt() {
-  const leaving = useContext(LeavingContext);
   return (
     <>
       <SkyLayer />
@@ -173,11 +173,7 @@ function BackdropArt() {
         sx={{
           position: 'absolute',
           inset: 0,
-          ...motion(
-            leaving
-              ? `${orbOut} 560ms ${SMOOTH} 140ms both`
-              : `${orbIn} 1600ms cubic-bezier(0.16, 1, 0.3, 1) both`,
-          ),
+          ...motion(`${orbIn} 1600ms cubic-bezier(0.16, 1, 0.3, 1) both`),
         }}
       >
         <Box
@@ -324,9 +320,13 @@ export function AuthPanel({
     );
   }, [shake]);
 
+  // On the way out the content goes at the edge-on moment; the white card itself never fades.
+  const away = leaving ? motion(`${contentAway} ${FLIP_MS}ms linear ${HOLD_MS}ms both`) : {};
+
   return (
     <Box
       ref={panel}
+      data-auth-panel
       sx={{
         position: 'relative',
         overflow: 'hidden',
@@ -341,7 +341,7 @@ export function AuthPanel({
         flexDirection: 'column',
         minHeight: tall ? { md: 'min(620px, calc(100vh - 96px))' } : undefined,
         ...(leaving
-          ? { willChange: 'transform', ...motion(`${flipOut} 580ms ${SMOOTH} ${HOLD_MS}ms both`) }
+          ? { willChange: 'transform', ...motion(`${flip} ${FLIP_MS}ms linear ${HOLD_MS}ms both`) }
           : motion(`${panelIn} 640ms ${EASE} 180ms both`)),
       }}
     >
@@ -351,8 +351,8 @@ export function AuthPanel({
           sx={{ position: 'absolute', top: 0, left: 0, right: 0, height: 3, bgcolor: 'transparent' }}
         />
       </Fade>
-      <Box>{children}</Box>
-      {footer && <Box sx={{ mt: 'auto', pt: 4 }}>{footer}</Box>}
+      <Box sx={away}>{children}</Box>
+      {footer && <Box sx={{ mt: 'auto', pt: 4, ...away }}>{footer}</Box>}
     </Box>
   );
 }
