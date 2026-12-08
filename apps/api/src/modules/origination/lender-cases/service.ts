@@ -27,7 +27,13 @@ import {
 import { createHash } from 'crypto';
 import { monotonicFactory } from 'ulid';
 import type { LenderCaseRepository } from './repository';
-import type { ApplicationLookupRow, LenderCaseRow, LenderQueryRow, SubmissionPackageRow } from './types';
+import type {
+  ApplicationLookupRow,
+  EmpanelmentLookupRow,
+  LenderCaseRow,
+  LenderQueryRow,
+  SubmissionPackageRow,
+} from './types';
 
 const nextUlid = monotonicFactory();
 
@@ -54,6 +60,35 @@ export interface LenderQueryHistoryResource extends LenderQueryResource {
 }
 
 /** Cursor for the lender case list: the sort key of the last case on a page, base64url-encoded. */
+/** F-03: the India business date (YYYY-MM-DD) of an instant: an agreement ends at the end of its last day in India. */
+const indiaDate = (at: Date): string => new Date(at.getTime() + 330 * 60 * 1000).toISOString().slice(0, 10);
+
+/**
+ * F-03 (guest work by Dipanshu, Devyani to review): a case goes to a lender only while the agreement's dates cover today, whatever its status
+ * says. The nightly job (catalogue/empanelment-expiry.ts) turns an ended agreement EXPIRED, but until it runs the status still reads ACTIVE.
+ * The refusal names the dates, so the person creating the case knows to ask for the renewal.
+ */
+export function assertAgreementInForce(
+  emp: Pick<EmpanelmentLookupRow, 'dsa_code' | 'valid_from' | 'valid_to'>,
+  now: Date,
+): void {
+  const today = indiaDate(now);
+  if (emp.valid_to && today > emp.valid_to) {
+    throw AppError.of(
+      'EMPANELMENT_INACTIVE',
+      `The lender agreement ${emp.dsa_code} ended on ${emp.valid_to}. Renew it on the lender page before sending new cases.`,
+      [{ field: 'empanelmentId', issue: 'AGREEMENT_ENDED', meta: { validTo: emp.valid_to } }],
+    );
+  }
+  if (emp.valid_from && today < emp.valid_from) {
+    throw AppError.of(
+      'EMPANELMENT_INACTIVE',
+      `The lender agreement ${emp.dsa_code} starts on ${emp.valid_from}. Cases can be sent from that day.`,
+      [{ field: 'empanelmentId', issue: 'AGREEMENT_NOT_STARTED', meta: { validFrom: emp.valid_from } }],
+    );
+  }
+}
+
 function encodeLenderCaseCursor(row: LenderCaseRow): string {
   return Buffer.from(JSON.stringify({ k: row.created_at.toISOString(), id: row.id })).toString('base64url');
 }
@@ -304,6 +339,7 @@ export class LenderCaseService {
     if (empanelment.status !== 'ACTIVE') {
       throw AppError.of('EMPANELMENT_INACTIVE', `Empanelment '${empanelment.dsa_code}' is not active.`);
     }
+    assertAgreementInForce(empanelment, ctx.now ?? new Date());
     if (!empanelment.permitted_categories.includes(app.product_category)) {
       throw AppError.of(
         'VALIDATION_ERROR',
@@ -788,6 +824,8 @@ export class LenderCaseService {
     if (!empanelment || empanelment.status !== 'ACTIVE') {
       throw AppError.of('EMPANELMENT_INACTIVE', 'Empanelment is inactive.');
     }
+    // F-03: the agreement may have ended since the case was created, even while its status still says ACTIVE.
+    assertAgreementInForce(empanelment, ctx.now ?? new Date());
 
     const now = ctx.now ?? new Date();
     const submittedAtDate = input.submittedAt ? new Date(input.submittedAt) : now;

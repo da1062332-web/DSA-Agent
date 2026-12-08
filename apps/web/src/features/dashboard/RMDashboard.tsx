@@ -22,6 +22,7 @@ import { useList } from '../admin/api';
 import { fetchLeads } from '../leads/api';
 import type { LeadResource } from '../leads/types';
 import type { Application } from '../applications/ApplicationsPage';
+import { PRODUCT_LABELS } from '../applications/loan-file';
 import {
   DashboardDateFilter,
   type DateRangeScope,
@@ -109,12 +110,13 @@ export function RMDashboard() {
   // Map active applications to actionable task queue items
   const actionableItems: TaskWorkQueueItem[] = applications.slice(0, 8).map((app) => ({
     id: app.id,
-    title: `Loan File: ${app.productCategory || 'Unsecured Loan'}`,
+    title: app.productCategory ? (PRODUCT_LABELS[app.productCategory] ?? app.productCategory) : 'Loan file',
     category: app.status,
     priority: app.onHold ? 'URGENT' : 'HIGH',
     isOverdue: Boolean(app.onHold),
     entityLink: {
-      label: `APP-${app.id.slice(0, 6)}`,
+      // IDs share the "app_01" prefix, so the tail is what tells files apart.
+      label: `APP-${app.id.slice(-6).toUpperCase()}`,
       to: `/applications/${app.id}`,
     },
     actionLabel: 'Open File',

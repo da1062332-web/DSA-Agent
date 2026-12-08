@@ -17,6 +17,7 @@ export * from './activity';
 export * from './visit-plan'; // F-06 (Bhushan)
 export * from './partner-portal'; // F-09 (Bhushan)
 export * from './partner-signup'; // F-09 (Bhushan)
+export * from './customer-feedback'; // F-07 (Prathamesh; built by Bhushan)
 export * from './messaging';
 export * from './drip'; // P4-08 (Prathamesh)
 export * from './notification';
@@ -35,6 +36,7 @@ export * from './lender-policy'; // P1-04 (Dipanshu)
 export * from './lender-pack'; // P2-04 (Dipanshu)
 export * from './dsa-dashboard'; // P2-05 (Dipanshu)
 export * from './bank-analysis'; // P4-15 (Vaibhav)
+export * from './aa-consent'; // F-08 (Vaibhav; built by Bhushan)
 export * from './masters'; // P4-06 (Vaibhav)
 export * from './commission';
 export * from './payouts';
@@ -75,6 +77,7 @@ export type * from './ports/connector-share-port'; // P2-03 (Bhushan)
 export type * from './ports/activity-port'; // P3-01 (Bhushan)
 export type * from './ports/kyc-port';
 export type * from './ports/bank-analysis-port'; // P4-15 (Vaibhav)
+export type * from './ports/aa-consent-port'; // F-08 (Vaibhav; built by Bhushan)
 export type * from './ports/bureau-port';
 export type * from './ports/whatsapp-port'; // P3-03 (Prathamesh)
 export type * from './ports/channel-provider-port'; // P4-08 (Prathamesh)
@@ -86,6 +89,7 @@ export type * from './ports/lender-api-port'; // P4-11 (Prathamesh)
 export type * from './ports/lender-case-api-port'; // P4-11 (Prathamesh; implemented in Devyani's lender-cases)
 export type * from './ports/lender-pack-port'; // P4-11 (Prathamesh)
 export * from './lender-api'; // P4-11 (Prathamesh)
+export * from './lender-email'; // F-05 (Prathamesh's lane; built by Dipanshu)
 export type * from './ports/fraud-subject-port'; // P4-16 (Prathamesh)
 export type * from './ports/fraud-vendor-port'; // P4-16 (Prathamesh)
 export type * from './ports/application-hold-port'; // P4-16 (Prathamesh; implemented in Dipanshu's applications)
@@ -108,5 +112,7 @@ export * from './support-ticket'; // P4-12 (Dipanshu)
 export * from './dedupe'; // P4-03 (Bhushan)
 export * from './partner-tax'; // F-01 (tax on partner payouts)
 export type * from './ports/partner-tax-ports'; // F-01
+export * from './staff-incentives'; // F-04 (Devyani; built by Bhushan)
+export type * from './ports/staff-performance-port'; // F-04
 export * from './data-migration'; // F-02 (import of a DSA's existing data)
 export * from './contact-hours'; // RBI 101N contact window 09:00-19:00 (from 1 Jan 2027), shared by messaging and calls

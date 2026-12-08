@@ -121,6 +121,11 @@ export const PERMISSION_CODES = [
   // sections, and the approval of a partner who signed up from an invite link. Both are held by the DSA owner role only.
   'partner_portal.manage',
   'partner_signup.approve',
+  // Added 2026-12-08 (additive, Contracts §15; task F-04, migration 0180). Staff incentives: read the plans and runs in scope, set up plans and
+  // prepare, adjust or cancel a month, and approve a month someone else prepared (the DSA owner only).
+  'incentive.read',
+  'incentive.manage',
+  'incentive.approve',
   'connector.bank_change_approve',
   'connector.attribution_change',
   'connector.dispute_resolve',

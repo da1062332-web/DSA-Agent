@@ -112,6 +112,9 @@ export interface EmpanelmentLookupRow {
   dsa_code: string;
   status: 'ACTIVE' | 'SUSPENDED' | 'EXPIRED';
   permitted_categories: string[];
+  /** F-03: the agreement's first and last valid day (YYYY-MM-DD, inclusive; null = no end). The SQL repository always reads them. */
+  valid_from?: string;
+  valid_to?: string | null;
 }
 
 export interface ProductVersionLookupRow {

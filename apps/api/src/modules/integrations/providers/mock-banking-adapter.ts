@@ -151,8 +151,11 @@ const SYNTHETIC_PDF = Buffer.from(
   'latin1',
 ).toString('base64');
 
-/** A deterministic synthetic report for a reference (the full account number is synthetic and is dropped by toAnalysisOutcome). */
-function syntheticReport(reference: string, result: MockBankingConfig['pollResult']): unknown {
+/**
+ * A deterministic synthetic report for a reference (the full account number is synthetic and is dropped by toAnalysisOutcome). Also the
+ * simulated Account Aggregator's analysis result (F-08, mock-aa-adapter.ts), so both mocks answer a poll the same way.
+ */
+export function syntheticReport(reference: string, result: MockBankingConfig['pollResult']): unknown {
   if (result === 'GARBLED') return { reference, state: 'DONE' };
   if (result === 'PENDING') return { reference, state: 'PROCESSING' };
   if (result === 'FAILED') return { reference, state: 'ERROR', errorCode: 'ENCRYPTED' };

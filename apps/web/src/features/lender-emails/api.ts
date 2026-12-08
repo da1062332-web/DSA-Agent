@@ -1,0 +1,94 @@
+// F-05 lender status from email (Prathamesh's lane, built by Dipanshu): the inbox, each lender's rule and the review queue (API-LEM-001..009).
+import type {
+  InboundLenderEmail,
+  LenderEmailInbox,
+  LenderEmailInboxSecret,
+  LenderEmailRule,
+  LenderEmailStatus,
+  PutLenderEmailRule,
+} from '@dsa/contracts';
+import { ApiError, apiFetch } from '../../api/client';
+
+export const fetchInbox = () => apiFetch<LenderEmailInbox>('/v1/lender-email/inbox');
+
+/** Creates the address, or rotates its secret (version required once it exists). The answer is the only time the secret is shown. */
+export const issueInboxSecret = (version: number | null) =>
+  apiFetch<LenderEmailInboxSecret>('/v1/lender-email/inbox/secret', {
+    method: 'POST',
+    body: {},
+    ...(version !== null ? { version } : {}),
+  });
+
+export const setInboxActive = (active: boolean, version: number) =>
+  apiFetch<LenderEmailInbox>('/v1/lender-email/inbox', { method: 'PUT', body: { active }, version });
+
+/** The lender's rule, or null when it has none yet. */
+export async function fetchEmailRule(lenderId: string): Promise<LenderEmailRule | null> {
+  try {
+    return await apiFetch<LenderEmailRule>(`/v1/lenders/${lenderId}/email-rule`);
+  } catch (e) {
+    if (e instanceof ApiError && e.httpStatus === 404) return null;
+    throw e;
+  }
+}
+
+export const putEmailRule = (lenderId: string, input: PutLenderEmailRule, version?: number) =>
+  apiFetch<LenderEmailRule>(`/v1/lenders/${lenderId}/email-rule`, {
+    method: 'PUT',
+    body: input,
+    ...(version !== undefined ? { version } : {}),
+  });
+
+export interface LenderEmailPage {
+  data: InboundLenderEmail[];
+  meta: { nextCursor: string | null; limit: number };
+}
+
+export const fetchLenderEmails = (q: {
+  state?: string;
+  lenderId?: string;
+  cursor?: string;
+  limit?: number;
+}) => apiFetch<LenderEmailPage>('/v1/lender-emails', { query: { ...q, limit: q.limit ?? 50 } });
+
+export const acceptLenderEmail = (
+  email: Pick<InboundLenderEmail, 'id' | 'version'>,
+  input: { caseId?: string; status?: LenderEmailStatus },
+) =>
+  apiFetch<InboundLenderEmail>(`/v1/lender-emails/${email.id}/accept`, {
+    method: 'POST',
+    body: input,
+    version: email.version,
+  });
+
+export const rejectLenderEmail = (email: Pick<InboundLenderEmail, 'id' | 'version'>) =>
+  apiFetch<InboundLenderEmail>(`/v1/lender-emails/${email.id}/reject`, {
+    method: 'POST',
+    body: {},
+    version: email.version,
+  });
+
+/** What each outcome means to the person reading the queue. */
+export const OUTCOME_TEXT: Record<InboundLenderEmail['outcome'], string> = {
+  APPLIED_AUTOMATICALLY: 'Applied automatically',
+  APPLIED_BY_REVIEW: 'Applied after review',
+  REJECTED_BY_REVIEW: 'Rejected after review',
+  NO_RULE: 'No lender rule matched the sender',
+  AMBIGUOUS_RULE: "More than one lender's rule matched",
+  NO_REFERENCE: 'No lender reference found',
+  AMBIGUOUS_REFERENCE: 'Several different references found',
+  NO_STATUS: 'No status word found',
+  AMBIGUOUS_STATUS: 'Words for more than one status found',
+  NO_CASE: 'No case of this lender carries the reference',
+  NOT_AUTOMATIC: "The lender's rule asks for review",
+  ALREADY_IN_STATUS: 'The case is already in this status',
+  TRANSITION_REFUSED: 'The case cannot move to this status from where it is',
+  APPLY_FAILED: 'The case could not be moved',
+};
+
+export const STATUS_TEXT: Record<LenderEmailStatus, string> = {
+  UNDER_PROCESSING: 'Under processing (logged in)',
+  QUERY_RAISED: 'Query raised',
+  SANCTIONED: 'Sanctioned',
+  REJECTED: 'Rejected',
+};

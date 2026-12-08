@@ -102,7 +102,14 @@ function LeadSelect(props: { value: string; onChange: (id: string) => void; disa
 
 /** Where a task's linked record opens. */
 export function linkedPath(type: TaskLinkedType, id: string): string {
-  const base = type === 'LEAD' ? '/leads' : type === 'LOAN_APPLICATION' ? '/applications' : '/lender-cases';
+  const base =
+    type === 'LEAD'
+      ? '/leads'
+      : type === 'LOAN_APPLICATION'
+        ? '/applications'
+        : type === 'LENDER'
+          ? '/lenders'
+          : '/lender-cases';
   return `${base}/${encodeURIComponent(id)}`;
 }
 

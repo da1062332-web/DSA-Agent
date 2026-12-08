@@ -115,6 +115,30 @@ describe('TEST-SEC-001 catalogue (lenders): tenants never cross', () => {
     expect(own.body.data).toHaveLength(1);
   });
 
+  it('API-LND-008 (F-03): tenant B never sees tenant A agreements in the ending-soon list; A sees its own (control)', async () => {
+    const a = env.appAs(env.A, ALL_ADMIN);
+    const b = env.appAs(env.B, ALL_ADMIN);
+    const lender = await request(a)
+      .post('/v1/lenders')
+      .set('Idempotency-Key', 'iso-lnd-exp-lender')
+      .send({ name: 'Expiring A Lender', lenderType: 'BANK' });
+    const soon = new Date(Date.now() + 10 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    const today = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    const emp = await request(a)
+      .post(`/v1/lenders/${lender.body.id}/empanelments`)
+      .set('Idempotency-Key', 'iso-lnd-exp-emp')
+      .send({ dsaCode: 'DSA-ISO-EXP', validFrom: today, validTo: soon, permittedCategories: ['PL'] });
+    expect(emp.status).toBe(201);
+
+    const own = await request(a).get('/v1/empanelments/expiring');
+    expect(own.status).toBe(200);
+    expect(own.body.data.map((e: { id: string }) => e.id)).toContain(emp.body.id);
+    const other = await request(b).get('/v1/empanelments/expiring?withinDays=366');
+    expect(other.status).toBe(200);
+    expect(JSON.stringify(other.body)).not.toContain(emp.body.id);
+    expect(JSON.stringify(other.body)).not.toContain('Expiring A Lender');
+  });
+
   it('API-LND-006-DEL: tenant B cannot remove tenant A lender contacts', async () => {
     const a = env.appAs(env.A, ALL_ADMIN);
     const b = env.appAs(env.B, ALL_ADMIN);

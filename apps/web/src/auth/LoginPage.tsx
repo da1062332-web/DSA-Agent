@@ -18,7 +18,7 @@ import type { SxProps, Theme } from '@mui/material';
 import { Link as RouterLink, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from './AuthProvider';
 import { AuthBackdrop, AuthPanel, EXIT_MS, Reveal, motionAllowed } from './AuthBackdrop';
-import { coverScreen, revealScreen } from './HandoverCurtain';
+import { GROW_MS, coverScreen, revealScreen } from './HandoverCurtain';
 import { getSupabase } from './supabase';
 import { readConfig } from '../config';
 import { TimeoutError, withTimeout } from './timeout';
@@ -173,7 +173,7 @@ export function LoginPage() {
   const shownError = useRef('');
   if (errorMessage) shownError.current = errorMessage;
 
-  // After a sign-in on this page the screen plays its exit (the panel turns edge-on, everything fades), then goes to the dashboard. A
+  // After a sign-in on this page the screen plays its exit (the card turns to white and grows into the dashboard). A
   // session that was already signed in when the page opened is sent on at once, and so is anyone who asked for reduced motion.
   const [leaving, setLeaving] = useState(false);
   const leavingRef = useRef(false);
@@ -193,11 +193,11 @@ export function LoginPage() {
         return;
       }
       setLeaving(true);
-      // By now only the navy background is left. The curtain is the same picture, so it takes over without a visible change and then
-      // stays up until the dashboard has drawn.
+      // The card has turned to its blank white back. The white sheet starts exactly on it and grows to fill the screen; the page
+      // changes once it has, and the sheet stays up until the dashboard has drawn.
       exitTimer.current = window.setTimeout(() => {
-        coverScreen();
-        navigate(to, { replace: true });
+        coverScreen(document.querySelector('[data-auth-panel]')?.getBoundingClientRect());
+        exitTimer.current = window.setTimeout(() => navigate(to, { replace: true }), GROW_MS);
       }, EXIT_MS);
     },
     [navigate],

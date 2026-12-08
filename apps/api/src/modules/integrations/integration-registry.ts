@@ -22,6 +22,7 @@ import { BureauAdapter } from './providers/bureau-adapter';
 import { KarzaAdapter } from './providers/karza-adapter';
 import { MockTestAdapter } from './providers/mock-adapter';
 import { MockBankingAdapter } from './providers/mock-banking-adapter';
+import { MockAaAdapter } from './providers/mock-aa-adapter';
 import { ExotelTelephonyAdapter, MockTelephonyAdapter } from './providers/telephony-adapters';
 import type { IVaultPort, ResolvedCredentials } from './vault-port';
 import { DevelopmentVaultAdapter } from './vault-port';
@@ -51,6 +52,7 @@ export class IntegrationRegistry {
     this.registerAdapter(new BureauAdapter());
     this.registerAdapter(new MockTestAdapter());
     this.registerAdapter(new MockBankingAdapter(this.nodeEnv));
+    this.registerAdapter(new MockAaAdapter(this.nodeEnv)); // F-08, simulated: refused in production
     this.registerAdapter(new ExotelTelephonyAdapter()); // P4-14
     this.registerAdapter(new MockTelephonyAdapter(this.nodeEnv)); // P4-14, simulated: refused in production
   }

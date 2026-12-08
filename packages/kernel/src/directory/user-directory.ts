@@ -124,5 +124,22 @@ export function createUserDirectory(): UserDirectoryPort {
          order by u.id`.execute(tx);
       return r.rows.map((row) => ({ userId: row.id }));
     },
+
+    // F-04: who held a role at some time in a month (a month's staff incentive). Any status, so a user who left since is still paid.
+    async listUsersWithRoleBetween(tx, roleCode, fromIso, toIso) {
+      const r = await sql<{ id: string; display_name: string; primary_branch_id: string | null }>`
+        select distinct u.id, u.display_name, u.primary_branch_id
+          from app_user u
+          join user_role_assignment a on a.user_id = u.id
+                                     and a.effective_range && tstzrange(${fromIso}::timestamptz, ${toIso}::timestamptz, '[)')
+          join role r on r.id = a.role_id and r.code = ${roleCode}
+         where u.user_type = 'STAFF'
+         order by u.id`.execute(tx);
+      return r.rows.map((row) => ({
+        userId: row.id,
+        displayName: row.display_name,
+        primaryBranchId: row.primary_branch_id,
+      }));
+    },
   };
 }

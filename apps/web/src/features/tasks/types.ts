@@ -6,7 +6,8 @@ export type TaskPriority = 'HIGH' | 'MEDIUM' | 'LOW';
 
 export type TaskStatus = 'OPEN' | 'IN_PROGRESS' | 'SNOOZED' | 'COMPLETED' | 'CANCELLED';
 
-export type TaskLinkedType = 'LEAD' | 'LOAN_APPLICATION' | 'LENDER_CASE';
+// LENDER (F-03): the lender agreement reminders the nightly job raises. People still create tasks only on the first three.
+export type TaskLinkedType = 'LEAD' | 'LOAN_APPLICATION' | 'LENDER_CASE' | 'LENDER';
 
 export type TaskOutcomeCode =
   | 'CONNECTED'

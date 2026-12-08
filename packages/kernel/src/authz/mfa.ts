@@ -19,6 +19,7 @@ export const MFA_REQUIRED_PERMISSIONS: readonly PermissionCode[] = [
   'rule.suspend',
   'export.run',
   'payout.approve',
+  'incentive.approve', // F-04: approving a month's staff incentives for payroll, like a payout approval
   'payout.record_payment',
   // Platform realm (MODULE 1: MFA mandatory for platform roles).
   'platform.console',

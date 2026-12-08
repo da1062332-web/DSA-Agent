@@ -27,7 +27,8 @@ export interface ConsentResource {
     | 'MARKETING'
     | 'BUREAU_PULL'
     | 'BANK_STATEMENT_ANALYSIS'
-    | 'CALL_RECORDING';
+    | 'CALL_RECORDING'
+    | 'BANK_STATEMENT_AA';
   purposeTarget: string | null;
   noticeVersion: string;
   channel: 'IN_PERSON' | 'PHONE' | 'WEB_FORM' | 'EMAIL' | 'OTP' | 'DOCUMENT';
@@ -51,7 +52,8 @@ export interface RecordConsentPayload {
     | 'MARKETING'
     | 'BUREAU_PULL'
     | 'BANK_STATEMENT_ANALYSIS'
-    | 'CALL_RECORDING';
+    | 'CALL_RECORDING'
+    | 'BANK_STATEMENT_AA';
   /** SHARE_WITH_LENDER: a lender. VERIFICATION_CHECK: an agency. BUREAU_PULL: one of CIBIL, CRIF, EXPERIAN, EQUIFAX (required). */
   purposeTarget?: string;
   noticeVersion: string;

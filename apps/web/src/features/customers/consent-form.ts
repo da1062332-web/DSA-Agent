@@ -22,6 +22,8 @@ export const CONSENT_PURPOSE_OPTIONS: readonly ConsentPurposeValue[] = [
   'BANK_STATEMENT_ANALYSIS',
   // P4-14 (guest edit, Bhushan): a dialler call to this customer is recorded only with this consent.
   'CALL_RECORDING',
+  // F-08 (guest edit, Bhushan for Vaibhav): needed before the customer is asked for statements through an Account Aggregator.
+  'BANK_STATEMENT_AA',
 ];
 
 /** What the purpose target of a purpose is: a lender, a verification agency, a credit bureau, or nothing (CONTACT, LOAN_PROCESSING, MARKETING). */

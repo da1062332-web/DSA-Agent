@@ -1,7 +1,9 @@
 // OpenAPI registration for origination/applications (owner: Dev 3). Swagger group: MOD-APP Loan Applications.
 import {
+  AaConsentRequestSchema,
   BankAnalysisSchema,
   Collateral,
+  CreateAaConsentRequestSchema,
   CreateBankAnalysisRequestSchema,
   CollateralCreate,
   CollateralUpdate,
@@ -852,6 +854,44 @@ function registerPartyAndDocumentPaths(registry: OpenAPIRegistry, tag: string[])
       200: { description: 'The analysis', content: json(BankAnalysisSchema) },
       403: { description: 'FORBIDDEN' },
       404: { description: 'NOT_FOUND (no analysis, another tenant or outside the caller scope)' },
+    },
+  });
+
+  // ---- F-08 Account Aggregator consent for bank statements (aa-consents.ts, migration 0179) ----
+  registry.registerPath({
+    method: 'post',
+    path: '/v1/applications/{id}/aa-consents',
+    tags: tag,
+    operationId: 'API-APP-AA-001',
+    summary:
+      'Ask the primary customer, through an Account Aggregator, for a one-time share of bank statements for a period (bank_analysis.run). Needs a live BANK_STATEMENT_AA consent. The decision arrives by signed callback; an approval fetches the data once and hands it to the bank-statement analysis',
+    parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }],
+    request: { body: { required: true, content: json(CreateAaConsentRequestSchema) } },
+    responses: {
+      201: { description: 'Requested (PENDING)', content: json(AaConsentRequestSchema) },
+      403: { description: 'FORBIDDEN' },
+      404: { description: 'NOT_FOUND (also another tenant or outside the caller scope)' },
+      409: { description: 'INVALID_STATE (a request is already in progress on this application)' },
+      422: {
+        description:
+          'CONSENT_REQUIRED, or VALIDATION_ERROR (period invalid or ending after today; no mobile number; no active provider)',
+      },
+      429: { description: 'RATE_LIMITED (provider; nothing stored, the key can be retried)' },
+      503: { description: 'DEPENDENCY_UNAVAILABLE (provider; nothing stored, the key can be retried)' },
+    },
+  });
+
+  registry.registerPath({
+    method: 'get',
+    path: '/v1/applications/{id}/aa-consents/latest',
+    tags: tag,
+    operationId: 'API-APP-AA-002',
+    summary:
+      'The latest Account Aggregator request of the application (bank_analysis.read): status and dates only. A request whose time is up reads as EXPIRED',
+    responses: {
+      200: { description: 'The request', content: json(AaConsentRequestSchema) },
+      403: { description: 'FORBIDDEN' },
+      404: { description: 'NOT_FOUND (no request, another tenant or outside the caller scope)' },
     },
   });
 

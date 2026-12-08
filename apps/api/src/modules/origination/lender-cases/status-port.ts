@@ -3,6 +3,7 @@
 // status set by a person's click takes: the same permission check, the same legal-transition rules, the same audit and
 // outbox events, written in the caller's transaction.
 import {
+  type DeclineReasonCode,
   type LenderCaseByReference,
   type LenderCaseStatusPort,
   type LenderCaseStatus,
@@ -60,6 +61,7 @@ export function createLenderCaseStatusPort(deps: LenderCaseStatusPortDeps): Lend
         statusSource: StatusSource;
         reasonText?: string;
         lenderReference?: string;
+        declineReasonCode?: DeclineReasonCode;
       },
       ifMatch: number,
     ) {
@@ -72,6 +74,8 @@ export function createLenderCaseStatusPort(deps: LenderCaseStatusPortDeps): Lend
           statusSource: input.statusSource,
           ...(input.reasonText ? { reasonText: input.reasonText } : {}),
           ...(input.lenderReference ? { lenderReference: input.lenderReference } : {}),
+          // F-05 (guest work, Devyani to review): a lender's email that says "rejected" carries no reason code of ours, so it passes OTHER.
+          ...(input.declineReasonCode ? { declineReasonCode: input.declineReasonCode } : {}),
         },
         ifMatch,
       );

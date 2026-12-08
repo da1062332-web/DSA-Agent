@@ -3,6 +3,7 @@ import {
   BANK_ANALYSIS_POLL_JOB,
   createBankAnalysisPollHandler,
 } from './modules/origination/applications/bank-analyses';
+import { AA_FETCH_JOB, createAaFetchHandler } from './modules/origination/applications/aa-consents';
 import dns from 'node:dns';
 
 // Ensure IPv4 is resolved first on dual-stack networks (prevents ENOTFOUND on Windows with pooler.supabase.com)
@@ -56,7 +57,12 @@ import {
   createStalenessJobHandler,
 } from './modules/origination/lender-cases/staleness-job';
 import { VISIT_DAY_END_JOB } from './modules/crm/visits/service';
+import { FEEDBACK_REQUEST_JOB, createFeedbackJobHandler } from './modules/crm/feedback/jobs'; // F-07
 import { createVisitDayEndJobHandler } from './modules/crm/visits/day-end-job'; // F-06 (Bhushan)
+import {
+  EMPANELMENT_EXPIRY_JOB,
+  createEmpanelmentExpiryJobHandler,
+} from './modules/origination/catalogue/empanelment-expiry'; // F-03 (Dipanshu)
 import { REPORT_SCHEDULE_JOB, createReportScheduleJobHandler } from './modules/reporting/mis/schedule';
 
 // The HTTP API never holds the service-role key (ADR-SB-02, Architecture B): only the provisioning worker does. It is removed from this
@@ -165,6 +171,7 @@ const deps = createProductionDeps(txRunner, {
 globalJobQueue.registerHandler(USER_TRANSFER_JOB, createUserTransferHandler(deps));
 globalJobQueue.registerHandler(WEBHOOK_DELIVERY_JOB, createWebhookDeliveryHandler(deps));
 globalJobQueue.registerHandler(BANK_ANALYSIS_POLL_JOB, createBankAnalysisPollHandler(deps)); // P4-15
+globalJobQueue.registerHandler(AA_FETCH_JOB, createAaFetchHandler(deps)); // F-08: the one fetch of an approved AA consent
 // Automatic credit review (migration 0155): checks a file at Credit review and marks it ready when every check passes.
 globalJobQueue.registerHandler(AUTO_REVIEW_JOB, createAutoReviewHandler(deps));
 // P4-08: one stage message (SMS, email or WhatsApp) for one event; the handler sends it through the guarded messaging service.
@@ -185,6 +192,11 @@ globalJobQueue.registerHandler(SUPPORT_SLA_JOB, createSupportSlaJobHandler(deps)
 globalJobQueue.registerHandler(LENDER_CASE_STALENESS_JOB, createStalenessJobHandler(deps));
 // F-06 (Bhushan): marks a day's unvisited field visits MISSED and raises one follow-up task each; booked when a plan for the date is made.
 globalJobQueue.registerHandler(VISIT_DAY_END_JOB, createVisitDayEndJobHandler(deps));
+// F-03 (Dipanshu): nightly, per tenant: marks lender agreements past their end date EXPIRED and reminds the owner 60, 30 and 7 days before;
+// booked when an agreement with an end date is added or edited (and once by migration 0126), and books its own next run.
+globalJobQueue.registerHandler(EMPANELMENT_EXPIRY_JOB, createEmpanelmentExpiryJobHandler(deps));
+// F-07: sends the customer feedback link a set number of days after the loan is disbursed.
+globalJobQueue.registerHandler(FEEDBACK_REQUEST_JOB, createFeedbackJobHandler(deps));
 // P4-05 (Bhushan): emails one scheduled MIS report (CSV attached) and books the schedule's next delivery.
 globalJobQueue.registerHandler(REPORT_SCHEDULE_JOB, createReportScheduleJobHandler(deps));
 

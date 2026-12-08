@@ -13,6 +13,7 @@ import { useLookup } from '../admin/api';
 import { getCustomerConsents } from '../customers/api';
 import { useToast } from '../../shell/toast';
 import { AppCard } from '../../ui';
+import { AaRequestPanel } from './AaRequestPanel';
 import {
   STATUS_LABEL,
   bankConsentState,
@@ -60,9 +61,11 @@ export function BankingSummary({ analysis }: { analysis: BankAnalysis }) {
         </Typography>
       )}
       {analysis.status === 'SUBMITTED' && (
-        <Typography variant="body2" color="text.secondary">
-          The provider is analysing {analysis.documentVersionIds.length} statement
-          {analysis.documentVersionIds.length === 1 ? '' : 's'}. This card updates when the result arrives.
+        <Typography variant="body2" color="text.secondary" data-testid="application.banking.progress">
+          {analysis.documentVersionIds.length === 0
+            ? 'The provider is analysing the statements fetched through the Account Aggregator.'
+            : `The provider is analysing ${analysis.documentVersionIds.length} statement${analysis.documentVersionIds.length === 1 ? '' : 's'}.`}{' '}
+          This card updates when the result arrives.
         </Typography>
       )}
       {s && (
@@ -149,6 +152,10 @@ export function BankingCard({ applicationId }: { applicationId: string }) {
   });
   // "unknown" when the consent cannot be read here (no customer.read, or still loading): the server still decides on Start.
   const consentState = primaryCustomerId ? bankConsentState(consents.data) : 'unknown';
+  // F-08: an Account Aggregator request needs the BANK_STATEMENT_AA consent instead.
+  const aaConsentState = primaryCustomerId
+    ? bankConsentState(consents.data, Date.now(), 'BANK_STATEMENT_AA')
+    : 'unknown';
   const choices = useQuery({
     queryKey: ['bank-statements', applicationId],
     queryFn: () => fetchStatementChoices(applicationId),
@@ -274,6 +281,13 @@ export function BankingCard({ applicationId }: { applicationId: string }) {
           No analysis yet.
         </Typography>
       )}
+      <AaRequestPanel
+        applicationId={applicationId}
+        canRun={canRun}
+        canRead={canRead}
+        consentState={aaConsentState}
+        primaryCustomerId={primaryCustomerId}
+      />
     </AppCard>
   );
 }

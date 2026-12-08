@@ -15,6 +15,10 @@ export const SEGMENT_TABLE: Record<string, string> = {
   'message-templates': 'message_template',
   'visit-plans': 'visit_plan', // F-06 (Bhushan)
   'partner-signups': 'partner_signup', // F-09 (Bhushan)
+  'feedback-reviews': 'feedback_response', // F-07 (Prathamesh; built by Bhushan)
+  plans: 'staff_incentive_plan', // F-04: /staff-incentives/plans/{id} (Devyani; built by Bhushan)
+  runs: 'staff_incentive_run', // F-04: /staff-incentives/runs/{id}
+  lines: 'staff_incentive_line', // F-04: /staff-incentives/lines/{id}
   'drip-campaigns': 'drip_campaign', // P4-08 (Prathamesh)
   messages: 'message',
   'attribution-change-requests': 'attribution_change_request',
@@ -64,6 +68,7 @@ export const SEGMENT_TABLE: Record<string, string> = {
   'insurance-lines': 'application_insurance_line', // P4-04 (Dipanshu)
   'support-tickets': 'support_ticket', // P4-12 (Dipanshu)
   lenders: 'lender',
+  'lender-emails': 'inbound_lender_email', // F-05: the lender email review queue
   'negative-list': 'negative_list', // P4-16 (Prathamesh)
   organisations: 'organisation',
   'payout-batches': 'payout_batch',

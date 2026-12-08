@@ -1,0 +1,154 @@
+// F-05 and F-03 screens, rendered to a string with the query cache already filled (no network): the lender's email rule card, the lender email
+// review queue, and the owner's Home card of agreements ending soon. Synthetic values only.
+import type { InboundLenderEmail, LenderEmailRule } from '@dsa/contracts';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import type { ReactNode } from 'react';
+import { renderToString } from 'react-dom/server';
+import { MemoryRouter } from 'react-router-dom';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Me } from '../../api/useMe';
+
+const me = vi.hoisted(() => ({ grants: [] as { code: string; scope: string; branchIds: string[] }[] }));
+vi.mock('../../api/useMe', async (orig) => ({
+  ...(await orig<Record<string, unknown>>()),
+  useMe: () => ({ data: { id: 'usr_me', tenantId: 'ten_demo_01', grants: me.grants } as Me }),
+}));
+vi.mock('../../auth/supabase', () => ({
+  getSupabase: () => ({ auth: { getSession: async () => ({ data: { session: { access_token: 't' } } }) } }),
+}));
+vi.mock('../../config', () => ({
+  readConfig: () => ({ success: true, data: { VITE_API_BASE_URL: 'http://api.test' } }),
+}));
+
+import { LenderEmailRuleCard } from '../lenders/LenderEmailRuleCard';
+import { ExpiringAgreementsCard } from '../lenders/ExpiringAgreementsCard';
+import { LenderEmailsPage } from './LenderEmailsPage';
+
+const grant = (...codes: string[]) => codes.map((code) => ({ code, scope: 'TENANT', branchIds: [] }));
+const rule: LenderEmailRule = {
+  id: 'ler_01HQ7A00000000000000000R01',
+  lenderId: 'lnd_1',
+  senderDomain: 'lenderx.example.com',
+  subjectContains: null,
+  referencePattern: '\\b(LX-\\d+)\\b',
+  statusWords: { sanctioned: 'SANCTIONED' },
+  automatic: true,
+  active: true,
+  version: 0,
+  updatedAt: '2026-12-08T00:00:00.000Z',
+};
+const email: InboundLenderEmail = {
+  id: 'lme_01HQ7A00000000000000000E01',
+  messageId: '<m1@lenderx.example.com>',
+  senderDomain: 'lenderx.example.com',
+  receivedAt: '2026-12-08T05:00:00.000Z',
+  lenderId: 'lnd_1',
+  lenderName: 'Lender X Synthetic',
+  ruleId: rule.id,
+  parsedReference: null,
+  parsedStatus: 'QUERY_RAISED',
+  matchedCaseId: null,
+  excerpt: 'Your file has a query raised | mobile ******3210',
+  state: 'PENDING',
+  outcome: 'NO_REFERENCE',
+  appliedStatus: null,
+  resolvedBy: null,
+  resolvedAt: null,
+  version: 0,
+};
+
+function render(node: ReactNode, fill: (qc: QueryClient) => void) {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
+  fill(qc);
+  return renderToString(
+    <QueryClientProvider client={qc}>
+      <MemoryRouter>{node}</MemoryRouter>
+    </QueryClientProvider>,
+  );
+}
+
+beforeEach(() => {
+  me.grants = [];
+});
+
+describe('F-05 lender email screens', () => {
+  it('TEST-LEM-UI-01 the rule card shows how the lender is read, and offers editing only to integration.manage', () => {
+    me.grants = grant('integration.read');
+    const html = render(<LenderEmailRuleCard lenderId="lnd_1" />, (qc) =>
+      qc.setQueryData(['lender-email-rule', 'lnd_1'], rule),
+    );
+    expect(html).toContain('lenderx.example.com');
+    expect(html).toContain('Sanctioned');
+    expect(html).toContain('Applied automatically when confident');
+    expect(html).not.toContain('data-testid="lender.emailRule.edit"');
+
+    me.grants = grant('integration.manage');
+    const manage = render(<LenderEmailRuleCard lenderId="lnd_1" />, (qc) =>
+      qc.setQueryData(['lender-email-rule', 'lnd_1'], rule),
+    );
+    expect(manage).toContain('data-testid="lender.emailRule.edit"');
+  });
+
+  it('TEST-LEM-UI-02 without integration.read the rule card is not drawn at all', () => {
+    me.grants = grant('lender.read');
+    const html = render(<LenderEmailRuleCard lenderId="lnd_1" />, (qc) =>
+      qc.setQueryData(['lender-email-rule', 'lnd_1'], rule),
+    );
+    expect(html).not.toContain('lender.emailRule');
+  });
+
+  it('TEST-LEM-UI-03 the queue shows the masked excerpt and why the email waits, with Accept and Reject for lender_case.update_status', () => {
+    me.grants = grant('lender_case.update_status');
+    const fill = (qc: QueryClient) =>
+      qc.setQueryData(['lender-emails', 'PENDING'], {
+        pages: [{ data: [email], meta: { nextCursor: null, limit: 50 } }],
+        pageParams: [null],
+      });
+    const html = render(<LenderEmailsPage />, fill);
+    expect(html).toContain('Lender X Synthetic');
+    expect(html).toContain('******3210');
+    expect(html).toContain('No lender reference found');
+    expect(html).toContain(`lenderEmails.accept.${email.id}`);
+    expect(html).toContain(`lenderEmails.reject.${email.id}`);
+    // No integration permission: the inbox set-up is not shown.
+    expect(html).not.toContain('lenderEmails.inbox');
+
+    me.grants = grant('integration.read');
+    const readOnly = render(<LenderEmailsPage />, fill);
+    expect(readOnly).not.toContain(`lenderEmails.accept.${email.id}`);
+  });
+});
+
+describe('F-03 owner Home card', () => {
+  it('TEST-EMPEXP-UI-04 the card lists each agreement ending soon with its lender, end date and badge', () => {
+    const in5 = new Date(Date.now() + 5 * 24 * 60 * 60 * 1000 + 6 * 60 * 60 * 1000)
+      .toISOString()
+      .slice(0, 10);
+    const html = render(<ExpiringAgreementsCard />, (qc) =>
+      qc.setQueryData(['empanelments', 'expiring', 60], {
+        data: [
+          {
+            id: 'emp_1',
+            lenderId: 'lnd_1',
+            lenderName: 'HDFC Synthetic',
+            dsaCode: 'DSA-HDFC-01',
+            validTo: in5,
+            daysLeft: 5,
+          },
+        ],
+      }),
+    );
+    expect(html).toContain('HDFC Synthetic');
+    expect(html).toContain('DSA-HDFC-01');
+    expect(html).toContain(in5);
+    expect(html).toMatch(/Expires in \d+ days/);
+    expect(html).toContain('href="/lenders/lnd_1"');
+  });
+
+  it('TEST-EMPEXP-UI-05 with nothing ending soon the card says so', () => {
+    const html = render(<ExpiringAgreementsCard />, (qc) =>
+      qc.setQueryData(['empanelments', 'expiring', 60], { data: [] }),
+    );
+    expect(html).toContain('No agreement ends in the next 60 days.');
+  });
+});
