@@ -123,6 +123,31 @@ export function registerOpenApi(registry: OpenAPIRegistry): void {
     },
   });
 
+  // GET /v1/leads/{id}/consents (Step 6, 2026-12-08)
+  registry.registerPath({
+    method: 'get',
+    path: '/v1/leads/{id}/consents',
+    operationId: 'API-LEAD-CONSENTS-001',
+    summary: "The lead's consents, newest first (lead.read, within scope)",
+    tags: ['MOD-LEAD Leads'],
+    request: {
+      params: z.object({ id: z.string() }),
+    },
+    responses: {
+      200: {
+        description: 'The lead consents ({ data })',
+        content: {
+          'application/json': {
+            schema: z.object({ data: z.array(z.record(z.string(), z.unknown())) }),
+          },
+        },
+      },
+      404: {
+        description: 'Lead not found or outside authorized scope',
+      },
+    },
+  });
+
   // API-LEAD-004: PATCH /v1/leads/{id}
   registry.registerPath({
     method: 'patch',

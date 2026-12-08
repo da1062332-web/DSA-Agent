@@ -5,6 +5,7 @@ import type {
   PartnerInvite,
   PartnerInviteInfo,
   PartnerPortalSettings,
+  PartnerReferralLink,
   PartnerSignup,
   UpdatePartnerPortalSettingsInput,
 } from '@dsa/contracts';
@@ -63,5 +64,20 @@ export function decidePartnerSignup(
     method: 'POST',
     body: input,
     version,
+  });
+}
+
+// ---- the partner's own referral link, and the customer's enquiry form behind it -------------------------------------------------------
+
+/** GET /portal/v1/referral-link: made on first use. */
+export function getReferralLink(): Promise<PartnerReferralLink> {
+  return apiFetch<PartnerReferralLink>('/portal/v1/referral-link');
+}
+
+/** POST /public/v1/apply/{token}: a customer's enquiry through a link. */
+export function submitEnquiry(token: string, body: object): Promise<{ status: string; reference?: string }> {
+  return apiFetch<{ status: string; reference?: string }>(`/public/v1/apply/${encodeURIComponent(token)}`, {
+    method: 'POST',
+    body,
   });
 }

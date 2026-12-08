@@ -141,3 +141,46 @@ describe('TEST-SEC-001 partner sign-up: tenants never cross', () => {
     expect(inB.rows[0].n).toBe(0);
   });
 });
+
+describe('TEST-SEC-001 partner referral link: tenants never cross', () => {
+  it('PPS-GET-PORTAL-REFERRAL-LINK: a partner login of tenant B gets a link in tenant B and never reaches tenant A’s branch', async () => {
+    const q = (text: string, values: unknown[]) => env.admin.query(text, values);
+    const h = (s: string) => crypto.createHash('sha256').update(s).digest();
+    await q(
+      `insert into app.connector (id, tenant_id, connector_type, legal_name, contact_person, mobile_e164, mobile_hash, email, email_hash,
+                                  encrypted_pan, pan_hash, pan_masked, primary_branch_id, relationship_owner_user_id, status, created_by, updated_by)
+       values ('con_iso_b', $1, 'INDIVIDUAL', 'Synthetic Iso Partner B', 'B Person', '+919876500831', $2, 'b@partner.example.com', $3, $4, $5,
+               'XXXXX1234X', $6, $7, 'ACTIVE', 'iso', 'iso')`,
+      [env.B.tenantId, h('bm'), h('be'), Buffer.from('synthetic'), h('bp'), env.B.branchId, env.B.userIds[0]],
+    );
+    await q(
+      `insert into app.app_user (id, tenant_id, idp_subject, email, display_name, user_type, primary_branch_id, connector_id, created_by, updated_by)
+       values ('usr_iso_b_partner', $1, 'sub-iso-b-partner', 'portal@b.example.com', 'Portal Partner B', 'CONNECTOR', $2, 'con_iso_b', 'iso', 'iso')`,
+      [env.B.tenantId, env.B.branchId],
+    );
+    const as = (id: string) => env.appAs({ ...env.B, userIds: [id, ...env.B.userIds] }, [], 0);
+    const res = await request(as('usr_iso_b_partner')).get('/portal/v1/referral-link');
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    const rows = await env.admin.query(
+      `select tenant_id, branch_id from app.apply_link where connector_id = 'con_iso_b'`,
+    );
+    expect(rows.rows).toEqual([{ tenant_id: env.B.tenantId, branch_id: env.B.branchId }]);
+    const inA = await env.admin.query(
+      `select count(*)::int as n from app.apply_link where connector_id = 'con_iso_b' and tenant_id = $1`,
+      [env.A.tenantId],
+    );
+    expect(inA.rows[0].n).toBe(0);
+  });
+
+  it('PPS-GET-PORTAL-SECTIONS: each tenant sees only its own sections', async () => {
+    await env.admin.query(
+      `update app.partner_portal_setting set sections = jsonb_set(sections, '{earnings}', 'false') where tenant_id = $1`,
+      [env.B.tenantId],
+    );
+    const asA = await request(env.appAs(env.A, [], 0)).get('/portal/v1/sections');
+    const asB = await request(env.appAs(env.B, [], 0)).get('/portal/v1/sections');
+    expect(asA.status).toBe(200);
+    expect(asA.body.sections.earnings).toBe(true);
+    expect(asB.body.sections.earnings).toBe(false);
+  });
+});

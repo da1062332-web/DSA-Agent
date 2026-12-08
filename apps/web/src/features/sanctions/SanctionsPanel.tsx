@@ -37,6 +37,7 @@ import type {
   VerifyTrancheInput,
   VoidTrancheInput,
 } from './types';
+import { KfsReceiptCard } from './KfsReceiptCard';
 import { PostSanctionTab } from './PostSanctionTab';
 import { RowAction } from '../../shell/RowAction';
 
@@ -617,6 +618,16 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
           )}
         </CardContent>
       </Card>
+
+      {/* Migration 0174: the customer's receipt of the lender's Key Facts Statement. */}
+      {activeSanction && activeSanction.status !== 'CANCELLED' && (
+        <Can
+          action="sanction.record"
+          fallback={<KfsReceiptCard sanctionId={activeSanction.id} canEdit={false} />}
+        >
+          <KfsReceiptCard sanctionId={activeSanction.id} canEdit />
+        </Can>
+      )}
 
       {/* P4-10: everything between the letter and the money — conditions, documents due, mandate, e-signature. */}
       {activeSanction && (

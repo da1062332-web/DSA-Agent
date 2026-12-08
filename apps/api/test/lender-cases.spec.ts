@@ -438,6 +438,26 @@ describe('Module 18 — Lender Cases (MOD-LCS)', () => {
       expect(submitRes.body.error.code).toBe('CONSENT_REQUIRED');
     });
 
+    it('TEST-FDC-001 refuses submission until the customer was shown this lender’s rate and fees (RBI 101N), and changes nothing', async () => {
+      const app = getApp();
+      const createRes = await request(app).post(`/v1/applications/${appId}/lender-cases`).send(validPayload);
+      const caseId = createRes.body.id;
+      await request(app).post(`/v1/lender-cases/${caseId}/package`).send({ freeze: true });
+      applicationPort.feeDisclosures.set(`${appId}:${validPayload.lenderId}`, null);
+
+      const submitRes = await request(app)
+        .post(`/v1/lender-cases/${caseId}/submission`)
+        .send({ channel: 'PORTAL' });
+
+      expect(submitRes.status).toBe(409);
+      expect(submitRes.body.error.code).toBe('INVALID_STATE');
+      expect(submitRes.body.error.details).toEqual([
+        { field: 'feeDisclosure', issue: 'FEE_DISCLOSURE_MISSING' },
+      ]);
+      expect(repository.dataSharingRecords.size).toBe(0);
+      expect(applicationPort.applications.get(`${tenantA}:${appId}`)?.status).not.toBe('SUBMITTED');
+    });
+
     it('rejects submission when caller lacks lender_case.submit permission with 403 FORBIDDEN', async () => {
       const app = getApp();
       const createRes = await request(app).post(`/v1/applications/${appId}/lender-cases`).send(validPayload);

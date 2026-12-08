@@ -339,6 +339,15 @@ export const ROLE_GRANTS_M172: Record<string, string[]> = {
   'ROLE-ORG-OWNER': ['partner_portal.manage', 'partner_signup.approve'],
 };
 
+// What migration M-175 (owner decision 2026-12-08, Step 6 of the RBI readiness plan) grants: the owner, loan operations and the branch
+// manager record a customer's consent (a verification check needs one), and loan operations reads the customer it records it for.
+// TEST-PERM-M175 compares this list with the migration, verify and rollback.
+export const ROLE_GRANTS_M175: Record<string, string[]> = {
+  'ROLE-ORG-OWNER': ['consent.record'],
+  'ROLE-LOAN-OPS': ['consent.record', 'customer.read'],
+  'ROLE-BRANCH-MGR': ['consent.record'],
+};
+
 // What migration M-161 (manual test re-test 7 of 2026-12-03, DEF-22, owner Prathamesh) grants: message.send, the list of M-045. M-006 and
 // M-045 granted it only to the roles of the tenants that existed when they ran, and this seed never had it, so a tenant provisioned from it
 // had no Dispatch Message button. A test compares this list with the migration's rows and with tools/sql/0161/verify.sql (TEST-PERM-M161).
@@ -476,6 +485,7 @@ export const ROLES: RoleSeed[] = BASE_ROLES.map((r) => ({
       ...(ROLE_GRANTS_M168[r.code] ?? []),
       ...(ROLE_GRANTS_M170[r.code] ?? []),
       ...(ROLE_GRANTS_M172[r.code] ?? []),
+      ...(ROLE_GRANTS_M175[r.code] ?? []),
     ]),
   ]
     .filter((p) => !(ROLE_GRANT_TRIMS[r.code] ?? []).includes(p))

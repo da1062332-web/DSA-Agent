@@ -667,6 +667,15 @@ export function registerDocumentRoutes(router: Router, deps: ApiDeps): void {
             );
           }
           const accepted = input.decision === 'ACCEPT';
+          // Maker-checker (SOD): whoever uploaded a version cannot also accept it. Rejecting one's own upload is allowed (it only sends
+          // the item back). A customer, connector or partner upload was never by a staff reviewer, so this never blocks those.
+          if (accepted && String(v.uploaded_by) === ctx.principal.id) {
+            throw AppError.of(
+              'SOD_VIOLATION',
+              'You uploaded this document, so another person must accept it.',
+              [{ field: 'decision', issue: 'UPLOADER_CANNOT_ACCEPT' }],
+            );
+          }
           await sql`
             insert into document_review (id, tenant_id, version_id, decision, reason_code, comment, valid_until, reviewer_id)
             values (${deps.ids.next('drv')}, ${ctx.principal.tenantId}, ${String(v.id)}, ${input.decision},

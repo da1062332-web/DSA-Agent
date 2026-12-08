@@ -122,3 +122,11 @@ export const DecidePartnerSignupSchema = z.discriminatedUnion('decision', [
     .strict(),
 ]);
 export type DecidePartnerSignupInput = z.infer<typeof DecidePartnerSignupSchema>;
+
+/** GET /portal/v1/referral-link: the partner's own link for customers. `path` is the web path; the page adds the site address. */
+export const PartnerReferralLinkSchema = z.object({
+  path: z.string(),
+  active: z.boolean(),
+  submissions: z.number().int().nonnegative(),
+});
+export type PartnerReferralLink = z.infer<typeof PartnerReferralLinkSchema>;

@@ -40,6 +40,7 @@ import { checkConsent, fetchDataSharingRecords, fetchPrivacyStats } from './api'
 import { ApplicationSelect, CustomerSelect, LeadSelect } from '../../shell/selectors';
 import { ApplicationName, LenderName, displayEmail, displayMobile, displayPan } from '../../shell/display';
 import { containsAadhaar } from '@dsa/contracts';
+import { DataBreachesTab } from './DataBreachesTab';
 
 const KNOWN_FIELD_LABELS: Record<string, string> = {
   name: 'Full Name',
@@ -350,6 +351,7 @@ export function PrivacyDashboard(): React.ReactElement {
           <Tab label="Data Classification & Masking" id="tab-masking" />
           <Tab label="Retention (OD-008)" id="tab-retention" />
           <Tab label="Data-Principal Rights (DSR)" id="tab-dsr" />
+          <Tab label="Data Breaches (DPDP)" id="tab-breaches" />
         </Tabs>
 
         {/* TAB 0: Data Sharing Inventory */}
@@ -991,6 +993,9 @@ export function PrivacyDashboard(): React.ReactElement {
         )}
 
         {/* TAB 4: Data-Principal Rights (DSR) */}
+        {/* TAB 5: DPDP personal data breach register (migration 0176) */}
+        {activeTab === 5 && <DataBreachesTab />}
+
         {activeTab === 4 && (
           <Box sx={{ p: 3 }}>
             <Box sx={{ mb: 3 }}>

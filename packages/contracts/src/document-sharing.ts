@@ -70,6 +70,8 @@ export const PublicUploadLinkStatusSchema = z.object({
   expiresAt: z.string(),
   otpRequired: z.boolean(),
   maskedContact: z.string(),
+  /** The DSA's business name, so the customer knows who asked for the documents (RBI 101O). Added 2026-12-08 (additive, Contracts §15). */
+  businessName: z.string().nullable().optional(),
   requestedItems: z.array(
     z.object({
       checklistItemId: z.string(),

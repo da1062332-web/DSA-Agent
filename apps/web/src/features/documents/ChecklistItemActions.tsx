@@ -192,6 +192,11 @@ export function ChecklistItemActions({ item }: { item: ChecklistItem }) {
   );
 }
 
+/** Whether the signed-in user uploaded this version (maker-checker: they may not accept it). Unknown either way reads as not. */
+export function isOwnUpload(version: { uploadedBy: string } | undefined, meId: string | undefined): boolean {
+  return Boolean(version && meId && version.uploadedBy === meId);
+}
+
 /** Accept or reject the current version (API-DOC-006). A rejection needs a reason code, which the checklist then shows. */
 function ReviewDialog({
   item,
@@ -207,6 +212,9 @@ function ReviewDialog({
     queryFn: () => getDocument(item.documentId!),
   });
   const version = doc.data ? currentVersion(doc.data) : undefined;
+  // Maker-checker: the person who uploaded a version cannot accept it (the API refuses with SOD_VIOLATION). Rejecting is still allowed.
+  const me = useMe();
+  const ownUpload = isOwnUpload(version, me.data?.id);
   const [reasonCode, setReasonCode] = useState<(typeof DOCUMENT_REJECT_REASONS)[number] | ''>('');
   const [comment, setComment] = useState('');
   const [validUntil, setValidUntil] = useState('');
@@ -242,6 +250,11 @@ function ReviewDialog({
             <DialogContentText>
               Open it, check it against the checklist, then accept or reject it.
             </DialogContentText>
+            {ownUpload && (
+              <Alert severity="info" data-testid="documents.review-dialog.own-upload">
+                You uploaded this document, so another person must accept it. You can still reject it.
+              </Alert>
+            )}
             <DocumentVersionPanel documentId={item.documentId!} applicationId={item.applicationId} />
             <Button
               variant="outlined"
@@ -303,7 +316,7 @@ function ReviewDialog({
         <Button
           color="success"
           variant="contained"
-          disabled={!version || review.isPending}
+          disabled={!version || ownUpload || review.isPending}
           onClick={() => review.mutate('ACCEPT')}
           data-testid="documents.review-dialog.accept"
         >

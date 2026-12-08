@@ -146,6 +146,14 @@ export function createRouter(
     res.json(resource);
   });
 
+  // GET /v1/leads/:id/consents — the lead's consents, newest first (Step 6, 2026-12-08)
+  router.get('/leads/:id/consents', async (req: Request, res: Response) => {
+    const ctx = getRequestContext(req);
+    const id = extractParamId(req);
+    const result = await deps.txRunner.withTenantTx(ctx, async (tx) => service.listLeadConsents(tx, ctx, id));
+    res.json(result);
+  });
+
   // API-LEAD-004: PATCH /v1/leads/:id — Update Lead
   router.patch('/leads/:id', async (req: Request, res: Response) => {
     const ctx = getRequestContext(req);

@@ -23,6 +23,8 @@ export function portalSectionOf(method: string, path: string): PartnerPortalSect
   if (/^\/referrals\/[^/]+\/documents(\/|$)/.test(p)) return 'documentUpload';
   if (/^\/(upload-intents|document-files|applications)(\/|$)/.test(p)) return 'documentUpload';
   if (p === '/referrals/consent-otp') return 'submitLeads';
+  // A partner's own referral link and QR code belong with referring customers.
+  if (p === '/referral-link') return 'submitLeads';
   if (p === '/referrals') return m === 'POST' ? 'submitLeads' : 'trackCases';
   if (/^\/referrals\/[^/]+$/.test(p)) return 'trackCases';
   if (p === '/statements') return 'earnings';
