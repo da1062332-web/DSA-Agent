@@ -1425,7 +1425,12 @@ export function ConnectorPage() {
               </Button>
             </Can>
             <Can action="connector.manage">
-              <Button variant="contained" color="primary" onClick={openCreate} sx={{ fontWeight: 600, px: 3 }}>
+              <Button
+                variant="contained"
+                color="primary"
+                onClick={openCreate}
+                sx={{ fontWeight: 600, px: 3 }}
+              >
                 + Add Connector
               </Button>
             </Can>
@@ -1450,7 +1455,11 @@ export function ConnectorPage() {
             <Tab value={2} label={`Disputes & Duplicate Referrals (${disputesQuery.data?.length || 0})`} />
           )}
           {canSeeSignups && (
-            <Tab value={3} label={`Sign-ups (${pendingSignups.data?.data.length ?? 0})`} data-testid="con.tab-signups" />
+            <Tab
+              value={3}
+              label={`Sign-ups (${pendingSignups.data?.data.length ?? 0})`}
+              data-testid="con.tab-signups"
+            />
           )}
         </Tabs>
       </Paper>

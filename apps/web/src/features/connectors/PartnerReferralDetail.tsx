@@ -34,7 +34,13 @@ const UPLOAD_STAGE_LABEL: Record<PartnerUploadStage, string> = {
 };
 
 /** `documentsOn` is the DSA owner's "document upload" switch (F-09): when it is off the documents are neither asked for nor shown. */
-export function PartnerReferralDetail({ leadId, documentsOn = true }: { leadId: string; documentsOn?: boolean }) {
+export function PartnerReferralDetail({
+  leadId,
+  documentsOn = true,
+}: {
+  leadId: string;
+  documentsOn?: boolean;
+}) {
   const queryClient = useQueryClient();
   const [uploads, setUploads] = useState<Record<string, { stage: PartnerUploadStage; message?: string }>>({});
 
@@ -96,95 +102,95 @@ export function PartnerReferralDetail({ leadId, documentsOn = true }: { leadId: 
       </Box>
 
       {documentsOn && (
-      <Box>
-        <Typography variant="subtitle2" fontWeight={700} gutterBottom>
-          Documents requested
-        </Typography>
-        {documents.isLoading && <CircularProgress size={24} />}
-        {documents.isError && <Alert severity="error">{errorText(documents.error)}</Alert>}
-        {docs && !docs.uploadAvailable && unavailable && (
-          <Alert severity="info" sx={{ mb: 2 }}>
-            {unavailable}
-          </Alert>
-        )}
-        {docs && docs.items.length === 0 && !unavailable && (
-          <Typography variant="body2" color="text.secondary">
-            No documents are requested for this referral.
+        <Box>
+          <Typography variant="subtitle2" fontWeight={700} gutterBottom>
+            Documents requested
           </Typography>
-        )}
-        <Stack spacing={1.5}>
-          {docs?.items.map((doc) => {
-            const upload = uploads[doc.checklistItemId];
-            const canSend =
-              !!docs.uploadAvailable &&
-              doc.actionRequired &&
-              upload?.stage !== 'UPLOADING' &&
-              upload?.stage !== 'SCANNING';
-            return (
-              <Box
-                key={doc.checklistItemId}
-                sx={{ border: 1, borderColor: 'divider', borderRadius: 2, p: 2 }}
-              >
-                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} justifyContent="space-between">
-                  <Box>
-                    <Typography fontWeight={600}>{doc.documentName}</Typography>
-                    <Typography variant="caption" color="text.secondary">
-                      {doc.allowedMime
-                        .map((m) => m.replace('application/', '').replace('image/', '').toUpperCase())
-                        .join(', ')}
-                      {' · up to '}
-                      {Math.round(doc.maxSizeBytes / (1024 * 1024))} MB
-                    </Typography>
-                  </Box>
-                  <Stack direction="row" spacing={1} alignItems="center">
-                    <Chip size="small" label={DOCUMENT_STATUS_LABEL[doc.status]} variant="outlined" />
-                    {upload && (
-                      <Chip
-                        size="small"
-                        color={
-                          upload.stage === 'ACCEPTED'
-                            ? 'success'
-                            : upload.stage === 'NOT_ACCEPTED' || upload.stage === 'FAILED'
-                              ? 'error'
-                              : 'default'
-                        }
-                        label={UPLOAD_STAGE_LABEL[upload.stage]}
-                      />
-                    )}
-                    {canSend && (
-                      <Button
-                        component="label"
-                        size="small"
-                        variant="contained"
-                        data-testid={`cpt.doc.send.${doc.checklistItemId}`}
-                      >
-                        {upload?.stage === 'NOT_ACCEPTED' || upload?.stage === 'FAILED'
-                          ? 'Send again'
-                          : 'Send file'}
-                        <input
-                          type="file"
-                          hidden
-                          accept={doc.allowedMime.join(',')}
-                          onChange={(e) => {
-                            const file = e.target.files?.[0];
-                            e.target.value = '';
-                            if (file) void send(doc, file);
-                          }}
+          {documents.isLoading && <CircularProgress size={24} />}
+          {documents.isError && <Alert severity="error">{errorText(documents.error)}</Alert>}
+          {docs && !docs.uploadAvailable && unavailable && (
+            <Alert severity="info" sx={{ mb: 2 }}>
+              {unavailable}
+            </Alert>
+          )}
+          {docs && docs.items.length === 0 && !unavailable && (
+            <Typography variant="body2" color="text.secondary">
+              No documents are requested for this referral.
+            </Typography>
+          )}
+          <Stack spacing={1.5}>
+            {docs?.items.map((doc) => {
+              const upload = uploads[doc.checklistItemId];
+              const canSend =
+                !!docs.uploadAvailable &&
+                doc.actionRequired &&
+                upload?.stage !== 'UPLOADING' &&
+                upload?.stage !== 'SCANNING';
+              return (
+                <Box
+                  key={doc.checklistItemId}
+                  sx={{ border: 1, borderColor: 'divider', borderRadius: 2, p: 2 }}
+                >
+                  <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} justifyContent="space-between">
+                    <Box>
+                      <Typography fontWeight={600}>{doc.documentName}</Typography>
+                      <Typography variant="caption" color="text.secondary">
+                        {doc.allowedMime
+                          .map((m) => m.replace('application/', '').replace('image/', '').toUpperCase())
+                          .join(', ')}
+                        {' · up to '}
+                        {Math.round(doc.maxSizeBytes / (1024 * 1024))} MB
+                      </Typography>
+                    </Box>
+                    <Stack direction="row" spacing={1} alignItems="center">
+                      <Chip size="small" label={DOCUMENT_STATUS_LABEL[doc.status]} variant="outlined" />
+                      {upload && (
+                        <Chip
+                          size="small"
+                          color={
+                            upload.stage === 'ACCEPTED'
+                              ? 'success'
+                              : upload.stage === 'NOT_ACCEPTED' || upload.stage === 'FAILED'
+                                ? 'error'
+                                : 'default'
+                          }
+                          label={UPLOAD_STAGE_LABEL[upload.stage]}
                         />
-                      </Button>
-                    )}
+                      )}
+                      {canSend && (
+                        <Button
+                          component="label"
+                          size="small"
+                          variant="contained"
+                          data-testid={`cpt.doc.send.${doc.checklistItemId}`}
+                        >
+                          {upload?.stage === 'NOT_ACCEPTED' || upload?.stage === 'FAILED'
+                            ? 'Send again'
+                            : 'Send file'}
+                          <input
+                            type="file"
+                            hidden
+                            accept={doc.allowedMime.join(',')}
+                            onChange={(e) => {
+                              const file = e.target.files?.[0];
+                              e.target.value = '';
+                              if (file) void send(doc, file);
+                            }}
+                          />
+                        </Button>
+                      )}
+                    </Stack>
                   </Stack>
-                </Stack>
-                {upload?.message && (
-                  <Typography variant="body2" color="error" sx={{ mt: 1 }}>
-                    {upload.message}
-                  </Typography>
-                )}
-              </Box>
-            );
-          })}
-        </Stack>
-      </Box>
+                  {upload?.message && (
+                    <Typography variant="body2" color="error" sx={{ mt: 1 }}>
+                      {upload.message}
+                    </Typography>
+                  )}
+                </Box>
+              );
+            })}
+          </Stack>
+        </Box>
       )}
     </Stack>
   );

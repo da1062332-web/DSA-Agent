@@ -160,12 +160,17 @@ async function seedTenant(admin: pg.Client, s: string): Promise<TenantFixture> {
   }
   // F-09: a tenant made after migration 0172 has the partner portal OFF until its owner switches it on. The fixture is the state of a tenant
   // that existed before it: the portal on with every section on, so the portal routes under test are reachable. Tests of the switch itself
-  // change this row.
-  await q(
-    `insert into app.partner_portal_setting (tenant_id, enabled, sections, updated_by)
-           values ($1, true, '{"submitLeads": true, "trackCases": true, "earnings": true, "rateCard": true, "disputes": true, "payoutRequests": true, "documentUpload": true, "selfSignUp": true}'::jsonb, 'iso')`,
-    [f.tenantId],
-  );
+  // change this row. A migration rehearsal (migration-NNNN.int.spec.ts) runs the harness on a database stopped before 0172, where the
+  // table does not exist yet: the row is then skipped, as it would be on a database of that age. The check is a separate query because
+  // Postgres resolves an INSERT's table before it evaluates any WHERE.
+  const portalTable = (await admin.query(`select to_regclass('app.partner_portal_setting') is not null as present`)).rows[0];
+  if (portalTable?.present) {
+    await q(
+      `insert into app.partner_portal_setting (tenant_id, enabled, sections, updated_by)
+             values ($1, true, '{"submitLeads": true, "trackCases": true, "earnings": true, "rateCard": true, "disputes": true, "payoutRequests": true, "documentUpload": true, "selfSignUp": true}'::jsonb, 'iso')`,
+      [f.tenantId],
+    );
+  }
   await q(
     `insert into app.organisation (id, tenant_id, legal_name, constitution, created_by, updated_by)
            values ($1, $2, 'Same Name Pvt Ltd', 'PVT_LTD', 'iso', 'iso')`,
