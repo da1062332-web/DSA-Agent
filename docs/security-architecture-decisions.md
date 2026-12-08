@@ -56,7 +56,7 @@
 
 ## 4. Submodule SUB-SEC.04: KMS & Envelope Encryption (TASK-421)
 
-### Status: AES-256-GCM Verified; Cloud KMS Provisioning Deferred (BLOCKED)
+### Status: AES-256-GCM Verified; Key Rotation Mechanism Implemented; Cloud KMS Provisioning and Integration Deferred (BLOCKED)
 
 #### Cryptographic Verification:
 
@@ -68,12 +68,21 @@
 
 - **Interface & Implementations (`apps/api/src/modules/security/kms.ts`):**
   - `KmsPort`: Defines `generateDataKey` and `decryptDataKey` contracts.
-  - `MasterKeyKmsPort`: Cryptographic Master Key Encryption Key (KEK) adapter. Derives tenant-isolated KEKs via HKDF (SHA-256) and wraps/unwraps per-record Data Encryption Keys (DEKs) using AES-256-GCM.
-  - `createKmsPortFromEnv`: Auto-activates `MasterKeyKmsPort` when `KMS_MASTER_KEY` / `AWS_KMS_KEY_ARN` is configured; otherwise maintains strict `DeferredKmsPort` fail-closed protection.
-- **Envelope Encryption:** `EnvelopeEncryptionService` generates per-tenant DEKs wrapped by the Cloud KMS master Key Encryption Key (KEK), with zero-fill memory sanitation of plaintext keys upon completion.
+  - `MasterKeyKmsPort`: Cryptographic Master Key Encryption Key (KEK) adapter. Derives tenant-isolated KEKs via HKDF (SHA-256), with the tenant id as the HKDF salt, and wraps/unwraps per-record Data Encryption Keys (DEKs) using AES-256-GCM. A master key supplied as 64 hex characters is used as raw key material; anything else is treated as a passphrase and must meet `SECRET_MIN_LENGTH` (`src/secrets.ts`), because SHA-256 would otherwise stretch an arbitrarily weak string into a well-formed 256-bit key.
+  - `createKmsPortFromEnv`: Activates `MasterKeyKmsPort` when `KMS_MASTER_KEY` is set, honouring `KMS_KEY_VERSION`; otherwise maintains strict `DeferredKmsPort` fail-closed protection. `AWS_KMS_KEY_ARN` is **not** read by this factory — setting it alone leaves the deferred, fail-closed port in place. An AWS KMS adapter requires the AWS SDK, which is not a dependency of this workspace.
+- **Envelope Encryption:** `EnvelopeEncryptionService` generates a fresh per-record DEK on every `encrypt` call, wrapped by the tenant KEK, with zero-fill memory sanitation of the plaintext key on both the success and the failure path.
+- **Key Rotation Mechanism (implemented):** the key version is part of the HKDF info string, so each version yields distinct key material from the same master key. `'kek-v1'` is pinned to the original literal info string, so any DEK wrapped before versioning existed still unwraps to the same bytes. `decryptDataKey` derives from the version recorded on the envelope rather than the port's current configuration, so moving `KMS_KEY_VERSION` forward wraps new envelopes under the new version while existing envelopes keep opening under theirs. Presenting an envelope under the wrong version fails the GCM tag check instead of returning wrong key bytes. Before this change the version was recorded on the envelope and passed to `decryptDataKey` but ignored during derivation, so bumping `KMS_KEY_VERSION` relabelled envelopes without changing any key material.
 - **Cloud KMS Provisioning Policy Blueprint:**
   - Root Key: Symmetric 256-bit AES-GCM Key in AWS KMS (`arn:aws:kms:ap-south-1:<account>:key/<key-id>`) with annual rotation enabled.
   - IAM Policy: Restricted `kms:GenerateDataKey` and `kms:Decrypt` actions bound to the DSA CRM ECS task role, with `kms:EncryptionContext:TenantId` boundary enforcement.
+
+#### What is still missing before envelope encryption can be used in production (BLOCKED):
+
+The cryptography is complete and tested. Three things are outstanding, and none of them can be settled inside the codebase:
+
+1. **A provisioned master key.** `KMS_MASTER_KEY` appears in no `.env`, no `.env.example` and no config file, and is deliberately absent from `PRODUCTION_SECRET_VARIABLES`, because listing it there would make the API refuse to start in every environment that does not yet set it. **Needed:** a key provisioned per the blueprint above and a decision on whether it becomes a required production secret.
+2. **A storage format.** No table in the 137 migrations has a column for `encryptedDataKey`, `iv`, `tag` or `keyVersion`, so an `EncryptedEnvelope` currently has nowhere to be persisted. **Needed:** a migration, which cannot be written until item 3 is decided.
+3. **A chosen target field.** `EnvelopeEncryptionService` has no production caller. Which field moves from direct AES-256-GCM to envelope encryption is a data-classification decision, not a code change. **Needed:** an owner decision naming the field(s). Note that the two fields already encrypted at rest — customer identity (`identity-crypto.ts`) and the payout payment reference (`finance/crypto.ts`) — bind their ciphertext to a record with AAD. `EnvelopeEncryptionService` takes no AAD, so whichever field is chosen also needs a decision on whether the encryption context is the tenant alone (as `kms:EncryptionContext:TenantId` in the blueprint implies, and as the HKDF salt already provides at the KEK layer) or the tenant plus the record.
 
 ---
 
