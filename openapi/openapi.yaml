@@ -7917,6 +7917,35 @@ paths:
                 additionalProperties: {}
         "409":
           description: VERSION_CONFLICT
+  /v1/leads/{id}/consents:
+    get:
+      operationId: API-LEAD-CONSENTS-001
+      summary: The lead's consents, newest first (lead.read, within scope)
+      tags:
+        - MOD-LEAD Leads
+      parameters:
+        - schema:
+            type: string
+          required: true
+          name: id
+          in: path
+      responses:
+        "200":
+          description: The lead consents ({ data })
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: {}
+                required:
+                  - data
+        "404":
+          description: Lead not found or outside authorized scope
   /v1/leads/{id}/transitions:
     post:
       operationId: API-LEAD-005
