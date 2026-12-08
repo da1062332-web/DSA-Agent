@@ -158,7 +158,8 @@ describe('Module 39 — Security Enhancements (TASK-421)', () => {
       const { encryptedDataKey, keyVersion } = await kms.generateDataKey(tenantA);
 
       const tampered = Buffer.from(encryptedDataKey);
-      tampered[tampered.length - 1] ^= 0xff;
+      const last = tampered.length - 1;
+      tampered[last] = (tampered[last] ?? 0) ^ 0xff;
       await expect(kms.decryptDataKey(tenantA, tampered, keyVersion)).rejects.toThrow(
         /Unsupported state or unable to authenticate data/,
       );
