@@ -17,6 +17,7 @@ import { SqlSanctionRepository, type SanctionRepository } from './repository';
 import { SanctionService } from './service';
 import { ensureOverdueSweepScheduled } from './post-sanction-job';
 import { SqlPostSanctionRepository } from './post-sanction-repository';
+import { registerKfsReceiptRoutes } from './kfs-receipts';
 import { registerPostSanctionRoutes } from './post-sanction-router';
 import { PostSanctionService } from './post-sanction-service';
 
@@ -57,6 +58,9 @@ export function createRouter(deps: ApiDeps): Router {
       scheduleSweep: (tx, tenantId) => ensureOverdueSweepScheduled(tx, tenantId, deps),
     }),
   );
+
+  // RBI KFS (migration 0174): the customer's receipt of the lender's Key Facts Statement.
+  registerKfsReceiptRoutes(router, deps);
 
   // API-SND-001: Record or Revise Sanction
   router.post('/lender-cases/:id/sanctions', async (req: Request, res: Response, next) => {

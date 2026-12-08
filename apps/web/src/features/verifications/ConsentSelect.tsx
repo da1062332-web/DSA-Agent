@@ -1,7 +1,7 @@
 // apps/web/src/features/verifications/ConsentSelect.tsx — DEF-26. Chooses the consent that backs a verification from the consents the
 // customer gave, instead of a typed consent record id that no screen shows. Used by "Run a provider check" and "Perform verification check".
-// For a loan application the consents are its customer's (the server checks the same). Leads have no consent list in the API yet, so a lead
-// keeps the typed id; so does a person whose consents cannot be read, so the form is never blocked by the picker.
+// For a loan application the consents are its customer's (the server checks the same). A lead's consents come from GET /v1/leads/{id}/consents
+// (Step 6, 2026-12-08). A person whose consents cannot be read keeps the typed id, so the form is never blocked by the picker.
 import React, { useEffect, useMemo, useRef } from 'react';
 import { Link as RouterLink, useInRouterContext } from 'react-router-dom';
 import { Link, MenuItem, TextField } from '@mui/material';
@@ -9,6 +9,7 @@ import { useQuery } from '@tanstack/react-query';
 import type { VerificationSubjectType } from '@dsa/contracts';
 import { ApiError, apiFetch } from '../../api/client';
 import { getCustomerConsents } from '../customers/api';
+import type { ConsentResource } from '../customers/types';
 import {
   RECORD_CONNECTOR_CONSENT_PATH,
   SUBJECT_WORDS,
@@ -60,6 +61,14 @@ export function ConsentSelect(props: ConsentSelectProps) {
   const customerId =
     !complete || isLead ? null : subjectType === 'CUSTOMER' ? id : (application.data?.customerId ?? null);
 
+  // A lead's own consents (GET /v1/leads/{id}/consents; recorded when the lead is captured).
+  const leadConsents = useQuery({
+    queryKey: ['lead-consents', id],
+    queryFn: async () =>
+      (await apiFetch<{ data: ConsentResource[] }>(`/v1/leads/${encodeURIComponent(id)}/consents`)).data,
+    enabled: complete && isLead,
+    retry: false,
+  });
   const customerConsents = useQuery({
     queryKey: ['customer-consents', customerId],
     queryFn: () => getCustomerConsents(customerId as string),
@@ -83,20 +92,22 @@ export function ConsentSelect(props: ConsentSelectProps) {
     enabled: complete && isConnector,
     retry: false,
   });
-  const consents = isConnector ? connectorConsent : customerConsents;
+  const consents = isConnector ? connectorConsent : isLead ? leadConsents : customerConsents;
   const consentList = isConnector
     ? connectorConsent.data
       ? [connectorConsentAsConsent(connectorConsent.data)]
       : []
-    : customerConsents.data;
-  const ownerId = isConnector ? (complete ? id : null) : customerId;
+    : isLead
+      ? leadConsents.data
+      : customerConsents.data;
+  const ownerId = isConnector || isLead ? (complete ? id : null) : customerId;
   const options = useMemo(
     () => (consents.isSuccess ? usableVerificationConsents(consentList, new Date()) : []),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [consents.isSuccess, consents.data],
   );
 
-  // A consent belongs to one subject, so a new kind of subject starts with no consent (also for a lead, whose id is typed).
+  // A consent belongs to one subject, so a new kind of subject starts with no consent.
   const lastType = useRef(subjectType);
   useEffect(() => {
     if (lastType.current === subjectType) return;
@@ -107,7 +118,7 @@ export function ConsentSelect(props: ConsentSelectProps) {
   // Keep the chosen consent in step with the subject: one consent on offer is chosen for the person, and a consent of another subject
   // (left over after the id was changed) is dropped.
   useEffect(() => {
-    if (isLead || disabled) return;
+    if (disabled) return;
     if (!ownerId) {
       if (value && !complete) onChange('');
       return;
@@ -115,13 +126,12 @@ export function ConsentSelect(props: ConsentSelectProps) {
     if (!consents.isSuccess) return;
     const next = pickConsent(options, value);
     if (next !== value) onChange(next);
-  }, [isLead, disabled, ownerId, complete, consents.isSuccess, options, value, onChange]);
+  }, [disabled, ownerId, complete, consents.isSuccess, options, value, onChange]);
 
   const unreadable = consents.isError || (subjectType === 'LOAN_APPLICATION' && application.isError);
-  if (isLead || unreadable) {
-    const guidance = isLead
-      ? "Leads' consents cannot be listed here yet. Paste the consent record id (cnst_…)."
-      : subjectType === 'LOAN_APPLICATION' && application.isError
+  if (unreadable) {
+    const guidance =
+      subjectType === 'LOAN_APPLICATION' && application.isError
         ? 'This loan application could not be found. Check the id, or paste the consent record id (cnst_…).'
         : 'The consents could not be loaded. Paste the consent record id (cnst_…).';
     return (
@@ -144,6 +154,8 @@ export function ConsentSelect(props: ConsentSelectProps) {
 
   const recordLink = isConnector ? (
     <RecordLink to={RECORD_CONNECTOR_CONSENT_PATH} words="Record it on the connector's Verification tab" />
+  ) : isLead ? (
+    <RecordLink to={`/leads/${encodeURIComponent(id)}`} words="Open the lead" />
   ) : (
     <RecordLink
       to={recordVerificationConsentPath(ownerId ?? '')}

@@ -464,11 +464,20 @@ export class DocumentSharingService {
       ];
     });
 
+    // RBI 101O: the page names the DSA that asked for the documents (the tenant's legal name). Not customer data.
+    const businessName = await this.deps.txRunner.withTenantTx(tenantCtx, async (tx) => {
+      const r = await sql<{
+        legal_name: string;
+      }>`select legal_name from app.tenant where id = ${link.tenant_id}`.execute(tx);
+      return r.rows[0]?.legal_name ?? null;
+    });
+
     return {
       status: link.otp_required ? 'PENDING_OTP' : 'READY_FOR_UPLOAD',
       expiresAt: new Date(link.expires_at).toISOString(),
       otpRequired: link.otp_required,
       maskedContact: link.recipient_contact_hint ?? 'Registered Contact',
+      businessName,
       requestedItems,
     };
   }

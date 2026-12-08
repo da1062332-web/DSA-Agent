@@ -160,6 +160,16 @@ export interface ApplicationPort {
   /** Inside caller tx. The live insurance lines sold with an application (P4-04, migration 0123), each with the commission category
    *  the commission engine pays it under (INS_CREDIT_LIFE, INS_HEALTH, INS_PROPERTY). Empty for an application not in the tenant.
    *  Added 2026-12-01 (additive and optional, Contracts §15). */
+  /** Inside caller tx. The newest fee and interest disclosure recorded on the application for this lender (RBI 101N, migration
+   *  0174), or null when there is none. Lender cases refuse a submission without one. Added 2026-12-08 (additive and optional,
+   *  Contracts §15). */
+  getFeeDisclosure?(
+    tx: Tx,
+    ctx: RequestContext,
+    applicationId: string,
+    lenderId: string,
+  ): Promise<{ id: string; disclosedAt: string } | null>;
+
   getInsuranceLines?(
     tx: Tx,
     ctx: RequestContext,

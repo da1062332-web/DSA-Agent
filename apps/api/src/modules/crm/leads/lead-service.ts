@@ -16,6 +16,7 @@ import {
   type UserDirectoryPort,
 } from '@dsa/contracts';
 import { ulid } from 'ulid';
+import type { ConsentResource } from '../customers/types';
 import { requestHash } from '@dsa/kernel';
 import { sql } from 'kysely';
 import { getScopeFilter, requireLeadAccess, requirePermission } from './authz-helper';
@@ -729,6 +730,43 @@ export class LeadService {
     return {
       resource: this.toResource(lead),
       etag: `"${lead.lock_version}"`,
+    };
+  }
+
+  /**
+   * GET /v1/leads/{id}/consents (Step 6, 2026-12-08): the consents recorded for a lead, newest first, as GET /v1/customers/{id}/consents
+   * lists a customer's. The verification screen picks a lead's VERIFICATION_CHECK consent from this list instead of a typed id. Needs
+   * lead.read and the lead in the caller's scope (an unknown or out-of-scope lead is 404).
+   */
+  async listLeadConsents(tx: Tx, ctx: RequestContext, id: string): Promise<{ data: ConsentResource[] }> {
+    const lead = await this.deps.repository.findLeadById(tx, ctx.principal.tenantId, id);
+    requireLeadAccess(ctx, 'lead.read', lead);
+    const rows = await this.deps.repository.listConsentsBySubject(
+      tx,
+      ctx.principal.tenantId,
+      'LEAD',
+      lead.id,
+    );
+    return {
+      data: rows.map((r) => ({
+        id: r.id,
+        tenantId: r.tenant_id,
+        subjectType: r.subject_type,
+        subjectId: r.subject_id,
+        purpose: r.purpose,
+        purposeTarget: r.purpose_target,
+        noticeVersion: r.notice_version,
+        channel: r.channel as ConsentResource['channel'],
+        evidenceRef: r.evidence_ref,
+        capturedBy: r.captured_by,
+        capturedAt: new Date(r.captured_at).toISOString(),
+        status: r.status,
+        withdrawnAt: r.withdrawn_at ? new Date(r.withdrawn_at).toISOString() : null,
+        withdrawnBy: r.withdrawn_by ?? null,
+        withdrawalReason: r.withdrawal_reason ?? null,
+        expiresAt: r.expires_at ? new Date(r.expires_at).toISOString() : null,
+        createdAt: new Date(r.created_at ?? r.captured_at).toISOString(),
+      })) as ConsentResource[],
     };
   }
 

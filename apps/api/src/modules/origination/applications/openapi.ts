@@ -25,6 +25,7 @@ import { z, type ZodTypeAny } from 'zod';
 import { registerOperation } from '../../../http/openapi-op';
 import { ChecklistResponseSchema } from './checklist-schemas';
 import { StatusHistoryEntry } from './history';
+import { registerFeeDisclosureOpenApi } from './fee-disclosures-openapi';
 import { registerLenderMatchOpenApi } from './lender-matches-openapi';
 import { registerLenderPackOpenApi } from './lender-pack-openapi';
 import { registerVariantOpenApi } from './variants-openapi';
@@ -68,6 +69,7 @@ const json = (schema: ZodTypeAny) => ({ 'application/json': { schema } });
 
 export function registerOpenApi(registry: OpenAPIRegistry): void {
   registerLenderMatchOpenApi(registry); // P1-04 (Dipanshu)
+  registerFeeDisclosureOpenApi(registry); // RBI 101N (migration 0174)
   registerLenderPackOpenApi(registry); // P2-04 (Dipanshu)
   registerVariantOpenApi(registry); // P4-04 (Dipanshu)
   const tag = ['MOD-APP Loan Applications'];
