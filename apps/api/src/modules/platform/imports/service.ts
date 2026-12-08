@@ -838,12 +838,10 @@ export class ImportService {
       imported_rows: importedCount,
       report_file_key: reportKey,
       // Top 50 errors in jsonb, returned with the batch. The raw value is masked here too (TEST-SECRETS-04).
-      error_summary: errors
-        .slice(0, 50)
-        .map((e) => ({
-          ...e,
-          rawValue: e.rawValue === undefined ? undefined : redactSecrets(String(e.rawValue)),
-        })),
+      error_summary: errors.slice(0, 50).map((e) => ({
+        ...e,
+        rawValue: e.rawValue === undefined ? undefined : redactSecrets(String(e.rawValue)),
+      })),
       committed_at: new Date(),
     });
 

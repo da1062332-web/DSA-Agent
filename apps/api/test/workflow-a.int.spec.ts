@@ -11,6 +11,7 @@ import { ConfiguredTestAdapter } from '../src/modules/crm/messaging/channel-adap
 import { SendEligibilityGuard } from '../src/modules/crm/messaging/send-guard';
 import { MAX_ATTEMPTS, OutboxRelay } from '../src/modules/platform/outbox-relay';
 import { testPrincipal } from './support/fake-auth';
+import { seedFeeDisclosure } from './support/fee-disclosure';
 import { startIsolationEnv, type IsolationEnv } from '../../../tests/isolation/harness';
 
 let env: IsolationEnv;
@@ -243,6 +244,8 @@ describe('TEST-WFA-INT Workflow A with the production wiring', () => {
       expect.objectContaining({ checklistItemId, documentId: 'doc_wfa_int_1', sha256: 'b'.repeat(64) }),
     ]);
 
+    // RBI 101N (migration 0174): the customer was shown this lender's rate and fees before the file goes to it.
+    await seedFeeDisclosure(env.admin, env.A.tenantId, applicationId, LENDER);
     const submitted = await request(app)
       .post(`/v1/lender-cases/${caseId}/submission`)
       .set('Idempotency-Key', key('submit'))

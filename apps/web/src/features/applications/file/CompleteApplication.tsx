@@ -291,14 +291,25 @@ export function CompleteApplication({
           </Alert>
         )}
         <Stack direction="row" spacing={1.5} justifyContent="space-between" alignItems="center">
-          <AppButton
-            variant="outlined"
-            disabled={index === 0 || busy}
-            onClick={() => onStep(index - 1)}
-            dataTestId="application.step-previous"
-          >
-            Previous
-          </AppButton>
+          <Stack direction="row" spacing={1} alignItems="center">
+            <AppButton
+              variant="outlined"
+              disabled={index === 0 || busy}
+              onClick={() => onStep(index - 1)}
+              dataTestId="application.step-previous"
+            >
+              Previous
+            </AppButton>
+            {/* The way out is at the bottom too, where the step's work ends; it saves nothing and does not move the file. */}
+            <AppButton
+              variant="ghost"
+              disabled={busy}
+              onClick={onExit}
+              dataTestId="application.step-overview"
+            >
+              Back to overview
+            </AppButton>
+          </Stack>
           <Typography variant="caption" color="text.secondary" sx={{ display: { xs: 'none', md: 'block' } }}>
             {stage.key === 'review' && autoOn
               ? 'The system checks the file and marks it ready when every check passes; otherwise a reviewer decides.'

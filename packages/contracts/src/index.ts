@@ -24,6 +24,8 @@ export * from './document-sharing';
 export * from './verification';
 export * from './credit-report';
 export * from './connector';
+export * from './disclosure';
+export * from './data-breach';
 export * from './lender-case';
 export * from './lender-mis-mapping';
 export * from './sanction';

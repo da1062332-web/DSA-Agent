@@ -716,13 +716,11 @@ describe('Module 19: Verification API & Integration Tests', () => {
       expect(patched.body.verificationType).toBe('RESIDENCE_FI');
       expect(patched.body.status).toBe('IN_PROGRESS');
 
-      const completed = await request(app)
-        .post(`/v1/verification-requests/${id}/complete`)
-        .send({
-          outcome: 'POSITIVE',
-          findingsSummary: 'Agency confirmed the residence address.',
-          markStatus: 'VERIFIED',
-        });
+      const completed = await request(app).post(`/v1/verification-requests/${id}/complete`).send({
+        outcome: 'POSITIVE',
+        findingsSummary: 'Agency confirmed the residence address.',
+        markStatus: 'VERIFIED',
+      });
       expect(completed.status, JSON.stringify(completed.body)).toBe(200);
       expect(completed.body.status).toBe('VERIFIED');
       expect(completed.body.verificationType).toBe('RESIDENCE_FI');

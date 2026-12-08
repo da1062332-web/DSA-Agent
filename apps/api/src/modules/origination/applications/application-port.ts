@@ -23,6 +23,7 @@ import {
 import { sql } from 'kysely';
 import { CHECKLIST_DONE_STATUSES } from './checklist-schemas';
 import { updateVersioned, type Row } from './db';
+import { newestFeeDisclosure } from './fee-disclosure-query';
 
 export interface ApplicationPortDeps {
   ids: IdGenerator;
@@ -78,6 +79,11 @@ export function createApplicationPort(deps: ApplicationPortDeps): ApplicationPor
             tx,
           );
       return r.rows[0] ? toSummary(r.rows[0]) : null;
+    },
+
+    // RBI 101N (migration 0174): the newest fee disclosure for a lender; lender cases refuse a submission without one.
+    async getFeeDisclosure(tx: Tx, _ctx: RequestContext, applicationId: string, lenderId: string) {
+      return newestFeeDisclosure(tx, applicationId, lenderId);
     },
 
     // P4-04 (Dipanshu): insurance lines for the commission engine.

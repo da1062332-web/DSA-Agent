@@ -18,6 +18,23 @@ export class FakeApplicationPort implements ApplicationPort {
   /** Every roll-up applied, in order, with the tenant it ran in. */
   readonly rollUps: (ApplicationRollUpCommand & { tenantId: string })[] = [];
 
+  /**
+   * Fee disclosures keyed by `${applicationId}:${lenderId}` (RBI 101N). A key that is not set reads as disclosed, so tests that are not
+   * about disclosure need no setup; set a key to null to say the customer was never shown the lender's terms.
+   */
+  readonly feeDisclosures = new Map<string, { id: string; disclosedAt: string } | null>();
+
+  async getFeeDisclosure(
+    _tx: Tx,
+    _ctx: RequestContext,
+    applicationId: string,
+    lenderId: string,
+  ): Promise<{ id: string; disclosedAt: string } | null> {
+    const key = `${applicationId}:${lenderId}`;
+    if (this.feeDisclosures.has(key)) return this.feeDisclosures.get(key) ?? null;
+    return { id: 'fdc_01JZ0000000000000000000000', disclosedAt: '2026-12-01T00:00:00.000Z' };
+  }
+
   seedApplication(tenantId: string, application: ApplicationSummary): void {
     this.applications.set(`${tenantId}:${application.id}`, { ...application });
   }

@@ -24,6 +24,7 @@ import {
 } from '../src/modules/integrations/providers/lender-rest-adapter';
 import { DevelopmentVaultAdapter } from '../src/modules/integrations/vault-port';
 import { globalJobQueue } from '../src/modules/platform/job-queue';
+import { seedFeeDisclosure } from './support/fee-disclosure';
 
 const ids = createIdGenerator();
 const sha = (b: Buffer | Uint8Array) => createHash('sha256').update(b).digest('hex');
@@ -139,6 +140,8 @@ beforeAll(async () => {
     `insert into app.application_party (id, tenant_id, application_id, customer_id, role, party_type, created_by) values ($1, $2, $3, $4, 'PRIMARY', 'INDIVIDUAL', $5)`,
     [party, t.tenantId, S.appId, S.customerId, u],
   );
+  // RBI 101N (migration 0174): the customer was shown this lender's rate and fees, so the case may be submitted.
+  await seedFeeDisclosure(env.admin, t.tenantId, S.appId, S.lenderId);
   for (const [type, bytes] of [
     ['PAN', PAN],
     ['BANK_STATEMENT', BANK],

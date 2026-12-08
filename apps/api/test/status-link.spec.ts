@@ -195,6 +195,8 @@ describe('TEST-STATUS-04 the customer view (GET /public/v1/status/{token})', () 
     expect(res.body.stage).toBe('Under processing');
     expect(res.body.pendingDocuments).toEqual([{ name: 'Salary slip', status: 'PENDING', label: 'Pending' }]);
     expect(res.body.lastUpdated).toBe('2026-11-26');
+    // RBI 101O: the page names the DSA; unknown here, so null rather than a made-up name.
+    expect(res.body).toHaveProperty('businessName', null);
     expect(res.body.progress).toEqual({
       steps: [
         'Application started',
@@ -211,13 +213,14 @@ describe('TEST-STATUS-04 the customer view (GET /public/v1/status/{token})', () 
     expect(audit.map((a) => a.action)).toEqual(['status_link.viewed']);
   });
 
-  it('TEST-STATUS-04 the view carries only stage, pending documents, last update and expiry (no name, mobile, amount or PAN)', async () => {
+  it('TEST-STATUS-04 the view carries only the DSA business name, stage, pending documents, last update and expiry (no customer name, mobile, amount or PAN)', async () => {
     const { auditPort } = sinks();
     const res = await request(appFor(as(TENANT_A), appRepo(), auditPort)).get(
       `/public/v1/status/${issue(TENANT_A, APP)}`,
     );
     expect(Object.keys(res.body).sort()).toEqual([
       'application',
+      'businessName', // the DSA's own legal name (RBI 101O), never the customer's
       'expiresAt',
       'lastUpdated',
       'pendingDocuments',

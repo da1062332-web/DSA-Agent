@@ -1,5 +1,6 @@
 // apps/api/src/modules/origination/lender-cases/service.ts — owner: Dev 4 (MOD-LCS Domain Service)
 import {
+  FEE_DISCLOSURE_MISSING_TEXT,
   AppError,
   isValidLenderCaseTransition,
   type BuildPackageInput,
@@ -133,6 +134,27 @@ export class LenderCaseService {
       throw AppError.of('CONSENT_REQUIRED', 'Active SHARE_WITH_LENDER consent for this lender is required.');
     }
     return active.consentId;
+  }
+
+  /** RBI 101N: a disclosure of this lender's rate and fees is on the application (migration 0174). Fails closed without the port. */
+  private async requireFeeDisclosure(
+    tx: Tx,
+    ctx: RequestContext,
+    applicationId: string,
+    lenderId: string,
+  ): Promise<void> {
+    if (!this.deps.applicationPort?.getFeeDisclosure) {
+      throw AppError.of(
+        'DEPENDENCY_UNAVAILABLE',
+        'The fee disclosure cannot be checked, so the file is not submitted.',
+      );
+    }
+    const disclosure = await this.deps.applicationPort.getFeeDisclosure(tx, ctx, applicationId, lenderId);
+    if (!disclosure) {
+      throw AppError.of('INVALID_STATE', FEE_DISCLOSURE_MISSING_TEXT, [
+        { field: 'feeDisclosure', issue: 'FEE_DISCLOSURE_MISSING' },
+      ]);
+    }
   }
 
   private requirePermission(ctx: RequestContext, code: PermissionCode): void {
@@ -752,6 +774,9 @@ export class LenderCaseService {
 
     // Consent is checked again at submission: it may have been withdrawn since the package was built.
     const consentId = await this.requireShareConsent(tx, app.customer_id, row.lender_id);
+
+    // RBI 101N (from 2027-01-01): the customer must have been shown this lender's rate and fees before the file goes to it.
+    await this.requireFeeDisclosure(tx, ctx, row.application_id, row.lender_id);
 
     // Revalidate lender and empanelment
     const lender = await this.deps.repository.findLender(tx, tenantId, row.lender_id);

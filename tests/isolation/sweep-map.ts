@@ -37,6 +37,7 @@ export const SEGMENT_TABLE: Record<string, string> = {
   contacts: 'customer_contact_point',
   customers: 'customer',
   'data-subject-requests': 'data_subject_request',
+  'data-breaches': 'data_breach', // M-176 DPDP breach register
   'dead-letters': 'wfa_dead_letter',
   'decision-records': 'decision_record',
   disputes: 'dispute',

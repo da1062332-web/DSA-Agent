@@ -74,10 +74,32 @@ describe('DEF-26 the consent picker', () => {
     }
   });
 
-  it('TEST-VER-CONSENT-013 a lead keeps the typed consent id, with a hint, because lead consents cannot be listed yet', () => {
-    const html = render({ subjectType: 'LEAD', subjectId: 'lead_01M92PPD29R7NHV26RQ68VARTE' });
-    expect(html).toContain('Consent record id (cnst_…)');
-    expect(html).toContain('cannot be listed here yet');
+  it('TEST-VER-CONSENT-013 a lead lists its own consents (GET /v1/leads/{id}/consents), and with none links to the lead', () => {
+    const LEAD = 'lead_01M92PPD29R7NHV26RQ68VARTE';
+    const renderLead = (cached: ConsentResource[]) => {
+      const client = new QueryClient();
+      client.setQueryData(['lead-consents', LEAD], cached);
+      return renderToString(
+        <QueryClientProvider client={client}>
+          <MemoryRouter>
+            <ConsentSelect
+              subjectType="LEAD"
+              subjectId={LEAD}
+              value={CONSENT}
+              onChange={() => {}}
+              testId="t.consent"
+            />
+          </MemoryRouter>
+        </QueryClientProvider>,
+      );
+    };
+    const html = renderLead([consent({ subjectType: 'LEAD', subjectId: LEAD })]);
+    expect(html).toContain('Verification consent');
+    expect(html).toContain('Given 4 Dec 2026 · in person');
+    expect(html).not.toContain('Paste the consent record id');
+    const none = renderLead([]);
+    expect(none).toContain('No active consent for verification checks');
+    expect(none).toContain(`/leads/${LEAD}`);
   });
 
   it('TEST-VER-CONSENT-014 a form error replaces the guidance', () => {

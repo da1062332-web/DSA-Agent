@@ -262,7 +262,7 @@ export function rankMatches(
 }
 
 /** A stored run and its results, ranked. Lender and product names and rate bands come from catalogue, through the port. */
-async function loadRun(tx: Tx, port: LenderPolicyPort, run: Row): Promise<LenderMatchRun> {
+export async function loadRun(tx: Tx, port: LenderPolicyPort, run: Row): Promise<LenderMatchRun> {
   const r = await sql<Row>`
     select * from lender_match_result where run_id = ${String(run.id)} order by rank`.execute(tx);
   const labels = await port.describePolicies(
