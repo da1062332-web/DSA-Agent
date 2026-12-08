@@ -43,7 +43,6 @@ export function ApplicationDetailPage() {
   const { id } = useParams();
   const me = useMe();
   const [params, setParams] = useSearchParams();
-  const canUpdate = hasPermission(me.data, 'application.update');
   const app = useResource<Application>(id ? `/v1/applications/${id}` : null);
   const history = useLookup<StatusHistoryEntry>(id ? `/v1/applications/${id}/status-history` : '', {}, !!id);
 
@@ -138,7 +137,8 @@ export function ApplicationDetailPage() {
         <Box sx={{ display: 'flex', '& > *': { flex: 1, m: 0 } }}>
           <StatusLinkCard applicationId={a.id} />
         </Box>
-        <HoldCard app={a} canHoldNow={canUpdate && canHold(a.status)} />
+        {/* TC-WF3-010: a hold is a manager action (application.hold), not a file-edit action. */}
+        <HoldCard app={a} canHoldNow={hasPermission(me.data, 'application.hold') && canHold(a.status)} />
       </Box>
       {/* P4-15: the bank-statement analysis of the file. */}
       <Box sx={{ mt: 2.5 }}>

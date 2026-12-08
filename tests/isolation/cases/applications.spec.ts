@@ -27,7 +27,7 @@ afterAll(async () => {
   await env?.stop();
 });
 
-const APP_CODES: PermissionCode[] = ['application.read', 'application.update'];
+const APP_CODES: PermissionCode[] = ['application.read', 'application.update', 'application.hold'];
 
 describe('TEST-SEC-001 origination/applications: tenants never cross', () => {
   it('API-APP-002 API-APP-003: tenant B cannot list or read tenant A applications', async () => {
@@ -180,6 +180,7 @@ describe('TEST-SEC-001 origination/applications: create, parties, owners, checkl
     'application.cancel',
     'application.withdraw',
     'application.reopen',
+    'application.hold',
     'application.assign',
     'document.waive',
   ];
