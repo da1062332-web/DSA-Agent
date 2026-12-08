@@ -158,7 +158,19 @@ describe('TEST-DOC-INT documents', () => {
   });
 
   it('TEST-DOC-INT-03 a reviewer accepts the version; the checklist item follows; a second review is refused', async () => {
-    const app = env.appAs(env.A, STAFF);
+    // Maker-checker: the uploader (user 0) cannot accept its own upload; nothing changes.
+    const own = await request(env.appAs(env.A, STAFF))
+      .post(`/v1/document-versions/${versionId}/reviews`)
+      .set('Idempotency-Key', key('review-own'))
+      .send({ decision: 'ACCEPT', validUntil: '2030-12-31' });
+    expect(own.status, JSON.stringify(own.body)).toBe(403);
+    expect(own.body.error.code).toBe('SOD_VIOLATION');
+    expect(own.body.error.details).toEqual([{ field: 'decision', issue: 'UPLOADER_CANNOT_ACCEPT' }]);
+    const untouched = await env.admin.query(`select status from app.checklist_item where id = $1`, [ITEM]);
+    expect(untouched.rows[0].status).not.toBe('ACCEPTED');
+
+    // A second person (user 1) accepts it.
+    const app = env.appAs(env.A, STAFF, 1);
     const review = await request(app)
       .post(`/v1/document-versions/${versionId}/reviews`)
       .set('Idempotency-Key', key('review'))
@@ -168,7 +180,7 @@ describe('TEST-DOC-INT documents', () => {
     const item = await env.admin.query(`select status, reviewed_by from app.checklist_item where id = $1`, [
       ITEM,
     ]);
-    expect(item.rows[0]).toEqual({ status: 'ACCEPTED', reviewed_by: env.A.userIds[0] });
+    expect(item.rows[0]).toEqual({ status: 'ACCEPTED', reviewed_by: env.A.userIds[1] });
     const again = await request(app)
       .post(`/v1/document-versions/${versionId}/reviews`)
       .set('Idempotency-Key', key('review2'))

@@ -154,7 +154,12 @@ export function FeeDisclosureCard({ applicationId }: { applicationId: string }) 
               {
                 id: 'emi',
                 header: 'EMI',
-                render: (d) => (d.emiMin ? `${rupees(d.emiMin)} – ${rupees(d.emiMax)}` : '—'),
+                render: (d) =>
+                  !d.emiMin
+                    ? '—'
+                    : !d.emiMax || d.emiMax.amount === d.emiMin.amount
+                      ? rupees(d.emiMin)
+                      : `${rupees(d.emiMin)} – ${rupees(d.emiMax)}`,
               },
               { id: 'other', header: 'Other charges', render: (d) => d.otherCharges ?? '—' },
               { id: 'how', header: 'How', render: (d) => channelLabel(d.channel) },
