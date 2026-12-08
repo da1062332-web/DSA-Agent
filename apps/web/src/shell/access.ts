@@ -191,6 +191,8 @@ export const NAV_GROUPS: NavGroup[] = [
         anyOf: opens('performance.read'),
         module: 'MOD-PERF',
       },
+      // F-07: one question to each customer after disbursement; the report and the low scores to review, and its settings for an admin.
+      { label: 'Customer feedback', to: '/feedback', anyOf: ['report.read', 'report.manage', 'config.manage'] },
       {
         label: 'Reports & Catalogue',
         to: '/reports',

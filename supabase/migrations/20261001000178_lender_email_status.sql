@@ -1,5 +1,5 @@
--- Migration 0177 (task F-05, lender status from email; Prathamesh's lane, MOD-INT, built by Dipanshu; number taken 2026-12-08, the next after
--- 0176: 0130 to 0139 are used up, and the plan's 0138 went to P1-06).
+-- Migration 0178 (task F-05, lender status from email; Prathamesh's lane, MOD-INT, built by Dipanshu; number taken 2026-12-08, the next after
+-- 0177, which F-07 customer feedback took first: 0130 to 0139 are used up, and the plan's 0138 went to P1-06).
 --
 -- Many lenders send login confirmations, queries and sanctions by email. lender_case.status_source has allowed EMAIL_PARSED since M-022, but
 -- nothing received or read email. Now:
@@ -17,7 +17,7 @@
 -- The verified call itself is kept in inbound_webhook (provider 'lender-email', ids only) and announced as integration.webhook_received.
 -- Permissions already exist: integration.read / integration.manage for the inbox and the rules, lender_case.update_status for the queue.
 -- RLS (app_tenant()) on the three tables; dsa_app SELECT, INSERT, UPDATE, no DELETE. Additive and idempotent.
--- Verify: tools/sql/0177/verify.sql. Rollback: tools/sql/0177/rollback.sql (data loss: the rules and the review queue).
+-- Verify: tools/sql/0178/verify.sql. Rollback: tools/sql/0178/rollback.sql (data loss: the rules and the review queue).
 
 SET search_path = app, extensions, public;
 

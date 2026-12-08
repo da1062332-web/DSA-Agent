@@ -1,4 +1,4 @@
-// F-05 lender status from email against a real database (migration 0177; TEST-LEM). A lender's email posted by the tenant's email provider is
+// F-05 lender status from email against a real database (migration 0178; TEST-LEM). A lender's email posted by the tenant's email provider is
 // verified, read against the lender's rule, kept as parsed fields and a masked excerpt only, and, when it is a confident match on an automatic
 // rule, moves the case with status source EMAIL_PARSED. Anything else waits in the review queue. Synthetic data only.
 import crypto from 'node:crypto';

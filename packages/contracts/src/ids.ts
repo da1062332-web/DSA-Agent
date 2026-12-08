@@ -196,7 +196,7 @@ export const ID_PREFIXES = [
   'ptl',
   // F-02 (migration 0149): which record an import batch created, for its undo.
   'irl',
-  // F-05 (migration 0177; added 2026-12-08, Contracts §15): a tenant's lender email inbox, a lender's email rule, one inbound lender email.
+  // F-05 (migration 0178; added 2026-12-08, Contracts §15): a tenant's lender email inbox, a lender's email rule, one inbound lender email.
   'lei',
   'ler',
   'lme',

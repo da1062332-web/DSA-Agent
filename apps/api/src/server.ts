@@ -56,6 +56,7 @@ import {
   createStalenessJobHandler,
 } from './modules/origination/lender-cases/staleness-job';
 import { VISIT_DAY_END_JOB } from './modules/crm/visits/service';
+import { FEEDBACK_REQUEST_JOB, createFeedbackJobHandler } from './modules/crm/feedback/jobs'; // F-07
 import { createVisitDayEndJobHandler } from './modules/crm/visits/day-end-job'; // F-06 (Bhushan)
 import {
   EMPANELMENT_EXPIRY_JOB,
@@ -192,6 +193,8 @@ globalJobQueue.registerHandler(VISIT_DAY_END_JOB, createVisitDayEndJobHandler(de
 // F-03 (Dipanshu): nightly, per tenant: marks lender agreements past their end date EXPIRED and reminds the owner 60, 30 and 7 days before;
 // booked when an agreement with an end date is added or edited (and once by migration 0126), and books its own next run.
 globalJobQueue.registerHandler(EMPANELMENT_EXPIRY_JOB, createEmpanelmentExpiryJobHandler(deps));
+// F-07: sends the customer feedback link a set number of days after the loan is disbursed.
+globalJobQueue.registerHandler(FEEDBACK_REQUEST_JOB, createFeedbackJobHandler(deps));
 // P4-05 (Bhushan): emails one scheduled MIS report (CSV attached) and books the schedule's next delivery.
 globalJobQueue.registerHandler(REPORT_SCHEDULE_JOB, createReportScheduleJobHandler(deps));
 

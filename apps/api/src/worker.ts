@@ -49,6 +49,7 @@ import {
   EMPANELMENT_EXPIRY_JOB,
   createEmpanelmentExpiryJobHandler,
 } from './modules/origination/catalogue/empanelment-expiry'; // F-03 (Dipanshu)
+import { FEEDBACK_REQUEST_JOB, createFeedbackJobHandler } from './modules/crm/feedback/jobs'; // F-07
 import { createAutoReviewHandler } from './modules/origination/applications/auto-review';
 import { AUTO_REVIEW_JOB } from './modules/origination/applications/auto-review-rules';
 
@@ -106,6 +107,8 @@ globalJobQueue.registerHandler(VISIT_DAY_END_JOB, createVisitDayEndJobHandler(de
 // F-03 (Dipanshu): nightly, per tenant: marks lender agreements past their end date EXPIRED and reminds the owner 60, 30 and 7 days before;
 // booked when an agreement with an end date is added or edited (and once by migration 0126), and books its own next run.
 globalJobQueue.registerHandler(EMPANELMENT_EXPIRY_JOB, createEmpanelmentExpiryJobHandler(deps));
+// F-07: sends the customer feedback link a set number of days after the loan is disbursed (booked by the feedback subscriber).
+globalJobQueue.registerHandler(FEEDBACK_REQUEST_JOB, createFeedbackJobHandler(deps));
 // P4-08: one stage message (SMS, email or WhatsApp) for one event; the handler sends it through the guarded messaging service.
 globalJobQueue.registerHandler(STAGE_MESSAGE_JOB, createStageMessageJobHandler(deps));
 // P4-08: one step of one drip enrolment; it re-checks every stop condition before it sends.

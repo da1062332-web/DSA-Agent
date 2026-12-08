@@ -126,7 +126,13 @@ export function DataBreachesTab() {
 
   return (
     <Box sx={{ p: 3 }} data-testid="privacy.breaches">
-      <Stack direction="row" justifyContent="space-between" alignItems="flex-start" sx={{ mb: 2 }} gap={2}>
+      <Stack
+        direction={{ xs: 'column', md: 'row' }}
+        justifyContent="space-between"
+        alignItems={{ xs: 'stretch', md: 'flex-start' }}
+        sx={{ mb: 2 }}
+        gap={2}
+      >
         <Box>
           <Typography variant="h6" fontWeight={700}>
             Personal data breaches (DPDP)
@@ -139,6 +145,7 @@ export function DataBreachesTab() {
         <Button
           variant="contained"
           color="error"
+          sx={{ flexShrink: 0, whiteSpace: 'nowrap' }}
           onClick={() => {
             setForm(emptyBreachForm());
             setKey(newIdempotencyKey());
@@ -185,7 +192,11 @@ export function DataBreachesTab() {
             id: 'act',
             header: '',
             render: (b) =>
-              b.status === 'CLOSED' ? null : (
+              b.status === 'CLOSED' ? (
+                <Typography variant="body2" color="text.secondary">
+                  Closed {when(b.closedAt)}
+                </Typography>
+              ) : (
                 <Button size="small" onClick={() => openUpdate(b)} data-testid="privacy.breaches.update">
                   Update
                 </Button>
