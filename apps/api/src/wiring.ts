@@ -28,6 +28,7 @@ import { createBureauPullPort } from './modules/integrations/bureau-port';
 import { createWhatsAppProviderPort } from './modules/integrations/whatsapp-port';
 import { createChannelProviderPort } from './modules/integrations/channel-port';
 import { createStageMessageSubscriber } from './modules/crm/messaging/stage-messages';
+import { createFeedbackSubscriber } from './modules/crm/feedback/jobs'; // F-07
 import { createDripSubscriber } from './modules/crm/messaging/drip-engine';
 import { createExtractionSubscriber } from './modules/origination/document-jobs/extraction-jobs';
 import { createTemplateMessagePort } from './modules/crm/messaging/template-message-port';
@@ -261,6 +262,8 @@ export function createOutboxSubscribers(deps: ApiDeps): OutboxSubscriber[] {
     createBankAnalysisWebhookSubscriber(deps),
     // P4-08: the customer is told at each stage (a STAGE_MESSAGE job per matching channel), only for a tenant that switched it on.
     createStageMessageSubscriber(deps),
+    // F-07: a fully disbursed application books one customer feedback request, for a tenant that switched feedback on.
+    createFeedbackSubscriber(deps),
     // P4-08: a new lead is enrolled in the active drip campaigns, and a reply, an opt-out or a consent withdrawal stops a running enrolment at once.
     createDripSubscriber(deps),
     // P4-07: a PAN card or a bank statement that has just been scanned clean is read, and its masked fields kept, by a DOCUMENT_EXTRACT job.

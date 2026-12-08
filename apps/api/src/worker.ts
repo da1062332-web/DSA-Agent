@@ -45,6 +45,7 @@ import {
 import { SUPPORT_SLA_JOB, createSupportSlaJobHandler } from './modules/support/sla-job'; // P4-12 (Dipanshu)
 import { VISIT_DAY_END_JOB } from './modules/crm/visits/service';
 import { createVisitDayEndJobHandler } from './modules/crm/visits/day-end-job'; // F-06 (Bhushan)
+import { FEEDBACK_REQUEST_JOB, createFeedbackJobHandler } from './modules/crm/feedback/jobs'; // F-07
 import { createAutoReviewHandler } from './modules/origination/applications/auto-review';
 import { AUTO_REVIEW_JOB } from './modules/origination/applications/auto-review-rules';
 
@@ -99,6 +100,8 @@ globalJobQueue.registerHandler(BANK_ANALYSIS_POLL_JOB, createBankAnalysisPollHan
 globalJobQueue.registerHandler(LENDER_CASE_STALENESS_JOB, createStalenessJobHandler(deps));
 // F-06 (Bhushan): marks a day's unvisited field visits MISSED and raises one follow-up task each; booked when a plan for the date is made.
 globalJobQueue.registerHandler(VISIT_DAY_END_JOB, createVisitDayEndJobHandler(deps));
+// F-07: sends the customer feedback link a set number of days after the loan is disbursed (booked by the feedback subscriber).
+globalJobQueue.registerHandler(FEEDBACK_REQUEST_JOB, createFeedbackJobHandler(deps));
 // P4-08: one stage message (SMS, email or WhatsApp) for one event; the handler sends it through the guarded messaging service.
 globalJobQueue.registerHandler(STAGE_MESSAGE_JOB, createStageMessageJobHandler(deps));
 // P4-08: one step of one drip enrolment; it re-checks every stop condition before it sends.

@@ -15,6 +15,7 @@ export const SEGMENT_TABLE: Record<string, string> = {
   'message-templates': 'message_template',
   'visit-plans': 'visit_plan', // F-06 (Bhushan)
   'partner-signups': 'partner_signup', // F-09 (Bhushan)
+  'feedback-reviews': 'feedback_response', // F-07 (Prathamesh; built by Bhushan)
   'drip-campaigns': 'drip_campaign', // P4-08 (Prathamesh)
   messages: 'message',
   'attribution-change-requests': 'attribution_change_request',

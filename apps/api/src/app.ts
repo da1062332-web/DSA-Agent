@@ -30,6 +30,7 @@ import { createAuthConfigRouter } from './http/auth-config-router';
 import type { TestAuthConfig } from './test-auth';
 import { createConnectorPortalRouter } from './modules/finance/connector-portal';
 import { createPublicPartnerSignupRouter } from './modules/partner-portal/public-router';
+import { createPublicFeedbackRouter } from './modules/crm/feedback/public-router';
 import { createPartnerReferralRouter } from './modules/partner-portal/referral-link';
 import { createPartnerPortalGate } from './modules/partner-portal/switch';
 import { createPublicIntegrationWebhookRouter } from './modules/integrations/inbound-webhooks';
@@ -196,6 +197,7 @@ export function createApp(opts: CreateAppOptions): Express {
   // P4-02: an ad platform's signed lead webhook (API-LSC-006/007).
   publicV1.use(createPublicLeadSourceRouter(opts.deps, () => createLeadService(opts.deps)));
   publicV1.use(createPublicStatusRouter(opts.deps));
+  publicV1.use(createPublicFeedbackRouter(opts.deps)); // F-07: the customer's one-question feedback page
   publicV1.use(createPublicIntegrationWebhookRouter(opts.deps));
   // P4-14: the telephony provider's signed callbacks and the short-lived recording links.
   publicV1.use(createPublicTelephonyRouter(opts.deps));

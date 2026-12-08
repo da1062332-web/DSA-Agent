@@ -148,5 +148,6 @@
   "20261001000173_connector_compliance.sql": "044e090b42a3facd514ad57f09b62d00f4402f0430c1479ab85f64dee8581f93",
   "20261001000174_fee_disclosure_kfs_receipt.sql": "b10317b7cdba273104bebd876e44dbb0dcf1f7088cd9c20f6c7693e8560060cf",
   "20261001000175_consent_record_grants.sql": "effeabc4f6d1b98d798d4f832be130fa35c7bb97b0910ac30dc0623d0ef3e012",
-  "20261001000176_data_breach_register.sql": "8072165b5957df6cf4f5cb2fdd76bf4f451095ca92ababbc5c84863c1bcd4bd5"
+  "20261001000176_data_breach_register.sql": "8072165b5957df6cf4f5cb2fdd76bf4f451095ca92ababbc5c84863c1bcd4bd5",
+  "20261001000177_customer_feedback.sql": "9eed2d6819e5424c6d41e851dcce97279c16c7f15414c49a1ccfa922a28bd049"
 }
