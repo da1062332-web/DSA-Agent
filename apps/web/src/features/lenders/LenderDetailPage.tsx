@@ -61,7 +61,7 @@ import { LenderApiConnectionCard } from './LenderApiConnectionCard'; // P4-11 (P
 import { LenderStatementMappingCard } from './LenderStatementMappingCard'; // P2-02 (Devyani)
 import { LenderEmailRuleCard } from './LenderEmailRuleCard'; // F-05 (Prathamesh's lane, built by Dipanshu)
 import { ReportProblemButton } from '../support/ReportProblemButton'; // P4-12 (Dipanshu)
-import { expiryBadge, indiaToday } from './agreement-expiry'; // F-03 (Dipanshu)
+import { dayAfter, expiryBadge, indiaToday } from './agreement-expiry'; // F-03 (Dipanshu)
 
 export function LenderDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -213,6 +213,10 @@ export function LenderDetailPage() {
     if (!renewEmp) return;
     if (!/^\d{4}-\d{2}-\d{2}$/.test(renewTo)) {
       setRenewError('Choose the new end date.');
+      return;
+    }
+    if (renewEmp.lapsed && renewTo <= today) {
+      setRenewError('A lapsed agreement needs an end date after today.');
       return;
     }
     try {
@@ -520,7 +524,8 @@ export function LenderDetailPage() {
                       Suspend
                     </Button>
                   </RowAction>
-                  <RowAction allowed={canManage && emp.status !== 'EXPIRED'}>
+                  {/* F-03: a lapsed agreement (expired by its end date, not terminated by a person) can be renewed too. */}
+                  <RowAction allowed={canManage && (emp.status !== 'EXPIRED' || !!emp.lapsed)}>
                     <Button
                       size="small"
                       data-testid={`lender.empanelment.renew.${emp.id}`}
@@ -748,7 +753,10 @@ export function LenderDetailPage() {
               type="date"
               label="New end date"
               InputLabelProps={{ shrink: true }}
-              inputProps={{ min: renewEmp?.validFrom, 'data-testid': 'lender.empanelment.renew.validTo' }}
+              inputProps={{
+                min: renewEmp?.lapsed ? dayAfter(today) : renewEmp?.validFrom,
+                'data-testid': 'lender.empanelment.renew.validTo',
+              }}
               value={renewTo}
               onChange={(e) => setRenewTo(e.target.value)}
             />

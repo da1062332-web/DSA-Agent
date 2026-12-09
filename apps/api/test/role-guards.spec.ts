@@ -3,6 +3,7 @@ import { PLATFORM_TENANT_ID, type PermissionCode, type Principal } from '@dsa/co
 import { describe, expect, it } from 'vitest';
 import {
   ADMINISTRATOR_PERMISSION,
+  assertCanAssignRole,
   assertCanGrantPermissions,
   assertNoPlatformPermissionsForTenant,
 } from '../src/modules/platform/role-guards';
@@ -94,5 +95,86 @@ describe('assertNoPlatformPermissionsForTenant (Platform Boundary)', () => {
     expect(() => {
       assertNoPlatformPermissionsForTenant(PLATFORM_TENANT_ID, ['platform.console', 'platform.flags']);
     }).not.toThrow();
+  });
+});
+
+// Role audit 2026-12-09, finding RA-01: a branch manager (user.manage at BRANCH scope) could give the DSA owner role, or build a role
+// with any permission, because holding user.manage at any scope counted as being a tenant administrator.
+describe('TEST-RA-01 role assignment by a branch-scoped manager', () => {
+  const BR = 'br_mum01';
+  const OTHER = 'br_pune01';
+  const branchManager: Principal = {
+    ...principalWith([]),
+    grants: (['user.manage', 'user.invite', 'lead.read', 'task.read'] as PermissionCode[]).map((code) => ({
+      code,
+      scope: 'BRANCH' as const,
+      branchIds: [BR],
+    })),
+  };
+  const base = {
+    roleId: 'role_x',
+    permissions: ['payout.approve', 'user.manage', 'role.manage'],
+    isBuiltIn: false,
+    scopeBranchIds: [] as string[],
+    targetBranchId: BR,
+  };
+  const issueOf = (fn: () => void): string | undefined => {
+    try {
+      fn();
+      return undefined;
+    } catch (e) {
+      return (e as { details?: { issue?: string }[] }).details?.[0]?.issue;
+    }
+  };
+
+  it('TEST-RA-01a refuses the DSA owner role at any scope', () => {
+    for (const scopeType of ['TENANT', 'BRANCH', 'OWN']) {
+      expect(() =>
+        assertCanAssignRole(branchManager, { ...base, roleCode: 'ROLE-ORG-OWNER', isBuiltIn: true, scopeType, scopeBranchIds: [BR] }),
+      ).toThrow();
+    }
+  });
+
+  it('TEST-RA-01b refuses a custom role holding permissions the manager does not hold', () => {
+    expect(issueOf(() => assertCanAssignRole(branchManager, { ...base, roleCode: 'ROLE-CUSTOM', scopeType: 'OWN' }))).toMatch(
+      /^PERMISSION_NOT_HELD/,
+    );
+  });
+
+  it('TEST-RA-01c allows a standard staff role (RM) for the own branch or own records', () => {
+    expect(() =>
+      assertCanAssignRole(branchManager, { ...base, roleCode: 'ROLE-RM', scopeType: 'OWN', permissions: ['application.create'] }),
+    ).not.toThrow();
+    expect(() =>
+      assertCanAssignRole(branchManager, {
+        ...base,
+        roleCode: 'ROLE-RM',
+        scopeType: 'BRANCH',
+        scopeBranchIds: [BR],
+        permissions: ['application.create'],
+      }),
+    ).not.toThrow();
+  });
+
+  it('TEST-RA-01d refuses company-wide scope, another branch, or a user of another branch', () => {
+    const rm = { ...base, roleCode: 'ROLE-RM', permissions: ['application.create'] };
+    expect(issueOf(() => assertCanAssignRole(branchManager, { ...rm, scopeType: 'TENANT' }))).toBe('TENANT_SCOPE_NOT_ALLOWED');
+    expect(issueOf(() => assertCanAssignRole(branchManager, { ...rm, scopeType: 'BRANCH', scopeBranchIds: [OTHER] }))).toBe(
+      'OUT_OF_BRANCH_SCOPE',
+    );
+    expect(issueOf(() => assertCanAssignRole(branchManager, { ...rm, scopeType: 'OWN', targetBranchId: OTHER }))).toBe(
+      'USER_OUT_OF_BRANCH_SCOPE',
+    );
+  });
+
+  it('TEST-RA-01e a branch-scoped user.manage no longer exempts the holder from assertCanGrantPermissions', () => {
+    expect(() => assertCanGrantPermissions(branchManager, ['payout.approve'])).toThrow();
+  });
+
+  it('TEST-RA-01f a tenant administrator may still give any role at any scope', () => {
+    const admin = principalWith(['user.manage']);
+    expect(() =>
+      assertCanAssignRole(admin, { ...base, roleCode: 'ROLE-ORG-OWNER', isBuiltIn: true, scopeType: 'TENANT', targetBranchId: null }),
+    ).not.toThrow();
   });
 });

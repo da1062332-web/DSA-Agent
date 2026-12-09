@@ -2,7 +2,14 @@
 // lender's rule it falls under, the lender's reference, and the status its words mean. Pure: no database, no clock. The rules decide only what
 // is suggested; whether it is applied is decided by the caller (a confident match on an automatic rule), and the case service decides whether
 // the move is legal.
-import { freeTextNoS3, type LenderEmailOutcome, type LenderEmailStatus } from '@dsa/contracts';
+import {
+  LENDER_EMAIL_AUTOMATIC_STATUSES,
+  containsPanSpaced,
+  freeTextNoS3,
+  type InboundEmailAuthentication,
+  type LenderEmailOutcome,
+  type LenderEmailStatus,
+} from '@dsa/contracts';
 import { redactSecrets } from '../../../http/redact';
 import { sanitizeProviderPayload } from '../adapter';
 
@@ -40,6 +47,30 @@ export function senderDomainOf(from: string): string {
 
 const domainMatches = (domain: string, ruleDomain: string) =>
   domain === ruleDomain || domain.endsWith(`.${ruleDomain}`);
+
+/**
+ * Whether the sender is proven: a DKIM signature that passed, whose signing domain is the sender's domain or a parent of it (relaxed
+ * alignment, as DMARC reads it) and lies within the lender's rule domain. SPF and DMARC alone do not count: SPF checks the envelope sender,
+ * not the From line a person sees, and a DMARC pass can rest on SPF. No authentication block means nothing was checked: not verified.
+ */
+export function senderVerified(
+  senderDomain: string,
+  ruleDomain: string,
+  auth: InboundEmailAuthentication | undefined,
+): boolean {
+  if (!senderDomain || !auth) return false;
+  return auth.dkim.some(
+    (sig) =>
+      sig.result === 'pass' &&
+      sig.domain.includes('.') &&
+      domainMatches(senderDomain, sig.domain) &&
+      domainMatches(sig.domain, ruleDomain),
+  );
+}
+
+/** Whether an email may set this status without a person (UNDER_PROCESSING, QUERY_RAISED); SANCTIONED and REJECTED always wait for review. */
+export const automaticStatus = (status: LenderEmailStatus | null): boolean =>
+  status !== null && (LENDER_EMAIL_AUTOMATIC_STATUSES as readonly string[]).includes(status);
 
 /** The rule the email falls under: sender domain (or a sub-domain of it), then the subject phrase when the rule has one. */
 export function matchRule(
@@ -114,22 +145,52 @@ export function extractStatus(
   return { status: null, problem: 'NO_STATUS' };
 }
 
-/** A mobile number written with a country code or a space in it, which the plain 9-18 digit rule does not see: only the last four digits stay. */
-const SPACED_MOBILE = /(?:\+?91[\s-]?)?(?<![\d])[6-9]\d{3,4}[\s-]\d{5,6}(?![\d])/g;
-const keepLastFour = (s: string) => {
+/**
+ * A mobile number written in groups (98765 43210, 987 654 3210, +91 98765-43210), which the plain 9-18 digit rule does not see. The run is
+ * masked only when it holds exactly ten digits (twelve with the 91 code), keeping the last four; other digit groups are left as they are.
+ */
+const GROUPED_DIGITS = /(?<![\d])(?:\+?91[\s-]?)?[6-9]\d{1,4}(?:[\s-]\d{2,5}){1,3}(?![\d])/g;
+const maskMobile = (s: string) => {
   const digits = s.replace(/\D/g, '');
-  return `******${digits.slice(-4)}`;
+  const mobile = digits.length === 10 || (digits.length === 12 && digits.startsWith('91'));
+  return mobile ? `******${digits.slice(-4)}` : s;
 };
+
+/** A full date (12 March 1985, March 12, 1985, 12-Mar-85, 12/03/1985): a date of birth needs no key to be one, so every full date goes. */
+const FULL_DATE =
+  /\b\d{1,2}(?:st|nd|rd|th)?[\s/.-]+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?[\s/.,-]+\d{2,4}\b|\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+\d{1,2}(?:st|nd|rd|th)?,?\s+\d{2,4}\b|\b\d{1,4}[/.-]\d{1,2}[/.-]\d{2,4}\b/gi;
+
+/**
+ * A person's name where a status email puts it: after a greeting (Dear Mr Rao, Hi Priya), after an honorific anywhere (Mrs. Iyer), or after
+ * a name label (Applicant name: ..., Customer: ...). The name is the capitalised words that follow (up to four), so the lower-case text
+ * after it stays. Names elsewhere in free prose cannot be told from other words, which is one reason the excerpt is short.
+ */
+const NAME_PLACES: readonly RegExp[] = [
+  /\b([Dd]ear|DEAR|[Hh]i|[Hh]ello|[Aa]ttn\.?|[Aa]ttention)([\s:,]+)(?:(?:Mr|Mrs|Ms|Miss|Mx|Dr|Shri|Sri|Smt|Kumari|MR|MRS|MS|DR)\.?\s+)?[A-Z][A-Za-z.'-]*(?:\s+[A-Z][A-Za-z.'-]*){0,3}/g,
+  /\b(Mr|Mrs|Ms|Miss|Mx|Dr|Shri|Sri|Smt|Kumari|MR|MRS|MS|DR)(\.?\s+)[A-Z][A-Za-z.'-]*(?:\s+[A-Z][A-Za-z.'-]*){0,3}/g,
+  /\b((?:[Aa]pplicant|[Cc]ustomer|[Bb]orrower|[Cc]lient|APPLICANT|CUSTOMER|BORROWER)(?:'s)?(?:\s+[Nn]ame)?|[Nn]ame|NAME)(\s*[:-]\s*)[A-Za-z][A-Za-z.'-]*(?:\s+[A-Z][A-Za-z.'-]*){0,3}/g,
+];
+const maskNames = (text: string) =>
+  NAME_PLACES.reduce(
+    (t, re) => t.replace(re, (_m, lead: string, sep: string) => `${lead}${sep}[name]`),
+    text,
+  );
+
 const WITHHELD = '[withheld: the text looks like it holds an identity or account number]';
 
 /**
- * At most 300 characters of the subject and the start of the body, with every e-mail address, PAN, Aadhaar, account or mobile number and dated
- * date of birth masked. If anything identity-shaped still shows after masking, the whole excerpt is withheld rather than stored.
+ * At most 300 characters of the subject and the start of the body, with every e-mail address, PAN, Aadhaar, account or mobile number, full
+ * date and name after a greeting, honorific or name label masked. If anything identity-shaped still shows after masking (also a PAN written
+ * with spaces), the whole excerpt is withheld rather than stored.
  */
 export function maskedExcerpt(subject: string, body: string): string {
   const raw = `${subject.trim()} | ${body.replace(/\s+/g, ' ').trim()}`.slice(0, EXCERPT_LIMIT);
-  const masked = redactSecrets(String(sanitizeProviderPayload(raw))).replace(SPACED_MOBILE, keepLastFour);
-  return freeTextNoS3(masked) ? WITHHELD : masked.slice(0, 400);
+  const masked = maskNames(
+    redactSecrets(String(sanitizeProviderPayload(raw)))
+      .replace(GROUPED_DIGITS, maskMobile)
+      .replace(FULL_DATE, '[date]'),
+  );
+  return freeTextNoS3(masked) || containsPanSpaced(masked) ? WITHHELD : masked.slice(0, 400);
 }
 
 /** Everything the rules can read from one email. The case is looked up by the caller (it needs the database). */

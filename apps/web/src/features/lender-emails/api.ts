@@ -1,5 +1,6 @@
 // F-05 lender status from email (Prathamesh's lane, built by Dipanshu): the inbox, each lender's rule and the review queue (API-LEM-001..009).
 import type {
+  DeclineReasonCode,
   InboundLenderEmail,
   LenderEmailInbox,
   LenderEmailInboxSecret,
@@ -53,7 +54,7 @@ export const fetchLenderEmails = (q: {
 
 export const acceptLenderEmail = (
   email: Pick<InboundLenderEmail, 'id' | 'version'>,
-  input: { caseId?: string; status?: LenderEmailStatus },
+  input: { caseId?: string; status?: LenderEmailStatus; declineReasonCode?: DeclineReasonCode },
 ) =>
   apiFetch<InboundLenderEmail>(`/v1/lender-emails/${email.id}/accept`, {
     method: 'POST',
@@ -81,9 +82,21 @@ export const OUTCOME_TEXT: Record<InboundLenderEmail['outcome'], string> = {
   AMBIGUOUS_STATUS: 'Words for more than one status found',
   NO_CASE: 'No case of this lender carries the reference',
   NOT_AUTOMATIC: "The lender's rule asks for review",
+  SENDER_NOT_VERIFIED: "The sender could not be verified (no DKIM pass for the lender's domain)",
+  STATUS_NEEDS_REVIEW: 'A sanction or rejection is always reviewed by a person',
   ALREADY_IN_STATUS: 'The case is already in this status',
   TRANSITION_REFUSED: 'The case cannot move to this status from where it is',
   APPLY_FAILED: 'The case could not be moved',
+};
+
+export const DECLINE_REASON_TEXT: Record<DeclineReasonCode, string> = {
+  POLICY: 'Lender policy',
+  INCOME: 'Income',
+  CREDIT_HISTORY: 'Credit history',
+  DOCUMENTATION: 'Documentation',
+  LOCATION: 'Location',
+  CUSTOMER_DECLINED: 'Customer declined',
+  OTHER: 'Other',
 };
 
 export const STATUS_TEXT: Record<LenderEmailStatus, string> = {

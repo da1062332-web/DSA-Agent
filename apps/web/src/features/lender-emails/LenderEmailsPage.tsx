@@ -26,12 +26,18 @@ import {
 } from '@mui/material';
 import { useState } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
-import type { InboundLenderEmail, LenderEmailInboxSecret, LenderEmailStatus } from '@dsa/contracts';
-import { LENDER_EMAIL_STATUSES } from '@dsa/contracts';
+import type {
+  DeclineReasonCode,
+  InboundLenderEmail,
+  LenderEmailInboxSecret,
+  LenderEmailStatus,
+} from '@dsa/contracts';
+import { DECLINE_REASON_CODES, LENDER_EMAIL_STATUSES } from '@dsa/contracts';
 import { errorText } from '../../api/client';
 import { hasPermission, useMe } from '../../api/useMe';
 import { DataTable, PageHeader } from '../../ui';
 import {
+  DECLINE_REASON_TEXT,
   OUTCOME_TEXT,
   STATUS_TEXT,
   acceptLenderEmail,
@@ -139,9 +145,14 @@ function AcceptDialog({ email, onClose }: { email: InboundLenderEmail; onClose: 
   const qc = useQueryClient();
   const [caseId, setCaseId] = useState(email.matchedCaseId ?? '');
   const [status, setStatus] = useState<LenderEmailStatus | ''>(email.parsedStatus ?? '');
+  const [reason, setReason] = useState<DeclineReasonCode | ''>('');
   const accept = useMutation({
     mutationFn: () =>
-      acceptLenderEmail(email, { caseId: caseId.trim() || undefined, status: status || undefined }),
+      acceptLenderEmail(email, {
+        caseId: caseId.trim() || undefined,
+        status: status || undefined,
+        ...(status === 'REJECTED' && reason ? { declineReasonCode: reason } : {}),
+      }),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['lender-emails'] });
       onClose();
@@ -154,6 +165,12 @@ function AcceptDialog({ email, onClose }: { email: InboundLenderEmail; onClose: 
         <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
           {email.lenderName ?? 'Unknown lender'}: {email.excerpt}
         </Typography>
+        {!email.senderVerified && (
+          <Alert severity="warning" sx={{ mb: 2 }} data-testid="lenderEmails.accept.unverified">
+            The sender of this email could not be verified. Check the status with the lender before applying
+            it.
+          </Alert>
+        )}
         {accept.isError && (
           <Alert severity="error" sx={{ mb: 2 }}>
             {errorText(accept.error)}
@@ -185,6 +202,22 @@ function AcceptDialog({ email, onClose }: { email: InboundLenderEmail; onClose: 
               </MenuItem>
             ))}
           </TextField>
+          {status === 'REJECTED' && (
+            <TextField
+              select
+              label="Lender's reason"
+              value={reason}
+              onChange={(e) => setReason(e.target.value as DeclineReasonCode)}
+              helperText="Recorded on the case. Other when the email does not say."
+              inputProps={{ 'data-testid': 'lenderEmails.accept.declineReason' }}
+            >
+              {DECLINE_REASON_CODES.map((r) => (
+                <MenuItem key={r} value={r}>
+                  {DECLINE_REASON_TEXT[r]}
+                </MenuItem>
+              ))}
+            </TextField>
+          )}
         </Stack>
       </DialogContent>
       <DialogActions>
@@ -311,11 +344,21 @@ export function LenderEmailsPage() {
             id: 'outcome',
             header: 'Outcome',
             render: (e) => (
-              <Chip
-                size="small"
-                label={OUTCOME_TEXT[e.outcome]}
-                color={e.state === 'APPLIED' ? 'success' : e.state === 'REJECTED' ? 'default' : 'warning'}
-              />
+              <Stack spacing={0.5} alignItems="flex-start">
+                <Chip
+                  size="small"
+                  label={OUTCOME_TEXT[e.outcome]}
+                  color={e.state === 'APPLIED' ? 'success' : e.state === 'REJECTED' ? 'default' : 'warning'}
+                />
+                {/* Whether DKIM proved the sender: an unverified email may not be from the lender at all. */}
+                <Chip
+                  size="small"
+                  variant="outlined"
+                  label={e.senderVerified ? 'Sender verified' : 'Sender not verified'}
+                  color={e.senderVerified ? 'success' : 'default'}
+                  data-testid={`lenderEmails.sender.${e.id}`}
+                />
+              </Stack>
             ),
           },
           {

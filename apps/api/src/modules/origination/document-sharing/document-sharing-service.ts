@@ -21,6 +21,7 @@ import { withIdempotency } from '@dsa/kernel';
 import { sql } from 'kysely';
 import { monotonicFactory } from 'ulid';
 import type { ApiDeps } from '../../types';
+import { applicationScope } from '../applications/applications';
 import { coverAadhaarUpload } from './aadhaar-upload';
 import {
   LocalDocumentStorage,
@@ -144,6 +145,7 @@ export class DocumentSharingService {
           const appRes = await sql<{ id: string; customer_id: string }>`
             SELECT id, customer_id FROM app.loan_application
             WHERE tenant_id = ${ctx.principal.tenantId} AND id = ${input.applicationId}
+              AND ${applicationScope(ctx, 'document.upload')}
             LIMIT 1
           `.execute(tx);
           const appRow = appRes.rows[0];
@@ -261,6 +263,7 @@ export class DocumentSharingService {
       const existing = await sql<UploadLinkRecord>`
         SELECT * FROM app.upload_link
         WHERE tenant_id = ${ctx.principal.tenantId} AND id = ${id}
+          AND application_id IN (SELECT id FROM app.loan_application WHERE ${applicationScope(ctx, 'document.upload')})
         LIMIT 1
       `.execute(tx);
 
@@ -857,6 +860,7 @@ export class DocumentSharingService {
             SELECT id, branch_id, customer_id, product_category, requested_amount
             FROM app.loan_application
             WHERE tenant_id = ${ctx.principal.tenantId} AND id = ${input.applicationId}
+              AND ${applicationScope(ctx, 'share.create')}
             LIMIT 1
           `.execute(tx);
 
@@ -865,13 +869,8 @@ export class DocumentSharingService {
             throw AppError.of('NOT_FOUND', 'Loan application not found.');
           }
 
-          // 2. Authorize branch scope
-          this.deps.authz.requireOnRecord(ctx, 'share.create', {
-            recordType: 'LOAN_APPLICATION',
-            branchId: app.branch_id,
-            ownerUserIds: [],
-            queueIds: [],
-          });
+          // 2. Record scope: the query above reads only an application the caller may see (applicationScope on share.create), so an
+          // out-of-scope application is NOT_FOUND there. An owner-scoped RM may share their own application.
 
           // 3. Consent Gate: find ACTIVE consent for customer
           const consentRes = await sql<{ id: string; status: string; expires_at: Date | null }>`
@@ -1021,6 +1020,7 @@ export class DocumentSharingService {
       const res = await sql<ExternalShareRecord>`
         SELECT * FROM app.external_share
         WHERE tenant_id = ${ctx.principal.tenantId} AND id = ${id}
+          AND application_id IN (SELECT id FROM app.loan_application WHERE ${applicationScope(ctx, 'share.create')})
         LIMIT 1
       `.execute(tx);
 
@@ -1092,6 +1092,9 @@ export class DocumentSharingService {
       }>`
         SELECT * FROM app.external_share
         WHERE tenant_id = ${ctx.principal.tenantId}
+          AND application_id IN (
+            SELECT id FROM app.loan_application WHERE ${applicationScope(ctx, ['share.create', 'customer.read'])}
+          )
         ${query.subjectId ? sql`AND application_id = ${query.subjectId}` : sql``}
         ${query.cursor ? sql`AND id < ${query.cursor}` : sql``}
         ORDER BY id DESC
@@ -1161,6 +1164,7 @@ export class DocumentSharingService {
       }>`
         SELECT * FROM app.upload_link
         WHERE tenant_id = ${ctx.principal.tenantId}
+          AND application_id IN (SELECT id FROM app.loan_application WHERE ${applicationScope(ctx, 'document.upload')})
         ${query.applicationId ? sql`AND application_id = ${query.applicationId}` : sql``}
         ${query.cursor ? sql`AND id < ${query.cursor}` : sql``}
         ORDER BY id DESC
