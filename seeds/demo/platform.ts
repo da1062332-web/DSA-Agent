@@ -351,6 +351,15 @@ export const ROLE_GRANTS_M175: Record<string, string[]> = {
 // What migration M-180 (task F-04, staff incentives) grants: the owner sets up plans, prepares and approves a month; the finance executive
 // sets up plans and prepares a month (someone else approves it, SOD-04); the branch manager reads the lines of its branches.
 // TEST-INC-MIG-04 compares this list with the migration, verify and rollback.
+// M-181 (TC-WF3-010, 2026-12-05): a hold on an application is a manager action, so the hold route checks application.hold. The same
+// three manager roles that hold application.reopen. TEST-PERM-M181 compares this list with the migration, the verify and the rollback.
+const HOLD_CODES_M181 = ['application.hold'];
+export const ROLE_GRANTS_M181: Record<string, string[]> = {
+  'ROLE-TEAM-MGR': HOLD_CODES_M181,
+  'ROLE-BRANCH-MGR': HOLD_CODES_M181,
+  'ROLE-ORG-OWNER': HOLD_CODES_M181,
+};
+
 export const ROLE_GRANTS_M180: Record<string, string[]> = {
   'ROLE-ORG-OWNER': ['incentive.read', 'incentive.manage', 'incentive.approve'],
   'ROLE-FINANCE-EXEC': ['incentive.read', 'incentive.manage'],
@@ -496,6 +505,7 @@ export const ROLES: RoleSeed[] = BASE_ROLES.map((r) => ({
       ...(ROLE_GRANTS_M172[r.code] ?? []),
       ...(ROLE_GRANTS_M175[r.code] ?? []),
       ...(ROLE_GRANTS_M180[r.code] ?? []),
+      ...(ROLE_GRANTS_M181[r.code] ?? []),
     ]),
   ]
     .filter((p) => !(ROLE_GRANT_TRIMS[r.code] ?? []).includes(p))

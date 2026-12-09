@@ -4091,6 +4091,7 @@ paths:
                             - application.close
                             - application.withdraw
                             - application.reopen
+                            - application.hold
                             - task.assign
                             - integration.dlq_manage
                             - automation.manage
@@ -38034,7 +38035,7 @@ paths:
     put:
       tags: *a5
       operationId: API-APP-010
-      summary: Put an application on hold with a reason, or clear the hold (application.update)
+      summary: Put an application on hold with a reason, or clear the hold (application.hold)
       parameters: *a6
       requestBody:
         required: true

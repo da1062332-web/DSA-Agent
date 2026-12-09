@@ -172,6 +172,8 @@ export const PERMISSION_CODES = [
   'application.close',
   'application.withdraw',
   'application.reopen',
+  // Added 2026-12-05 (additive; migration M-181, TC-WF3-010): a hold on an application is a manager action.
+  'application.hold',
   'task.assign',
   'integration.dlq_manage',
   'automation.manage',

@@ -199,6 +199,7 @@ export const PERMISSION_GROUPS: readonly PermissionModuleGroup[] = [
           'application.close',
           'application.withdraw',
           'application.reopen',
+          'application.hold',
         ],
       },
       { id: 'eligibility', label: 'Eligibility', codes: ['eligibility.read', 'eligibility.override'] },

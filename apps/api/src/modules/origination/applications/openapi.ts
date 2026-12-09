@@ -127,7 +127,7 @@ export function registerOpenApi(registry: OpenAPIRegistry): void {
     path: '/v1/applications/{id}/hold',
     tags: tag,
     operationId: 'API-APP-010',
-    summary: 'Put an application on hold with a reason, or clear the hold (application.update)',
+    summary: 'Put an application on hold with a reason, or clear the hold (application.hold)',
     parameters: ifMatch,
     request: { body: { required: true, content: json(ApplicationHold) } },
     responses: {

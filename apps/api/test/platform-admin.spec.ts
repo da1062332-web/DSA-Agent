@@ -301,6 +301,37 @@ describe('Module 30 — Administration and Platform Operations (MOD-ADM)', () =>
       expect(listRes.status).toBe(200);
       expect(listRes.body.data.PINCODES.some((i: { code: string }) => i.code === '400050')).toBe(true);
     });
+
+    it('TEST-ADM-MASTER-LIMIT a list returns at most `limit` rows and meta.totals carries the true size, so a 180,000-row list cannot hang the tab', async () => {
+      const app = createTestApp(
+        platformAdmin,
+        new PlatformAdminService(testDeps(), new InMemoryPlatformStore()),
+      );
+      const items = Array.from({ length: 5 }, (_, n) => ({
+        code: `Z${n}`,
+        label: `Zone ${n}`,
+        attributes: {},
+      }));
+      const imported = await request(app)
+        .post('/platform/v1/master-data/imports')
+        .send({ listCode: 'ZONES', dryRun: false, items });
+      expect(imported.status).toBe(201);
+
+      const capped = await request(app).get('/platform/v1/master-data?listCode=ZONES&limit=2');
+      expect(capped.status).toBe(200);
+      expect(capped.body.data.ZONES).toHaveLength(2);
+      expect(capped.body.meta).toMatchObject({ limit: 2, totals: { ZONES: 5 } });
+
+      const all = await request(app).get('/platform/v1/master-data');
+      expect(all.body.meta.limit).toBe(100);
+      expect(all.body.meta.totals.ZONES).toBe(5);
+
+      for (const bad of ['0', '501', 'abc']) {
+        const res = await request(app).get(`/platform/v1/master-data?limit=${bad}`);
+        expect(res.status, `limit=${bad}`).toBeGreaterThanOrEqual(400);
+        expect(res.status, `limit=${bad}`).toBeLessThan(500);
+      }
+    });
   });
 
   // ==========================================
