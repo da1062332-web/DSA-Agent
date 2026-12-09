@@ -374,7 +374,9 @@ export function LeadSelect({
   sx,
   'data-testid': testId,
 }: BaseSelectorProps) {
-  const { data: leads = [], isLoading } = useLookupItems<LeadItem>('/v1/leads');
+  // Asked only with lead.read: without it the API answers 403 under the page (role audit 2026-12-09, OP-07).
+  const canReadLeads = hasPermission(useMe().data, 'lead.read');
+  const { data: leads = [], isLoading } = useLookupItems<LeadItem>('/v1/leads', undefined, canReadLeads);
 
   const filter = createFilterOptions<LeadItem>({
     stringify: (l) => `${l.fullName ?? ''} ${l.mobileMasked ?? ''} ${l.productCategory ?? ''} ${l.id}`,
@@ -466,9 +468,19 @@ export function ApplicationSelect({
   sx,
   'data-testid': testId,
 }: BaseSelectorProps) {
-  const { data: applications = [], isLoading } = useLookupItems<ApplicationItem>('/v1/applications');
+  // Each list is asked only with its read permission: without it the API answers 403 under the page (role audit OP-07).
+  const meData = useMe().data;
+  const { data: applications = [], isLoading } = useLookupItems<ApplicationItem>(
+    '/v1/applications',
+    undefined,
+    hasPermission(meData, 'application.read'),
+  );
   // The list sends the customer's id, not a name (re-test 4 2026-12-03, CMP-01): names come from the customers list.
-  const { data: customers = [] } = useLookupItems<CustomerItem>('/v1/customers');
+  const { data: customers = [] } = useLookupItems<CustomerItem>(
+    '/v1/customers',
+    undefined,
+    hasPermission(meData, 'customer.read'),
+  );
   const customerName = (app: ApplicationItem) => {
     const customerId = app.customerId ?? applications.find((a) => a.id === app.id)?.customerId;
     return customerId ? customers.find((c) => c.id === customerId)?.fullName : undefined;
@@ -568,7 +580,8 @@ export function CustomerSelect({
   sx,
   'data-testid': testId,
 }: BaseSelectorProps) {
-  const { data: customers = [], isLoading } = useLookupItems<CustomerItem>('/v1/customers');
+  const canReadCustomers = hasPermission(useMe().data, 'customer.read');
+  const { data: customers = [], isLoading } = useLookupItems<CustomerItem>('/v1/customers', undefined, canReadCustomers);
 
   const filter = createFilterOptions<CustomerItem>({
     stringify: (c) => `${c.fullName ?? ''} ${c.primaryPhoneMasked ?? ''} ${c.emailMasked ?? ''} ${c.id}`,

@@ -146,10 +146,12 @@ export function useStartReportRun() {
 // ==========================================
 // SUB-RPT.05: Exports & Schedules
 // ==========================================
-export function useExports() {
+/** `enabled` false for a user without export.run (or config.manage): the API refuses the list, so it is not asked (role audit OP-04). */
+export function useExports(enabled = true) {
   return useQuery<{ data: ExportJobDto[] }>({
     queryKey: ['reporting', 'exports'],
     queryFn: () => apiFetch<{ data: ExportJobDto[] }>('/v1/exports'),
+    enabled,
   });
 }
 
@@ -168,10 +170,12 @@ export function useCreateExport() {
   });
 }
 
-export function useReportSchedules() {
+/** `enabled` false without report.schedule, report.manage or config.manage: the API refuses the list (role audit OP-04). */
+export function useReportSchedules(enabled = true) {
   return useQuery<{ data: ReportScheduleDto[] }>({
     queryKey: ['reporting', 'schedules'],
     queryFn: () => apiFetch<{ data: ReportScheduleDto[] }>('/v1/report-schedules'),
+    enabled,
   });
 }
 
