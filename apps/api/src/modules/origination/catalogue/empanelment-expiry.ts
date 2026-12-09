@@ -106,7 +106,7 @@ export async function sweepEmpanelmentExpiry(
   tx: Tx,
   ctx: RequestContext,
   deps: ExpiryDeps,
-): Promise<{ expired: number; reminders: number }> {
+): Promise<{ expired: number; reminders: number; undelivered: number }> {
   const today = indiaDate(ctx.now);
 
   // 1. Past the end date: EXPIRED, in one statement that selects and marks, so a second run (or a second worker) marks nothing twice.
@@ -148,9 +148,18 @@ export async function sweepEmpanelmentExpiry(
        order by e.id`.execute(tx)
   ).rows;
   let reminders = 0;
+  let undelivered = 0;
   if (ending.length > 0 && deps.taskPort) {
     const recipient = await reminderRecipient(tx, deps);
-    if (recipient) {
+    if (!recipient) {
+      // No active owner or tenant admin with a primary branch (a task must be filed under a branch): say so rather than drop it quietly.
+      // Tenant id and a count only, no names. The owner's Home card still lists these agreements.
+      undelivered = ending.length;
+      console.warn(
+        `empanelment-expiry: tenant ${ctx.principal.tenantId} has ${undelivered} agreement(s) ending within ` +
+          `${EXPIRY_REMINDER_DAYS[0]} days but no active ${EXPIRY_REMINDER_ROLES.join(' or ')} with a primary branch; no reminder task raised`,
+      );
+    } else {
       for (const a of ending) {
         const days = reminderThreshold(daysUntil(a.valid_to, today));
         if (days === null) continue;
@@ -179,34 +188,54 @@ export async function sweepEmpanelmentExpiry(
       }
     }
   }
-  return { expired: expired.length, reminders };
+  return { expired: expired.length, reminders, undelivered };
 }
 
-/** Books the next nightly run for this tenant unless one is already booked. Returns whether it booked one. */
+/** The id of a tenant's run for one night (India date of `runAt`): whoever books that night, there is one row. */
+export const nightlyJobId = (tenantId: string, runAt: Date): string =>
+  `job_empexp_${tenantId}_${indiaDate(runAt).replace(/-/g, '')}`;
+
+/** Books the run at `runAt` under its night's id; a second booking of the same night is a no-op. Returns whether it booked one. */
+export async function bookNightlyRun(tx: Tx, tenantId: string, runAt: Date): Promise<boolean> {
+  const r = await sql<{ id: string }>`
+    insert into job_queue (id, tenant_id, job_type, payload, status, attempts, max_attempts, run_at)
+    values (${nightlyJobId(tenantId, runAt)}, ${tenantId}, ${EMPANELMENT_EXPIRY_JOB}, '{}'::jsonb, 'PENDING', 0, 3,
+            ${runAt.toISOString()}::timestamptz)
+    on conflict (id) do nothing
+    returning id`.execute(tx);
+  return r.rows.length > 0;
+}
+
+/**
+ * Books the next nightly run for this tenant unless a live one exists: PENDING, RUNNING, or FAILED with attempts left (the queue retries
+ * those). A run that used up its attempts is not live, so saving an agreement restarts a chain that stopped. Returns whether it booked one.
+ */
 export async function ensureEmpanelmentExpiryScheduled(
   tx: Tx,
   tenantId: string,
   now: Date,
-  deps: Pick<ApiDeps, 'enqueueJob'>,
 ): Promise<boolean> {
-  if (!deps.enqueueJob) return false;
-  const pending = await sql<{ id: string }>`
+  const live = await sql<{ id: string }>`
     select id from job_queue
-     where tenant_id = ${tenantId} and job_type = ${EMPANELMENT_EXPIRY_JOB} and status = 'PENDING'
+     where tenant_id = ${tenantId} and job_type = ${EMPANELMENT_EXPIRY_JOB}
+       and (status in ('PENDING', 'RUNNING') or (status = 'FAILED' and attempts < max_attempts))
      limit 1`.execute(tx);
-  if (pending.rows.length > 0) return false;
-  await deps.enqueueJob(tx, tenantId, EMPANELMENT_EXPIRY_JOB, {}, nextNightlyRun(now));
-  return true;
+  if (live.rows.length > 0) return false;
+  return bookNightlyRun(tx, tenantId, nextNightlyRun(now));
 }
 
-/** The job-queue handler: sweep, then book tomorrow night's run (the queue has no scheduler of its own). */
+/**
+ * The job-queue handler. Tomorrow night's run is booked FIRST, in its own short transaction, so it survives this run failing: the queue rolls
+ * a failed handler back (and retries it up to three times), which would otherwise take the booking with it and end the chain for good. The
+ * night's id makes the booking single however many attempts or workers make it.
+ */
 export function createEmpanelmentExpiryJobHandler(
   deps: ApiDeps,
 ): (tx: Tx, tenantId: string, payload: Record<string, unknown>) => Promise<void> {
   return async (tx, tenantId) => {
     // The one place the clock is read: the job's context. Everything below takes its dates from ctx.now.
     const ctx = expiryContext(tenantId, new Date());
+    await deps.txRunner.withTenantTx(ctx, (own) => bookNightlyRun(own, tenantId, nextNightlyRun(ctx.now)));
     await sweepEmpanelmentExpiry(tx, ctx, deps);
-    await deps.enqueueJob?.(tx, tenantId, EMPANELMENT_EXPIRY_JOB, {}, nextNightlyRun(ctx.now));
   };
 }

@@ -327,7 +327,20 @@ const underPath = (pathname: string, to: string): boolean =>
   to === '/' ? pathname === '/' : pathname === to || pathname.startsWith(`${to}/`);
 
 /** The rule that governs a path: the longest matching nav item or extra rule. Undefined for a path no rule covers (the not-found page). */
+/**
+ * Screens nested under a record id, which the prefix rules above cannot name. Checked before them (role audit 2026-12-09, OP-03: the
+ * application's lender-case screen opened for anyone who could read the application and then failed with 403).
+ */
+const NESTED_ROUTE_RULES: { pattern: RegExp; rule: AccessRule & { to: string } }[] = [
+  {
+    pattern: /^\/applications\/[^/]+\/lender-cases$/,
+    rule: { to: '/applications/:applicationId/lender-cases', anyOf: opens('lender_case.read') },
+  },
+];
+
 export function ruleFor(pathname: string): (AccessRule & { to: string }) | undefined {
+  const nested = NESTED_ROUTE_RULES.find((r) => r.pattern.test(pathname));
+  if (nested) return nested.rule;
   const candidates = [
     ...NAV_GROUPS.flatMap((g) => g.items).filter((i): i is NavItem & { to: string } => !!i.to),
     ...EXTRA_ROUTE_RULES,

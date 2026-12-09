@@ -27507,6 +27507,8 @@ paths:
                       - ACTIVE
                       - SUSPENDED
                       - EXPIRED
+                  lapsed:
+                    type: boolean
                   version:
                     type: integer
                   createdAt:
@@ -27523,6 +27525,7 @@ paths:
                   - permittedGeos
                   - agreementDocumentId
                   - status
+                  - lapsed
                   - version
                   - createdAt
                   - updatedAt
@@ -27590,6 +27593,8 @@ paths:
                             - ACTIVE
                             - SUSPENDED
                             - EXPIRED
+                        lapsed:
+                          type: boolean
                         version:
                           type: integer
                         createdAt:
@@ -27606,6 +27611,7 @@ paths:
                         - permittedGeos
                         - agreementDocumentId
                         - status
+                        - lapsed
                         - version
                         - createdAt
                         - updatedAt
@@ -27736,6 +27742,8 @@ paths:
                       - ACTIVE
                       - SUSPENDED
                       - EXPIRED
+                  lapsed:
+                    type: boolean
                   version:
                     type: integer
                   createdAt:
@@ -27752,6 +27760,7 @@ paths:
                   - permittedGeos
                   - agreementDocumentId
                   - status
+                  - lapsed
                   - version
                   - createdAt
                   - updatedAt
@@ -97241,6 +97250,8 @@ paths:
                           type:
                             - string
                             - "null"
+                        senderVerified:
+                          type: boolean
                         excerpt:
                           type: string
                         state:
@@ -97263,6 +97274,8 @@ paths:
                             - AMBIGUOUS_STATUS
                             - NO_CASE
                             - NOT_AUTOMATIC
+                            - SENDER_NOT_VERIFIED
+                            - STATUS_NEEDS_REVIEW
                             - ALREADY_IN_STATUS
                             - TRANSITION_REFUSED
                             - APPLY_FAILED
@@ -97307,6 +97320,7 @@ paths:
                         - parsedReference
                         - parsedStatus
                         - matchedCaseId
+                        - senderVerified
                         - excerpt
                         - state
                         - outcome
@@ -97598,6 +97612,8 @@ paths:
                     type:
                       - string
                       - "null"
+                  senderVerified:
+                    type: boolean
                   excerpt:
                     type: string
                   state:
@@ -97620,6 +97636,8 @@ paths:
                       - AMBIGUOUS_STATUS
                       - NO_CASE
                       - NOT_AUTOMATIC
+                      - SENDER_NOT_VERIFIED
+                      - STATUS_NEEDS_REVIEW
                       - ALREADY_IN_STATUS
                       - TRANSITION_REFUSED
                       - APPLY_FAILED
@@ -97664,6 +97682,7 @@ paths:
                   - parsedReference
                   - parsedStatus
                   - matchedCaseId
+                  - senderVerified
                   - excerpt
                   - state
                   - outcome
@@ -97916,6 +97935,16 @@ paths:
                     - QUERY_RAISED
                     - SANCTIONED
                     - REJECTED
+                declineReasonCode:
+                  type: string
+                  enum:
+                    - POLICY
+                    - INCOME
+                    - CREDIT_HISTORY
+                    - DOCUMENTATION
+                    - LOCATION
+                    - CUSTOMER_DECLINED
+                    - OTHER
               additionalProperties: false
       responses:
         "200":
@@ -97964,6 +97993,8 @@ paths:
                     type:
                       - string
                       - "null"
+                  senderVerified:
+                    type: boolean
                   excerpt:
                     type: string
                   state:
@@ -97986,6 +98017,8 @@ paths:
                       - AMBIGUOUS_STATUS
                       - NO_CASE
                       - NOT_AUTOMATIC
+                      - SENDER_NOT_VERIFIED
+                      - STATUS_NEEDS_REVIEW
                       - ALREADY_IN_STATUS
                       - TRANSITION_REFUSED
                       - APPLY_FAILED
@@ -98030,6 +98063,7 @@ paths:
                   - parsedReference
                   - parsedStatus
                   - matchedCaseId
+                  - senderVerified
                   - excerpt
                   - state
                   - outcome
@@ -98319,6 +98353,8 @@ paths:
                     type:
                       - string
                       - "null"
+                  senderVerified:
+                    type: boolean
                   excerpt:
                     type: string
                   state:
@@ -98341,6 +98377,8 @@ paths:
                       - AMBIGUOUS_STATUS
                       - NO_CASE
                       - NOT_AUTOMATIC
+                      - SENDER_NOT_VERIFIED
+                      - STATUS_NEEDS_REVIEW
                       - ALREADY_IN_STATUS
                       - TRANSITION_REFUSED
                       - APPLY_FAILED
@@ -98385,6 +98423,7 @@ paths:
                   - parsedReference
                   - parsedStatus
                   - matchedCaseId
+                  - senderVerified
                   - excerpt
                   - state
                   - outcome
@@ -98638,6 +98677,56 @@ paths:
                   type: string
                   maxLength: 200000
                   default: ""
+                authentication:
+                  type: object
+                  properties:
+                    spf:
+                      type: string
+                      enum:
+                        - pass
+                        - fail
+                        - softfail
+                        - neutral
+                        - none
+                        - temperror
+                        - permerror
+                        - policy
+                    dkim:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          domain:
+                            type: string
+                            minLength: 1
+                            maxLength: 253
+                          result:
+                            type: string
+                            enum:
+                              - pass
+                              - fail
+                              - softfail
+                              - neutral
+                              - none
+                              - temperror
+                              - permerror
+                              - policy
+                        required:
+                          - domain
+                          - result
+                      maxItems: 20
+                      default: []
+                    dmarc:
+                      type: string
+                      enum:
+                        - pass
+                        - fail
+                        - softfail
+                        - neutral
+                        - none
+                        - temperror
+                        - permerror
+                        - policy
               required:
                 - messageId
                 - from

@@ -38,6 +38,9 @@ async function seedCase(reference: string | null, status = 'SUBMITTED'): Promise
   return caseId;
 }
 
+/** What the provider's mail server reports for an email lender X really sent: DKIM passed for its domain. */
+const DKIM_PASS = { spf: 'pass', dkim: [{ domain: 'lenderx.example.com', result: 'pass' }], dmarc: 'pass' };
+
 const sign = (secret: string, ts: string, raw: string) =>
   `v1=${crypto.createHmac('sha256', secret).update(`${ts}.`).update(raw).digest('hex')}`;
 
@@ -164,13 +167,14 @@ describe('TEST-LEM inbound lender email', () => {
     expect(idem.rows[0].n).toBe(0);
   });
 
-  it('TEST-LEM-102 the workflow: "Application LX-991 sanctioned" from lender X moves case LX-991 to SANCTIONED with source EMAIL_PARSED', async () => {
+  it('TEST-LEM-102 the workflow: "Application LX-991 logged in" from lender X, DKIM-verified, moves case LX-991 to UNDER_PROCESSING with source EMAIL_PARSED', async () => {
     const caseId = await seedCase('LX-991');
     const res = await post({
       messageId: '<m-991@lenderx.example.com>',
       from: 'Credit Ops <credit@lenderx.example.com>',
-      subject: 'Application LX-991 sanctioned',
-      text: 'Dear partner, the application LX-991 has been sanctioned.',
+      subject: 'Application LX-991 logged in',
+      text: 'Dear partner, the application LX-991 has been logged in.',
+      authentication: DKIM_PASS,
     });
     expect(res.status, JSON.stringify(res.body)).toBe(200);
     expect(res.body).toEqual({ received: true, duplicate: false });
@@ -180,24 +184,28 @@ describe('TEST-LEM inbound lender email', () => {
       state: 'PENDING',
       lender_id: S.lender,
       parsed_reference: 'LX-991',
-      parsed_status: 'SANCTIONED',
+      parsed_status: 'UNDER_PROCESSING',
       matched_case_id: caseId,
+      sender_verified: true,
       automatic: true,
       sender_domain: 'lenderx.example.com',
     });
     await deliver(pending.id);
 
-    expect(await caseRow(caseId)).toMatchObject({ status: 'SANCTIONED', status_source: 'EMAIL_PARSED' });
+    expect(await caseRow(caseId)).toMatchObject({
+      status: 'UNDER_PROCESSING',
+      status_source: 'EMAIL_PARSED',
+    });
     expect(await emailRow('<m-991@lenderx.example.com>')).toMatchObject({
       state: 'APPLIED',
       outcome: 'APPLIED_AUTOMATICALLY',
-      applied_status: 'SANCTIONED',
+      applied_status: 'UNDER_PROCESSING',
     });
     const history = await q(
       `select to_status, status_source from app.lender_case_status_history where lender_case_id = $1 order by occurred_at desc limit 1`,
       [caseId],
     );
-    expect(history.rows[0]).toEqual({ to_status: 'SANCTIONED', status_source: 'EMAIL_PARSED' });
+    expect(history.rows[0]).toEqual({ to_status: 'UNDER_PROCESSING', status_source: 'EMAIL_PARSED' });
 
     // A second delivery of the same event (at-least-once relay) changes nothing.
     const before = await caseRow(caseId);
@@ -212,6 +220,7 @@ describe('TEST-LEM inbound lender email', () => {
       from: 'credit@lenderx.example.com',
       subject: 'LX-1001 logged in',
       text: '',
+      authentication: DKIM_PASS,
     };
     expect((await post(body)).body).toEqual({ received: true, duplicate: false });
     const first = await emailRow(body.messageId);
@@ -261,6 +270,7 @@ describe('TEST-LEM inbound lender email', () => {
       from: 'credit@lenderx.example.com',
       subject: 'LX-2002 logged in',
       text: '',
+      authentication: DKIM_PASS,
     });
     const row = await emailRow('<m-illegal@x>');
     await deliver(row.id);
@@ -270,6 +280,94 @@ describe('TEST-LEM inbound lender email', () => {
       outcome: 'TRANSITION_REFUSED',
       automatic: false,
     });
+  });
+
+  it('TEST-LEM-110 a forged sender never moves a case: no DKIM result, a DKIM failure, or a pass for another domain all wait as SENDER_NOT_VERIFIED', async () => {
+    const caseId = await seedCase('LX-5005');
+    const forgeries: [string, Record<string, unknown> | undefined][] = [
+      ['<m-forged-1@x>', undefined],
+      [
+        '<m-forged-2@x>',
+        { dkim: [{ domain: 'lenderx.example.com', result: 'fail' }], spf: 'pass', dmarc: 'pass' },
+      ],
+      ['<m-forged-3@x>', { dkim: [{ domain: 'attacker.example.net', result: 'pass' }] }],
+      // A pass for a parent of the lender's domain is outside the rule: the lender's rule names lenderx.example.com.
+      ['<m-forged-4@x>', { dkim: [{ domain: 'example.com', result: 'pass' }] }],
+    ];
+    for (const [messageId, authentication] of forgeries) {
+      const res = await post({
+        messageId,
+        from: 'credit@lenderx.example.com',
+        subject: 'LX-5005 logged in',
+        text: '',
+        ...(authentication ? { authentication } : {}),
+      });
+      expect(res.status).toBe(200);
+      const row = await emailRow(messageId);
+      expect(row, messageId).toMatchObject({
+        state: 'PENDING',
+        outcome: 'SENDER_NOT_VERIFIED',
+        matched_case_id: caseId,
+        sender_verified: false,
+        automatic: false,
+      });
+      await deliver(row.id);
+    }
+    expect(await caseRow(caseId)).toMatchObject({ status: 'SUBMITTED', status_source: 'MANUAL' });
+
+    // The queue says so, for the person reviewing it.
+    const list = await request(env.appAs(env.A, OPS)).get('/v1/lender-emails?state=PENDING');
+    const item = list.body.data.find((e: { messageId: string }) => e.messageId === '<m-forged-1@x>');
+    expect(item).toMatchObject({ outcome: 'SENDER_NOT_VERIFIED', senderVerified: false });
+  });
+
+  it('TEST-LEM-111 a sanction or a rejection is never applied automatically, even from a verified sender; the reviewer gives the decline reason', async () => {
+    const sanctionCase = await seedCase('LX-6006');
+    const rejectCase = await seedCase('LX-6007');
+    await post({
+      messageId: '<m-sanction@x>',
+      from: 'credit@lenderx.example.com',
+      subject: 'Application LX-6006 sanctioned',
+      text: '',
+      authentication: DKIM_PASS,
+    });
+    await post({
+      messageId: '<m-reject@x>',
+      from: 'credit@lenderx.example.com',
+      subject: 'Application LX-6007 declined',
+      text: '',
+      authentication: DKIM_PASS,
+    });
+    for (const [messageId, caseId, status] of [
+      ['<m-sanction@x>', sanctionCase, 'SANCTIONED'],
+      ['<m-reject@x>', rejectCase, 'REJECTED'],
+    ] as const) {
+      const row = await emailRow(messageId);
+      expect(row).toMatchObject({
+        outcome: 'STATUS_NEEDS_REVIEW',
+        parsed_status: status,
+        sender_verified: true,
+        automatic: false,
+      });
+      await deliver(row.id);
+      expect((await caseRow(caseId)).status).toBe('SUBMITTED');
+    }
+
+    const row = await emailRow('<m-reject@x>');
+    const accepted = await request(env.appAs(env.A, OPS))
+      .post(`/v1/lender-emails/${row.id}/accept`)
+      .set('If-Match', `"${row.lock_version}"`)
+      .send({ declineReasonCode: 'CREDIT_HISTORY' });
+    expect(accepted.status, JSON.stringify(accepted.body)).toBe(200);
+    const c = (await q(`select status, decline_reason_code from app.lender_case where id = $1`, [rejectCase]))
+      .rows[0];
+    expect(c).toEqual({ status: 'REJECTED', decline_reason_code: 'CREDIT_HISTORY' });
+
+    const bad = await request(env.appAs(env.A, OPS))
+      .post(`/v1/lender-emails/${(await emailRow('<m-sanction@x>')).id}/accept`)
+      .set('If-Match', '"0"')
+      .send({ declineReasonCode: 'NOT_A_REASON' });
+    expect(bad.status).toBe(422);
   });
 
   it('TEST-LEM-106 an email with no reference waits for ops, who accept it onto the right case; another is rejected', async () => {

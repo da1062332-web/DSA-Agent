@@ -417,4 +417,41 @@ describe('TEST-GRV-INT grievances against the database', () => {
     ).toBe(403);
     expect((await request(handlerOnly).get('/v1/complaints')).status).toBe(200);
   });
+
+  // Role audit 2026-12-09, OP-02: an RM or Telecaller (complaint.create + complaint.read, no complaint.manage) reads the complaints they
+  // raised and no one else's. Before, every read needed complaint.manage, so a raiser could never see their complaint again.
+  it('TEST-GRV-INT-16 a raiser with complaint.read lists and opens only their own complaints; another user\'s is 404', async () => {
+    await ensureSeeded();
+    const raiser = (i: 0 | 1) => env.appAs(env.A, ['complaint.create', 'complaint.read'], i);
+    const body = {
+      complainantType: 'APPLICATION',
+      complainantId: A_APP,
+      channel: 'BRANCH',
+      category: 'SERVICE',
+      description: COMPLAINT_TEXT,
+    };
+    const mine = await request(raiser(0)).post('/v1/complaints').set('Idempotency-Key', key('own-1')).send(body);
+    expect(mine.status).toBe(201);
+    const theirs = await request(raiser(1)).post('/v1/complaints').set('Idempotency-Key', key('own-2')).send(body);
+    expect(theirs.status).toBe(201);
+
+    const list = await request(raiser(0)).get('/v1/complaints?limit=200');
+    expect(list.status).toBe(200);
+    const ids = list.body.data.map((c: { id: string }) => c.id);
+    expect(ids).toContain(mine.body.id);
+    expect(ids).not.toContain(theirs.body.id);
+    const created = await env.admin.query(
+      `select count(*)::int as n from app.complaint where tenant_id = $1 and created_by = $2`,
+      [env.A.tenantId, env.A.userIds[0]],
+    );
+    expect(ids.length).toBe(created.rows[0].n);
+
+    expect((await request(raiser(0)).get(`/v1/complaints/${mine.body.id}`)).status).toBe(200);
+    expect((await request(raiser(0)).get(`/v1/complaints/${theirs.body.id}`)).status).toBe(404);
+    // Reading is all a raiser gets: handling stays with complaint.manage.
+    expect(
+      (await request(raiser(0)).patch(`/v1/complaints/${mine.body.id}`).set('If-Match', '"0"').send({ status: 'IN_PROGRESS' }))
+        .status,
+    ).toBe(403);
+  });
 });

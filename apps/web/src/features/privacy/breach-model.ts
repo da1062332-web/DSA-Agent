@@ -1,7 +1,7 @@
 // The DPDP breach register on the Privacy page (migration 0176). Rules only: labels, the form bodies and their errors. The API applies
 // the same rules (contracts data-breach.ts).
+import type { BREACH_DATA_CATEGORIES } from '@dsa/contracts';
 import {
-  BREACH_DATA_CATEGORIES,
   RecordDataBreachSchema,
   UpdateDataBreachSchema,
   type BreachStatus,

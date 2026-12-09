@@ -51,6 +51,8 @@ import { registerConfigurationRoutes } from './configuration';
 import { registerMasterRoutes } from './masters';
 import {
   assertAdministratorRemains,
+  assertCanAssignRole,
+  loadRoleForAssignment,
   assertCanGrantPermissions,
   assertNoPlatformPermissionsForTenant,
   assertRoleAllowedForUserType,
@@ -1733,8 +1735,8 @@ export function createRouter(deps: ApiDeps): Router {
 
       const assignment = await deps.txRunner.withTenantTx(ctx, async (tx) => {
         // Verify user exists in tenant
-        const userCheck = await sql<{ id: string; user_type: string }>`
-          SELECT id, user_type FROM app.app_user WHERE id = ${targetUserId} AND tenant_id = ${ctx.principal.tenantId}
+        const userCheck = await sql<{ id: string; user_type: string; primary_branch_id: string | null }>`
+          SELECT id, user_type, primary_branch_id FROM app.app_user WHERE id = ${targetUserId} AND tenant_id = ${ctx.principal.tenantId}
         `.execute(tx);
         if (userCheck.rows.length === 0) {
           throw AppError.of('NOT_FOUND', `User ${targetUserId} not found.`);
@@ -1750,6 +1752,17 @@ export function createRouter(deps: ApiDeps): Router {
         }
         // A connector portal account and a staff account never share a role, whatever the request says.
         assertRoleAllowedForUserType(String(userCheck.rows[0]!.user_type), String(roleCheck.rows[0]!.code));
+        // Privilege escalation (role audit 2026-12-09, RA-01): who may give which role, for which scope, to whom.
+        const assignable = await loadRoleForAssignment(tx, ctx.principal.tenantId, parsed.roleId);
+        assertCanAssignRole(ctx.principal, {
+          roleId: parsed.roleId,
+          roleCode: String(roleCheck.rows[0]!.code),
+          permissions: assignable?.permissions ?? [],
+          isBuiltIn: assignable?.isTemplate ?? true,
+          scopeType: parsed.scopeType,
+          scopeBranchIds: parsed.scopeBranchIds,
+          targetBranchId: userCheck.rows[0]!.primary_branch_id ?? null,
+        });
 
         // Check if role is already assigned
         const existingAssign = await sql<{ id: string }>`

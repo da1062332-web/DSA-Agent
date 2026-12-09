@@ -93,6 +93,16 @@ function useDisplayLookup<T>(
   });
 }
 
+/**
+ * May this user read the list a name comes from? Outside a signed-in app (a spec) yes; inside, only with the code. A user without it
+ * is not sent to a list the API refuses with 403 (role audit 2026-12-09, OP-07), and gets no link to a page that would refuse them.
+ */
+function useCanReadList(code: string): boolean {
+  const session = useOptionalAuth()?.session;
+  const me = useMe().data;
+  return session ? hasPermission(me, code) : true;
+}
+
 // ---------------------------------------------------------------------------
 // Lookup Hooks (return a name, or null when the record is unknown)
 // ---------------------------------------------------------------------------
@@ -179,7 +189,8 @@ export function useCustomerName(id: string | null | undefined): string | null {
 }
 
 export function useLeadName(id: string | null | undefined): string | null {
-  const { data: leads = [] } = useDisplayLookup<LeadItem>('/v1/leads');
+  const canRead = useCanReadList('lead.read');
+  const { data: leads = [] } = useDisplayLookup<LeadItem>('/v1/leads', undefined, canRead);
   if (!id) return null;
   const match = leads.find((l) => l.id === id);
   return match ? `${match.fullName} (${match.productCategory})` : null;
@@ -347,9 +358,10 @@ export function LeadName({
   typographyProps,
   sx,
 }: DisplayProps & { linkToLead?: boolean; showCategory?: boolean }) {
-  const { data: leads = [], isLoading } = useDisplayLookup<LeadItem>('/v1/leads');
+  const canRead = useCanReadList('lead.read');
+  const { data: leads = [], isLoading } = useDisplayLookup<LeadItem>('/v1/leads', undefined, canRead);
   if (!id) return <>{fallback}</>;
-  if (isLoading && leads.length === 0) return <LoadingName width={110} />;
+  if (canRead && isLoading && leads.length === 0) return <LoadingName width={110} />;
   const match = leads.find((l) => l.id === id);
   const name = match
     ? showCategory && match.productCategory
@@ -360,7 +372,7 @@ export function LeadName({
     <NameText
       name={name}
       fallback={fallback}
-      to={linkToLead ? `/leads/${id}` : undefined}
+      to={linkToLead && canRead ? `/leads/${id}` : undefined}
       typographyProps={typographyProps}
       sx={sx}
     />
@@ -393,9 +405,12 @@ export function ApplicationName({
   typographyProps,
   sx,
 }: DisplayProps & { linkToApp?: boolean; compact?: boolean; showIdTooltip?: boolean }) {
-  const { data: apps = [], isLoading } = useDisplayLookup<ApplicationItem>('/v1/applications');
+  const canRead = useCanReadList('application.read');
+  const { data: apps = [], isLoading } = useDisplayLookup<ApplicationItem>('/v1/applications', undefined, canRead);
   if (!id) return <>{fallback}</>;
-  if (isLoading && apps.length === 0) return <LoadingName width={120} />;
+  if (canRead && isLoading && apps.length === 0) return <LoadingName width={120} />;
+  // Without application.read the number still shows, but not as a link to a page that would refuse the user.
+  const appLink = linkToApp && canRead;
   const match = apps.find((a) => a.id === id);
   // The number the loan file shows (APP-XXXXXXXX), so a complaint, a task and the file name the application alike (re-test 4 2026-12-03).
   const appIdDisplay = applicationNumber(id);
@@ -410,7 +425,7 @@ export function ApplicationName({
           <NameText
             name={text}
             fallback={fallback}
-            to={linkToApp ? `/applications/${id}` : undefined}
+            to={appLink ? `/applications/${id}` : undefined}
             typographyProps={typographyProps}
             sx={sx}
           />
@@ -433,7 +448,7 @@ export function ApplicationName({
         component="span"
         variant="body2"
         fontWeight={600}
-        color={linkToApp ? 'primary.main' : 'text.primary'}
+        color={appLink ? 'primary.main' : 'text.primary'}
         {...typographyProps}
       >
         {appIdDisplay}
@@ -451,7 +466,7 @@ export function ApplicationName({
     </Box>
   );
 
-  if (linkToApp) {
+  if (appLink) {
     return (
       <Tooltip title={`Application ID: ${id}`} arrow placement="top">
         <Link

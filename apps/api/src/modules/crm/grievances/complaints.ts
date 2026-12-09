@@ -87,6 +87,17 @@ async function requireSubject(
   }
 }
 
+/**
+ * Who may read complaints (role audit 2026-12-09, OP-02). A handler (complaint.manage) reads every complaint of the tenant. Anyone else
+ * with complaint.read (RM, Telecaller) reads only the complaints they raised themselves; another user's complaint is NOT_FOUND to them.
+ * Returns true for a handler, false for a raiser; 403 when the caller holds neither.
+ */
+function readsAllComplaints(deps: ApiDeps, ctx: ReturnType<typeof requireCtx>): boolean {
+  if (ctx.principal.grants.some((g) => g.code === 'complaint.manage')) return true;
+  deps.authz.requirePermission(ctx, 'complaint.read');
+  return false;
+}
+
 export function registerComplaintRoutes(router: Router, deps: ApiDeps): void {
   router.post('/complaints', async (req, res) => {
     const ctx = requireCtx(req);
@@ -124,13 +135,14 @@ export function registerComplaintRoutes(router: Router, deps: ApiDeps): void {
 
   router.get('/complaints', async (req, res) => {
     const ctx = requireCtx(req);
-    deps.authz.requirePermission(ctx, 'complaint.manage');
+    const all = readsAllComplaints(deps, ctx);
     const q = ComplaintListQuery.parse(req.query);
     const page = await deps.txRunner.withTenantTx(ctx, (tx) =>
       keysetPage(tx, {
         from: sql`complaint`,
         sortColumn: 'ack_ref',
         where: [
+          ...(all ? [] : [sql`created_by = ${ctx.principal.id}`]),
           ...(q.status ? [sql`status = ${q.status}`] : []),
           ...(q.category ? [sql`category = ${q.category}`] : []),
           ...(q.ownerUserId ? [sql`owner_user_id = ${q.ownerUserId}`] : []),
@@ -145,9 +157,11 @@ export function registerComplaintRoutes(router: Router, deps: ApiDeps): void {
 
   router.get('/complaints/:id', async (req, res) => {
     const ctx = requireCtx(req);
-    deps.authz.requirePermission(ctx, 'complaint.manage');
+    const all = readsAllComplaints(deps, ctx);
     const row = await deps.txRunner.withTenantTx(ctx, async (tx) => {
-      const r = await sql<Row>`select * from complaint where id = ${req.params.id}`.execute(tx);
+      const r = await sql<Row>`
+        select * from complaint where id = ${req.params.id}
+           ${all ? sql`` : sql`and created_by = ${ctx.principal.id}`}`.execute(tx);
       return r.rows[0];
     });
     if (!row) throw AppError.of('NOT_FOUND', 'Complaint not found.');
