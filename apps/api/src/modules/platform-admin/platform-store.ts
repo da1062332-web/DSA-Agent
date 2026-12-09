@@ -88,7 +88,7 @@ export interface PlatformStore {
   ): Promise<TenantFeatureFlag>;
 
   /** Master data lists, readable by every session; written by the platform realm only. Dataset names are stored lower case, list codes are upper case. */
-  listMasterData(ctx: RequestContext, listCode?: string): Promise<Record<string, MasterDataItem[]>>;
+  listMasterData(ctx: RequestContext, listCode?: string, limit?: number): Promise<MasterDataListing>;
   importMasterData(ctx: RequestContext, req: MasterDataImportRequest): Promise<MasterDataImportResult>;
 
   /** The release register: platform realm only, for reading and writing. */
@@ -199,6 +199,16 @@ const toTenantFlag = (
   updatedAt: override ? new Date(override.updated_at).toISOString() : null,
   updatedBy: override ? override.updated_by : null,
 });
+
+/** Rows returned per list when the caller gives no limit. The IFSC and pincode lists hold hundreds of thousands of rows. */
+export const MASTER_DATA_DEFAULT_LIMIT = 100;
+export const MASTER_DATA_MAX_LIMIT = 500;
+
+/** The first `limit` rows of each list by code, and the true number of rows in each list. */
+export interface MasterDataListing {
+  data: Record<string, MasterDataItem[]>;
+  totals: Record<string, number>;
+}
 
 export interface MasterDataImportResult {
   dryRun: boolean;
@@ -679,18 +689,32 @@ export class PgPlatformStore implements PlatformStore {
     });
   }
 
-  async listMasterData(ctx: RequestContext, listCode?: string): Promise<Record<string, MasterDataItem[]>> {
+  async listMasterData(
+    ctx: RequestContext,
+    listCode?: string,
+    limit: number = MASTER_DATA_DEFAULT_LIMIT,
+  ): Promise<MasterDataListing> {
     return this.deps.txRunner.withTenantTx(ctx, async (tx) => {
       const dataset = listCode?.toLowerCase();
+      // Each list returns its first `limit` rows by code, and the true count comes separately. The LATERAL walks the
+      // (dataset, code) primary key, so it reads only those rows, not the whole table.
+      const totalsRes = await sql<{ dataset: string; total: string | number }>`
+        SELECT dataset, count(*) AS total FROM master_data_item
+         WHERE ${dataset === undefined ? sql`true` : sql`dataset = ${dataset}`} GROUP BY dataset`.execute(tx);
       const r = await sql<MasterRow>`
-        SELECT dataset, code, label, is_active, metadata, lock_version, created_at FROM master_data_item
-         WHERE ${dataset === undefined ? sql`true` : sql`dataset = ${dataset}`} ORDER BY dataset, code`.execute(
-        tx,
-      );
-      const out: Record<string, MasterDataItem[]> =
+        SELECT i.dataset, i.code, i.label, i.is_active, i.metadata, i.lock_version, i.created_at
+          FROM (SELECT DISTINCT dataset FROM master_data_item
+                 WHERE ${dataset === undefined ? sql`true` : sql`dataset = ${dataset}`}) d
+          CROSS JOIN LATERAL (
+            SELECT m.dataset, m.code, m.label, m.is_active, m.metadata, m.lock_version, m.created_at
+              FROM master_data_item m WHERE m.dataset = d.dataset ORDER BY m.code LIMIT ${limit}) i
+         ORDER BY i.dataset, i.code`.execute(tx);
+      const data: Record<string, MasterDataItem[]> =
         dataset === undefined ? {} : { [dataset.toUpperCase()]: [] };
-      for (const row of r.rows) (out[row.dataset.toUpperCase()] ??= []).push(toMasterItem(row));
-      return out;
+      for (const row of r.rows) (data[row.dataset.toUpperCase()] ??= []).push(toMasterItem(row));
+      const totals: Record<string, number> = Object.fromEntries(Object.keys(data).map((k) => [k, 0]));
+      for (const t of totalsRes.rows) totals[t.dataset.toUpperCase()] = Number(t.total);
+      return { data, totals };
     });
   }
 
@@ -981,10 +1005,18 @@ export class InMemoryPlatformStore implements PlatformStore {
     return created;
   }
 
-  async listMasterData(_ctx: RequestContext, listCode?: string): Promise<Record<string, MasterDataItem[]>> {
-    if (listCode)
-      return { [listCode.toUpperCase()]: [...(this.masterData.get(listCode.toUpperCase()) ?? [])] };
-    return Object.fromEntries([...this.masterData.entries()].map(([k, v]) => [k, [...v]]));
+  async listMasterData(
+    _ctx: RequestContext,
+    listCode?: string,
+    limit: number = MASTER_DATA_DEFAULT_LIMIT,
+  ): Promise<MasterDataListing> {
+    const lists: Array<[string, MasterDataItem[]]> = listCode
+      ? [[listCode.toUpperCase(), this.masterData.get(listCode.toUpperCase()) ?? []]]
+      : [...this.masterData.entries()];
+    return {
+      data: Object.fromEntries(lists.map(([k, v]) => [k, v.slice(0, limit)])),
+      totals: Object.fromEntries(lists.map(([k, v]) => [k, v.length])),
+    };
   }
 
   async importMasterData(ctx: RequestContext, req: MasterDataImportRequest): Promise<MasterDataImportResult> {

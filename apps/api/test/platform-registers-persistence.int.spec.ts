@@ -128,6 +128,28 @@ describe('master data survives a restart of the real server', () => {
     expect(audited.rows.map((r) => r.actor_id)).toEqual(['usr_platform_regs']); // the real import is audited, the dry run is not
   }, 300_000);
 
+  it('TEST-REGISTERS-LIMIT a large list is capped per list with its true total, so the Master Data tab loads on the hosted-size IFSC list', async () => {
+    await env.admin.query(
+      `INSERT INTO app.master_data_item (dataset, code, label, created_by)
+       SELECT 'ifsc', 'BANK' || lpad(n::text, 6, '0'), 'Branch ' || n, 'iso' FROM generate_series(1, 650) n`,
+    );
+    const api = await startApi(dbUrl);
+    try {
+      const all = await call(api, platformToken, 'GET', '/platform/v1/master-data');
+      expect(all.status, api.log()).toBe(200);
+      expect(all.body.data.IFSC).toHaveLength(100);
+      expect(all.body.data.IFSC[0].code).toBe('BANK000001'); // the first rows by code
+      expect(all.body.meta.totals.IFSC).toBe(650);
+      expect(all.body.data.STATES.length).toBe(all.body.meta.totals.STATES); // a small list is whole
+
+      const some = await call(api, platformToken, 'GET', '/platform/v1/master-data?listCode=IFSC&limit=500');
+      expect(some.body.data.IFSC).toHaveLength(500);
+      expect(Object.keys(some.body.data)).toEqual(['IFSC']);
+    } finally {
+      await api.stop();
+    }
+  }, 300_000);
+
   it('TEST-REGISTERS-02 a customer-tenant user cannot import master data, and nothing is written', async () => {
     const api = await startApi(dbUrl);
     try {

@@ -553,7 +553,15 @@ export function PlatformConsolePage() {
                         <Typography variant="subtitle1" fontWeight={700}>
                           {listCode}
                         </Typography>
-                        <Chip label={`${items.length} items`} size="small" variant="outlined" />
+                        <Chip
+                          label={
+                            (masterDataQuery.data?.meta.totals[listCode] ?? items.length) > items.length
+                              ? `first ${items.length} of ${(masterDataQuery.data?.meta.totals[listCode] ?? items.length).toLocaleString('en-IN')} items`
+                              : `${items.length} items`
+                          }
+                          size="small"
+                          variant="outlined"
+                        />
                       </Box>
                       <DataTable<MasterDataItem>
                         dataTestId="platform.table.picklist"

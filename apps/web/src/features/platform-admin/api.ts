@@ -104,16 +104,15 @@ export async function updateFeatureFlag(
 }
 
 // SUB-ADM.03: Master Data
-export async function fetchMasterData(
-  listCode?: string,
-): Promise<{ data: Record<string, MasterDataItem[]>; meta: { listsCount: number } }> {
+/** Each list holds at most `meta.limit` rows; `meta.totals` has the true size of every list (IFSC alone has over 180,000). */
+export interface MasterDataListResponse {
+  data: Record<string, MasterDataItem[]>;
+  meta: { listsCount: number; limit: number; totals: Record<string, number> };
+}
+
+export async function fetchMasterData(listCode?: string): Promise<MasterDataListResponse> {
   const query = listCode ? { listCode } : undefined;
-  return apiFetch<{ data: Record<string, MasterDataItem[]>; meta: { listsCount: number } }>(
-    '/platform/v1/master-data',
-    {
-      query,
-    },
-  );
+  return apiFetch<MasterDataListResponse>('/platform/v1/master-data', { query });
 }
 
 export async function importMasterData(req: MasterDataImportRequest): Promise<{

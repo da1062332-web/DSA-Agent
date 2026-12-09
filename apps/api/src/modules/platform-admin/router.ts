@@ -26,8 +26,10 @@ import {
   type RequestContext,
 } from '@dsa/contracts';
 import { Router, type NextFunction, type Request, type Response } from 'express';
+import { z } from 'zod';
 import type { ApiDeps } from '../types';
 import { PlatformAdminService } from './platform-admin-service';
+import { MASTER_DATA_MAX_LIMIT } from './platform-store';
 
 export { PlatformAdminService };
 
@@ -263,7 +265,15 @@ function buildRouter(
     '/v1/master-data',
     handle(async (ctx, req, res) => {
       await requirePlatform(ctx, 'platform.master_data');
-      res.json(await service.getMasterData(ctx, req.query.listCode as string | undefined));
+      // `limit` is the most rows returned per list (the IFSC list alone has over 180,000), 1 to 500.
+      const limit = z.coerce
+        .number()
+        .int()
+        .min(1)
+        .max(MASTER_DATA_MAX_LIMIT)
+        .optional()
+        .parse(req.query.limit);
+      res.json(await service.getMasterData(ctx, req.query.listCode as string | undefined, limit));
     }),
   );
 
