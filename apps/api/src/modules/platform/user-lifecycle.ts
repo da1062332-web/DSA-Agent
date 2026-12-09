@@ -28,8 +28,11 @@ import { requireActiveBranch, type Row } from './db';
 import { globalJobQueue, type JobHandler } from './job-queue';
 import {
   assertAdministratorRemains,
+  assertCanAssignRole,
   assertRoleAllowedForUserType,
   countActiveAdministrators,
+  isTenantAdministrator,
+  loadRoleForAssignment,
 } from './role-guards';
 import { ACTIVATION_REFUSED, DELETED_REFUSED } from './user-status';
 import { requireAnyPermission } from '../../http/permissions';
@@ -270,22 +273,32 @@ export function registerUserLifecycleRoutes(router: Router, deps: ApiDeps): void
           values (${userId}, ${ctx.principal.tenantId}, ${unboundSubject(userId)}, ${email}, ${input.mobileE164 ?? null},
                   ${input.displayName.trim()}, 'STAFF', 'INVITED', 'OFF_DUTY', ${input.primaryBranchId},
                   ${ctx.principal.id}, ${ctx.principal.id})`.execute(tx);
+          // A tenant administrator's invitation gives each role company-wide, as before. A branch-scoped manager's gives it for the
+          // invited user's branch only, and only roles they may hand out (assertCanAssignRole, role audit 2026-12-09).
+          const tenantWide = isTenantAdministrator(ctx.principal);
+          const scopeType = tenantWide ? 'TENANT' : 'BRANCH';
+          const scopeBranchIds = tenantWide ? [] : [input.primaryBranchId];
           for (const roleId of input.roleIds ?? []) {
-            const role = await sql<{
-              code: string;
-            }>`select code from role where id = ${roleId} and tenant_id = ${ctx.principal.tenantId}`.execute(
-              tx,
-            );
-            if (!role.rows.length) {
+            const role = await loadRoleForAssignment(tx, ctx.principal.tenantId, roleId);
+            if (!role) {
               throw AppError.of('VALIDATION_ERROR', 'The role was not found.', [
                 { field: 'roleIds', issue: 'NOT_FOUND' },
               ]);
             }
             // The invited user is an internal staff account, so a connector portal role is refused here.
-            assertRoleAllowedForUserType('STAFF', String(role.rows[0]!.code));
+            assertRoleAllowedForUserType('STAFF', role.code);
+            assertCanAssignRole(ctx.principal, {
+              roleId,
+              roleCode: role.code,
+              permissions: role.permissions,
+              isBuiltIn: role.isTemplate,
+              scopeType,
+              scopeBranchIds,
+              targetBranchId: input.primaryBranchId,
+            });
             await sql`
             insert into user_role_assignment (id, tenant_id, user_id, role_id, scope_type, scope_branch_ids, created_by)
-            values (${deps.ids.next('ura')}, ${ctx.principal.tenantId}, ${userId}, ${roleId}, 'TENANT', '{}',
+            values (${deps.ids.next('ura')}, ${ctx.principal.tenantId}, ${userId}, ${roleId}, ${scopeType}, ${scopeBranchIds},
                     ${ctx.principal.id})`.execute(tx);
           }
           // One PENDING invitation per user, QUEUED for the provisioning worker. It cannot activate anyone until the worker marks it SENT.
@@ -709,19 +722,24 @@ export function registerUserLifecycleRoutes(router: Router, deps: ApiDeps): void
       for (const [k, a] of wanted) {
         // Every wanted role is checked, held or new: an assignment that is already in place but no longer allowed is refused here,
         // not carried over. Only the insert is skipped for a held one.
-        const role = await sql<{
-          code: string;
-        }>`select code from role where id = ${a.roleId} and tenant_id = ${ctx.principal.tenantId}`.execute(
-          tx,
-        );
-        if (!role.rows.length) {
+        const role = await loadRoleForAssignment(tx, ctx.principal.tenantId, a.roleId);
+        if (!role) {
           throw AppError.of('VALIDATION_ERROR', 'The role was not found.', [
             { field: 'assignments', issue: 'ROLE_NOT_FOUND' },
           ]);
         }
         // Checked against the user's own kind, read from the database: a connector portal login holds no role, and staff hold no reserved role.
-        assertRoleAllowedForUserType(String(row.user_type), String(role.rows[0]!.code));
+        assertRoleAllowedForUserType(String(row.user_type), role.code);
         if (held.has(k)) continue;
+        assertCanAssignRole(ctx.principal, {
+          roleId: a.roleId,
+          roleCode: role.code,
+          permissions: role.permissions,
+          isBuiltIn: role.isTemplate,
+          scopeType: a.scopeType,
+          scopeBranchIds: a.scopeBranchIds,
+          targetBranchId: (row.primary_branch_id as string | null) ?? null,
+        });
         if (a.scopeType === 'BRANCH' && a.scopeBranchIds.length === 0) {
           throw AppError.of('VALIDATION_ERROR', 'A BRANCH assignment names at least one branch.', [
             { field: 'assignments', issue: 'BRANCHES_REQUIRED' },
