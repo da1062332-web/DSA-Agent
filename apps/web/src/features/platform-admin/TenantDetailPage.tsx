@@ -39,6 +39,7 @@ import { ApiError } from '../../api/client';
 import {
   fetchFeatureFlags,
   fetchPlatformTenant,
+  fetchPlatformUsers,
   fetchSupportAccessRequests,
   fetchSupportTenantView,
   fetchSupportViewLog,
@@ -47,6 +48,7 @@ import {
 } from './api';
 import { confirmMessage, flagState, onOff, updateRequest } from './tenant-flags-model';
 import { NotSet } from '../../ui/NotSet';
+import { UsersTab, USERS_PAGE_SIZE } from './UsersTab';
 
 const notFound = (error: unknown) => error instanceof ApiError && error.httpStatus === 404;
 
@@ -66,9 +68,21 @@ export function TenantDetailPage() {
   const { tenantId = '' } = useParams<{ tenantId: string }>();
   // The tab is in the URL (?tab=flags) so a link can open the flags directly and a reload keeps the place.
   const [params, setParams] = useSearchParams();
-  const tab = params.get('tab') === 'flags' ? 1 : params.get('tab') === 'support' ? 2 : 0;
+  const tab =
+    params.get('tab') === 'flags'
+      ? 1
+      : params.get('tab') === 'support'
+        ? 2
+        : params.get('tab') === 'users'
+          ? 3
+          : 0;
   const setTab = (i: number) =>
-    setParams(i === 1 ? { tab: 'flags' } : i === 2 ? { tab: 'support' } : {}, { replace: true });
+    setParams(i === 1 ? { tab: 'flags' } : i === 2 ? { tab: 'support' } : i === 3 ? { tab: 'users' } : {}, {
+      replace: true,
+    });
+  // The Users tab: this tenant's active users, read-only, emails masked by the database (M-184, super admin only).
+  const [usersSearch, setUsersSearch] = useState('');
+  const [usersOffset, setUsersOffset] = useState(0);
   const [pending, setPending] = useState<{ flag: TenantFeatureFlag; next: boolean } | null>(null);
   const queryClient = useQueryClient();
 
@@ -97,6 +111,18 @@ export function TenantDetailPage() {
     queryKey: ['platform-tenant-support-log', tenantId],
     queryFn: () => fetchSupportViewLog(tenantId),
     enabled: tenantId !== '' && tab === 2 && tenantQuery.isSuccess,
+    retry: false,
+  });
+  const usersQuery = useQuery({
+    queryKey: ['platform-tenant-users', tenantId, usersSearch, usersOffset],
+    queryFn: () =>
+      fetchPlatformUsers({
+        tenantId,
+        search: usersSearch || undefined,
+        limit: USERS_PAGE_SIZE,
+        offset: usersOffset,
+      }),
+    enabled: tenantId !== '' && tab === 3 && tenantQuery.isSuccess,
     retry: false,
   });
   // Ticks once a second, so the countdown runs and an expired window closes without a reload.
@@ -205,8 +231,25 @@ export function TenantDetailPage() {
               <Tab label="Overview" />
               <Tab label="Feature Flags" />
               <Tab label="Support view" />
+              <Tab label="Users" data-testid="platform.tenant.tab.users" />
             </Tabs>
           </Paper>
+
+          {tab === 3 && (
+            <UsersTab
+              page={usersQuery.data}
+              loading={usersQuery.isLoading}
+              failed={usersQuery.isError}
+              onRetry={() => void usersQuery.refetch()}
+              search={usersSearch}
+              offset={usersOffset}
+              onSearch={(q) => {
+                setUsersSearch(q);
+                setUsersOffset(0);
+              }}
+              onOffsetChange={setUsersOffset}
+            />
+          )}
 
           {tab === 0 && (
             <Box>

@@ -1,7 +1,8 @@
-// apps/web/src/features/platform-admin/UsersTab.tsx — the "Users" tab of the Platform Console (M-184, super admin only).
-// A read-only list of the active users across tenants: tenant, name, a MASKED email (the database function masks it, so a full email never
-// reaches this screen), the user type and the roles in force. It shows no mobile number and has no action that changes a user.
-// A failed read is said as a failed read and is never drawn as an empty list.
+// apps/web/src/features/platform-admin/UsersTab.tsx — the "Users" tab of a tenant's page in the Platform Console (M-184, super admin only).
+// A read-only list of that tenant's active users: name, a MASKED email (the database function masks it, so a full email never reaches
+// this screen), the user type and the roles in force. It shows no mobile number and has no action that changes a user.
+// Given a `tenants` list it also shows a tenant picker and column (all tenants); the tenant page leaves it out. A failed read is said as a
+// failed read and is never drawn as an empty list.
 import React from 'react';
 import type { PlatformActiveUser, PlatformTenantSummary } from '@dsa/contracts';
 import {
@@ -29,11 +30,12 @@ export interface UsersTabProps {
   loading: boolean;
   failed: boolean;
   onRetry?: () => void;
-  tenants: PlatformTenantSummary[];
-  tenantId: string;
+  /** All tenants, to show a picker and a tenant column. Leave out on a tenant's own page. */
+  tenants?: PlatformTenantSummary[];
+  tenantId?: string;
   search: string;
   offset: number;
-  onTenantChange: (tenantId: string) => void;
+  onTenantChange?: (tenantId: string) => void;
   onSearch: (search: string) => void;
   onOffsetChange: (offset: number) => void;
 }
@@ -50,7 +52,7 @@ export function UsersTab({
   failed,
   onRetry,
   tenants,
-  tenantId,
+  tenantId = '',
   search,
   offset,
   onTenantChange,
@@ -63,29 +65,31 @@ export function UsersTab({
   return (
     <Box>
       <Typography variant="h6" fontWeight={600} gutterBottom>
-        Active users across tenants
+        {tenants ? 'Active users across tenants' : 'Active users'}
       </Typography>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
         Read-only. Emails are masked and mobile numbers are not shown.
       </Typography>
       <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', mb: 2, alignItems: 'center' }}>
-        <FormControl size="small" sx={{ minWidth: 240 }}>
-          <InputLabel id="platform-users-tenant">Tenant</InputLabel>
-          <Select
-            labelId="platform-users-tenant"
-            label="Tenant"
-            value={tenantId}
-            onChange={(e) => onTenantChange(String(e.target.value))}
-            data-testid="platform.users.tenant"
-          >
-            <MenuItem value="">All tenants</MenuItem>
-            {tenants.map((t) => (
-              <MenuItem key={t.id} value={t.id}>
-                {t.legalName}
-              </MenuItem>
-            ))}
-          </Select>
-        </FormControl>
+        {tenants && (
+          <FormControl size="small" sx={{ minWidth: 240 }}>
+            <InputLabel id="platform-users-tenant">Tenant</InputLabel>
+            <Select
+              labelId="platform-users-tenant"
+              label="Tenant"
+              value={tenantId}
+              onChange={(e) => onTenantChange?.(String(e.target.value))}
+              data-testid="platform.users.tenant"
+            >
+              <MenuItem value="">All tenants</MenuItem>
+              {tenants.map((t) => (
+                <MenuItem key={t.id} value={t.id}>
+                  {t.legalName}
+                </MenuItem>
+              ))}
+            </Select>
+          </FormControl>
+        )}
         <TextField
           size="small"
           label="Search name or email"
@@ -126,7 +130,9 @@ export function UsersTab({
             keyExtractor={(u) => u.id}
             emptyTitle={NO_USERS_TEXT}
             columns={[
-              { id: 'tenant', header: 'Tenant', render: (u) => u.tenantName },
+              ...(tenants
+                ? [{ id: 'tenant', header: 'Tenant', render: (u: PlatformActiveUser) => u.tenantName }]
+                : []),
               { id: 'name', header: 'Name', render: (u) => u.displayName },
               { id: 'email', header: 'Email (masked)', render: (u) => <code>{u.emailMasked}</code> },
               { id: 'type', header: 'Type', render: (u) => u.userType },

@@ -350,7 +350,7 @@ export function PlatformSuperAdminDashboard() {
             status="primary"
             icon={<DomainIcon />}
             isLoading={tenantsLoading}
-            to="/platform-admin"
+            to="/platform-admin?tab=tenants"
           />
         </Grid>
 
@@ -363,7 +363,7 @@ export function PlatformSuperAdminDashboard() {
             status={systemStatus === 'HEALTHY' ? 'success' : 'warning'}
             icon={<HealthIcon />}
             isLoading={healthLoading}
-            to="/platform-admin"
+            to="/platform-admin?tab=health"
           />
         </Grid>
 
@@ -376,7 +376,7 @@ export function PlatformSuperAdminDashboard() {
             status="info"
             icon={<FlagIcon />}
             isLoading={flagsLoading}
-            to="/platform-admin"
+            to="/platform-admin?tab=flags"
           />
         </Grid>
 
@@ -389,7 +389,7 @@ export function PlatformSuperAdminDashboard() {
             status={deadLettersCount === 0 ? 'success' : 'error'}
             icon={<ServerIcon />}
             isLoading={jobsLoading}
-            to="/platform-admin"
+            to="/platform-admin?tab=jobs"
           />
         </Grid>
       </Grid>
@@ -526,7 +526,7 @@ export function PlatformSuperAdminDashboard() {
                             size="small"
                             variant="outlined"
                             component={RouterLink}
-                            to={`/platform-admin`}
+                            to={`/platform-admin/tenants/${encodeURIComponent(t.id)}`}
                             sx={{ textTransform: 'none', py: 0.2 }}
                           >
                             Manage
@@ -689,7 +689,7 @@ export function PlatformSuperAdminDashboard() {
                 variant="outlined"
                 size="small"
                 component={RouterLink}
-                to="/platform-admin"
+                to="/platform-admin?tab=tenants"
                 sx={{ mt: 'auto', textTransform: 'none' }}
               >
                 Open Tenants Directory
@@ -726,7 +726,7 @@ export function PlatformSuperAdminDashboard() {
                 variant="outlined"
                 size="small"
                 component={RouterLink}
-                to="/platform-admin"
+                to="/platform-admin?tab=flags"
                 sx={{ mt: 'auto', textTransform: 'none' }}
               >
                 Manage Feature Flags
@@ -763,7 +763,7 @@ export function PlatformSuperAdminDashboard() {
                 variant="outlined"
                 size="small"
                 component={RouterLink}
-                to="/platform-admin"
+                to="/platform-admin?tab=jobs"
                 sx={{ mt: 'auto', textTransform: 'none' }}
               >
                 Inspect Queues
