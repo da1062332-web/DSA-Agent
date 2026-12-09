@@ -57,14 +57,19 @@ import type {
   ReportCatalogueItem,
 } from '@dsa/contracts';
 import { apiDownload, errorText } from '../../api/client';
-import { moduleEnabled, useMe } from '../../api/useMe';
+import { hasPermission, moduleEnabled, useMe } from '../../api/useMe';
 import { NotSet } from '../../ui/NotSet';
 import { RowAction } from '../../shell/RowAction';
 import { MisExtractsPanel } from './MisExtractsPanel';
 
 export function ReportingPage() {
   // The connector dashboard is offered only while the tenant has connectors switched on (MOD-CON).
-  const connectorsOn = moduleEnabled(useMe().data, 'MOD-CON');
+  const me = useMe().data;
+  const connectorsOn = moduleEnabled(me, 'MOD-CON');
+  // The exports and schedules lists answer 403 without these codes (reporting/service.ts requireExportRun, requireReportSchedule).
+  const canExport = hasPermission(me, 'export.run') || hasPermission(me, 'config.manage');
+  const canSchedule =
+    hasPermission(me, 'report.schedule') || hasPermission(me, 'report.manage') || hasPermission(me, 'config.manage');
   const [activeTab, setActiveTab] = useState(0);
   const [selectedPeriod, setSelectedPeriod] = useState('2026-10');
   const [selectedDate, setSelectedDate] = useState('2026-10-12');
@@ -97,8 +102,8 @@ export function ReportingPage() {
   const { data: metricDefsData, isLoading: metricDefsLoading } = useMetricDefinitions();
   const { data: catalogueData, isLoading: catalogueLoading } = useReportCatalogue();
   const { data: reportRunsData, isLoading: reportRunsLoading } = useReportRuns();
-  const { data: exportsData, isLoading: exportsLoading } = useExports();
-  const { data: schedulesData, isLoading: schedulesLoading } = useReportSchedules();
+  const { data: exportsData, isLoading: exportsLoading } = useExports(canExport);
+  const { data: schedulesData, isLoading: schedulesLoading } = useReportSchedules(canSchedule);
   const { data: controlTotalsData, isLoading: controlTotalsLoading } = useControlTotals(selectedDate);
 
   // Dashboard Queries

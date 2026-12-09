@@ -33,6 +33,7 @@ import {
 } from '@mui/material';
 import { DataTable, PageHeader } from '../../ui';
 import { useAuth } from '../../auth/AuthProvider';
+import { hasPermission, useMe } from '../../api/useMe';
 import { apiDownload } from '../../api/client';
 import { Can, useCan } from '../../shell/Can';
 import {
@@ -52,6 +53,11 @@ import { RowAction } from '../../shell/RowAction';
 
 export function ImportExportPage() {
   const canImportExisting = useCan('import.run');
+  // Who may list import batches: the API's requireAnyImportAccess (imports/service.ts).
+  const meData = useMe().data;
+  const canListImports = ['import.read', 'import.run', 'config.manage', 'customer.create', 'lead.create'].some((c) =>
+    hasPermission(meData, c),
+  );
   const [activeTab, setActiveTab] = useState<'import' | 'existing' | 'export'>('import');
 
   // Import State
@@ -75,7 +81,7 @@ export function ImportExportPage() {
   const [scopeType, setScopeType] = useState<'TENANT' | 'BRANCH'>('TENANT');
 
   // Queries and mutations
-  const { data: importBatches, isLoading: loadingBatches } = useImportBatches();
+  const { data: importBatches, isLoading: loadingBatches } = useImportBatches(canListImports);
   const { data: exportJobs, isLoading: loadingExports } = useExportJobs();
   const createImportMutation = useCreateImport();
   const configureMappingMutation = useConfigureMapping();

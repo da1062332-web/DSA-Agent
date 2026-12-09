@@ -16,13 +16,22 @@
 // Only the parsed fields, the message id, the sender's domain and a masked excerpt are ever stored: never the body, never an address.
 import { z } from 'zod';
 import { IdSchema } from './ids';
-import { LenderCaseStatusEnum } from './lender-case';
+import { DeclineReasonCodeEnum, LenderCaseStatusEnum } from './lender-case';
 import { freeTextNoS3 } from './s3-text';
 
 /** The case statuses an email may set. Never DRAFT, PACKAGE_READY or SUBMITTED: those follow the DSA's own steps (package, consent). */
 export const LENDER_EMAIL_STATUSES = ['UNDER_PROCESSING', 'QUERY_RAISED', 'SANCTIONED', 'REJECTED'] as const;
 export type LenderEmailStatus = (typeof LENDER_EMAIL_STATUSES)[number];
 export const LenderEmailStatusEnum = z.enum(LENDER_EMAIL_STATUSES);
+
+/**
+ * The statuses an email may set without a person (2026-12-09, review of F-05): a login confirmation and a query. A sanction or a rejection
+ * decides the case, so it always waits for review, however confident the match and whatever the rule says.
+ */
+export const LENDER_EMAIL_AUTOMATIC_STATUSES = [
+  'UNDER_PROCESSING',
+  'QUERY_RAISED',
+] as const satisfies readonly LenderEmailStatus[];
 
 export const LENDER_EMAIL_STATES = ['PENDING', 'APPLIED', 'REJECTED'] as const;
 export type LenderEmailState = (typeof LENDER_EMAIL_STATES)[number];
@@ -35,6 +44,8 @@ export type LenderEmailState = (typeof LENDER_EMAIL_STATES)[number];
  *   NO_STATUS / AMBIGUOUS_STATUS: no status word, or words for several statuses.
  *   NO_CASE: no case of that lender carries the reference.
  *   NOT_AUTOMATIC: everything matched, but the rule asks for review.
+ *   SENDER_NOT_VERIFIED: everything matched, but DKIM did not pass for the sender's domain: the From line alone proves nothing.
+ *   STATUS_NEEDS_REVIEW: everything matched and the sender is verified, but the status (SANCTIONED, REJECTED) is never set automatically.
  *   ALREADY_IN_STATUS: the case is already in that status. TRANSITION_REFUSED: the case cannot move there from where it is.
  *   APPLY_FAILED: the move was refused for another reason (a version conflict, a missing permission).
  */
@@ -50,6 +61,8 @@ export const LENDER_EMAIL_OUTCOMES = [
   'AMBIGUOUS_STATUS',
   'NO_CASE',
   'NOT_AUTOMATIC',
+  'SENDER_NOT_VERIFIED',
+  'STATUS_NEEDS_REVIEW',
   'ALREADY_IN_STATUS',
   'TRANSITION_REFUSED',
   'APPLY_FAILED',
@@ -149,12 +162,42 @@ export type LenderEmailInboxSecret = z.infer<typeof LenderEmailInboxSecretSchema
 
 export const PutLenderEmailInboxSchema = z.object({ active: z.boolean() }).strict();
 
+/** A result as the receiving mail server reports it (RFC 8601 Authentication-Results), lower case. */
+export const EMAIL_AUTH_RESULTS = [
+  'pass',
+  'fail',
+  'softfail',
+  'neutral',
+  'none',
+  'temperror',
+  'permerror',
+  'policy',
+] as const;
+export const EmailAuthResultEnum = z.enum(EMAIL_AUTH_RESULTS);
+
+/**
+ * What the provider's mail server found when it received the message (2026-12-09, additive). The signature on the webhook proves that the
+ * provider delivered the email, not who wrote it: anyone can put a lender's domain in From. Only a DKIM pass for the sender's domain lets an
+ * email move a case without a person. Missing means nothing was checked, which counts as not verified.
+ */
+export const InboundEmailAuthenticationSchema = z.object({
+  spf: EmailAuthResultEnum.optional(),
+  /** One entry per DKIM signature: the signing domain (d=) and its result. */
+  dkim: z
+    .array(z.object({ domain: z.string().trim().toLowerCase().min(1).max(253), result: EmailAuthResultEnum }))
+    .max(20)
+    .default([]),
+  dmarc: EmailAuthResultEnum.optional(),
+});
+export type InboundEmailAuthentication = z.infer<typeof InboundEmailAuthenticationSchema>;
+
 /** What the email provider (or the relay in front of it) posts, after its own parsing of the message. */
 export const InboundLenderEmailPayloadSchema = z.object({
   messageId: z.string().trim().min(1).max(200),
   from: z.string().trim().min(3).max(320),
   subject: z.string().max(1000).default(''),
   text: z.string().max(200_000).default(''),
+  authentication: InboundEmailAuthenticationSchema.optional(),
 });
 export type InboundLenderEmailPayload = z.infer<typeof InboundLenderEmailPayloadSchema>;
 
@@ -169,6 +212,8 @@ export const InboundLenderEmailSchema = z.object({
   parsedReference: z.string().nullable(),
   parsedStatus: LenderEmailStatusEnum.nullable(),
   matchedCaseId: z.string().nullable(),
+  /** DKIM passed for the sender's domain (and within the lender's rule domain) when the email arrived. */
+  senderVerified: z.boolean(),
   /** Masked: identity, account and mobile numbers and addresses replaced. At most 300 characters of the subject and the body. */
   excerpt: z.string(),
   state: z.enum(LENDER_EMAIL_STATES),
@@ -193,6 +238,8 @@ export const AcceptLenderEmailSchema = z
     caseId: z.string().min(3).max(40).optional(),
     /** The status to set; defaults to the parsed one. */
     status: LenderEmailStatusEnum.optional(),
+    /** The lender's reason when the status is REJECTED (2026-12-09, additive); OTHER when not given. Ignored for any other status. */
+    declineReasonCode: DeclineReasonCodeEnum.optional(),
   })
   .strict();
 

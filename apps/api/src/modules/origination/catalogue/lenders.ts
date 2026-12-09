@@ -10,7 +10,7 @@ import type { Router } from 'express';
 import { sql, type RawBuilder } from 'kysely';
 import { idempotencyKey, ifMatchVersion, requireCtx, sendResource } from '../../../http/request';
 import type { ApiDeps } from '../../types';
-import { daysUntil, ensureEmpanelmentExpiryScheduled, indiaDate } from './empanelment-expiry';
+import { daysUntil, ensureEmpanelmentExpiryScheduled, EXPIRY_ACTOR, indiaDate } from './empanelment-expiry';
 import { iso, keysetPage, loadForUpdate, updateVersioned, type Row } from './db';
 import type { Empanelment, Lender } from './schemas';
 import {
@@ -37,6 +37,12 @@ export const toLender = (r: Row): Lender => ({
 });
 
 /** valid_range is stored inclusive ('[]'); an open end is an unbounded upper bound. */
+/**
+ * F-03: an agreement the nightly job expired (its end date passed) rather than one a person terminated. The job is the last writer of such a
+ * row, because the only change the update below allows on it is a renewal or a termination, both of which overwrite updated_by.
+ */
+const isLapsed = (r: Row): boolean => r.status === 'EXPIRED' && r.updated_by === EXPIRY_ACTOR;
+
 export const toEmpanelment = (r: Row): Empanelment => ({
   id: String(r.id),
   lenderId: String(r.lender_id),
@@ -47,6 +53,7 @@ export const toEmpanelment = (r: Row): Empanelment => ({
   permittedGeos: (r.permitted_geos as string[] | null) ?? [],
   agreementDocumentId: (r.agreement_document_id as string | null) ?? null,
   status: r.status as Empanelment['status'],
+  lapsed: isLapsed(r),
   version: Number(r.lock_version),
   createdAt: iso(r.created_at),
   updatedAt: iso(r.updated_at),
@@ -220,8 +227,7 @@ export function registerLenderRoutes(router: Router, deps: ApiDeps): void {
             permissionUsed: 'config.manage',
           });
           // F-03: an agreement with an end date needs the nightly expiry job; booked once per tenant, in this transaction.
-          if (input.validTo)
-            await ensureEmpanelmentExpiryScheduled(tx, ctx.principal.tenantId, ctx.now, deps);
+          if (input.validTo) await ensureEmpanelmentExpiryScheduled(tx, ctx.principal.tenantId, ctx.now);
           return { status: 201, body: toEmpanelment(row), resourceRef: id };
         },
       ),
@@ -279,12 +285,39 @@ export function registerLenderRoutes(router: Router, deps: ApiDeps): void {
 
     const emp = await deps.txRunner.withTenantTx(ctx, async (tx) => {
       const current = await loadForUpdate(tx, 'empanelment', req.params.id, 'Empanelment');
+      // F-03 renewal: an agreement that lapsed (the nightly job expired it when its end date passed) comes back with a new end date after
+      // today, on the same row and DSA code. Nothing else may change on a lapsed row, so the job stays its last writer until it is renewed
+      // or terminated. A person's termination stays final.
+      const lapsed = isLapsed(current);
+      const renewing =
+        lapsed &&
+        typeof input.validTo === 'string' &&
+        input.validTo > indiaDate(ctx.now) &&
+        input.status !== 'EXPIRED';
+      if (lapsed && !renewing && input.status !== 'EXPIRED') {
+        throw AppError.of(
+          'INVALID_TRANSITION',
+          'This agreement has lapsed. Renew it with a new end date after today.',
+          [{ field: 'validTo', issue: 'LAPSED_NEEDS_NEW_END_DATE' }],
+        );
+      }
+      if (renewing && input.status === 'SUSPENDED') {
+        throw AppError.of('VALIDATION_ERROR', 'A renewal makes the agreement active.', [
+          { field: 'status', issue: 'RENEWAL_IS_ACTIVE' },
+        ]);
+      }
       // A terminated empanelment is final: its end date has been set and it cannot come back.
-      if (current.status === 'EXPIRED' && input.status !== undefined && input.status !== 'EXPIRED') {
+      if (
+        !lapsed &&
+        current.status === 'EXPIRED' &&
+        input.status !== undefined &&
+        input.status !== 'EXPIRED'
+      ) {
         throw AppError.of('INVALID_TRANSITION', 'A terminated empanelment cannot be reactivated.', [
           { field: 'status', issue: 'TERMINATED_IS_FINAL' },
         ]);
       }
+      const nextStatus = renewing ? 'ACTIVE' : input.status;
       // Terminating ends the empanelment today unless an end date is given.
       const today = ctx.now.toISOString().slice(0, 10);
       const endDate =
@@ -305,14 +338,16 @@ export function registerLenderRoutes(router: Router, deps: ApiDeps): void {
         validRange = sql`daterange(lower(valid_range), ${endDate || null}::date, '[]')`;
       }
 
-      const statusChanged = input.status !== undefined && input.status !== current.status;
-      const action = !statusChanged
-        ? 'empanelment.updated'
-        : input.status === 'SUSPENDED'
-          ? 'empanelment.deactivated'
-          : input.status === 'EXPIRED'
-            ? 'empanelment.terminated'
-            : 'empanelment.reactivated';
+      const statusChanged = nextStatus !== undefined && nextStatus !== current.status;
+      const action = renewing
+        ? 'empanelment.renewed'
+        : !statusChanged
+          ? 'empanelment.updated'
+          : nextStatus === 'SUSPENDED'
+            ? 'empanelment.deactivated'
+            : nextStatus === 'EXPIRED'
+              ? 'empanelment.terminated'
+              : 'empanelment.reactivated';
       const updated = await updateVersioned(tx, ctx.principal.id, 'empanelment', current, version, {
         valid_range: validRange,
         permitted_categories: input.permittedCategories
@@ -320,7 +355,7 @@ export function registerLenderRoutes(router: Router, deps: ApiDeps): void {
           : undefined,
         permitted_geos: input.permittedGeos ? sql`${JSON.stringify(input.permittedGeos)}::jsonb` : undefined,
         agreement_document_id: input.agreementDocumentId,
-        status: input.status,
+        status: nextStatus,
       });
       await deps.audit.record(tx, ctx, {
         action,
@@ -333,8 +368,7 @@ export function registerLenderRoutes(router: Router, deps: ApiDeps): void {
       });
       const r = await sql<Row>`select * from ${EMPANELMENT_VIEW} where x.id = ${updated.id}`.execute(tx);
       // F-03: a renewal (a new end date) is what makes new reminders possible; make sure the nightly job is booked to raise them.
-      if (r.rows[0]?.valid_to)
-        await ensureEmpanelmentExpiryScheduled(tx, ctx.principal.tenantId, ctx.now, deps);
+      if (r.rows[0]?.valid_to) await ensureEmpanelmentExpiryScheduled(tx, ctx.principal.tenantId, ctx.now);
       return r.rows[0]!;
     });
     sendResource(res, 200, toEmpanelment(emp));

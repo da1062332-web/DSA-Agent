@@ -105,6 +105,8 @@ export const Empanelment = z.object({
   permittedGeos: z.array(z.string()),
   agreementDocumentId: z.string().nullable(),
   status: EmpanelmentStatus,
+  /** F-03: EXPIRED because the nightly job found its end date passed (not ended by a person); a new end date renews it. */
+  lapsed: z.boolean(),
   version: z.number().int(),
   createdAt: z.string(),
   updatedAt: z.string(),

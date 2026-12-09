@@ -64,18 +64,20 @@ export function ComplaintsPage() {
   const me = useMe();
   const canManage = hasPermission(me.data, 'complaint.manage');
   const canCreate = hasPermission(me.data, 'complaint.create');
+  // A raiser (complaint.read without complaint.manage: RM, Telecaller) sees the complaints they recorded; the API returns only those.
+  const canList = canManage || hasPermission(me.data, 'complaint.read');
   const [status, setStatus] = useState('');
   const [category, setCategory] = useState('');
   const list = useList<Complaint>(
     '/v1/complaints',
     { status: status || undefined, category: category || undefined },
     50,
-    canManage,
+    canList,
   );
   const [creating, setCreating] = useState(false);
   const rows = list.data?.pages.flatMap((p) => p.data) ?? [];
   const refused = list.error instanceof ApiError && list.error.httpStatus === 403;
-  const denied = (!canManage && !canCreate) || refused;
+  const denied = (!canList && !canCreate) || refused;
 
   return (
     <>
@@ -95,12 +97,17 @@ export function ComplaintsPage() {
           You don't have access to complaints. Ask your administrator to grant you the complaint permissions.
         </Alert>
       )}
-      {!denied && !canManage && canCreate && (
+      {!denied && !canManage && canList && (
+        <Alert severity="info" sx={{ mb: 2 }} data-testid="complaints.ownOnly">
+          These are the complaints you recorded. Handling them is done by the complaints team.
+        </Alert>
+      )}
+      {!denied && !canList && canCreate && (
         <Alert severity="info" sx={{ mb: 2 }}>
           You can record complaints. The queue and handling need the complaint handling permission.
         </Alert>
       )}
-      {canManage && (
+      {canList && !refused && (
         <>
           <FilterToolbar
             filters={

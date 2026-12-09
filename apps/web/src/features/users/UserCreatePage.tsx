@@ -23,12 +23,27 @@ import { Link as RouterLink, useNavigate } from 'react-router-dom';
 import { PageHeader, PageContainer } from '../../ui';
 import { createInvitation, fetchBranches, fetchRoles } from './api';
 import type { Branch, Role } from './types';
+import { useMe } from '../../api/useMe';
+
+/**
+ * The staff roles a branch-scoped manager may give, mirroring BRANCH_ASSIGNABLE_ROLE_CODES in
+ * apps/api/src/modules/platform/role-guards.ts (role audit 2026-12-09, RA-01). The API is the check; this only keeps the form from
+ * offering roles or branches the API will refuse.
+ */
+const BRANCH_ASSIGNABLE_ROLE_CODES = ['ROLE-RM', 'ROLE-SALES-EXEC', 'ROLE-LOAN-OPS', 'ROLE-TEAM-MGR'];
 
 export function UserCreatePage() {
   const navigate = useNavigate();
+  const me = useMe().data;
+  const userManageGrants = (me?.grants ?? []).filter((g) => g.code === 'user.manage' || g.code === 'user.invite');
+  const tenantAdmin = (me?.grants ?? []).some((g) => g.code === 'user.manage' && g.scope === 'TENANT');
+  const myBranchIds = new Set(userManageGrants.filter((g) => g.scope === 'BRANCH').flatMap((g) => g.branchIds));
 
-  const [branches, setBranches] = useState<Branch[]>([]);
-  const [roles, setRoles] = useState<Role[]>([]);
+  const [allBranches, setAllBranches] = useState<Branch[]>([]);
+  const [allRoles, setAllRoles] = useState<Role[]>([]);
+  // A branch-scoped manager invites into their own branches, with the staff roles they may give (fails closed until /v1/me loads).
+  const branches = tenantAdmin ? allBranches : allBranches.filter((b) => myBranchIds.has(b.id));
+  const roles = tenantAdmin ? allRoles : allRoles.filter((r) => BRANCH_ASSIGNABLE_ROLE_CODES.includes(r.code));
   const [loadingLookups, setLoadingLookups] = useState<boolean>(true);
 
   // Form Fields
@@ -50,12 +65,8 @@ export function UserCreatePage() {
           fetchBranches().catch(() => []),
           fetchRoles().catch(() => []),
         ]);
-        setBranches(branchesList);
-        setRoles(rolesList);
-        const firstBranch = branchesList[0];
-        if (firstBranch) {
-          setPrimaryBranchId(firstBranch.id);
-        }
+        setAllBranches(branchesList);
+        setAllRoles(rolesList);
       } catch (_err) {
         setErrorMessage('Failed to load branches and roles options.');
       } finally {
@@ -64,6 +75,12 @@ export function UserCreatePage() {
     }
     void loadLookups();
   }, []);
+
+  // Default the branch to the first one this user may invite into, once both the lists and the user's permissions are in.
+  const firstBranchId = branches[0]?.id ?? '';
+  useEffect(() => {
+    if (!primaryBranchId && firstBranchId) setPrimaryBranchId(firstBranchId);
+  }, [firstBranchId, primaryBranchId]);
 
   const handleRoleToggle = (roleId: string) => {
     setSelectedRoleIds((prev) =>

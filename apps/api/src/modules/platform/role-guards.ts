@@ -26,7 +26,9 @@ export function assertNoPlatformPermissionsForTenant(tenantId: string, permissio
  * A full tenant administrator (holding ADMINISTRATOR_PERMISSION, i.e., 'user.manage') is authorized to configure customer tenant roles.
  */
 export function assertCanGrantPermissions(principal: Principal, permissions: readonly string[]): void {
-  if (principal.grants.some((g) => g.code === ADMINISTRATOR_PERMISSION)) {
+  // Only a tenant-wide administrator is exempt. A branch manager holds user.manage at BRANCH scope (role audit 2026-12-09): before this,
+  // that alone exempted them, so they could build or fill a role with any permission, the DSA owner's included.
+  if (isTenantAdministrator(principal)) {
     return;
   }
   const held = new Set<string>(principal.grants.map((g) => g.code));
@@ -74,6 +76,83 @@ export async function assertAdministratorRemains(
  * The role-code namespace reserved for the connector portal. No tenant role may be created in it, and no staff account may hold one.
  * The connector refusal below does not depend on this name: a connector login holds no role at all.
  */
+/** Holds the administrator permission for the whole tenant (not only for some branches). */
+export function isTenantAdministrator(principal: Principal): boolean {
+  return principal.grants.some((g) => g.code === ADMINISTRATOR_PERMISSION && g.scope === 'TENANT');
+}
+
+/**
+ * The standard staff roles a branch-scoped manager may hand out in their own branches (role audit 2026-12-09). Owner, tenant
+ * administrator, finance, compliance and lender-policy roles carry approval or company-wide powers, so only a tenant administrator gives
+ * them. A custom role may be given by a branch-scoped manager only if they hold every permission in it.
+ */
+export const BRANCH_ASSIGNABLE_ROLE_CODES = ['ROLE-RM', 'ROLE-SALES-EXEC', 'ROLE-LOAN-OPS', 'ROLE-TEAM-MGR'] as const;
+
+export interface RoleAssignmentRequest {
+  roleId: string;
+  roleCode: string;
+  /** The role's permission codes, read from the database. */
+  permissions: readonly string[];
+  isBuiltIn: boolean;
+  scopeType: string;
+  scopeBranchIds: readonly string[];
+  /** The primary branch of the user who receives the role. */
+  targetBranchId: string | null;
+}
+
+/**
+ * Privilege escalation on role assignment (role audit 2026-12-09, finding RA-01). Every path that gives a user a role (invitation,
+ * POST /users/:id/roles, PUT /users/:id/role-assignments) calls this. A tenant administrator may give any role. Anyone else who manages
+ * users does so for their branches only: a standard staff role from BRANCH_ASSIGNABLE_ROLE_CODES, or a custom role made only of
+ * permissions they hold; never at TENANT scope; at BRANCH scope only for their branches; and only to a user whose primary branch is
+ * one of theirs. 403 FORBIDDEN otherwise.
+ */
+export function assertCanAssignRole(principal: Principal, a: RoleAssignmentRequest): void {
+  if (isTenantAdministrator(principal)) return;
+  const myBranches = new Set(
+    principal.grants
+      .filter((g) => (g.code === 'user.manage' || g.code === 'user.invite' || g.code === 'role.manage') && g.scope === 'BRANCH')
+      .flatMap((g) => g.branchIds),
+  );
+  const refuse = (issue: string, message: string): never => {
+    throw AppError.of('FORBIDDEN', message, [{ field: 'roleId', issue }]);
+  };
+  // A tenant's copy of a standard role has is_template false (DEF-R11-04), so the standard staff roles are recognised by code. Any other
+  // role, standard or custom, needs every one of its permissions held by the giver: an owner, administrator or finance role never passes.
+  if (!(BRANCH_ASSIGNABLE_ROLE_CODES as readonly string[]).includes(a.roleCode)) {
+    if (a.isBuiltIn) {
+      refuse('ROLE_NOT_ASSIGNABLE_BY_BRANCH', 'Only a tenant administrator can give this role.');
+    }
+    assertCanGrantPermissions(principal, a.permissions);
+  }
+  if (a.scopeType === 'TENANT') {
+    refuse('TENANT_SCOPE_NOT_ALLOWED', 'Only a tenant administrator can give a role for the whole company.');
+  }
+  if (a.scopeType === 'BRANCH' && a.scopeBranchIds.some((b) => !myBranches.has(b))) {
+    refuse('OUT_OF_BRANCH_SCOPE', 'You can give a role only for your own branches.');
+  }
+  if (!a.targetBranchId || !myBranches.has(a.targetBranchId)) {
+    refuse('USER_OUT_OF_BRANCH_SCOPE', 'You can give roles only to users of your own branches.');
+  }
+}
+
+/** A role as an assignment check needs it: code, whether it is a standard template, and its permissions. Null when not in the tenant. */
+export async function loadRoleForAssignment(
+  tx: Tx,
+  tenantId: string,
+  roleId: string,
+): Promise<{ code: string; isTemplate: boolean; permissions: string[] } | null> {
+  const r = await sql<{ code: string; is_template: boolean; permissions: string[] | null }>`
+    SELECT r.code, r.is_template,
+           (SELECT array_agg(rp.permission_code) FROM app.role_permission rp
+             WHERE rp.role_id = r.id AND rp.tenant_id = r.tenant_id) AS permissions
+      FROM app.role r
+     WHERE r.id = ${roleId} AND r.tenant_id = ${tenantId}`.execute(tx);
+  const row = r.rows[0];
+  if (!row) return null;
+  return { code: String(row.code), isTemplate: Boolean(row.is_template), permissions: (row.permissions ?? []).map(String) };
+}
+
 export const RESERVED_ROLE_CODE_PREFIX = 'ROLE-CONNECTOR';
 
 export const RETIRED_ROLE_CODES = [
