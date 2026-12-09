@@ -432,6 +432,7 @@ export const PERMISSION_GROUPS: readonly PermissionModuleGroup[] = [
           'platform.jobs',
           'platform.support_access',
           'platform.release',
+          'platform.users',
           'platform.tenant.create',
           'platform.tenant.suspend',
           'platform.tenant.offboard',

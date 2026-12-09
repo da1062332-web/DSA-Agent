@@ -8,9 +8,11 @@ import {
   type FeatureFlag,
   type JobQueueInfo,
   type ListPlatformTenantsQuery,
+  type ListPlatformUsersQuery,
   type MasterDataImportRequest,
   type MasterDataItem,
   type PauseQueueRequest,
+  type PlatformActiveUsersPage,
   type PlatformTenantSummary,
   type ReleaseRegisterItem,
   type RequestContext,
@@ -70,6 +72,14 @@ export class PlatformAdminService {
       );
     }
     return { data: filtered, meta: { total: filtered.length } };
+  }
+
+  /** M-184: the super admin's list of active users across tenants (platform.users), emails masked in the database. */
+  async listActiveUsers(
+    ctx: RequestContext,
+    query: ListPlatformUsersQuery,
+  ): Promise<PlatformActiveUsersPage> {
+    return this.store.listActiveUsers(ctx, query);
   }
 
   /** One customer tenant's metadata. An unknown id and the platform tenant itself are both NOT_FOUND. */

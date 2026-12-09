@@ -153,6 +153,7 @@ export const PERMISSION_CODES = [
   'platform.jobs',
   'platform.support_access',
   'platform.release',
+  'platform.users',
   'platform.tenant.create',
   'platform.tenant.suspend',
   'platform.tenant.offboard',

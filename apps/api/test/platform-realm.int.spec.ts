@@ -31,6 +31,7 @@ const PLATFORM_CODES: PermissionCode[] = [
   'platform.jobs',
   'platform.support_access',
   'platform.release',
+  'platform.users', // M-184
   // MOD-TEN lifecycle (M-083)
   'platform.tenant.create',
   'platform.tenant.suspend',
@@ -453,5 +454,79 @@ describe('TEST-REALM-INT the platform realm is enforced by the database', () => 
       [env.A.tenantId],
     );
     expect(count.rows[0].n).toBe(before.rows[0].n + 1);
+  });
+
+  it('TEST-REALM-INT-14 the super admin lists active users across tenants with emails masked; support, tenant users and a direct database call are refused', async () => {
+    const res = await request(platformApp()).get('/platform/v1/users?limit=200');
+    expect(res.status).toBe(200);
+    const ids = res.body.data.map((u: { id: string }) => u.id);
+    expect(ids).toEqual(expect.arrayContaining([...env.A.userIds, ...env.B.userIds]));
+    expect(res.body.meta.total).toBeGreaterThanOrEqual(4);
+    for (const u of res.body.data) {
+      expect(Object.keys(u).sort()).toEqual([
+        'createdAt',
+        'displayName',
+        'emailMasked',
+        'id',
+        'roles',
+        'tenantId',
+        'tenantName',
+        'tenantSlug',
+        'tenantType',
+        'userType',
+      ]);
+      expect(u.emailMasked).toMatch(/^.\*\*\*@[^@]+$/); // first letter, three stars, the domain: never the full address
+      expect(Array.isArray(u.roles)).toBe(true);
+    }
+    const a0 = res.body.data.find((u: { id: string }) => u.id === env.A.userIds[0]);
+    expect(a0.emailMasked).toBe('u***@iso-a.example.com');
+    expect(JSON.stringify(res.body)).not.toContain('user0@iso-a.example.com');
+
+    // One tenant, and a search: the total is the filtered total.
+    const one = await request(platformApp()).get(`/platform/v1/users?tenantId=${env.A.tenantId}`);
+    expect(one.body.data.map((u: { id: string }) => u.id).sort()).toEqual([...env.A.userIds].sort());
+    expect(one.body.meta).toMatchObject({ total: 2, limit: 50, offset: 0 });
+    const page2 = await request(platformApp()).get(
+      `/platform/v1/users?tenantId=${env.A.tenantId}&limit=1&offset=1`,
+    );
+    expect(page2.body.data).toHaveLength(1);
+    expect(page2.body.meta).toMatchObject({ total: 2, limit: 1, offset: 1 });
+    const found = await request(platformApp()).get(
+      `/platform/v1/users?tenantId=${env.B.tenantId}&search=user1@iso-b`,
+    ); // the search sees the real address, the answer shows it masked
+    expect(found.body.data.map((u: { id: string }) => u.id)).toEqual([env.B.userIds[1]]);
+
+    // The support role holds platform.console but not platform.users; a customer-tenant user holding the code is outside the realm.
+    const support = appFor(PLATFORM_TENANT_ID, 'usr_platform_support_1', [
+      'platform.console',
+      'platform.support_access',
+    ]);
+    expect((await request(support).get('/platform/v1/users')).status).toBe(403);
+    expect(
+      (await request(tenantApp(env.A, ['platform.users', 'config.manage'])).get('/platform/v1/users')).status,
+    ).toBe(403);
+    expect((await request(platformApp()).get('/platform/v1/users?limit=201')).status).toBeGreaterThanOrEqual(
+      400,
+    );
+
+    // The database refuses the function outside a platform session, whatever the API does.
+    expect(await failure(env.A.tenantId, `select * from platform_active_users()`)).toMatch(
+      /platform realm only/,
+    );
+    expect(await failure('', `select * from platform_active_users()`)).toMatch(/platform realm only/);
+
+    // The read is audited in the platform tenant with counts only: no names, no emails.
+    const audit = await env.admin.query(
+      `select after::text as after from app.audit_event where action = 'platform.users_listed' and tenant_id = $1 order by seq desc limit 1`,
+      [PLATFORM_TENANT_ID],
+    );
+    expect(audit.rows[0].after).toMatch(/returned/);
+    expect(audit.rows[0].after).not.toMatch(/@|iso-a|User 0/);
+
+    // Only the super admin role holds the permission.
+    const holders = await env.admin.query(
+      `select r.code from app.role_permission rp join app.role r on r.id = rp.role_id and r.tenant_id = rp.tenant_id where rp.permission_code = 'platform.users'`,
+    );
+    expect(holders.rows.map((r) => r.code)).toEqual(['ROLE-PLATFORM-SUPERADMIN']);
   });
 });

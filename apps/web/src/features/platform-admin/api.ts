@@ -7,8 +7,10 @@ import type {
   FeatureFlag,
   JobQueueInfo,
   ListPlatformTenantsQuery,
+  ListPlatformUsersQuery,
   MasterDataImportRequest,
   MasterDataItem,
+  PlatformActiveUsersPage,
   PlatformTenantSummary,
   SupportTenantView,
   SupportViewLogEntry,
@@ -25,6 +27,17 @@ export async function fetchPlatformTenants(
   query?: ListPlatformTenantsQuery,
 ): Promise<{ data: PlatformTenantSummary[]; meta: { total: number } }> {
   return apiFetch<{ data: PlatformTenantSummary[]; meta: { total: number } }>('/platform/v1/tenants', {
+    query: query as Record<string, string | number | undefined>,
+  });
+}
+
+/** M-184: the super admin's read-only list of active users across tenants (emails masked by the database). */
+export type PlatformUsersPage = PlatformActiveUsersPage;
+
+export async function fetchPlatformUsers(
+  query?: Partial<ListPlatformUsersQuery>,
+): Promise<PlatformUsersPage> {
+  return apiFetch<PlatformUsersPage>('/platform/v1/users', {
     query: query as Record<string, string | number | undefined>,
   });
 }

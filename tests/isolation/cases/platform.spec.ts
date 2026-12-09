@@ -64,6 +64,22 @@ describe('TEST-SEC-001 platform: reads never cross tenants', () => {
   });
 });
 
+describe('TEST-SEC-001 platform: the cross-tenant user list is for the platform realm only', () => {
+  it('API-ADM-USERS GET /platform/v1/users answers 403 to a tenant holding every admin permission, and its database function refuses a tenant session', async () => {
+    const b = env.appAs(env.B, ALL_ADMIN);
+    expect((await request(b).get('/platform/v1/users')).status).toBe(403);
+    for (const tenantId of [env.A.tenantId, env.B.tenantId, '']) {
+      await expect(
+        env.db.transaction().execute(async (tx) => {
+          await sql`select set_config('app.tenant_id', ${tenantId}, true)`.execute(tx);
+          await sql`select * from platform_active_users()`.execute(tx);
+        }),
+        `tenant '${tenantId}'`,
+      ).rejects.toThrow(/platform realm only/);
+    }
+  });
+});
+
 describe('TEST-SEC-001 platform: writes never cross tenants', () => {
   it('API-ORG-002 API-ORG-005 API-ORG-006 API-ORG-008 API-ORG-009 API-ORG-013 API-ORG-014 writes on another tenant’s id are 404 and change nothing', async () => {
     const b = env.appAs(env.B, ALL_ADMIN);

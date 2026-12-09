@@ -33,6 +33,38 @@ export const ListPlatformTenantsQuerySchema = z.object({
 
 export type ListPlatformTenantsQuery = z.infer<typeof ListPlatformTenantsQuerySchema>;
 
+// M-184: the super admin's read-only list of active users across tenants (platform.users). The email is masked by the database
+// function (first letter, ***, domain); the mobile number is never returned.
+export const PlatformActiveUserSchema = z.object({
+  id: z.string(),
+  tenantId: z.string(),
+  tenantSlug: z.string(),
+  tenantName: z.string(),
+  tenantType: z.string(),
+  displayName: z.string(),
+  emailMasked: z.string(),
+  userType: z.string(),
+  /** Codes of the roles in force. */
+  roles: z.array(z.string()),
+  createdAt: z.string(),
+});
+
+export type PlatformActiveUser = z.infer<typeof PlatformActiveUserSchema>;
+
+export const ListPlatformUsersQuerySchema = z.object({
+  tenantId: z.string().min(1).max(100).optional(),
+  search: z.string().trim().max(100).optional(),
+  limit: z.coerce.number().int().positive().max(200).default(50),
+  offset: z.coerce.number().int().nonnegative().max(1_000_000).default(0),
+});
+
+export type ListPlatformUsersQuery = z.infer<typeof ListPlatformUsersQuerySchema>;
+
+export interface PlatformActiveUsersPage {
+  data: PlatformActiveUser[];
+  meta: { total: number; limit: number; offset: number };
+}
+
 // ==========================================
 // SUB-ADM.02: Feature Flags (CMP-ADM.02.1 / API-ADM-001 / API-ADM-002)
 // ==========================================
