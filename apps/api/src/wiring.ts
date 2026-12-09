@@ -165,7 +165,7 @@ export function createProductionDeps(
       enqueueJob,
     }),
     sanctionTranchePort: createSanctionTranchePort(
-      new SanctionService(new SqlSanctionRepository(), txRunner, applicationPort),
+      new SanctionService(new SqlSanctionRepository(), txRunner, applicationPort, audit),
     ),
     // Lender packages and submissions fail closed (503) without it: nothing is shared without consent.
     consentPort,

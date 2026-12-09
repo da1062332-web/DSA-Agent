@@ -143,10 +143,18 @@ async function findSubject(tx: Tx, type: TelephonySubjectType, id: string): Prom
         }
       : null;
   }
-  const r = await sql<Row>`select id, home_branch_id from app.customer where id = ${id}`.execute(tx);
+  // A customer's owner is the user who created it, as the customers module scopes it (isCustomerInScope): without this an RM limited
+  // to their own records could open their customer but not its call log (role test 2026-12-09).
+  const r = await sql<Row>`select id, home_branch_id, created_by from app.customer where id = ${id}`.execute(tx);
   const row = r.rows[0];
   return row
-    ? { type, id, branchId: (row.home_branch_id as string) ?? null, ownerUserId: null, state: null }
+    ? {
+        type,
+        id,
+        branchId: (row.home_branch_id as string) ?? null,
+        ownerUserId: (row.created_by as string) ?? null,
+        state: null,
+      }
     : null;
 }
 
