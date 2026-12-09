@@ -35,6 +35,7 @@ import type { ApiDeps } from '../../types';
 import { isLeadInScope, requireLeadAccess, requirePermission } from './authz-helper';
 import type { LeadService } from './lead-service';
 import type { LeadRepository, LeadRow } from './repository';
+import { withTwoDecimals } from './normalizer';
 import { CreateLeadInputSchema } from './types';
 import { listCustomerReviews, resolveCustomerReview } from './customer-duplicates';
 
@@ -686,7 +687,7 @@ export function createPublicApplyRouter(deps: ApiDeps, makeService: () => LeadSe
       mobile: input.mobile,
       email: input.email ?? null,
       productCategory,
-      indicativeAmount: input.indicativeAmount ?? null,
+      indicativeAmount: withTwoDecimals(input.indicativeAmount) ?? null,
       pincode: input.pincode ?? null,
       branchId: resolved.branch_id,
       connectorId,

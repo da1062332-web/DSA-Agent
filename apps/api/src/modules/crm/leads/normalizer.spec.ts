@@ -9,6 +9,7 @@ import {
   normalizeEmail,
   normalizeMobile,
   validatePincode,
+  withTwoDecimals,
 } from './normalizer';
 
 describe('TASK-107 Normalizer & S3 Privacy', () => {
@@ -118,6 +119,36 @@ describe('TASK-107 Normalizer & S3 Privacy', () => {
       expect(maskEmail('john.doe@example.com')).toBe('j***e@example.com');
       expect(maskEmail('ab@example.com')).toBe('a***@example.com');
       expect(maskEmail(null)).toBeNull();
+    });
+  });
+
+  describe('withTwoDecimals', () => {
+    it('TEST-LEAD-AMOUNT-001 turns whole rupees and one decimal into the two-place contract form', () => {
+      expect(withTwoDecimals({ amount: '500000', currency: 'INR' })).toEqual({
+        amount: '500000.00',
+        currency: 'INR',
+      });
+      expect(withTwoDecimals({ amount: '500000.5', currency: 'INR' })).toEqual({
+        amount: '500000.50',
+        currency: 'INR',
+      });
+      expect(withTwoDecimals({ amount: '500000.25', currency: 'INR' })).toEqual({
+        amount: '500000.25',
+        currency: 'INR',
+      });
+    });
+
+    it('TEST-LEAD-AMOUNT-002 leaves anything else alone so the schema still rejects it', () => {
+      expect(withTwoDecimals({ amount: '5,00,000', currency: 'INR' })).toEqual({
+        amount: '5,00,000',
+        currency: 'INR',
+      });
+      expect(withTwoDecimals({ amount: '12.345', currency: 'INR' })).toEqual({
+        amount: '12.345',
+        currency: 'INR',
+      });
+      expect(withTwoDecimals(undefined)).toBeUndefined();
+      expect(withTwoDecimals(null)).toBeNull();
     });
   });
 });
