@@ -181,6 +181,8 @@ export function createRouter(
     const ctx = getRequestContext(req);
     const customerId = extractParamId(req, 'id');
     const idemKey = extractIdempotencyKey(req);
+    // Permission before the body (role test 2026-12-09, O-07): a role without it gets 403, not a 422 that describes the schema.
+    deps.authz.requirePermission(ctx, 'consent.record');
 
     const parseResult = CreateConsentSchema.safeParse(req.body);
     if (!parseResult.success) {
