@@ -77,6 +77,8 @@ export function registerKfsReceiptRoutes(router: Router, deps: ApiDeps): void {
             entityType: 'sanction',
             entityId: sanctionId,
             after: { receiptId: id, receivedOn: input.receivedOn, channel: input.channel },
+            // The permission checked above (role test 2026-12-09, O-10): every audit row names the grant that allowed it.
+            permissionUsed: 'sanction.record',
           });
           return { status: 201, body: toKfsReceipt(row.rows[0]!), resourceRef: id };
         },
