@@ -23,6 +23,7 @@ import { JOURNEY, stagePosition, type JourneyState } from '../loan-file';
 import { openChecks, stageChecks, type CheckState, type FileFacts } from '../stage-checks';
 import { ApplicantsTab } from './ApplicantsTab';
 import { EligibilityTab } from './EligibilityTab';
+import { CUSTOMER_UPLOAD_LINKS_OPEN } from '../../document-sharing/upload-links-state';
 
 interface Party {
   role: 'PRIMARY' | 'CO_APPLICANT' | 'GUARANTOR';
@@ -185,7 +186,7 @@ export function StagePanel({
     case 'documents':
       work = (
         <>
-          {hasPermission(me.data, 'document.upload') && (
+          {hasPermission(me.data, 'document.upload') && CUSTOMER_UPLOAD_LINKS_OPEN && (
             <Stack direction="row" justifyContent="flex-end" sx={{ mb: -1 }}>
               <AppButton
                 size="small"

@@ -156,6 +156,9 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
   // Exception form
   const [exceptionReason, setExceptionReason] = useState<string>('');
   const [exceptionError, setExceptionError] = useState<string | null>(null);
+  // Shown inside the verify dialog: the page-level alert sits behind the dialog, so a refusal such as EVIDENCE_MISSING was invisible
+  // (role test 2026-12-09, O-04).
+  const [verifyError, setVerifyError] = useState<string | null>(null);
 
   // Void form
   const [voidReason, setVoidReason] = useState<string>('');
@@ -307,11 +310,12 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
     if (!selectedTranche) return;
     try {
       setError(null);
+      setVerifyError(null);
       await sanctionsApi.verifyTranche(selectedTranche.id, verifyForm);
       setVerifyDialogOpen(false);
       await fetchSanctions();
     } catch (err: any) {
-      setError(err.message ?? 'Failed to verify tranche');
+      setVerifyError(err.message ?? 'Failed to verify tranche');
     }
   };
 
@@ -1109,6 +1113,11 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
       <Dialog open={verifyDialogOpen} onClose={() => setVerifyDialogOpen(false)} maxWidth="xs" fullWidth>
         <DialogTitle>Independent Verification (SOD-04)</DialogTitle>
         <DialogContent dividers>
+          {verifyError && (
+            <Alert severity="error" sx={{ mb: 2 }} onClose={() => setVerifyError(null)} data-testid="sanctions.verify.error">
+              {verifyError}
+            </Alert>
+          )}
           <Box sx={{ mt: 1 }}>
             <Select
               fullWidth
@@ -1134,7 +1143,14 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
           </Box>
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setVerifyDialogOpen(false)}>Cancel</Button>
+          <Button
+            onClick={() => {
+              setVerifyDialogOpen(false);
+              setVerifyError(null);
+            }}
+          >
+            Cancel
+          </Button>
           <Button
             variant="contained"
             color={verifyForm.decision === 'VERIFY' ? 'success' : 'error'}
