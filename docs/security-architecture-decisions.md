@@ -79,6 +79,7 @@
 #### What is still missing before envelope encryption can be used in production (BLOCKED):
 
 The cryptography is complete and tested. Three things are outstanding, and none of them can be settled inside the codebase:
+The decisions themselves, with their owners, are tracked as §4 of `docs/ENCRYPTION_OPEN_DECISIONS.md`.
 
 1. **A provisioned master key.** `KMS_MASTER_KEY` appears in no `.env`, no `.env.example` and no config file, and is deliberately absent from `PRODUCTION_SECRET_VARIABLES`, because listing it there would make the API refuse to start in every environment that does not yet set it. **Needed:** a key provisioned per the blueprint above and a decision on whether it becomes a required production secret.
 2. **A storage format.** No table in the 137 migrations has a column for `encryptedDataKey`, `iv`, `tag` or `keyVersion`, so an `EncryptedEnvelope` currently has nowhere to be persisted. **Needed:** a migration, which cannot be written until item 3 is decided.

@@ -159,6 +159,22 @@ masked pair is kept, so the screen and its search are unchanged. Not checked: lo
 backups taken before 2026-12-08, which still carry the old value until they expire. Still open: compliance sign-off
 for the record, and whether the columns are dropped in a later migration.
 
+**Answers to two of those open points, from the code (Devyani, 2026-12-09):**
+
+- **Seeded databases are clean by construction.** `seeds/demo/flow/origination.ts:1271-1274` writes `utr_ciphertext: null`
+  and `loan_account_ciphertext: null`, with only masked placeholders. A database built from the seed holds nothing
+  recoverable, so the only local exposure is a tranche recorded by hand through the UI before DEF-R11-01 landed. Backups
+  taken before 2026-12-08 remain genuinely open, as recorded above.
+- **Dropping the two `_ciphertext` columns is low-risk whenever someone wants it.** They are selected at
+  `origination/sanctions/repository.ts:261` and mapped onto the row object, and they stop there: the DTO mapper at
+  `sanctions/types.ts:101-102` maps only the masked pair, and `packages/contracts/src/sanction.ts:118-119` exposes only
+  `utrMasked` and `loanAccountMasked`. Dropping them changes no behaviour. The two `_masked` columns are **not**
+  droppable — they are rendered and searched on the sanctions list.
+- **The bug was unique to this table.** Every `toString('base64')` in `apps/api/src` was checked. The other sites that
+  store base64 — `crm/leads/lead-sources.ts`, `integrations/lender-email/store.ts`, `partner-api/webhooks.ts` — are real
+  AES-256-GCM with an authentication tag, keyed by HMAC-SHA-256 under a per-purpose label, which is the same domain
+  separation the HKDF work introduced elsewhere. The remaining hits are file transport and Basic auth headers.
+
 ---
 
 ## 3. Master key rotation beyond key-version derivation
@@ -188,3 +204,43 @@ this (`identity-crypto.ts`: `0x01` SHA-256, `0x02` HKDF). That is the pattern to
    different thing from `KMS_KEY_VERSION` and should not be conflated with it.
 
 **Owner:** platform/infrastructure, with security sign-off.
+
+---
+
+## 4. Envelope encryption has no provisioned key, no storage format and no chosen field
+
+This is the item referred to as number 1 in the handover message, which pointed at the wrong file: the technical detail
+is in `docs/security-architecture-decisions.md` §4. This section records only what has to be decided.
+
+### What exists
+
+`apps/api/src/modules/security/kms.ts` is complete and tested — `KmsPort`, `MasterKeyKmsPort` (per-tenant KEK derived
+with HKDF, AES-256-GCM data-key wrapping, version-aware since 2026-12-08), `EnvelopeEncryptionService`, and
+`DeferredKmsPort`, which fails closed. Eleven tests cover it.
+
+### What is missing
+
+It has **no production consumer**, and three things are outstanding that cannot be settled inside the codebase:
+
+1. **A provisioned master key.** `KMS_MASTER_KEY` appears in no `.env`, no `.env.example` and no config file, so
+   `createKmsPortFromEnv` returns `DeferredKmsPort` in every environment and any use throws. `AWS_KMS_KEY_ARN` is named
+   in the blueprint but is not read by the factory; an AWS adapter would need the AWS SDK, which is not a dependency of
+   this workspace.
+2. **A storage format.** No column in the migrations can hold an `EncryptedEnvelope` — `encryptedDataKey`, `iv`, `tag`
+   and `keyVersion` have nowhere to go. A migration is needed, and it cannot be written until point 3 is settled.
+3. **A target field.** Which field moves from direct AES-256-GCM to envelope encryption is a data-classification
+   decision. Whichever is chosen also needs an encryption-context decision: the two fields already encrypted at rest
+   bind their ciphertext to a record with AAD, while `EnvelopeEncryptionService` takes no AAD at all — only the tenant
+   is bound, through the HKDF salt at the KEK layer, which is what `kms:EncryptionContext:TenantId` in the blueprint
+   implies.
+
+### Decision needed
+
+| #   | Question                                                                                                                                                          | Owner                                    |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
+| 1   | Provision a master key per the blueprint. Whether `KMS_MASTER_KEY` then becomes a required production secret is the same question as §3 point 1 — answer it once. | Platform / infrastructure, with security |
+| 2   | Which field or fields move to envelope encryption?                                                                                                                | Data-classification owner (ADR-4D-10)    |
+| 3   | Is the encryption context the tenant alone, or the tenant plus the record?                                                                                        | Security                                 |
+
+Questions 2 and 3 gate the migration. Until all three are answered the code stays unused and fails closed, which is the
+correct state: there is nothing to fix here, only something to decide.
