@@ -27,6 +27,8 @@ export interface Empanelment {
   permittedGeos?: Record<string, unknown> | null;
   agreementDocumentId?: string | null;
   status: EmpanelmentStatus;
+  /** F-03: expired by the nightly job when its end date passed; a new end date after today renews it. */
+  lapsed?: boolean;
   version: number;
   createdAt: string;
   updatedAt: string;

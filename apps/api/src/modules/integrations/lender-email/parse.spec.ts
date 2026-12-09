@@ -2,12 +2,14 @@
 import { PutLenderEmailRuleSchema, referencePatternProblem } from '@dsa/contracts';
 import { describe, expect, it } from 'vitest';
 import {
+  automaticStatus,
   extractReference,
   extractStatus,
   maskedExcerpt,
   matchRule,
   parseLenderEmail,
   senderDomainOf,
+  senderVerified,
   type EmailRule,
 } from './parse';
 import { openInboxSecret, sealInboxSecret, verifyEmailSignature } from './store';
@@ -143,6 +145,81 @@ describe('F-05 reading a lender email', () => {
     const excerpt = maskedExcerpt('Application LX-991 sanctioned', 'x'.repeat(1000));
     expect(excerpt).toContain('Application LX-991 sanctioned');
     expect(excerpt.length).toBeLessThanOrEqual(300);
+  });
+
+  // The review of 2026-12-09 found these got through. Synthetic values only.
+  it('TEST-LEM-014 a mobile written 3-3-4 is masked to its last four digits; other digit groups stay', () => {
+    const excerpt = maskedExcerpt(
+      'LX-991 logged in',
+      'Call 987 654 3210 or 987-654-3210. Loan of 5 00 000 for 36 months.',
+    );
+    expect(excerpt).not.toContain('987 654 3210');
+    expect(excerpt).not.toContain('987-654-3210');
+    expect(excerpt).toContain('******3210');
+    expect(excerpt).toContain('LX-991 logged in');
+    expect(excerpt).toContain('36 months');
+  });
+
+  it('TEST-LEM-015 a PAN written with spaces is never stored: the excerpt is withheld', () => {
+    for (const pan of ['ABCDE 1234 F', 'abcde-1234-f', 'ABCDE.1234.F', 'ABCDE 1234F']) {
+      const excerpt = maskedExcerpt('LX-991 query raised', `Please share PAN ${pan} again.`);
+      expect(excerpt, pan).not.toContain(pan);
+      expect(excerpt, pan).toMatch(/^\[withheld/);
+    }
+  });
+
+  it('TEST-LEM-016 a date of birth in words, with no key, is masked: every full date goes', () => {
+    const excerpt = maskedExcerpt(
+      'LX-991 query raised',
+      'Applicant born on 12 March 1985 (also written March 12, 1985, 12-Mar-85 and 12/03/1985) needs to re-sign.',
+    );
+    for (const raw of ['12 March 1985', 'March 12, 1985', '12-Mar-85', '12/03/1985', '1985']) {
+      expect(excerpt).not.toContain(raw);
+    }
+    expect(excerpt).toContain('[date]');
+    expect(excerpt).toContain('needs to re-sign');
+  });
+
+  it("TEST-LEM-017 the customer's name after a greeting, an honorific or a name label is masked; the status words after it stay", () => {
+    const excerpt = maskedExcerpt(
+      'LX-991 sanctioned',
+      'Dear Mr Ravi Kumar Synthetic, your loan is sanctioned. Applicant name: Priya Testcase. Copy to Mrs. Anita Sample. Hi Sunil, thanks.',
+    );
+    for (const raw of ['Ravi', 'Kumar', 'Priya', 'Testcase', 'Anita', 'Sample', 'Sunil']) {
+      expect(excerpt).not.toContain(raw);
+    }
+    expect(excerpt).toContain('Dear [name], your loan is sanctioned');
+    expect(excerpt).toContain('Applicant name: [name]');
+  });
+});
+
+describe('F-05 trust before an automatic move (review of 2026-12-09)', () => {
+  const pass = (domain: string) => ({ dkim: [{ domain, result: 'pass' as const }] });
+
+  it("TEST-LEM-018 only a DKIM pass for the sender's domain, within the rule's domain, verifies the sender", () => {
+    const rule = 'lenderx.example.com';
+    expect(senderVerified('lenderx.example.com', rule, pass('lenderx.example.com'))).toBe(true);
+    // Relaxed alignment: a sub-domain sender signed by the lender's domain.
+    expect(senderVerified('mail.lenderx.example.com', rule, pass('lenderx.example.com'))).toBe(true);
+    expect(senderVerified('mail.lenderx.example.com', rule, pass('mail.lenderx.example.com'))).toBe(true);
+    // Not verified: nothing checked, a failure, another domain, a parent outside the rule, SPF or DMARC alone.
+    expect(senderVerified('lenderx.example.com', rule, undefined)).toBe(false);
+    expect(senderVerified('lenderx.example.com', rule, { dkim: [{ domain: rule, result: 'fail' }] })).toBe(
+      false,
+    );
+    expect(senderVerified('lenderx.example.com', rule, pass('attacker.example.net'))).toBe(false);
+    expect(senderVerified('lenderx.example.com', rule, pass('example.com'))).toBe(false);
+    expect(senderVerified('lenderx.example.com', rule, { spf: 'pass', dmarc: 'pass', dkim: [] })).toBe(false);
+    // A pass for the lender's domain does not vouch for a look-alike sender.
+    expect(senderVerified('lenderx.example.com.evil.test', rule, pass('lenderx.example.com'))).toBe(false);
+  });
+
+  it('TEST-LEM-019 only a login and a query are ever set automatically', () => {
+    expect(automaticStatus('UNDER_PROCESSING')).toBe(true);
+    expect(automaticStatus('QUERY_RAISED')).toBe(true);
+    expect(automaticStatus('SANCTIONED')).toBe(false);
+    expect(automaticStatus('REJECTED')).toBe(false);
+    expect(automaticStatus(null)).toBe(false);
   });
 });
 

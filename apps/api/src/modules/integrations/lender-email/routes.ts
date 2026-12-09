@@ -307,6 +307,7 @@ export function registerLenderEmailRoutes(router: Router, deps: ApiDeps): void {
         lenderId: String(row.lender_id),
         status,
         emailId: id,
+        ...(input.declineReasonCode ? { declineReasonCode: input.declineReasonCode } : {}),
       });
       if (!result.applied) {
         const messages: Record<string, string> = {
@@ -339,7 +340,12 @@ export function registerLenderEmailRoutes(router: Router, deps: ApiDeps): void {
           suggestedCaseId: row.matched_case_id,
           suggestedStatus: row.parsed_status,
         },
-        after: { state: 'APPLIED', caseId, status: result.status },
+        after: {
+          state: 'APPLIED',
+          caseId,
+          status: result.status,
+          ...(result.status === 'REJECTED' ? { declineReasonCode: input.declineReasonCode ?? 'OTHER' } : {}),
+        },
         permissionUsed: 'lender_case.update_status',
       });
       return readEmail(tx, id);

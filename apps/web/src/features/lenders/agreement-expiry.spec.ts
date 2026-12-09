@@ -1,6 +1,6 @@
 // F-03 lender agreement expiry: the badge and the block reason the screens show.
 import { describe, expect, it } from 'vitest';
-import { agreementBlockReason, daysLeft, expiryBadge, indiaToday } from './agreement-expiry';
+import { agreementBlockReason, dayAfter, daysLeft, expiryBadge, indiaToday } from './agreement-expiry';
 
 describe('F-03 agreement expiry on screen', () => {
   it('TEST-EMPEXP-UI-01 today is the India date', () => {
@@ -25,6 +25,15 @@ describe('F-03 agreement expiry on screen', () => {
     expect(expiryBadge({ validTo: '2027-01-31', status: 'ACTIVE' }, '2027-02-01')?.label).toMatch(/Ended/);
     expect(expiryBadge({ validTo: null, status: 'ACTIVE' }, '2027-02-01')).toBeNull();
     expect(expiryBadge({ validTo: '2027-01-31', status: 'EXPIRED' }, '2027-02-01')).toBeNull();
+  });
+
+  it('TEST-EMPEXP-UI-06 an agreement the nightly job expired says it lapsed and can be renewed from tomorrow; a terminated one says nothing', () => {
+    expect(expiryBadge({ validTo: '2027-01-31', status: 'EXPIRED', lapsed: true }, '2027-02-03')).toEqual({
+      label: 'Lapsed: renew to send cases',
+      color: 'error',
+    });
+    expect(expiryBadge({ validTo: '2027-01-31', status: 'EXPIRED', lapsed: false }, '2027-02-03')).toBeNull();
+    expect(dayAfter('2027-02-28')).toBe('2027-03-01');
   });
 
   it('TEST-EMPEXP-UI-03 a lender case cannot use an agreement that ended, has not started or is not active, and the reason says why', () => {
