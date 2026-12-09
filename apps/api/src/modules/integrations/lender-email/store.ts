@@ -11,6 +11,7 @@ import {
   type LenderEmailOutcome,
   type LenderEmailRule,
   type LenderEmailStatus,
+  type DeclineReasonCode,
   type RequestContext,
   type Tx,
 } from '@dsa/contracts';
@@ -118,6 +119,7 @@ export const toInboundEmail = (r: Row): InboundLenderEmail => ({
   parsedReference: str(r.parsed_reference),
   parsedStatus: (str(r.parsed_status) as LenderEmailStatus | null) ?? null,
   matchedCaseId: str(r.matched_case_id),
+  senderVerified: Boolean(r.sender_verified),
   excerpt: String(r.excerpt_masked),
   state: r.state as InboundLenderEmail['state'],
   outcome: r.outcome as LenderEmailOutcome,
@@ -168,14 +170,20 @@ export type ApplyResult =
 
 /**
  * Moves the case to the email's status through LenderCaseStatusPort (status source EMAIL_PARSED), in the caller's transaction. A refused move
- * is an outcome, not an error: an illegal transition stays in the queue for a person. A REJECTED from an email carries reason OTHER, since the
- * email names no reason code of ours.
+ * is an outcome, not an error: an illegal transition stays in the queue for a person. A REJECTED carries the reviewer's reason, or OTHER when
+ * none is given (an email names no reason code of ours). Automatic apply never sets REJECTED (LENDER_EMAIL_AUTOMATIC_STATUSES).
  */
 export async function applyEmailStatus(
   deps: Pick<ApiDeps, 'lenderCaseStatusPort' | 'lenderCaseApiPort'>,
   tx: Tx,
   ctx: RequestContext,
-  input: { caseId: string; lenderId: string; status: LenderEmailStatus; emailId: string },
+  input: {
+    caseId: string;
+    lenderId: string;
+    status: LenderEmailStatus;
+    emailId: string;
+    declineReasonCode?: DeclineReasonCode;
+  },
 ): Promise<ApplyResult> {
   const statusPort = deps.lenderCaseStatusPort;
   const casePort = deps.lenderCaseApiPort;
@@ -192,7 +200,7 @@ export async function applyEmailStatus(
         toStatus: input.status,
         statusSource: 'EMAIL_PARSED',
         reasonText: `Status read from the lender's email (${input.emailId}).`,
-        ...(input.status === 'REJECTED' ? { declineReasonCode: 'OTHER' as const } : {}),
+        ...(input.status === 'REJECTED' ? { declineReasonCode: input.declineReasonCode ?? 'OTHER' } : {}),
       },
       current.lockVersion,
     );

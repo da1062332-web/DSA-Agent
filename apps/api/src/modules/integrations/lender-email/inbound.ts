@@ -10,18 +10,21 @@
 // kept: the message id, the sender's domain, the lender, rule, reference, status, matched case, and a masked excerpt. The body, the subject and
 // the address are never stored. The email is announced as integration.webhook_received in the same transaction; the subscriber below applies a
 // confident match on an automatic rule, so the provider never waits for the case service and a failure there is retried by the outbox.
+// Automatic also needs (review of 2026-12-09) a DKIM pass for the sender's domain, reported by the provider in `authentication`: the webhook
+// signature proves who delivered the email, not who wrote it. And only UNDER_PROCESSING and QUERY_RAISED are ever set automatically.
 // Attachments are ignored (a lender's MIS file goes through the MIS import, P1-07).
 import {
   AppError,
   InboundLenderEmailPayloadSchema,
   type DomainEventEnvelope,
+  type LenderEmailStatus,
   type RequestContext,
   type Tx,
 } from '@dsa/contracts';
 import { sql } from 'kysely';
 import type { OutboxSubscriber } from '../../platform/outbox-relay';
 import type { ApiDeps } from '../../types';
-import { maskedExcerpt, parseLenderEmail } from './parse';
+import { automaticStatus, maskedExcerpt, parseLenderEmail, senderVerified } from './parse';
 import {
   LENDER_EMAIL_PROVIDER,
   activeRules,
@@ -96,6 +99,9 @@ export async function receiveLenderEmail(
     if (!inserted.rows[0]) return { received: true as const, duplicate: true };
 
     const parsed = parseLenderEmail(await activeRules(tx), email);
+    const verified = parsed.rule
+      ? senderVerified(parsed.senderDomain, parsed.rule.senderDomain, email.authentication)
+      : false;
     let caseId: string | null = null;
     let outcome = parsed.problem as string | null;
     if (!outcome && parsed.rule && parsed.reference) {
@@ -105,7 +111,15 @@ export async function receiveLenderEmail(
         parsed.reference,
       );
       caseId = found?.id ?? null;
-      outcome = caseId ? (parsed.rule.automatic ? null : 'NOT_AUTOMATIC') : 'NO_CASE';
+      outcome = !caseId
+        ? 'NO_CASE'
+        : !parsed.rule.automatic
+          ? 'NOT_AUTOMATIC'
+          : !verified
+            ? 'SENDER_NOT_VERIFIED'
+            : !automaticStatus(parsed.status)
+              ? 'STATUS_NEEDS_REVIEW'
+              : null;
     }
     const emailId = deps.ids.next('lme');
     // A confident automatic match is recorded as NOT_AUTOMATIC until the subscriber applies it: if applying fails for good, the email is
@@ -113,10 +127,10 @@ export async function receiveLenderEmail(
     const storedOutcome = outcome ?? 'NOT_AUTOMATIC';
     await sql`
       insert into inbound_lender_email (id, tenant_id, message_id, inbound_webhook_id, sender_domain, lender_id, rule_id, parsed_reference,
-                                        parsed_status, matched_case_id, excerpt_masked, state, outcome, automatic, received_at,
-                                        created_by, updated_by)
+                                        parsed_status, matched_case_id, sender_verified, excerpt_masked, state, outcome, automatic,
+                                        received_at, created_by, updated_by)
       values (${emailId}, ${entry.tenant_id}, ${email.messageId}, ${webhookId}, ${parsed.senderDomain || 'unknown'},
-              ${parsed.rule?.lenderId ?? null}, ${parsed.rule?.id ?? null}, ${parsed.reference}, ${parsed.status}, ${caseId},
+              ${parsed.rule?.lenderId ?? null}, ${parsed.rule?.id ?? null}, ${parsed.reference}, ${parsed.status}, ${caseId}, ${verified},
               ${maskedExcerpt(email.subject, email.text)}, 'PENDING', ${storedOutcome}, ${outcome === null}, ${now},
               ${ctx.principal.id}, ${ctx.principal.id})`.execute(tx);
     await sql`
@@ -145,6 +159,8 @@ export async function applyInboundEmail(
     !row ||
     row.state !== 'PENDING' ||
     !row.automatic ||
+    !row.sender_verified ||
+    !automaticStatus((row.parsed_status as LenderEmailStatus | null) ?? null) ||
     !row.matched_case_id ||
     !row.parsed_status ||
     !row.lender_id

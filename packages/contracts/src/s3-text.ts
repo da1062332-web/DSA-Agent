@@ -20,6 +20,12 @@ export const DOB_IN_TEXT = new RegExp(
   'i',
 );
 
+/**
+ * A PAN written with spaces, dots or hyphens between its parts (ABCDE 1234 F). Added 2026-12-09 for F-05 (Contracts §15, additive): the
+ * lender-email excerpt withholds such text. It is not in S3_FREE_TEXT_PATTERNS, so what free-text boxes refuse is unchanged.
+ */
+export const PAN_SPACED_IN_TEXT = /\b[A-Z]{5}[\s.-]*[0-9]{4}[\s.-]*[A-Z]\b/i;
+
 /** Patterns that identify S3 data in free text. */
 export const S3_FREE_TEXT_PATTERNS: readonly RegExp[] = [
   PAN_IN_TEXT,
@@ -30,6 +36,8 @@ export const S3_FREE_TEXT_PATTERNS: readonly RegExp[] = [
 
 /** True when the text contains a PAN. */
 export const containsPan = (text: string): boolean => PAN_IN_TEXT.test(text);
+/** True when the text contains a PAN, also one written with spaces, dots or hyphens between its parts. */
+export const containsPanSpaced = (text: string): boolean => PAN_SPACED_IN_TEXT.test(text);
 /** True when the text contains an Aadhaar-shaped number. */
 export const containsAadhaar = (text: string): boolean => AADHAAR_IN_TEXT.test(text);
 /** True when the text contains a 9 to 18 digit account-like number. */

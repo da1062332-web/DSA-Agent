@@ -48,6 +48,7 @@ const email: InboundLenderEmail = {
   parsedReference: null,
   parsedStatus: 'QUERY_RAISED',
   matchedCaseId: null,
+  senderVerified: false,
   excerpt: 'Your file has a query raised | mobile ******3210',
   state: 'PENDING',
   outcome: 'NO_REFERENCE',
@@ -108,6 +109,8 @@ describe('F-05 lender email screens', () => {
     expect(html).toContain('Lender X Synthetic');
     expect(html).toContain('******3210');
     expect(html).toContain('No lender reference found');
+    // Whether DKIM proved the sender is on every row.
+    expect(html).toContain('Sender not verified');
     expect(html).toContain(`lenderEmails.accept.${email.id}`);
     expect(html).toContain(`lenderEmails.reject.${email.id}`);
     // No integration permission: the inbox set-up is not shown.
