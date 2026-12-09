@@ -1,6 +1,6 @@
 // MOD-TEN tenant lifecycle on the platform surface (owner: Dev 1; DSA Notion MODULE 1; M-083). Platform realm only.
 //   API-TEN-001 POST /platform/v1/tenants                     platform.tenant.create; Idempotency-Key; 409 TENANT_SLUG_TAKEN.
-//               Creates the tenant, organisation, head-office branch, a ROLE-TENANT-ADMIN role and the first administrator
+//               Creates the tenant, organisation, head-office branch, a ROLE-ORG-OWNER ("Owner") role and the first owner
 //               as INVITED. The Auth account (with app_metadata.tenant_id) is created by the operator tool; the user is bound
 //               to it at first sign-in with the invited email.
 //   API-TEN-003 POST /platform/v1/tenants/{id}/suspension     platform.tenant.suspend; Idempotency-Key; reason

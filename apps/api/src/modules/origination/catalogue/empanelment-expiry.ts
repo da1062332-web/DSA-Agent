@@ -17,8 +17,8 @@ import type { ApiDeps } from '../../types';
 export const EMPANELMENT_EXPIRY_JOB = 'EMPANELMENT_EXPIRY';
 /** Days before the end date at which the owner is reminded, nearest last. */
 export const EXPIRY_REMINDER_DAYS = [60, 30, 7] as const;
-/** Roles asked, in order: the DSA owner, else a tenant administrator. */
-export const EXPIRY_REMINDER_ROLES = ['ROLE-ORG-OWNER', 'ROLE-TENANT-ADMIN'] as const;
+/** Role asked for agreement expiry reminders: the Owner (M-183 merged Tenant administrator into Owner). */
+export const EXPIRY_REMINDER_ROLES = ['ROLE-ORG-OWNER'] as const;
 export const EXPIRY_ACTOR = 'SYSTEM:empanelment-expiry';
 
 const DAY_MS = 24 * 60 * 60 * 1000;

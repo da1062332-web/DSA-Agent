@@ -82,6 +82,7 @@ export const RETIRED_ROLE_CODES = [
   'ROLE-RULE-AUTHOR',
   'ROLE-RULE-APPROVER',
   'ROLE-COMMISSION-APPROVER',
+  'ROLE-TENANT-ADMIN',
 ] as const;
 
 export function isReservedRoleCode(roleCode: string): boolean {

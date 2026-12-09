@@ -80,7 +80,7 @@ export interface PortalDocumentItem {
 
 export interface PortalDocumentList {
   uploadAvailable: boolean;
-  unavailableReason: 'NO_APPROVED_TYPES' | 'APPLICATION_CLOSED' | 'SCANNER_UNAVAILABLE' | null;
+  unavailableReason: 'NO_APPLICATION_YET' | 'NO_APPROVED_TYPES' | 'APPLICATION_CLOSED' | 'SCANNER_UNAVAILABLE' | null;
   items: PortalDocumentItem[];
 }
 
@@ -95,6 +95,8 @@ export const DOCUMENT_STATUS_LABEL: Record<PortalDocumentStatus, string> = {
 /** Why uploads are not available, in words a partner can act on. Nothing internal is named. */
 export const uploadUnavailableMessage = (reason: PortalDocumentList['unavailableReason']): string | null => {
   switch (reason) {
+    case 'NO_APPLICATION_YET':
+      return 'Documents can be added once the loan application for this referral has started.';
     case 'NO_APPROVED_TYPES':
       return 'Document uploads are not currently available for this referral.';
     case 'APPLICATION_CLOSED':

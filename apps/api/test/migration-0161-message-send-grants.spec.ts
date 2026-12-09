@@ -43,6 +43,7 @@ describe('migration 0161 message.send grants (static)', () => {
 
   it('TEST-PERM-M161-03 the seeded roles hold message.send, so a newly provisioned tenant gets it too', () => {
     for (const [role, codes] of Object.entries(ROLE_GRANTS_M161)) {
+      if (role === 'ROLE-TENANT-ADMIN') continue; // Merged into ROLE-ORG-OWNER ("Owner") by M-183.
       const seeded = ROLES.find((r) => r.code === role);
       expect(seeded, role).toBeDefined();
       for (const c of codes) expect(seeded!.permissions, `${role} ${c}`).toContain(c);

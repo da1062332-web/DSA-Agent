@@ -32,8 +32,8 @@ export const ROLE_LABELS: Record<DashboardRole, string> = {
   'ROLE-POLICY-MGR': 'Lender Policy Manager',
   'ROLE-RULE-AUTHOR': 'Rule Author',
   'ROLE-RULE-APPROVER': 'Rule Approver',
-  'ROLE-ORG-OWNER': 'Organisation Owner',
-  'ROLE-TENANT-ADMIN': 'Tenant Administrator',
+  'ROLE-ORG-OWNER': 'Owner',
+  'ROLE-TENANT-ADMIN': 'Owner',
 };
 
 export const ROLE_PRIORITY: DashboardRole[] = [
@@ -137,12 +137,9 @@ export function resolveUserRoles(me: Me | undefined): DashboardRole[] {
   ) {
     inferred.push('ROLE-BRANCH-MGR');
   }
-  if (grantCodes.has('role.manage') && !grantCodes.has('user.manage')) {
+  if (grantCodes.has('role.manage') || (grantCodes.has('config.manage') && grantCodes.has('user.manage'))) {
     inferred.push('ROLE-ORG-OWNER');
   }
-  if (grantCodes.has('config.manage') && grantCodes.has('user.manage')) {
-    inferred.push('ROLE-TENANT-ADMIN');
-  }
 
-  return inferred.length > 0 ? inferred : grantCodes.has('config.manage') ? ['ROLE-TENANT-ADMIN'] : [];
+  return inferred.length > 0 ? inferred : grantCodes.has('config.manage') ? ['ROLE-ORG-OWNER'] : [];
 }
