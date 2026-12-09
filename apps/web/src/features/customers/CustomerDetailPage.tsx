@@ -396,14 +396,26 @@ export function CustomerDetailPage() {
                           divider
                           secondaryAction={
                             canLink ? (
-                              <Button
-                                size="small"
-                                component={RouterLink}
-                                to={`/document-sharing?applicationId=${encodeURIComponent(a.id)}&action=upload-link`}
-                                data-testid="customer.upload-link"
-                              >
-                                Send upload link
-                              </Button>
+                              // TC-WF3-025: the checklist exists only once a product is chosen, so the link waits for it and says why.
+                              a.productVersionId ? (
+                                <Button
+                                  size="small"
+                                  component={RouterLink}
+                                  to={`/document-sharing?applicationId=${encodeURIComponent(a.id)}&action=upload-link`}
+                                  data-testid="customer.upload-link"
+                                >
+                                  Send upload link
+                                </Button>
+                              ) : (
+                                <Typography
+                                  variant="caption"
+                                  color="text.secondary"
+                                  data-testid="customer.upload-link-reason"
+                                  sx={{ maxWidth: 220, textAlign: 'right' }}
+                                >
+                                  Choose a product before sending an upload link.
+                                </Typography>
+                              )
                             ) : undefined
                           }
                         >

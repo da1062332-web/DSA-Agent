@@ -106,6 +106,11 @@ export const DOMAIN_EVENT_TYPES = [
   'aa_consent.approved',
   'aa_consent.rejected',
   'aa_consent.expired',
+  // Added 2026-12-08 (F-04, Devyani, built by Bhushan; Contracts §15): a month's staff incentive run was prepared, approved or cancelled. IDs,
+  // the month, the line count and the total only; never a name or a per-person amount.
+  'staff_incentive.run_prepared',
+  'staff_incentive.run_approved',
+  'staff_incentive.run_cancelled',
 ] as const;
 export type DomainEventType = (typeof DOMAIN_EVENT_TYPES)[number];
 

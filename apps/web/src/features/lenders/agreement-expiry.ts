@@ -18,10 +18,12 @@ export interface ExpiryBadge {
 
 /** The badge an agreement carries, or null when its end is far off (more than 60 days) or it has none. */
 export function expiryBadge(
-  a: { validTo: string | null; status: string },
+  a: { validTo: string | null; status: string; lapsed?: boolean },
   today: string = indiaToday(),
 ): ExpiryBadge | null {
-  if (!a.validTo || a.status === 'EXPIRED') return null;
+  if (a.status === 'EXPIRED')
+    return a.lapsed ? { label: 'Lapsed: renew to send cases', color: 'error' } : null;
+  if (!a.validTo) return null;
   const d = daysLeft(a.validTo, today);
   if (d < 0) return { label: 'Ended: renew to send cases', color: 'error' };
   if (d === 0) return { label: 'Expires today', color: 'error' };
@@ -29,6 +31,10 @@ export function expiryBadge(
   const label = d === 1 ? 'Expires in 1 day' : `Expires in ${d} days`;
   return { label, color: d <= 7 ? 'error' : d <= 30 ? 'warning' : 'info' };
 }
+
+/** The day after `today`: the earliest end date that renews a lapsed agreement. */
+export const dayAfter = (today: string): string =>
+  new Date(Date.parse(`${today}T00:00:00Z`) + DAY_MS).toISOString().slice(0, 10);
 
 /** Why an agreement cannot take a new case today, or null when it can. */
 export function agreementBlockReason(

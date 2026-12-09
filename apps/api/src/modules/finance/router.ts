@@ -34,6 +34,7 @@ import type { ApiDeps } from '../types';
 import { FinanceService } from './finance-service';
 import { SqlFinanceRepository } from './repository';
 import { createPartnerTaxEngine, parseRegisterQuarter, tdsRegisterToCsv } from './partner-tax';
+import { registerStaffIncentiveRoutes } from './staff-incentives';
 
 function getRequestContext(req: Request): RequestContext {
   if (!req.ctx) {
@@ -857,6 +858,9 @@ export function createRouter(deps: ApiDeps): Router {
       next(err);
     }
   });
+
+  // F-04: staff incentive plans, monthly runs, approval and the payroll file (staff-incentives.ts).
+  registerStaffIncentiveRoutes(router, deps);
 
   return router;
 }

@@ -8,9 +8,11 @@ import {
   type FeatureFlag,
   type JobQueueInfo,
   type ListPlatformTenantsQuery,
+  type ListPlatformUsersQuery,
   type MasterDataImportRequest,
   type MasterDataItem,
   type PauseQueueRequest,
+  type PlatformActiveUsersPage,
   type PlatformTenantSummary,
   type ReleaseRegisterItem,
   type RequestContext,
@@ -26,7 +28,12 @@ import {
 } from '@dsa/contracts';
 import { sql } from 'kysely';
 import type { ApiDeps } from '../types';
-import { PgPlatformStore, type MasterDataImportResult, type PlatformStore } from './platform-store';
+import {
+  MASTER_DATA_DEFAULT_LIMIT,
+  PgPlatformStore,
+  type MasterDataImportResult,
+  type PlatformStore,
+} from './platform-store';
 
 /** A probe slower than this makes the database DEGRADED in the health report. */
 const DB_DEGRADED_LATENCY_MS = 500;
@@ -65,6 +72,14 @@ export class PlatformAdminService {
       );
     }
     return { data: filtered, meta: { total: filtered.length } };
+  }
+
+  /** M-184: the super admin's list of active users across tenants (platform.users), emails masked in the database. */
+  async listActiveUsers(
+    ctx: RequestContext,
+    query: ListPlatformUsersQuery,
+  ): Promise<PlatformActiveUsersPage> {
+    return this.store.listActiveUsers(ctx, query);
   }
 
   /** One customer tenant's metadata. An unknown id and the platform tenant itself are both NOT_FOUND. */
@@ -151,9 +166,17 @@ export class PlatformAdminService {
   async getMasterData(
     ctx: RequestContext,
     listCode?: string,
-  ): Promise<{ data: Record<string, MasterDataItem[]>; meta: { listsCount: number } }> {
-    const result = await this.store.listMasterData(ctx, listCode);
-    return { data: result, meta: { listsCount: Object.keys(result).length } };
+    limit?: number,
+  ): Promise<{
+    data: Record<string, MasterDataItem[]>;
+    meta: { listsCount: number; limit: number; totals: Record<string, number> };
+  }> {
+    const effective = limit ?? MASTER_DATA_DEFAULT_LIMIT;
+    const result = await this.store.listMasterData(ctx, listCode, effective);
+    return {
+      data: result.data,
+      meta: { listsCount: Object.keys(result.data).length, limit: effective, totals: result.totals },
+    };
   }
 
   async importMasterData(ctx: RequestContext, req: MasterDataImportRequest): Promise<MasterDataImportResult> {

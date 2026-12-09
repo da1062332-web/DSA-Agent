@@ -16,6 +16,9 @@ export const SEGMENT_TABLE: Record<string, string> = {
   'visit-plans': 'visit_plan', // F-06 (Bhushan)
   'partner-signups': 'partner_signup', // F-09 (Bhushan)
   'feedback-reviews': 'feedback_response', // F-07 (Prathamesh; built by Bhushan)
+  plans: 'staff_incentive_plan', // F-04: /staff-incentives/plans/{id} (Devyani; built by Bhushan)
+  runs: 'staff_incentive_run', // F-04: /staff-incentives/runs/{id}
+  lines: 'staff_incentive_line', // F-04: /staff-incentives/lines/{id}
   'drip-campaigns': 'drip_campaign', // P4-08 (Prathamesh)
   messages: 'message',
   'attribution-change-requests': 'attribution_change_request',

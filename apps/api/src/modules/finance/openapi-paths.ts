@@ -9,6 +9,7 @@ import {
 import { ConsentOtpRequest, PortalDispute, PortalPayoutRequest, ReferralCreate } from './connector-portal';
 import { registerOperation } from '../../http/openapi-op';
 import { z } from 'zod';
+import { registerStaffIncentivePaths } from './staff-incentives-openapi';
 
 const tag = 'MOD-COM Commission and Payouts';
 
@@ -203,4 +204,6 @@ export function registerPaths(registry: OpenAPIRegistry): void {
     summary: 'My active agreement terms',
     tag: cpt,
   });
+  // F-04: staff incentives.
+  registerStaffIncentivePaths(registry);
 }

@@ -34,6 +34,17 @@ describe('Module 30 — Administration and Platform Operations (MOD-ADM)', () =>
       { code: 'platform.jobs', scope: 'TENANT', branchIds: [] },
       { code: 'platform.support_access', scope: 'TENANT', branchIds: [] },
       { code: 'platform.release', scope: 'TENANT', branchIds: [] },
+      { code: 'platform.users', scope: 'TENANT', branchIds: [] },
+    ],
+  });
+
+  // Platform support: metadata only, so it holds platform.console and support access but not platform.users.
+  const platformSupport = testPrincipal({
+    id: 'usr_support_01',
+    tenantId: PLATFORM_TENANT_ID,
+    grants: [
+      { code: 'platform.console', scope: 'TENANT', branchIds: [] },
+      { code: 'platform.support_access', scope: 'TENANT', branchIds: [] },
     ],
   });
 
@@ -168,6 +179,7 @@ describe('Module 30 — Administration and Platform Operations (MOD-ADM)', () =>
       const app = createTestApp(tenantAdminWithPlatformCodes);
       const routes: [string, string][] = [
         ['get', '/platform/v1/tenants'],
+        ['get', '/platform/v1/users'],
         ['get', '/platform/v1/flags'],
         ['get', '/platform/v1/master-data'],
         ['get', '/platform/v1/jobs'],
@@ -181,6 +193,21 @@ describe('Module 30 — Administration and Platform Operations (MOD-ADM)', () =>
         ).send({});
         expect(res.status, `${method} ${path}`).toBe(403);
       }
+    });
+
+    it('TEST-ADM-USERS-01 the user list needs platform.users: the super admin reads it, platform support gets 403 (the audit is checked on real Postgres, TEST-REALM-INT-14)', async () => {
+      auditLog.length = 0;
+      const ok = await request(createTestApp(platformAdmin)).get('/platform/v1/users?limit=10');
+      expect(ok.status).toBe(200);
+      expect(ok.body).toEqual({ data: [], meta: { total: 0, limit: 10, offset: 0 } }); // the in-memory store holds no users
+
+      auditLog.length = 0;
+      const denied = await request(createTestApp(platformSupport)).get('/platform/v1/users');
+      expect(denied.status).toBe(403);
+      expect(auditLog[0]).toMatchObject({
+        action: 'platform.access_denied',
+        permissionUsed: 'platform.users',
+      });
     });
 
     it('TEST-REALM-009 a refused attempt on a platform route is itself audited, with the permission it wanted', async () => {
@@ -300,6 +327,37 @@ describe('Module 30 — Administration and Platform Operations (MOD-ADM)', () =>
       const listRes = await request(app).get('/platform/v1/master-data?listCode=PINCODES');
       expect(listRes.status).toBe(200);
       expect(listRes.body.data.PINCODES.some((i: { code: string }) => i.code === '400050')).toBe(true);
+    });
+
+    it('TEST-ADM-MASTER-LIMIT a list returns at most `limit` rows and meta.totals carries the true size, so a 180,000-row list cannot hang the tab', async () => {
+      const app = createTestApp(
+        platformAdmin,
+        new PlatformAdminService(testDeps(), new InMemoryPlatformStore()),
+      );
+      const items = Array.from({ length: 5 }, (_, n) => ({
+        code: `Z${n}`,
+        label: `Zone ${n}`,
+        attributes: {},
+      }));
+      const imported = await request(app)
+        .post('/platform/v1/master-data/imports')
+        .send({ listCode: 'ZONES', dryRun: false, items });
+      expect(imported.status).toBe(201);
+
+      const capped = await request(app).get('/platform/v1/master-data?listCode=ZONES&limit=2');
+      expect(capped.status).toBe(200);
+      expect(capped.body.data.ZONES).toHaveLength(2);
+      expect(capped.body.meta).toMatchObject({ limit: 2, totals: { ZONES: 5 } });
+
+      const all = await request(app).get('/platform/v1/master-data');
+      expect(all.body.meta.limit).toBe(100);
+      expect(all.body.meta.totals.ZONES).toBe(5);
+
+      for (const bad of ['0', '501', 'abc']) {
+        const res = await request(app).get(`/platform/v1/master-data?limit=${bad}`);
+        expect(res.status, `limit=${bad}`).toBeGreaterThanOrEqual(400);
+        expect(res.status, `limit=${bad}`).toBeLessThan(500);
+      }
     });
   });
 

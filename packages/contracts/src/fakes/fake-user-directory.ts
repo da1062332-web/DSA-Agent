@@ -74,4 +74,17 @@ export class FakeUserDirectoryPort implements UserDirectoryPort {
   async listBranchUsersWithRole(_tx: Tx, branchId: string, roleCode: string): Promise<{ userId: string }[]> {
     return (this.branchRoleUsers.get(`${branchId}:${roleCode}`) ?? []).map((userId) => ({ userId }));
   }
+
+  /** F-04: keyed by roleCode → the users who held it in the month asked for (the fake ignores the dates). */
+  readonly roleUsersBetween = new Map<
+    string,
+    { userId: string; displayName: string; primaryBranchId: string | null }[]
+  >();
+
+  async listUsersWithRoleBetween(
+    _tx: Tx,
+    roleCode: string,
+  ): Promise<{ userId: string; displayName: string; primaryBranchId: string | null }[]> {
+    return this.roleUsersBetween.get(roleCode) ?? [];
+  }
 }

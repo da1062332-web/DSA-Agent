@@ -39,11 +39,21 @@ describe('applications: permissions (MOD-APP)', () => {
       .send({ tenureMonths: 24 });
     expect(edit.status).toBe(403);
   });
+
+  it('TEST-APP-008 TC-WF3-010 a hold needs application.hold; edit rights alone (the RM) are refused with 403', async () => {
+    const rm = as('application.read', 'application.update');
+    const hold = await request(rm)
+      .put(`/v1/applications/${APP}/hold`)
+      .set('If-Match', '"0"')
+      .send({ onHold: true, reason: 'Waiting on salary slips' });
+    expect(hold.status).toBe(403);
+    expect(code(hold)).toBe('FORBIDDEN');
+  });
 });
 
 describe('applications: precondition headers (MOD-APP)', () => {
   it('TEST-APP-003 an edit or hold without If-Match is 400 MALFORMED_REQUEST', async () => {
-    const app = as('application.update');
+    const app = as('application.update', 'application.hold');
     const edit = await request(app).patch(`/v1/applications/${APP}`).send({ tenureMonths: 24 });
     expect(edit.status).toBe(400);
     expect(code(edit)).toBe('MALFORMED_REQUEST');
@@ -54,7 +64,7 @@ describe('applications: precondition headers (MOD-APP)', () => {
 });
 
 describe('applications: input validation (422 before any database call)', () => {
-  const app = () => as('application.update');
+  const app = () => as('application.update', 'application.hold');
   const edit = (body: Record<string, unknown>) =>
     request(app()).patch(`/v1/applications/${APP}`).set('If-Match', '"0"').send(body);
 

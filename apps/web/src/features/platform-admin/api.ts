@@ -7,8 +7,10 @@ import type {
   FeatureFlag,
   JobQueueInfo,
   ListPlatformTenantsQuery,
+  ListPlatformUsersQuery,
   MasterDataImportRequest,
   MasterDataItem,
+  PlatformActiveUsersPage,
   PlatformTenantSummary,
   SupportTenantView,
   SupportViewLogEntry,
@@ -25,6 +27,17 @@ export async function fetchPlatformTenants(
   query?: ListPlatformTenantsQuery,
 ): Promise<{ data: PlatformTenantSummary[]; meta: { total: number } }> {
   return apiFetch<{ data: PlatformTenantSummary[]; meta: { total: number } }>('/platform/v1/tenants', {
+    query: query as Record<string, string | number | undefined>,
+  });
+}
+
+/** M-184: the super admin's read-only list of active users across tenants (emails masked by the database). */
+export type PlatformUsersPage = PlatformActiveUsersPage;
+
+export async function fetchPlatformUsers(
+  query?: Partial<ListPlatformUsersQuery>,
+): Promise<PlatformUsersPage> {
+  return apiFetch<PlatformUsersPage>('/platform/v1/users', {
     query: query as Record<string, string | number | undefined>,
   });
 }
@@ -104,16 +117,15 @@ export async function updateFeatureFlag(
 }
 
 // SUB-ADM.03: Master Data
-export async function fetchMasterData(
-  listCode?: string,
-): Promise<{ data: Record<string, MasterDataItem[]>; meta: { listsCount: number } }> {
+/** Each list holds at most `meta.limit` rows; `meta.totals` has the true size of every list (IFSC alone has over 180,000). */
+export interface MasterDataListResponse {
+  data: Record<string, MasterDataItem[]>;
+  meta: { listsCount: number; limit: number; totals: Record<string, number> };
+}
+
+export async function fetchMasterData(listCode?: string): Promise<MasterDataListResponse> {
   const query = listCode ? { listCode } : undefined;
-  return apiFetch<{ data: Record<string, MasterDataItem[]>; meta: { listsCount: number } }>(
-    '/platform/v1/master-data',
-    {
-      query,
-    },
-  );
+  return apiFetch<MasterDataListResponse>('/platform/v1/master-data', { query });
 }
 
 export async function importMasterData(req: MasterDataImportRequest): Promise<{

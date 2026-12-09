@@ -165,4 +165,15 @@ export interface UserDirectoryPort {
    * `roleCode` through a TENANT-scope assignment effective now, whatever their home branch, sorted by user id.
    */
   listTenantUsersWithRole?(tx: Tx, roleCode: string): Promise<{ userId: string }[]>;
+  /**
+   * F-04 (added 2026-12-08, Contracts §15; optional so older fakes still satisfy the port). Staff users (any status) who held `roleCode`
+   * through an assignment of any scope at some time in [fromIso, toIso), with their display name and primary branch, sorted by user id. Used
+   * to pay a month's incentive to everyone who worked in the role that month, including someone who has left since.
+   */
+  listUsersWithRoleBetween?(
+    tx: Tx,
+    roleCode: string,
+    fromIso: string,
+    toIso: string,
+  ): Promise<{ userId: string; displayName: string; primaryBranchId: string | null }[]>;
 }

@@ -200,14 +200,15 @@ export function registerApplicationRoutes(router: Router, deps: ApiDeps): void {
     sendApplication(res, 200, withTransfer(updated));
   });
 
+  // TC-WF3-010: a hold is a manager action (application.hold, M-181), so the RM, who holds application.update, cannot set one.
   router.put('/applications/:id/hold', async (req, res) => {
     const ctx = requireCtx(req);
-    deps.authz.requirePermission(ctx, 'application.update');
+    deps.authz.requirePermission(ctx, 'application.hold');
     const version = ifMatchVersion(req);
     const input = ApplicationHold.parse(req.body);
 
     const updated = await deps.txRunner.withTenantTx(ctx, async (tx) => {
-      const current = await loadScopedForUpdate(tx, ctx, 'application.update', req.params.id);
+      const current = await loadScopedForUpdate(tx, ctx, 'application.hold', req.params.id);
       assertVersion(current, version);
       if (TERMINAL_STATUSES.includes(current.status as never)) {
         throw AppError.of(
@@ -230,7 +231,7 @@ export function registerApplicationRoutes(router: Router, deps: ApiDeps): void {
         before: snapshotHold(current),
         after: snapshotHold(row),
         reason: input.onHold ? input.reason : undefined,
-        permissionUsed: 'application.update',
+        permissionUsed: 'application.hold',
       });
       return row;
     });

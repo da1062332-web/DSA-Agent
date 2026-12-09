@@ -5,6 +5,7 @@ import {
   ApproveSupportAccessRequestSchema,
   CreateSupportAccessRequestSchema,
   ListPlatformTenantsQuerySchema,
+  ListPlatformUsersQuerySchema,
   MasterDataImportRequestSchema,
   PauseQueueRequestSchema,
   ResumeQueueRequestSchema,
@@ -25,6 +26,15 @@ export function registerPaths(registry: OpenAPIRegistry): void {
     summary: 'GET /platform/v1/tenants',
     tag,
     query: ListPlatformTenantsQuerySchema,
+  });
+  registerOperation(registry, {
+    method: 'get',
+    path: '/platform/v1/users',
+    operationId: 'API-ADM-USERS',
+    summary:
+      'GET /platform/v1/users: active users across tenants, emails masked (platform.users, super admin only)',
+    tag,
+    query: ListPlatformUsersQuerySchema,
   });
   registerOperation(registry, {
     method: 'get',

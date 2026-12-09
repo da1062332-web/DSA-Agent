@@ -13,6 +13,7 @@ import {
   ApproveSupportAccessRequestSchema,
   CreateSupportAccessRequestSchema,
   ListPlatformTenantsQuerySchema,
+  ListPlatformUsersQuerySchema,
   RevokeSupportAccessRequestSchema,
   MasterDataImportRequestSchema,
   PauseQueueRequestSchema,
@@ -26,8 +27,10 @@ import {
   type RequestContext,
 } from '@dsa/contracts';
 import { Router, type NextFunction, type Request, type Response } from 'express';
+import { z } from 'zod';
 import type { ApiDeps } from '../types';
 import { PlatformAdminService } from './platform-admin-service';
+import { MASTER_DATA_MAX_LIMIT } from './platform-store';
 
 export { PlatformAdminService };
 
@@ -134,6 +137,17 @@ function buildRouter(
       await requirePlatform(ctx, 'platform.console');
       const query = ListPlatformTenantsQuerySchema.parse(req.query);
       res.json(await service.listTenants(ctx, query));
+    }),
+  );
+
+  // M-184: active users across tenants, read-only, emails masked by the database. The super admin only (platform.users);
+  // the support role (metadata only) does not hold it.
+  on('platform').get(
+    '/v1/users',
+    handle(async (ctx, req, res) => {
+      await requirePlatform(ctx, 'platform.users');
+      const query = ListPlatformUsersQuerySchema.parse(req.query);
+      res.json(await service.listActiveUsers(ctx, query));
     }),
   );
 
@@ -263,7 +277,15 @@ function buildRouter(
     '/v1/master-data',
     handle(async (ctx, req, res) => {
       await requirePlatform(ctx, 'platform.master_data');
-      res.json(await service.getMasterData(ctx, req.query.listCode as string | undefined));
+      // `limit` is the most rows returned per list (the IFSC list alone has over 180,000), 1 to 500.
+      const limit = z.coerce
+        .number()
+        .int()
+        .min(1)
+        .max(MASTER_DATA_MAX_LIMIT)
+        .optional()
+        .parse(req.query.limit);
+      res.json(await service.getMasterData(ctx, req.query.listCode as string | undefined, limit));
     }),
   );
 

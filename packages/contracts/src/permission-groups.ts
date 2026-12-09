@@ -199,6 +199,7 @@ export const PERMISSION_GROUPS: readonly PermissionModuleGroup[] = [
           'application.close',
           'application.withdraw',
           'application.reopen',
+          'application.hold',
         ],
       },
       { id: 'eligibility', label: 'Eligibility', codes: ['eligibility.read', 'eligibility.override'] },
@@ -336,6 +337,7 @@ export const PERMISSION_GROUPS: readonly PermissionModuleGroup[] = [
     features: [
       { id: 'performance', label: 'Performance', codes: ['performance.read'] },
       { id: 'targets', label: 'Targets', codes: ['target.read', 'target.manage'] },
+      { id: 'staff-incentives', label: 'Staff incentives', codes: ['incentive.read', 'incentive.manage', 'incentive.approve'] },
       { id: 'reports', label: 'Reports', codes: ['report.read', 'report.manage', 'report.schedule'] },
     ],
   },
@@ -430,6 +432,7 @@ export const PERMISSION_GROUPS: readonly PermissionModuleGroup[] = [
           'platform.jobs',
           'platform.support_access',
           'platform.release',
+          'platform.users',
           'platform.tenant.create',
           'platform.tenant.suspend',
           'platform.tenant.offboard',
