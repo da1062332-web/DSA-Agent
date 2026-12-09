@@ -41,7 +41,7 @@ describe('PlatformConsolePage Frontend Component Rendering', () => {
     expect(html).toContain('Zero Business Data Projection');
   });
 
-  it('renders the 8 platform tabs (the seven submodules and Users), and no data corrections tab', () => {
+  it('renders the 7 platform submodule tabs, and no data corrections tab, and no Users tab (users are per tenant)', () => {
     const html = renderWithProviders(
       <Routes>
         <Route path="/platform-admin" element={<PlatformConsolePage />} />
@@ -57,7 +57,21 @@ describe('PlatformConsolePage Frontend Component Rendering', () => {
     expect(html).toContain('Support Access (Break-Glass)');
     expect(html).not.toContain('Data Corrections');
     expect(html).toContain('Release Management');
-    expect(html).toContain('Users'); // M-184, super admin only; its list loads only when the tab is opened
+    expect(html).not.toContain('>Users<'); // the user list lives on each tenant's page
+  });
+
+  it('TEST-UI-TEN-06 the console opens the tab named in the URL (?tab=), and the tenants tab by default', () => {
+    const at = (url: string) =>
+      renderWithProviders(
+        <Routes>
+          <Route path="/platform-admin" element={<PlatformConsolePage />} />
+        </Routes>,
+        url,
+      );
+    expect(at('/platform-admin?tab=health')).toContain('Real-Time Observability');
+    expect(at('/platform-admin?tab=flags')).toContain('Platform &amp; Tenant Feature Flags');
+    expect(at('/platform-admin?tab=nonsense')).toContain('Registered Tenants Directory');
+    expect(at('/platform-admin')).toContain('Registered Tenants Directory');
   });
 
   it('renders initial tenant overview directory card', () => {

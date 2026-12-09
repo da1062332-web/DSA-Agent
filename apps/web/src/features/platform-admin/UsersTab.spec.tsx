@@ -60,6 +60,15 @@ describe('M-184 Platform Console: the Users tab', () => {
     expect(html).not.toMatch(/deactivate|suspend|edit user|reset password/i);
   });
 
+  it('TEST-ADM-USERS-WEB-05 without a tenants list (a tenant page) there is no tenant picker and no tenant column', () => {
+    const html = render({ page: page([user()]), tenants: undefined });
+    expect(html).toContain('Active users');
+    expect(html).not.toContain('Active users across tenants');
+    expect(html).not.toContain('All tenants');
+    expect(html).not.toContain('>Tenant<');
+    expect(html).toContain('Asha Rao');
+  });
+
   it('TEST-ADM-USERS-WEB-02 an empty answer says so; a failed read says that, and shows no table', () => {
     expect(render({ page: page([]) })).toContain(NO_USERS_TEXT);
 

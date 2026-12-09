@@ -57,10 +57,14 @@ vi.mock('../platform-admin/api', () => ({
 
 const mockUseMe = vi.mocked(useMeModule.useMe);
 
-function renderRouter(initialEntries: string[] = ['/']) {
+function renderRouter(
+  initialEntries: string[] = ['/'],
+  seed: (queryClient: QueryClient) => void = () => undefined,
+) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
+  seed(queryClient);
   return renderToString(
     <QueryClientProvider client={queryClient}>
       <MemoryRouter initialEntries={initialEntries}>
@@ -386,5 +390,52 @@ describe('RoleDashboardRouter & Persona Dashboards', () => {
     expect(html).toContain('data-testid="platform-superadmin-dashboard"');
     expect(html).toContain('Platform Super Admin Command Center');
     expect(html).toContain('Customer Tenants Directory');
+  });
+
+  it("TEST-UI-TEN-05 on the platform Home, Manage opens that tenant's own page (not the console), and each card opens the console tab it is about", () => {
+    mockUseMe.mockReturnValue({
+      data: {
+        id: 'usr_superadmin',
+        tenantId: 'ten_01M4ZG67WTS51Q0XN7F1Y9CCYG',
+        email: 'superadmin@qloax.com',
+        displayName: 'Platform Super Admin',
+        primaryBranchId: 'br_01',
+        queueIds: [],
+        mfaVerifiedAt: null,
+        roles: ['ROLE-PLATFORM-SUPER-ADMIN'],
+        grants: [{ code: 'platform.console', scope: 'TENANT', branchIds: [] }],
+      },
+      isLoading: false,
+      isError: false,
+    } as any);
+
+    const tenant = (id: string, slug: string) => ({
+      id,
+      slug,
+      legalName: `${slug} Pvt Ltd`,
+      tenantType: 'DSA_ORG',
+      dataRegion: 'IN',
+      timezone: 'Asia/Kolkata',
+      status: 'ACTIVE',
+      createdAt: '2026-10-01T00:00:00.000Z',
+      createdBy: 'SYSTEM:platform',
+      healthStatus: 'HEALTHY',
+      activeUsersCount: 7,
+      applicationsCount: null,
+      entitlements: [],
+    });
+    const html = renderRouter(['/'], (qc) =>
+      qc.setQueryData(['platform-tenants-summary'], {
+        data: [tenant('ten_alpha', 'alpha'), tenant('ten_beta', 'beta')],
+        meta: { total: 2 },
+      }),
+    );
+
+    expect(html).toContain('href="/platform-admin/tenants/ten_alpha"');
+    expect(html).toContain('href="/platform-admin/tenants/ten_beta"');
+    expect(html).toContain('href="/platform-admin?tab=health"');
+    expect(html).toContain('href="/platform-admin?tab=flags"');
+    expect(html).toContain('href="/platform-admin?tab=jobs"');
+    expect(html).toContain('href="/platform-admin?tab=tenants"');
   });
 });
