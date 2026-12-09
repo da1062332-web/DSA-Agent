@@ -41,7 +41,7 @@ describe('PlatformConsolePage Frontend Component Rendering', () => {
     expect(html).toContain('Zero Business Data Projection');
   });
 
-  it('renders the 7 platform submodule tabs, and no data corrections tab', () => {
+  it('renders the 8 platform tabs (the seven submodules and Users), and no data corrections tab', () => {
     const html = renderWithProviders(
       <Routes>
         <Route path="/platform-admin" element={<PlatformConsolePage />} />
@@ -57,6 +57,7 @@ describe('PlatformConsolePage Frontend Component Rendering', () => {
     expect(html).toContain('Support Access (Break-Glass)');
     expect(html).not.toContain('Data Corrections');
     expect(html).toContain('Release Management');
+    expect(html).toContain('Users'); // M-184, super admin only; its list loads only when the tab is opened
   });
 
   it('renders initial tenant overview directory card', () => {

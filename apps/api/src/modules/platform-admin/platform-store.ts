@@ -13,8 +13,10 @@ import {
   PLATFORM_TENANT_ID,
   type CreateSupportAccessRequest,
   type FeatureFlag,
+  type ListPlatformUsersQuery,
   type MasterDataImportRequest,
   type MasterDataItem,
+  type PlatformActiveUsersPage,
   type PlatformTenantSummary,
   type ReleaseRegisterItem,
   type RequestContext,
@@ -33,6 +35,8 @@ export interface PlatformStore {
   readonly queueOps: QueueOps;
   /** Customer tenants only, as metadata. Requires a platform session. */
   listTenants(ctx: RequestContext): Promise<PlatformTenantSummary[]>;
+  /** M-184: active users across tenants, emails masked by the database function. Platform realm only. */
+  listActiveUsers(ctx: RequestContext, query: ListPlatformUsersQuery): Promise<PlatformActiveUsersPage>;
   /** One customer tenant's metadata, or null (an unknown id and the platform tenant itself look the same). */
   getTenant(ctx: RequestContext, tenantId: string): Promise<PlatformTenantSummary | null>;
   /**
@@ -295,6 +299,50 @@ export class PgPlatformStore implements PlatformStore {
         permissionUsed: 'platform.console',
       });
       return r.rows.map(toTenantSummary);
+    });
+  }
+
+  async listActiveUsers(
+    ctx: RequestContext,
+    query: ListPlatformUsersQuery,
+  ): Promise<PlatformActiveUsersPage> {
+    return this.deps.txRunner.withTenantTx(ctx, async (tx) => {
+      // The database function refuses a session outside the platform realm and returns the email already masked.
+      const r = await sql<Row>`
+        SELECT * FROM platform_active_users(${query.tenantId ?? null}, ${query.search ?? null}, ${query.limit}, ${query.offset})`.execute(
+        tx,
+      );
+      await this.deps.audit.record(tx, ctx, {
+        action: 'platform.users_listed',
+        entityType: 'USER',
+        entityId: null,
+        // Counts and the filter flags only: no names, no emails.
+        after: {
+          returned: r.rows.length,
+          tenantFiltered: query.tenantId !== undefined,
+          searched: !!query.search,
+        },
+        permissionUsed: 'platform.users',
+      });
+      return {
+        data: r.rows.map((u) => ({
+          id: String(u.user_id),
+          tenantId: String(u.tenant_id),
+          tenantSlug: String(u.tenant_slug),
+          tenantName: String(u.tenant_name),
+          tenantType: String(u.tenant_type),
+          displayName: String(u.display_name),
+          emailMasked: String(u.email_masked),
+          userType: String(u.user_type),
+          roles: (u.roles as string[] | null) ?? [],
+          createdAt: iso(u.created_at),
+        })),
+        meta: {
+          total: r.rows[0] ? Number(r.rows[0].total_count) : 0,
+          limit: query.limit,
+          offset: query.offset,
+        },
+      };
     });
   }
 
@@ -1085,6 +1133,15 @@ export class InMemoryPlatformStore implements PlatformStore {
     this.audit.push('release.updated');
     this.releases.set(version, updated);
     return updated;
+  }
+
+  /** Unit tests only: the in-memory store holds no users. */
+  async listActiveUsers(
+    _ctx: RequestContext,
+    query: ListPlatformUsersQuery,
+  ): Promise<PlatformActiveUsersPage> {
+    this.audit.push('platform.users_listed');
+    return { data: [], meta: { total: 0, limit: query.limit, offset: query.offset } };
   }
 
   async listTenants(): Promise<PlatformTenantSummary[]> {

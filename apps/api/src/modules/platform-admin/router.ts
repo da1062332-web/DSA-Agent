@@ -13,6 +13,7 @@ import {
   ApproveSupportAccessRequestSchema,
   CreateSupportAccessRequestSchema,
   ListPlatformTenantsQuerySchema,
+  ListPlatformUsersQuerySchema,
   RevokeSupportAccessRequestSchema,
   MasterDataImportRequestSchema,
   PauseQueueRequestSchema,
@@ -136,6 +137,17 @@ function buildRouter(
       await requirePlatform(ctx, 'platform.console');
       const query = ListPlatformTenantsQuerySchema.parse(req.query);
       res.json(await service.listTenants(ctx, query));
+    }),
+  );
+
+  // M-184: active users across tenants, read-only, emails masked by the database. The super admin only (platform.users);
+  // the support role (metadata only) does not hold it.
+  on('platform').get(
+    '/v1/users',
+    handle(async (ctx, req, res) => {
+      await requirePlatform(ctx, 'platform.users');
+      const query = ListPlatformUsersQuerySchema.parse(req.query);
+      res.json(await service.listActiveUsers(ctx, query));
     }),
   );
 

@@ -17,6 +17,7 @@ export const PLATFORM_PERMISSIONS: readonly PermissionCode[] = [
   'platform.jobs',
   'platform.support_access',
   'platform.release',
+  'platform.users',
   // MOD-TEN lifecycle (M-083)
   'platform.tenant.create',
   'platform.tenant.suspend',
