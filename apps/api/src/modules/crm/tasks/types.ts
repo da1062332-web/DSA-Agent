@@ -84,7 +84,7 @@ export interface TaskRow {
   created_by: string;
   updated_at: Date;
   updated_by: string;
-  /** M-186: set when the task's creator deleted it; a deleted task is left out of every read. */
+  /** M-188: set when the task's creator deleted it; a deleted task is left out of every read. */
   deleted_at?: Date | null;
   deleted_by?: string | null;
 }

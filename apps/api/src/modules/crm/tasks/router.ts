@@ -1,5 +1,5 @@
 // apps/api/src/modules/crm/tasks/router.ts — owner: Dev 6 (MOD-08 Tasks). Task: TASK-302
-// APIs: API-TASK-001 (create), API-TASK-002 (list), API-TASK-003 (update), API-TASK-004 (completion), API-TASK-DELETE (M-186).
+// APIs: API-TASK-001 (create), API-TASK-002 (list), API-TASK-003 (update), API-TASK-004 (completion), API-TASK-DELETE (M-188).
 // Provides: TaskPort (real), TASK ScopeResolver.
 import { AppError, type RequestContext } from '@dsa/contracts';
 import { Router, type Request, type Response } from 'express';
@@ -149,7 +149,7 @@ export function createRouter(deps: ApiDeps): Router {
   });
 
   /**
-   * Delete a task (M-186; guest addition by Dipanshu): only its creator. If-Match required. 204 with no body.
+   * Delete a task (M-188; guest addition by Dipanshu): only its creator. If-Match required. 204 with no body.
    * DELETE /tasks/:id
    */
   router.delete('/tasks/:id', async (req: Request, res: Response) => {

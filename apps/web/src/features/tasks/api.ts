@@ -133,7 +133,7 @@ export async function completeTask(
   return data;
 }
 
-/** Delete a task (M-186): only its creator may; the API answers 403 to anyone else. Sends the task's version as If-Match. */
+/** Delete a task (M-188): only its creator may; the API answers 403 to anyone else. Sends the task's version as If-Match. */
 export async function deleteTask(id: string, lockVersion: number): Promise<void> {
   await request<undefined>(`/v1/tasks/${id}`, { method: 'DELETE', ifMatch: `"${lockVersion}"` });
 }

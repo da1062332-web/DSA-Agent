@@ -827,7 +827,7 @@ describe('Module 9 — Tasks and SLA (MOD-TASK)', () => {
     });
   });
 
-  describe("API-TASK-DELETE (M-186): delete by the task's creator only", () => {
+  describe("API-TASK-DELETE (M-188): delete by the task's creator only", () => {
     async function createAsA(key: string) {
       const res = await request(getApp(principalA))
         .post('/v1/tasks')

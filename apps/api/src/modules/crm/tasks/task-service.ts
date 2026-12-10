@@ -641,7 +641,7 @@ export class TaskService {
   }
 
   /**
-   * Delete a task (M-186): only the person who created it, in any status. The row stays, marked deleted, and is left out of every
+   * Delete a task (M-188): only the person who created it, in any status. The row stays, marked deleted, and is left out of every
    * read from then on; the audit trail keeps who deleted it and when. Someone who can see the task but did not create it gets 403;
    * a task they cannot see, or one already deleted, is 404.
    */

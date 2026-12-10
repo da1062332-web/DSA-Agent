@@ -52,7 +52,7 @@ export function TaskList(): React.ReactElement {
   const [statusFilter, setStatusFilter] = useState<string>('');
   const [openCreateDialog, setOpenCreateDialog] = useState(false);
   const [selectedTask, setSelectedTask] = useState<TaskResource | null>(null);
-  // Delete (M-186): offered only on tasks the signed-in person created; the API refuses anyone else too.
+  // Delete (M-188): offered only on tasks the signed-in person created; the API refuses anyone else too.
   const me = useMe();
   const qc = useQueryClient();
   const toast = useToast();

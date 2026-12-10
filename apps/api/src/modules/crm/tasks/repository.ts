@@ -50,7 +50,7 @@ export interface TaskRepository {
     >,
   ): Promise<TaskRow | null>;
   listTasks(tx: Tx, params: TaskListParams): Promise<{ tasks: TaskRow[]; nextCursor: string | null }>;
-  /** M-186: marks a live task deleted (its creator's DELETE). Null when the version does not match or the task is gone. */
+  /** M-188: marks a live task deleted (its creator's DELETE). Null when the version does not match or the task is gone. */
   softDeleteTask(
     tx: Tx,
     tenantId: string,

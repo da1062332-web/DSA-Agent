@@ -126,7 +126,7 @@ export function registerOpenApi(registry: OpenAPIRegistry): void {
     },
   });
 
-  // DELETE /v1/tasks/{id} (M-186): only the task's creator; the task is kept, marked deleted, and left out of every read.
+  // DELETE /v1/tasks/{id} (M-188): only the task's creator; the task is kept, marked deleted, and left out of every read.
   registry.registerPath({
     method: 'delete',
     path: '/v1/tasks/{id}',
