@@ -4047,6 +4047,7 @@ paths:
                             - incentive.read
                             - incentive.manage
                             - incentive.approve
+                            - incentive.own
                             - connector.bank_change_approve
                             - connector.attribution_change
                             - connector.dispute_resolve
@@ -16356,6 +16357,27 @@ paths:
                   - createdBy
                   - updatedAt
                   - updatedBy
+    delete:
+      operationId: API-TASK-DELETE
+      summary: Delete a task (its creator only)
+      tags:
+        - MOD-TASK Tasks
+      security:
+        - bearerAuth: []
+      parameters:
+        - schema:
+            type: string
+          required: true
+          name: id
+          in: path
+        - schema:
+            type: string
+          required: true
+          name: If-Match
+          in: header
+      responses:
+        "204":
+          description: Deleted
     patch:
       operationId: API-TASK-003
       summary: "API-TASK-003: Update Task"
