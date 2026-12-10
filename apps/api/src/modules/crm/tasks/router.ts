@@ -1,5 +1,5 @@
 // apps/api/src/modules/crm/tasks/router.ts — owner: Dev 6 (MOD-08 Tasks). Task: TASK-302
-// APIs: API-TASK-001 (create), API-TASK-002 (list), API-TASK-003 (update), API-TASK-004 (completion).
+// APIs: API-TASK-001 (create), API-TASK-002 (list), API-TASK-003 (update), API-TASK-004 (completion), API-TASK-DELETE (M-186).
 // Provides: TaskPort (real), TASK ScopeResolver.
 import { AppError, type RequestContext } from '@dsa/contracts';
 import { Router, type Request, type Response } from 'express';
@@ -146,6 +146,20 @@ export function createRouter(deps: ApiDeps): Router {
 
     res.setHeader('ETag', `"${resource.lockVersion}"`);
     res.status(200).json(resource);
+  });
+
+  /**
+   * Delete a task (M-186; guest addition by Dipanshu): only its creator. If-Match required. 204 with no body.
+   * DELETE /tasks/:id
+   */
+  router.delete('/tasks/:id', async (req: Request, res: Response) => {
+    const ctx = getRequestContext(req);
+    const id = extractParamId(req);
+    const expectedLockVersion = parseETag(extractIfMatch(req), id);
+
+    await deps.txRunner.withTenantTx(ctx, (tx) => service.deleteTask(tx, ctx, id, expectedLockVersion));
+
+    res.status(204).end();
   });
 
   /**

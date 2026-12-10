@@ -1,6 +1,6 @@
 // apps/web/src/features/tasks/TaskList.tsx — owner: Dev 6 — UI-TASK-001 Task Management (DSA Notion MODULE 9).
 import React, { useState } from 'react';
-import { useInfiniteQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   Alert,
   Box,
@@ -17,7 +17,10 @@ import {
   Tabs,
   Typography,
 } from '@mui/material';
-import { listTasks } from './api';
+import { deleteTask, listTasks, taskErrorText } from './api';
+import { useMe } from '../../api/useMe';
+import { ConfirmDialog } from '../../ui';
+import { useToast } from '../../shell/toast';
 import { Can } from '../../shell/Can';
 import { TaskCompleteDialog, TaskCreateDialog, linkedPath } from './TaskDialogs';
 import { ApplicationName, CustomerName, LeadName } from '../../shell/display';
@@ -49,6 +52,26 @@ export function TaskList(): React.ReactElement {
   const [statusFilter, setStatusFilter] = useState<string>('');
   const [openCreateDialog, setOpenCreateDialog] = useState(false);
   const [selectedTask, setSelectedTask] = useState<TaskResource | null>(null);
+  // Delete (M-186): offered only on tasks the signed-in person created; the API refuses anyone else too.
+  const me = useMe();
+  const qc = useQueryClient();
+  const toast = useToast();
+  const [deleting, setDeleting] = useState<TaskResource | null>(null);
+  const isCreator = (task: TaskResource) => !!me.data?.id && task.createdBy === me.data.id;
+  const remove = useMutation({
+    mutationFn: (task: TaskResource) => deleteTask(task.id, task.lockVersion),
+    meta: { handled: true },
+    onSuccess: () => {
+      toast.success('Task deleted.');
+      setDeleting(null);
+      void qc.invalidateQueries({ queryKey: ['tasks'] });
+    },
+    onError: (err) => {
+      toast.error(taskErrorText(err));
+      setDeleting(null);
+      void qc.invalidateQueries({ queryKey: ['tasks'] });
+    },
+  });
 
   // The list is paged by the server (20 at a time). Each page is added to the list when the user asks for more; without this the
   // tasks after the first page could never be seen.
@@ -123,17 +146,34 @@ export function TaskList(): React.ReactElement {
       header: 'Actions',
       align: 'right',
       accessor: (task) => (
-        <RowAction allowed={task.status !== 'COMPLETED' && task.status !== 'CANCELLED'} action="task.update">
-          <Button
-            size="small"
-            variant="outlined"
-            onClick={() => setSelectedTask(task)}
-            data-testid="tasks.complete"
-            sx={{ textTransform: 'none', borderRadius: 1.5 }}
+        <Box sx={{ display: 'inline-flex', gap: 1, justifyContent: 'flex-end' }}>
+          <RowAction
+            allowed={task.status !== 'COMPLETED' && task.status !== 'CANCELLED'}
+            action="task.update"
           >
-            Complete
-          </Button>
-        </RowAction>
+            <Button
+              size="small"
+              variant="outlined"
+              onClick={() => setSelectedTask(task)}
+              data-testid="tasks.complete"
+              sx={{ textTransform: 'none', borderRadius: 1.5 }}
+            >
+              Complete
+            </Button>
+          </RowAction>
+          {isCreator(task) && (
+            <Button
+              size="small"
+              variant="outlined"
+              color="error"
+              onClick={() => setDeleting(task)}
+              data-testid={`tasks.delete.${task.id}`}
+              sx={{ textTransform: 'none', borderRadius: 1.5 }}
+            >
+              Delete
+            </Button>
+          )}
+        </Box>
       ),
     },
   ];
@@ -241,6 +281,26 @@ export function TaskList(): React.ReactElement {
 
       {openCreateDialog && <TaskCreateDialog open onClose={() => setOpenCreateDialog(false)} />}
       {selectedTask && <TaskCompleteDialog task={selectedTask} onClose={() => setSelectedTask(null)} />}
+      <ConfirmDialog
+        open={!!deleting}
+        title="Delete this task?"
+        description={
+          deleting
+            ? `"${deleting.title}" will be removed from every task list. Only you, as its creator, can do this, and it cannot be undone.`
+            : undefined
+        }
+        confirmLabel="Delete"
+        severity="error"
+        isLoading={remove.isPending}
+        onConfirm={() => {
+          if (deleting) remove.mutate(deleting);
+        }}
+        onClose={() => {
+          if (!remove.isPending) setDeleting(null);
+        }}
+        dataTestId="tasks.delete-dialog"
+        confirmTestId="tasks.delete-confirm"
+      />
     </Container>
   );
 }

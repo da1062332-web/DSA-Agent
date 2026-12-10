@@ -126,6 +126,25 @@ export function registerOpenApi(registry: OpenAPIRegistry): void {
     },
   });
 
+  // DELETE /v1/tasks/{id} (M-186): only the task's creator; the task is kept, marked deleted, and left out of every read.
+  registry.registerPath({
+    method: 'delete',
+    path: '/v1/tasks/{id}',
+    operationId: 'API-TASK-DELETE',
+    summary: 'Delete a task (its creator only)',
+    tags: ['MOD-TASK Tasks'],
+    security: [{ bearerAuth: [] }],
+    request: {
+      params: z.object({ id: z.string() }),
+      headers: z.object({
+        'If-Match': z.string(),
+      }),
+    },
+    responses: {
+      204: { description: 'Deleted' },
+    },
+  });
+
   // PATCH /v1/tasks/{id}
   registry.registerPath({
     method: 'patch',
