@@ -12,6 +12,7 @@
 // another active customer of the tenant already holds is saved and flagged (possibleDuplicatePan), never merged.
 import {
   AppError,
+  assertKnownPincode,
   CustomerAddressCreate,
   CustomerAddressUpdate,
   CustomerIdentityUpsert,
@@ -455,6 +456,7 @@ export function registerCustomerProfileRoutes(router: Router, deps: ApiDeps, rep
               [{ field: 'addressType', issue: 'ALREADY_EXISTS' }],
             );
           }
+          await assertKnownPincode(deps.pincodeDirectory, tx, input.pincode);
           const id = deps.ids.next('cad');
           const r = await sql<Row>`
             insert into customer_address (id, tenant_id, customer_id, address_type, line1, line2, landmark, city, state, pincode,
@@ -497,6 +499,10 @@ export function registerCustomerProfileRoutes(router: Router, deps: ApiDeps, rep
       ).rows[0];
       if (!cur) throw AppError.of('NOT_FOUND', 'Address not found.');
       assertVersion(expected, Number(cur.lock_version));
+      // Only a changed pincode is checked, so an address saved before the check still saves when its pincode is left as it is.
+      if (input.pincode !== undefined && input.pincode !== cur.pincode) {
+        await assertKnownPincode(deps.pincodeDirectory, tx, input.pincode);
+      }
       const v = <T>(key: keyof typeof input, column: string): T | null =>
         (input[key] !== undefined ? input[key] : cur[column]) as T | null;
       const r = await sql<Row>`

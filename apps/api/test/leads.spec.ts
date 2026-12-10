@@ -140,6 +140,34 @@ describe('Module 7 — Leads (MOD-LEAD)', () => {
   }
 
   describe('API-LEAD-001 POST /v1/leads — Create Lead', () => {
+    it('TEST-LEAD-PIN-001 refuses a pincode that is not on the India Post list (422 UNKNOWN_PINCODE) and creates nothing', async () => {
+      const app = createTestApp({
+        auth: fakeAuth(principalA),
+        deps: {
+          txRunner: inMemoryTxRunner,
+          leadRepository: repository,
+          applicationPort,
+          decisionPort,
+          taskPort,
+          userDirectoryPort: directory,
+          pincodeDirectory: { isKnown: async (_tx, pin) => pin === '560001' },
+        },
+      });
+      const bad = await request(app)
+        .post('/v1/leads')
+        .set('Idempotency-Key', 'lead_pin_unknown_001')
+        .send({ ...validLeadPayload, pincode: '999999' });
+      expect(bad.status).toBe(422);
+      expect(bad.body.error.code).toBe('VALIDATION_ERROR');
+      expect(bad.body.error.details).toEqual([{ field: 'pincode', issue: 'UNKNOWN_PINCODE' }]);
+
+      const good = await request(app)
+        .post('/v1/leads')
+        .set('Idempotency-Key', 'lead_pin_known_001')
+        .send({ ...validLeadPayload, pincode: '560001' });
+      expect(good.status).toBe(201);
+    });
+
     it('TC-LEAD-001 creates a NEW lead with consent, ETag, and masked mobile', async () => {
       const app = getApp();
       const res = await request(app)

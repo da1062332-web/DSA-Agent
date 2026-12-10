@@ -19,6 +19,7 @@ import { ConfirmDialog, ErrorAlert, LoadMore, PageHeader, StatusChip } from './c
 import { DataTable, FilterToolbar, type ColumnDef } from '../../ui';
 import { NotSet } from '../../ui/NotSet';
 import { canPerformAction } from '../../shell/access';
+import { PincodeField, pincodeProblem, usePincodeStatus } from '../../shell/MasterPicker';
 
 export function BranchesPage() {
   const me = useMe();
@@ -168,6 +169,9 @@ function BranchDialog({ branch, onClose }: { branch: Branch | null; onClose: () 
     [['/v1/branches']],
   );
   const cmd = branch ? update : create;
+  // A changed pincode the India Post list does not have blocks the save (the API refuses it too).
+  const pinCheck = usePincodeStatus(pincode);
+  const pinBlocked = pincode !== (branch?.pincode ?? '') && !!pincodeProblem(pinCheck.status);
 
   const submit = () => {
     const body = branch
@@ -198,11 +202,11 @@ function BranchDialog({ branch, onClose }: { branch: Branch | null; onClose: () 
             required
             inputProps={{ 'data-testid': 'admin.branch.name' }}
           />
-          <TextField
+          <PincodeField
             label="PIN code"
             value={pincode}
-            onChange={(e) => setPincode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-            helperText="Optional, 6 digits"
+            onChange={(pin) => setPincode(pin)}
+            data-testid="admin.branch.pincode"
           />
           <TextField
             label="Time zone"
@@ -219,7 +223,7 @@ function BranchDialog({ branch, onClose }: { branch: Branch | null; onClose: () 
         <Button
           variant="contained"
           onClick={submit}
-          disabled={cmd.isPending || !name.trim() || (!branch && !code.trim())}
+          disabled={cmd.isPending || !name.trim() || (!branch && !code.trim()) || pinBlocked}
           data-testid="admin.branch.save"
         >
           Save

@@ -2,7 +2,7 @@
 // reveal that needs a reason and a step-up code) and Addresses. Every value is validated with the same zod schemas the API uses.
 import { useEffect, useState } from 'react';
 import { displayPan } from '../../shell/display';
-import { useMasterChoices } from '../../shell/MasterPicker';
+import { PincodeField, pincodeProblem, useMasterChoices, usePincodeStatus } from '../../shell/MasterPicker';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Alert,
@@ -484,6 +484,7 @@ export function AddressesTab({ customerId, readOnly }: { customerId: string; rea
   });
   const [editing, setEditing] = useState<CustomerAddressView | 'new' | null>(null);
   const [form, setForm] = useState<Record<string, string>>(EMPTY_ADDRESS);
+  const pinCheck = usePincodeStatus(form.pincode ?? '');
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const refresh = () => qc.invalidateQueries({ queryKey: ['customer-addresses', customerId] });
 
@@ -552,6 +553,10 @@ export function AddressesTab({ customerId, readOnly }: { customerId: string; rea
     };
     const issue = firstIssue(CustomerAddressCreate.safeParse(payload));
     if (issue) return setMessage({ ok: false, text: issue });
+    // A changed pincode the India Post list does not have is refused here too, not only by the API.
+    const before = editing && editing !== 'new' ? editing.pincode : '';
+    const pinProblem = payload.pincode !== before ? pincodeProblem(pinCheck.status) : null;
+    if (pinProblem) return setMessage({ ok: false, text: pinProblem });
     save.mutate(payload);
   };
   const set = (k: string) => (e: { target: { value: string } }) =>
@@ -680,10 +685,13 @@ export function AddressesTab({ customerId, readOnly }: { customerId: string; rea
               {input('state', 'State', { required: true })}
             </Grid>
             <Grid item xs={12} md={4}>
-              {input('pincode', 'Pincode', {
-                required: true,
-                inputProps: { maxLength: 6, 'data-testid': 'customer.address.pincode' },
-              })}
+              {/* Suggests pincodes from the India Post list and refuses six digits that are not on it. */}
+              <PincodeField
+                size="small"
+                value={form.pincode ?? ''}
+                onChange={(pin) => setForm((f) => ({ ...f, pincode: pin }))}
+                data-testid="customer.address.pincode"
+              />
             </Grid>
             <Grid item xs={12} md={4}>
               {input('yearsAtAddress', 'Years at address', { type: 'number' })}

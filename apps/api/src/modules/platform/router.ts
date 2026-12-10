@@ -18,6 +18,7 @@ import type { PermissionCode, RequestContext, Tx } from '@dsa/contracts';
 import { withIdempotency } from '@dsa/kernel';
 import {
   AppError,
+  assertKnownPincode,
   AssignRoleRequest,
   CreateBranchRequest,
   CreateRoleRequest,
@@ -470,6 +471,7 @@ export function createRouter(deps: ApiDeps): Router {
           ]);
         }
 
+        await assertKnownPincode(deps.pincodeDirectory, tx, body.pincode);
         const branchId = 'br_' + nextUlid();
         await sql`
           INSERT INTO app.branch (
@@ -688,6 +690,8 @@ export function createRouter(deps: ApiDeps): Router {
 
         const newName = body.name ?? current.name;
         const newPincode = body.pincode !== undefined ? body.pincode : current.pincode;
+        // Only a changed pincode is checked, so a branch saved before the check still saves when its pincode is left as it is.
+        if (newPincode !== current.pincode) await assertKnownPincode(deps.pincodeDirectory, tx, newPincode);
         const newTimezone = body.timezone ?? current.timezone;
         const newStatus = body.status ?? current.status;
         const newLockVersion = current.lock_version + 1;
