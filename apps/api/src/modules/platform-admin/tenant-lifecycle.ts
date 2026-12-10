@@ -14,6 +14,7 @@ import { withIdempotency } from '@dsa/kernel';
 import type { Router } from 'express';
 import { sql } from 'kysely';
 import { z } from 'zod';
+import { TEMP_PASSWORD_TTL_MS } from '../../accounts/port';
 import { idempotencyKey, ifMatchVersion, requireCtx } from '../../http/request';
 import type { ApiDeps } from '../types';
 
@@ -93,6 +94,9 @@ export function registerTenantLifecycleRoutes(router: Router, deps: ApiDeps, req
     deps.authz.requireStepUp(ctx);
     const key = idempotencyKey(req);
     const input = TenantProvision.parse(req.body);
+    // With ACCOUNT_PROVISIONING=TEMP_PASSWORD the owner's sign-in account is made here with a random temporary password, shown once in
+    // this response and never stored; otherwise the owner is created INVITED and the operator tool makes the account (see above).
+    let temporaryPassword: string | undefined;
     const result = await deps.txRunner
       .withTenantTx(ctx, (tx) =>
         withIdempotency(
@@ -105,6 +109,28 @@ export function registerTenantLifecycleRoutes(router: Router, deps: ApiDeps, req
                                                         ${input.timezone}, ${input.admin.email}, ${input.admin.displayName},
                                                         ${ctx.principal.id})`.execute(tx);
             const row = r.rows[0]!;
+            if (deps.accounts) {
+              let subject: string | undefined;
+              try {
+                const account = await deps.accounts.createWithTemporaryPassword({
+                  email: input.admin.email.trim().toLowerCase(),
+                  displayName: input.admin.displayName,
+                  tenantId: row.tenant_id,
+                });
+                subject = account.subject;
+                await sql`
+                  select app.platform_bind_owner_account(${row.tenant_id}, ${row.admin_user_id}, ${account.subject},
+                    ${new Date(ctx.now.getTime() + TEMP_PASSWORD_TTL_MS)}::timestamptz, ${ctx.principal.id})`.execute(
+                  tx,
+                );
+                temporaryPassword = account.temporaryPassword;
+              } catch (err) {
+                // The tenant rolls back with this transaction, so the account made for it is removed too.
+                if (subject) await deps.accounts.deleteAccount(subject).catch(() => undefined);
+                temporaryPassword = undefined;
+                throw err;
+              }
+            }
             await audit(
               deps,
               tx,
@@ -122,6 +148,7 @@ export function registerTenantLifecycleRoutes(router: Router, deps: ApiDeps, req
               status: 'ACTIVE',
               adminUserId: row.admin_user_id,
               adminStatus: 'INVITED',
+              adminDelivery: deps.accounts ? 'TEMP_PASSWORD' : 'OPERATOR_TOOL',
             };
             return { status: 201, body, resourceRef: row.tenant_id };
           },
@@ -129,6 +156,11 @@ export function registerTenantLifecycleRoutes(router: Router, deps: ApiDeps, req
       )
       .catch(mapDbError);
     if (result.replayed) res.set('Idempotent-Replayed', 'true');
+    if (temporaryPassword && !result.replayed) {
+      res.set('Cache-Control', 'no-store');
+      res.status(result.status).json({ ...result.body, temporaryPassword });
+      return;
+    }
     res.status(result.status).json(result.body);
   });
 

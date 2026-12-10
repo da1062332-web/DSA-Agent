@@ -53,11 +53,15 @@ import type {
   WhatsAppProviderPort,
 } from '@dsa/contracts';
 import type { Router } from 'express';
+import type { AccountProvisionerPort } from '../accounts/port';
 
 /** Dependencies handed to every module router.
  *  Ports and services are optional and resolve to real/fallback when not passed. */
 export interface ApiDeps {
   txRunner: TxRunner;
+  /** Creates sign-in accounts with a random temporary password. Present only when ACCOUNT_PROVISIONING=TEMP_PASSWORD (server.ts);
+   * without it new staff and tenants are invited by e-mail through the provisioning worker, as before. */
+  accounts?: AccountProvisionerPort;
   authz: Authz;
   auditPort?: AuditPort;
   audit: AuditPort;

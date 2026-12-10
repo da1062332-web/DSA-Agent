@@ -20,11 +20,25 @@ export async function fetchUserById(id: string): Promise<UserSummary> {
   return apiFetch<UserSummary>(`/v1/users/${encodeURIComponent(id)}`);
 }
 
-/** New staff are invited (API-USR-001): the server records the invitation; the provisioning worker creates the account and sends it. */
+/**
+ * New staff are invited (API-USR-001). By default the server records the invitation and the provisioning worker e-mails the person.
+ * When temporary passwords are on, the answer also carries `temporaryPassword`, shown once to the administrator and never stored.
+ */
 export async function createInvitation(
   data: Omit<CreateUserInput, 'status' | 'availability'>,
-): Promise<UserSummary> {
-  return apiFetch<UserSummary>('/v1/users/invitations', { method: 'POST', body: data });
+): Promise<UserSummary & { temporaryPassword?: string }> {
+  return apiFetch<UserSummary & { temporaryPassword?: string }>('/v1/users/invitations', {
+    method: 'POST',
+    body: data,
+  });
+}
+
+/** A new random temporary password for a staff member who has not signed in yet. Shown once; only when temporary passwords are on. */
+export async function issueTemporaryPassword(id: string): Promise<{ id: string; temporaryPassword: string }> {
+  return apiFetch<{ id: string; temporaryPassword: string }>(
+    `/v1/users/${encodeURIComponent(id)}/temporary-password`,
+    { method: 'POST' },
+  );
 }
 
 /** The latest invitation of a user, as GET /v1/users/:id/invitation reports it (API-USR-001). */

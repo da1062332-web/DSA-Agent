@@ -27,6 +27,7 @@ import { ApiError, errorText, registerStepUpRefusedHandler } from '../api/client
 import { PLATFORM_TENANT_ID } from '@dsa/contracts';
 import { hasPermission, mfaRequired, useMe, useTenant } from '../api/useMe';
 import { useAuth } from '../auth/AuthProvider';
+import { ForcePasswordChange, mustChangePassword } from '../auth/ForcePasswordChange';
 import { HandoverDone } from '../auth/HandoverCurtain';
 import { readActiveRole, subscribeActiveRole } from '../auth/session-prefs';
 import { StepUpProvider } from '../auth/StepUpProvider';
@@ -246,6 +247,8 @@ export function AppLayout() {
     const safeFrom = isPlatformOnly ? '/' : location.pathname;
     return <Navigate to="/login" replace state={{ from: safeFrom }} />;
   }
+  // Signed in with a temporary password (a new tenant's owner or a new staff member): choose your own before anything else is shown.
+  if (mustChangePassword(session)) return <ForcePasswordChange />;
   // P3-02 (Dipanshu): before the profile wait, because with no network the /v1/me request is paused, not failed, and would spin forever.
   if (offline) return <Navigate to="/field" replace state={{ from: location.pathname + location.search }} />;
   if (!aal || me.isPending)

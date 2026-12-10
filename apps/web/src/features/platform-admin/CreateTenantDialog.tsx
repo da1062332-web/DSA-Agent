@@ -19,6 +19,7 @@ import {
 } from '@mui/material';
 import { Link as RouterLink } from 'react-router-dom';
 import { newIdempotencyKey } from '../../api/client';
+import { TemporaryPasswordNotice } from '../../auth/TemporaryPasswordNotice';
 import { createPlatformTenant, type ProvisionedTenant } from './api';
 import {
   EMPTY_TENANT_FORM,
@@ -85,11 +86,18 @@ export function CreateTenantDialog({ open, onClose }: CreateTenantDialogProps) {
               <strong>{created.legalName}</strong> ({created.slug}) is set up with a head office branch and an
               Owner role.
             </Alert>
-            <Typography variant="body2">
-              The first owner, {form.ownerName.trim()}, is listed as <strong>Invited</strong>. They can sign
-              in once their sign-in account for {form.ownerEmail.trim().toLowerCase()} has been created with
-              the provisioning tool; until then they cannot reach the app.
-            </Typography>
+            {created.temporaryPassword ? (
+              <TemporaryPasswordNotice
+                email={form.ownerEmail.trim().toLowerCase()}
+                password={created.temporaryPassword}
+              />
+            ) : (
+              <Typography variant="body2">
+                The first owner, {form.ownerName.trim()}, is listed as <strong>Invited</strong>. They can sign
+                in once their sign-in account for {form.ownerEmail.trim().toLowerCase()} has been created with
+                the provisioning tool; until then they cannot reach the app.
+              </Typography>
+            )}
           </Stack>
         ) : (
           <Stack spacing={2} sx={{ pt: 1 }}>
