@@ -1259,7 +1259,13 @@ export class LeadService {
     // Validate assignee if directory port exists
     if (input.toUserId && this.deps.userDirectoryPort) {
       const dirUser = await this.deps.userDirectoryPort.getUser(tx, input.toUserId);
-      if (!dirUser || dirUser.status !== 'ACTIVE' || !dirUser.branchIds.includes(lead.branch_id)) {
+      // A partner portal login (user_type CONNECTOR) never owns a lead, whatever its branch.
+      if (
+        !dirUser ||
+        dirUser.status !== 'ACTIVE' ||
+        (dirUser.userType ?? 'STAFF') !== 'STAFF' ||
+        !dirUser.branchIds.includes(lead.branch_id)
+      ) {
         throw AppError.of(
           'INVALID_ASSIGNEE',
           `User ${input.toUserId} cannot own leads in branch ${lead.branch_id}`,

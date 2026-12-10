@@ -23,6 +23,8 @@ const OPEN = ['NEW', 'CONTACT_ATTEMPTED', 'IN_PROGRESS', 'QUALIFIED'];
 export interface AssigneeCandidate {
   assignedRoles?: readonly string[] | null;
   primaryBranchId?: string | null;
+  /** STAFF, or CONNECTOR for a partner portal login. A portal login holds no roles and never owns a lead. */
+  userType?: string | null;
 }
 
 /**
@@ -34,6 +36,7 @@ export function isEligibleLeadAssignee(
   user: AssigneeCandidate,
   leadBranchId: string | null | undefined,
 ): boolean {
+  if (user.userType && user.userType !== 'STAFF') return false;
   const roles = (user.assignedRoles ?? []).map((r) => r.toLowerCase());
   const isTenantWide = roles.some(
     (r) => r.includes('owner') || r.includes('tenant administrator') || r.includes('tenant admin'),

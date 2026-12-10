@@ -202,6 +202,9 @@ export class TaskService {
       if (user && user.status !== 'ACTIVE') {
         throw AppError.of('VALIDATION_ERROR', `Assigned user '${input.ownerUserId}' is not active.`);
       }
+      if (user && (user.userType ?? 'STAFF') !== 'STAFF') {
+        throw AppError.of('VALIDATION_ERROR', `Assigned user '${input.ownerUserId}' cannot own tasks.`);
+      }
     }
     if (input.ownerQueueId && this.deps.userDirectoryPort) {
       const queue = await this.deps.userDirectoryPort.getQueue(tx, input.ownerQueueId);

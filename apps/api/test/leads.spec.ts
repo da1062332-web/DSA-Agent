@@ -823,6 +823,34 @@ describe('Module 7 — Leads (MOD-LEAD)', () => {
       expect(res.status).toBe(422);
       expect(res.body.error.code).toBe('INVALID_ASSIGNEE');
     });
+
+    it('TEST-LEAD-OWNER-002 rejects assignment to a partner portal login (user type CONNECTOR) with 422 INVALID_ASSIGNEE, even in the lead branch', async () => {
+      const directory = new FakeUserDirectoryPort();
+      directory.users.set('usr_partner_login', {
+        userId: 'usr_partner_login',
+        status: 'ACTIVE',
+        availability: 'AVAILABLE',
+        primaryBranchId: 'br_blr_01',
+        branchIds: ['br_blr_01'],
+        userType: 'CONNECTOR',
+      });
+
+      const app = getApp(principalA, directory);
+      const createRes = await request(app)
+        .post('/v1/leads')
+        .set('Idempotency-Key', 'lead_asg_partner_01')
+        .send(validLeadPayload);
+
+      const leadId = createRes.body.id;
+      const res = await request(app)
+        .post(`/v1/leads/${leadId}/assignments`)
+        .set('If-Match', '"0"')
+        .set('Idempotency-Key', 'asg_partner_step')
+        .send({ toUserId: 'usr_partner_login', reasonCode: 'MANUAL' });
+
+      expect(res.status).toBe(422);
+      expect(res.body.error.code).toBe('INVALID_ASSIGNEE');
+    });
   });
 
   describe('Tenant Isolation & Grievance Integration Guards', () => {

@@ -37,6 +37,14 @@ describe('isEligibleLeadAssignee: who the Assign picker offers (TC-LEAD-WF2-021)
     expect(isEligibleLeadAssignee({ assignedRoles: [] }, 'br_1')).toBe(true);
     expect(isEligibleLeadAssignee({}, undefined)).toBe(true);
   });
+
+  it('TEST-LEAD-OWNER-001 never offers a partner portal login, even though it holds no roles', () => {
+    expect(
+      isEligibleLeadAssignee({ userType: 'CONNECTOR', assignedRoles: [], primaryBranchId: 'br_1' }, 'br_1'),
+    ).toBe(false);
+    expect(isEligibleLeadAssignee({ userType: 'CONNECTOR' }, undefined)).toBe(false);
+    expect(isEligibleLeadAssignee({ userType: 'STAFF', assignedRoles: [] }, 'br_1')).toBe(true);
+  });
 });
 
 describe('ownerIsRelationshipManager: hand over hidden when the RM already holds the lead (TC-LEAD-WF2-010)', () => {
