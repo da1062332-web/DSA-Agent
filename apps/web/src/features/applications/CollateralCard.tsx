@@ -10,7 +10,13 @@ import {
 import { Card, CardContent, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import { useState } from 'react';
 import { hasPermission, useMe } from '../../api/useMe';
-import { PincodeField, pincodePlace, useMasterChoices } from '../../shell/MasterPicker';
+import {
+  PincodeField,
+  pincodePlace,
+  pincodeProblem,
+  useMasterChoices,
+  usePincodeStatus,
+} from '../../shell/MasterPicker';
 import { AppButton, ConfirmDialog, FieldGrid } from '../../ui';
 import { useCommand, useLookup } from '../admin/api';
 import { ErrorAlert, formatDate } from '../admin/components';
@@ -78,7 +84,10 @@ export function CollateralCard({ app }: { app: Application }) {
     'Collateral removed.',
   );
 
-  const problem = collateralProblem(form, today());
+  const pinCheck = usePincodeStatus(form.pincode);
+  // A pincode not on the India Post list blocks the save, unless it is an older item's pincode left unchanged.
+  const pinProblem = editing && form.pincode === editing.pincode ? null : pincodeProblem(pinCheck.status);
+  const problem = collateralProblem(form, today()) ?? pinProblem;
   const set = (patch: Partial<CollateralForm>) => setForm((f) => ({ ...f, ...patch }));
   const reset = () => {
     setForm(EMPTY_COLLATERAL);
@@ -205,7 +214,7 @@ export function CollateralCard({ app }: { app: Application }) {
                 onChange={(e) => set({ state: e.target.value })}
                 inputProps={{ 'data-testid': 'application.collateral-state', maxLength: 80 }}
               />
-              {/* P4-06: suggests pincodes from the master list and fills an empty city and state from a known pincode. */}
+              {/* P4-06: suggests pincodes from the master list, refuses one not on it, and fills an empty city and state from a known one. */}
               <PincodeField
                 size="small"
                 value={form.pincode}

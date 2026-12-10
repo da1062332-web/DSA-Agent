@@ -6,6 +6,7 @@
 import crypto from 'node:crypto';
 import {
   AppError,
+  assertKnownPincode,
   maskPan,
   PARTNER_AGREEMENT_VERSION,
   type CreatePartnerInviteInput,
@@ -244,6 +245,8 @@ export class PartnerSignupService {
     const id = `psu_${nextUlid()}`;
     await this.deps.txRunner.withTenantTx(ctx, async (tx) => {
       await this.requireSelfSignUp(tx, tenantId);
+      // Before the link is used up, so a mistyped pincode can be corrected and sent again.
+      await assertKnownPincode(this.deps.pincodeDirectory, tx, input.pincode);
       // Single use: the first request to flip used_at wins; a second finds nothing to update.
       const used = await sql`
         UPDATE partner_invite

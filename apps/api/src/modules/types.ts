@@ -43,6 +43,7 @@ import type {
   KycCheckPort,
   OutboxPort,
   PartyPort,
+  PincodeDirectoryPort,
   BorrowerFinancialsPort,
   TaskPort,
   ActivityPort,
@@ -93,6 +94,8 @@ export interface ApiDeps {
   lenderPort?: LenderPort;
   /** The ACTIVE lender policies a match run evaluates (P1-04). Provided by origination/catalogue; matching fails closed without it. */
   lenderPolicyPort?: LenderPolicyPort;
+  /** Real-pincode check (India Post list, P4-06 masters). Without it any six digits are accepted, as before. */
+  pincodeDirectory?: PincodeDirectoryPort;
   /** A lender case's current submission package, for the pack download (P2-04). Provided by origination/lender-cases; the
    *  download is refused (503) without it. */
   lenderCasePackagePort?: LenderCasePackagePort;

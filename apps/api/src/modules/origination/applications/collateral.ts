@@ -10,6 +10,7 @@
 // address or the value. Collateral writes do not bump the application's version: each item carries its own lock_version.
 import {
   AppError,
+  assertKnownPincode,
   CollateralCreate,
   CollateralUpdate,
   MAX_COLLATERAL_PER_APPLICATION,
@@ -168,6 +169,7 @@ export function registerCollateralRoutes(router: Router, deps: ApiDeps): void {
               [{ field: 'propertyType', issue: 'LIMIT_REACHED' }],
             );
           }
+          await assertKnownPincode(deps.pincodeDirectory, tx, input.pincode);
           const id = deps.ids.next('acol');
           const r = await sql<Row>`
             insert into application_collateral (id, tenant_id, application_id, property_type, address_line1, city, state, pincode,
@@ -206,6 +208,10 @@ export function registerCollateralRoutes(router: Router, deps: ApiDeps): void {
       assertItemVersion(cur, expected);
       assertEditable(app);
       assertAppraisalNotFuture(ctx, input.appraisalDate);
+      // Only a changed pincode is checked, so an item saved before the check still saves when its pincode is left as it is.
+      if (input.pincode !== undefined && input.pincode !== cur.pincode) {
+        await assertKnownPincode(deps.pincodeDirectory, tx, input.pincode);
+      }
       const v = <T>(key: keyof typeof input, column: string): T | null =>
         (input[key] !== undefined ? input[key] : cur[column]) as T | null;
       const paise =

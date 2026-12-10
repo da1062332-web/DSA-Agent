@@ -80,6 +80,7 @@ export function createLeadService(
     auditPort: deps.auditPort,
     outboxPort: deps.outboxPort,
     idGenerator: deps.idGenerator,
+    pincodeDirectory: deps.pincodeDirectory,
   });
 }
 

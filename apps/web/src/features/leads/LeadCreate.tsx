@@ -21,7 +21,7 @@ import {
 } from '@mui/material';
 import { moduleEnabled, useMe } from '../../api/useMe';
 import { PREFERRED_LANGUAGES, PREFERRED_LANGUAGE_LABELS } from '@dsa/contracts';
-import { PincodeField } from '../../shell/MasterPicker';
+import { PincodeField, pincodeProblem, usePincodeStatus } from '../../shell/MasterPicker';
 import { useToast } from '../../shell/toast';
 import { PageContainer } from '../../ui';
 import { BranchSelect, ConnectorSelect } from '../admin/components';
@@ -118,11 +118,15 @@ export function LeadCreate() {
     helperText: errors[field],
   });
 
+  const pinCheck = usePincodeStatus(form.pincode);
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError(null);
 
     const found = validateLead(form);
+    // A pincode the India Post list does not have is refused here too, not only by the API.
+    const pinProblem = pincodeProblem(pinCheck.status);
+    if (pinProblem && !found.pincode) found.pincode = pinProblem;
     setErrors(found);
     setConsentConfirmError(!consentConfirmed);
     if (Object.keys(found).length > 0 || !consentConfirmed) {
@@ -257,7 +261,7 @@ export function LeadCreate() {
                 />
               </Grid>
               <Grid item xs={12} sm={6}>
-                {/* P4-06: suggests pincodes from the master list; any six digits are still accepted. */}
+                {/* P4-06: suggests pincodes from the master list; six digits that are not on it are refused. */}
                 <PincodeField
                   value={form.pincode}
                   onChange={(pin) => set('pincode')(pin)}

@@ -26,7 +26,11 @@ vi.mock('../api/useMe', async () => {
   const actual = await vi.importActual<typeof MeModule>('../api/useMe');
   return { ...actual, useMe: vi.fn() };
 });
-vi.mock('../shell/MasterPicker', () => ({ PincodeField: () => null }));
+vi.mock('../shell/MasterPicker', () => ({
+  PincodeField: () => null,
+  usePincodeStatus: () => ({ status: 'empty', value: null }),
+  pincodeProblem: () => null,
+}));
 vi.mock('../features/admin/components', () => ({ BranchSelect: () => null, ConnectorSelect: () => null }));
 
 const USER = 'usr_field_draft_1';
