@@ -66,6 +66,11 @@ export interface NavGroup {
 // Notifications, the account Security page and the Soon items) are open to every signed-in user: they belong to the person, not a role.
 const RULE_AUTHORING = ['rule.author', 'rule.simulate'];
 const OWNER_ONLY = ['ROLE-ORG-OWNER'];
+/** A Relationship manager works leads, customers and applications: no calling queue and no partner screens in the menu. */
+const NOT_FOR_OWNER_OR_RM = ['ROLE-ORG-OWNER', 'ROLE-RM'];
+const NOT_FOR_RM = ['ROLE-RM'];
+/** Field visits are an RM's and a manager's planned visits; a Telecaller works the phone and has none. */
+const NOT_FOR_OWNER_OR_TELECALLER = ['ROLE-ORG-OWNER', 'ROLE-SALES-EXEC'];
 
 export const NAV_GROUPS: NavGroup[] = [
   {
@@ -84,7 +89,7 @@ export const NAV_GROUPS: NavGroup[] = [
         label: 'Field visits',
         to: '/visits',
         anyOf: ['activity.create', 'attendance.manage'],
-        notForRoles: OWNER_ONLY,
+        notForRoles: NOT_FOR_OWNER_OR_TELECALLER,
       },
       { label: 'Notifications', to: '/notifications' },
       // F-04: a person's own incentives of approved months. incentive.own (M-187) is given to every role but the owner, and an administrator
@@ -105,7 +110,12 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { label: 'Leads', to: '/leads', anyOf: ['lead.read'] },
       // P3-01: the telecaller's own calling queue (own leads and their queues' leads, next lead, call outcome, handover).
-      { label: 'Call queue', to: '/leads/calls', anyOf: ['lead.update'], notForRoles: OWNER_ONLY },
+      {
+        label: 'Call queue',
+        to: '/leads/calls',
+        anyOf: ['lead.update'],
+        notForRoles: NOT_FOR_OWNER_OR_RM,
+      },
       { label: 'Customers', to: '/customers', anyOf: ['customer.read'] },
       { label: 'Messaging', to: '/messaging', anyOf: ['message.send', ...opens('message_template.manage')] },
       { label: 'Grievances', to: '/complaints', anyOf: opens('complaint.read') },
@@ -164,7 +174,13 @@ export const NAV_GROUPS: NavGroup[] = [
         anyOf: opens('sanction.read', 'disbursement.read'),
       },
       // P1-04: lender_policy.read opens the lender page too, so a Lender policy manager (the SOD-01 checker) reaches the policy card.
-      { label: 'Lenders', to: '/lenders', anyOf: ['lender.read', 'lender_policy.read'] },
+      {
+        label: 'Lenders',
+        to: '/lenders',
+        anyOf: ['lender.read', 'lender_policy.read'],
+        // A Relationship manager sees lender results on the lead and the application; the lender directory is for operations and policy.
+        notForRoles: NOT_FOR_RM,
+      },
       { label: 'Products', to: '/products', anyOf: ['product.read'] },
     ],
   },
@@ -191,7 +207,13 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     title: 'Partners & Operations',
     items: [
-      { label: 'Connectors', to: '/connectors', anyOf: ['connector.read'], module: 'MOD-CON' },
+      {
+        label: 'Connectors',
+        to: '/connectors',
+        anyOf: ['connector.read'],
+        module: 'MOD-CON',
+        notForRoles: NOT_FOR_RM,
+      },
       { label: 'Workforce', to: '/workforce', anyOf: opens('attendance.read') },
       { label: 'Connector portal', to: '/connector-portal', connectorOnly: true, module: 'MOD-CPT' },
     ],
