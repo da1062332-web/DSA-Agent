@@ -10,7 +10,9 @@
 import { InMemoryQueueOps, PgQueueOps, type QueueOps } from './queue-ops';
 import {
   AppError,
+  GATED_MODULES,
   PLATFORM_TENANT_ID,
+  disabledModulesOf,
   type CreateSupportAccessRequest,
   type FeatureFlag,
   type ListPlatformUsersQuery,
@@ -163,22 +165,25 @@ const toFlag = (r: FlagRow): FeatureFlag => ({
   updatedBy: r.updated_by,
 });
 
-const toTenantSummary = (x: Row): PlatformTenantSummary => ({
-  id: String(x.id),
-  slug: String(x.slug),
-  legalName: String(x.legal_name),
-  tenantType: x.tenant_type as PlatformTenantSummary['tenantType'],
-  dataRegion: String(x.data_region),
-  timezone: String(x.timezone),
-  status: x.status as PlatformTenantSummary['status'],
-  createdAt: iso(x.created_at),
-  createdBy: String(x.created_by),
-  healthStatus: x.status === 'ACTIVE' ? ('HEALTHY' as const) : ('DEGRADED' as const),
-  activeUsersCount: Number(x.active_users),
-  // Business counts are not shown in the platform console, and no entitlement store exists yet (SUB-TEN.03).
-  applicationsCount: null,
-  entitlements: [],
-});
+export const toTenantSummary = (x: Row): PlatformTenantSummary => {
+  const disabled = new Set(disabledModulesOf(x.entitlements));
+  return {
+    id: String(x.id),
+    slug: String(x.slug),
+    legalName: String(x.legal_name),
+    tenantType: x.tenant_type as PlatformTenantSummary['tenantType'],
+    dataRegion: String(x.data_region),
+    timezone: String(x.timezone),
+    status: x.status as PlatformTenantSummary['status'],
+    createdAt: iso(x.created_at),
+    createdBy: String(x.created_by),
+    healthStatus: x.status === 'ACTIVE' ? ('HEALTHY' as const) : ('DEGRADED' as const),
+    activeUsersCount: Number(x.active_users),
+    // Business counts are not shown in the platform console (SUB-TEN.03).
+    applicationsCount: null,
+    entitlements: GATED_MODULES.filter((m) => !disabled.has(m)),
+  };
+};
 
 /** What the tenant page shows for one flag: the platform default, and the tenant's override when it has one. */
 const toTenantFlag = (
@@ -286,7 +291,7 @@ export class PgPlatformStore implements PlatformStore {
     return this.deps.txRunner.withTenantTx(ctx, async (tx) => {
       const r = await sql<Row>`
         SELECT t.id, t.slug, t.legal_name, t.tenant_type, t.data_region, t.timezone, t.status, t.created_at, t.created_by,
-               COALESCE(c.active_users, 0) AS active_users
+               t.entitlements, COALESCE(c.active_users, 0) AS active_users
           FROM tenant t
           LEFT JOIN platform_tenant_user_counts() c ON c.tenant_id = t.id
          WHERE t.tenant_type <> 'PLATFORM'
@@ -350,7 +355,7 @@ export class PgPlatformStore implements PlatformStore {
     return this.deps.txRunner.withTenantTx(ctx, async (tx) => {
       const r = await sql<Row>`
         SELECT t.id, t.slug, t.legal_name, t.tenant_type, t.data_region, t.timezone, t.status, t.created_at, t.created_by,
-               COALESCE(c.active_users, 0) AS active_users
+               t.entitlements, COALESCE(c.active_users, 0) AS active_users
           FROM tenant t
           LEFT JOIN platform_tenant_user_counts() c ON c.tenant_id = t.id
          WHERE t.id = ${tenantId} AND t.tenant_type <> 'PLATFORM'`.execute(tx);
