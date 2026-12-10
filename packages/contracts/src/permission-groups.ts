@@ -337,7 +337,7 @@ export const PERMISSION_GROUPS: readonly PermissionModuleGroup[] = [
     features: [
       { id: 'performance', label: 'Performance', codes: ['performance.read'] },
       { id: 'targets', label: 'Targets', codes: ['target.read', 'target.manage'] },
-      { id: 'staff-incentives', label: 'Staff incentives', codes: ['incentive.read', 'incentive.manage', 'incentive.approve'] },
+      { id: 'staff-incentives', label: 'Staff incentives', codes: ['incentive.read', 'incentive.manage', 'incentive.approve', 'incentive.own'] },
       { id: 'reports', label: 'Reports', codes: ['report.read', 'report.manage', 'report.schedule'] },
     ],
   },

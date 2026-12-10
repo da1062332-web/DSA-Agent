@@ -61,8 +61,7 @@ describe('F-08 the route guard and the sidebar agree, for every role', () => {
   });
 
   it('TEST-ACC-03 every route the web app defines is covered by a rule or is deliberately open', () => {
-    // /my-incentives (F-04): a staff user's own incentives; GET /v1/staff-incentives/me needs no permission.
-    const open = new Set(['/', '/notifications', '/account/security', '/my-incentives']);
+    const open = new Set(['/', '/notifications', '/account/security']);
     for (const route of featureRoutes) {
       const path = (route.path ?? '').replace(/:[A-Za-z]+/g, 'x1');
       if (!path || path === '*') continue;
@@ -481,5 +480,32 @@ describe('TEST-WEB-ACCESS-OP03 nested record screens', () => {
     expect(routeAllowed('/applications/app_x/lender-cases', caseReader, false)).toBe(true);
     // The application itself is unchanged.
     expect(routeAllowed('/applications/app_x', appReaderOnly, false)).toBe(true);
+  });
+});
+
+describe('sidebar: items that are not for the DSA owner', () => {
+  const NAMES = (groups: ReturnType<typeof visibleGroups>) =>
+    groups.flatMap((g) => g.items.map((i) => i.label));
+  const everything = () => true;
+
+  it('TEST-ACC-OWN-01 an owner who holds every permission does not get My incentives, Call queue, Field visits or My support tickets', () => {
+    const labels = NAMES(
+      visibleGroups(true, (c) => c !== 'incentive.own', false, false, [], ['ROLE-ORG-OWNER']),
+    );
+    for (const gone of ['My incentives', 'Call queue', 'Field visits', 'My support tickets']) {
+      expect(labels, gone).not.toContain(gone);
+    }
+    expect(labels).toContain('Leads');
+    expect(labels).toContain('Staff incentives');
+  });
+
+  it('TEST-ACC-OWN-02 My incentives follows incentive.own, and a person with another role as well keeps the other items', () => {
+    expect(NAMES(visibleGroups(false, (c) => c === 'incentive.own'))).toContain('My incentives');
+    expect(NAMES(visibleGroups(false, () => false))).not.toContain('My incentives');
+    const both = NAMES(
+      visibleGroups(true, everything, false, false, [], ['ROLE-ORG-OWNER', 'ROLE-TELECALLER']),
+    );
+    expect(both).toContain('Call queue');
+    expect(both).toContain('My incentives');
   });
 });

@@ -587,6 +587,7 @@ export function AppLayout() {
               can={(code) => hasPermission(me.data, code)}
               platformRealm={platformRealm}
               disabledModules={disabledModules}
+              heldRoles={me.data?.roles ?? []}
               connectorLogin={isConnectorLogin}
               onNavigate={() => setDrawerOpen(false)}
               collapsed={wide && sidebarCollapsed}
