@@ -19,14 +19,12 @@ interface AdminDashboardProps {
   role?: 'ROLE-TENANT-ADMIN' | 'ROLE-ORG-OWNER';
 }
 
-export function AdminDashboard({ role }: AdminDashboardProps) {
+export function AdminDashboard(_props: AdminDashboardProps) {
   const me = useMe();
   const [dateScope, setDateScope] = useState<DateRangeScope>('month');
 
-  // The view picked in the role switcher decides the title; only without one does a held owner role (DEF-13: Tenant administrator chosen,
-  // 'Organisation Owner' shown).
-  const isOwner = role ? role === 'ROLE-ORG-OWNER' : !!me.data?.roles?.includes('ROLE-ORG-OWNER');
-  const roleTitle = isOwner ? 'Organisation Owner' : 'Tenant Admin';
+  // M-183 merged Tenant administrator into Owner (ROLE-ORG-OWNER).
+  const roleTitle = 'Owner';
   const platformRealm = me.data?.tenantId === PLATFORM_TENANT_ID;
 
   // Active branches
@@ -271,10 +269,10 @@ export function AdminDashboard({ role }: AdminDashboardProps) {
       </Paper>
 
       {/* P2-05 (Dipanshu): funnel by lender, commission earned vs received, turnaround — the owner's morning figures */}
-      {isOwner && <DsaDashboardCards />}
+      <DsaDashboardCards />
 
       {/* F-03 (Dipanshu): lender agreements ending in the next 60 days, so the owner renews before cases stop */}
-      {isOwner && <ExpiringAgreementsCard />}
+      <ExpiringAgreementsCard />
 
       {/* KPI Overview Cards */}
       <Grid container spacing={2.5} sx={{ mb: 2.5 }}>

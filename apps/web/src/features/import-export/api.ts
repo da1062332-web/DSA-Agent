@@ -11,13 +11,15 @@ import type {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiFetch, ApiError } from '../../api/client';
 
-export function useImportBatches() {
+/** `enabled` false when the user holds no import access: GET /v1/imports answers 403 (role audit OP-05, e.g. Finance with export.run). */
+export function useImportBatches(enabled = true) {
   return useQuery({
     queryKey: ['imports'],
     queryFn: async () => {
       const res = await apiFetch<{ data: ImportBatch[] }>('/v1/imports');
       return res.data;
     },
+    enabled,
   });
 }
 

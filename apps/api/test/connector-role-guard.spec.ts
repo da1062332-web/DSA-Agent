@@ -32,8 +32,8 @@ describe('role assignment by user type (TEST-CONROLE)', () => {
     });
   });
 
-  it('TEST-CONROLE-003 a connector portal login is refused the administrator and finance roles', () => {
-    expect(refusalOf(() => assertRoleAllowedForUserType('CONNECTOR', 'ROLE-TENANT-ADMIN'))?.issue).toBe(
+  it('TEST-CONROLE-003 a connector portal login is refused the owner and finance roles', () => {
+    expect(refusalOf(() => assertRoleAllowedForUserType('CONNECTOR', 'ROLE-ORG-OWNER'))?.issue).toBe(
       'ROLE_NOT_ALLOWED_FOR_CONNECTOR',
     );
     expect(refusalOf(() => assertRoleAllowedForUserType('CONNECTOR', 'ROLE-FINANCE-EXEC'))?.issue).toBe(
@@ -43,7 +43,7 @@ describe('role assignment by user type (TEST-CONROLE)', () => {
 
   it('TEST-CONROLE-004 a staff account may hold internal roles', () => {
     expect(refusalOf(() => assertRoleAllowedForUserType('STAFF', 'ROLE-RM'))).toBeUndefined();
-    expect(refusalOf(() => assertRoleAllowedForUserType('STAFF', 'ROLE-TENANT-ADMIN'))).toBeUndefined();
+    expect(refusalOf(() => assertRoleAllowedForUserType('STAFF', 'ROLE-ORG-OWNER'))).toBeUndefined();
   });
 
   it('TEST-CONROLE-005 a staff account is refused a role in the reserved connector namespace', () => {
@@ -86,6 +86,7 @@ describe('reserved role codes (TEST-CONROLE-RES)', () => {
       'ROLE-RULE-AUTHOR',
       'ROLE-RULE-APPROVER',
       'ROLE-COMMISSION-APPROVER',
+      'ROLE-TENANT-ADMIN',
     ]) {
       expect(refusalOf(() => assertRoleCodeNotReserved(code))).toEqual({
         code: 'VALIDATION_ERROR',

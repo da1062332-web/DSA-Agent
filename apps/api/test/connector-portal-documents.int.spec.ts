@@ -484,6 +484,23 @@ describe('partner document upload (TEST-CPT-DOC)', () => {
     expect(other.status).toBe(404);
   });
 
+  it('TEST-CPT-DOCL-04 a new referral with no application yet gets an empty list that says why, not "Referral not found"; another connector still gets 404', async () => {
+    const app = portalApp({ scanner: scanner() });
+    const otp = await consent(app, '+919876500933');
+    const created = await request(app)
+      .post('/portal/v1/referrals')
+      .set('Idempotency-Key', key('lead-no-app'))
+      .send({ fullName: 'Fresh Customer', mobile: '+919876500933', productCategory: 'PL', consentOtpId: otp });
+    expect(created.status, JSON.stringify(created.body)).toBe(201);
+    const res = await request(app).get(`/portal/v1/referrals/${created.body.id}/documents`);
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    expect(res.body).toEqual({ uploadAvailable: false, unavailableReason: 'NO_APPLICATION_YET', items: [] });
+    const other = await request(portalApp({ id: USER_2, scanner: scanner() })).get(
+      `/portal/v1/referrals/${created.body.id}/documents`,
+    );
+    expect(other.status).toBe(404);
+  });
+
   it('TEST-CPT-DOCL-03 the referral detail shows the partner view only: a masked name and number, the status, the steps and the dates', async () => {
     const app = portalApp({ scanner: scanner() });
     const res = await request(app).get(`/portal/v1/referrals/${LEAD}`);

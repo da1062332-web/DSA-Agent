@@ -14,8 +14,8 @@ import type { ApiDeps } from '../types';
 
 export const SUPPORT_SLA_JOB = 'SUPPORT_TICKET_SLA';
 
-/** Roles asked, in order, when a breached ticket has no assignee. */
-export const BREACH_FALLBACK_ROLES = ['ROLE-ORG-OWNER', 'ROLE-TENANT-ADMIN'] as const;
+/** Role asked when a breached ticket has no assignee: the Owner (M-183 merged Tenant administrator into Owner). */
+export const BREACH_FALLBACK_ROLES = ['ROLE-ORG-OWNER'] as const;
 
 type Row = Record<string, unknown>;
 // A timestamptz arrives as a Date; String(date) would drop the milliseconds, so never round-trip through it.

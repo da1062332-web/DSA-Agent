@@ -471,3 +471,15 @@ describe('connector portal login menu (TEST-CONLOGIN)', () => {
     expect(staffItems).not.toContain('/connector-portal');
   });
 });
+
+// Role audit 2026-12-09, OP-03: the lender-case screen of one application is governed by lender_case.read, not by application.read.
+describe('TEST-WEB-ACCESS-OP03 nested record screens', () => {
+  it('the application lender-case screen needs lender_case.read', () => {
+    const appReaderOnly = (code: string) => code === 'application.read';
+    const caseReader = (code: string) => code === 'application.read' || code === 'lender_case.read';
+    expect(routeAllowed('/applications/app_x/lender-cases', appReaderOnly, false)).toBe(false);
+    expect(routeAllowed('/applications/app_x/lender-cases', caseReader, false)).toBe(true);
+    // The application itself is unchanged.
+    expect(routeAllowed('/applications/app_x', appReaderOnly, false)).toBe(true);
+  });
+});

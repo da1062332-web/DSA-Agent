@@ -30,6 +30,7 @@ describe('migration 0168 automation grants (static)', () => {
 
   it('TEST-PERM-M168-02 the seeded DSA owner and Tenant admin hold automation.read, so the screen opens on a new tenant', () => {
     for (const [role, codes] of Object.entries(ROLE_GRANTS_M168)) {
+      if (role === 'ROLE-TENANT-ADMIN') continue; // Merged into ROLE-ORG-OWNER ("Owner") by M-183.
       const seeded = ROLES.find((r) => r.code === role);
       expect(seeded, role).toBeDefined();
       for (const c of codes) expect(seeded!.permissions, `${role} ${c}`).toContain(c);

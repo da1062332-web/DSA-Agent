@@ -126,7 +126,7 @@ function WarningAmberIcon(props: React.ComponentProps<typeof SvgIcon>) {
   );
 }
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Link as RouterLink } from 'react-router-dom';
+import { Link as RouterLink, useSearchParams } from 'react-router-dom';
 import {
   createSupportAccessRequest,
   discardDeadLetter,
@@ -134,7 +134,6 @@ import {
   fetchJobsAndQueues,
   fetchMasterData,
   fetchPlatformTenants,
-  fetchPlatformUsers,
   fetchReleases,
   fetchSupportAccessRequests,
   fetchSystemHealth,
@@ -144,11 +143,15 @@ import {
   resumeQueue,
   updateFeatureFlag,
 } from './api';
+import { CONSOLE_TABS } from './console-tabs';
 import { JobsTab } from './JobsTab';
-import { UsersTab, USERS_PAGE_SIZE } from './UsersTab';
 
 export function PlatformConsolePage() {
-  const [tabIndex, setTabIndex] = useState(0);
+  // The tab is in the URL (?tab=flags) so the Home page cards can open the tab they are about and a reload keeps the place.
+  const [params, setParams] = useSearchParams();
+  const tabIndex = Math.max(0, (CONSOLE_TABS as readonly string[]).indexOf(params.get('tab') ?? ''));
+  const setTabIndex = (i: number) =>
+    setParams(i === 0 ? {} : { tab: CONSOLE_TABS[i] ?? '' }, { replace: true });
   const queryClient = useQueryClient();
 
   // Queries
@@ -166,22 +169,6 @@ export function PlatformConsolePage() {
     queryFn: () => fetchSupportAccessRequests(),
   });
   const releasesQuery = useQuery({ queryKey: ['platform-releases'], queryFn: fetchReleases });
-  // The Users tab (M-184) reads only while it is open: the list can be long and only the super admin may read it.
-  const [usersTenantId, setUsersTenantId] = useState('');
-  const [usersSearch, setUsersSearch] = useState('');
-  const [usersOffset, setUsersOffset] = useState(0);
-  const usersQuery = useQuery({
-    queryKey: ['platform-users', usersTenantId, usersSearch, usersOffset],
-    queryFn: () =>
-      fetchPlatformUsers({
-        tenantId: usersTenantId || undefined,
-        search: usersSearch || undefined,
-        limit: USERS_PAGE_SIZE,
-        offset: usersOffset,
-      }),
-    enabled: tabIndex === 7,
-    retry: false,
-  });
 
   // Dialog & Form States
   const [pauseDialogOpen, setPauseDialogOpen] = useState(false);
@@ -344,7 +331,6 @@ export function PlatformConsolePage() {
             label="Support Access (Break-Glass)"
           />
           <Tab icon={<NewReleasesIcon fontSize="small" />} iconPosition="start" label="Release Management" />
-          <Tab icon={<StorageIcon fontSize="small" />} iconPosition="start" label="Users" />
         </Tabs>
       </Paper>
 
@@ -883,29 +869,6 @@ export function PlatformConsolePage() {
             ))}
           </Grid>
         </Box>
-      )}
-
-      {/* TAB 7: USERS (M-184, super admin only; UsersTab.tsx) */}
-      {tabIndex === 7 && (
-        <UsersTab
-          page={usersQuery.data}
-          loading={usersQuery.isLoading || usersQuery.isFetching}
-          failed={usersQuery.isError}
-          onRetry={() => void usersQuery.refetch()}
-          tenants={tenantsQuery.data?.data ?? []}
-          tenantId={usersTenantId}
-          search={usersSearch}
-          offset={usersOffset}
-          onTenantChange={(id) => {
-            setUsersTenantId(id);
-            setUsersOffset(0);
-          }}
-          onSearch={(q) => {
-            setUsersSearch(q);
-            setUsersOffset(0);
-          }}
-          onOffsetChange={setUsersOffset}
-        />
       )}
 
       {/* DIALOG: Pause Queue */}

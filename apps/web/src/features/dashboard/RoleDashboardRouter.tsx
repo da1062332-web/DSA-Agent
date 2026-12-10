@@ -23,7 +23,7 @@ export function RoleDashboardRouter() {
   const [searchParams, setSearchParams] = useSearchParams();
 
   const availableRoles = resolveUserRoles(me.data);
-  const primaryRole = availableRoles[0] ?? 'ROLE-TENANT-ADMIN';
+  const primaryRole = availableRoles[0] ?? 'ROLE-ORG-OWNER';
 
   // Read initial role preference from URL param or localStorage
   const urlRole = searchParams.get('role') as DashboardRole | null;

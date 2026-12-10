@@ -60,23 +60,8 @@ const TASK_WORK = ['task.read', 'task.create', 'task.update'];
 
 const BASE_ROLES: RoleSeed[] = [
   {
-    code: 'ROLE-TENANT-ADMIN',
-    name: 'Tenant administrator',
-    permissions: [
-      'integration.dlq_manage',
-      'automation.manage',
-      'automation.operate',
-      'config.manage',
-      'user.manage',
-      'role.manage',
-      'audit.read',
-      'verification.read',
-      'verification.perform',
-    ],
-  },
-  {
     code: 'ROLE-ORG-OWNER',
-    name: 'DSA owner',
+    name: 'Owner',
     permissions: [
       'document.view',
       'document.download',
@@ -88,6 +73,7 @@ const BASE_ROLES: RoleSeed[] = [
       'application.reopen',
       'task.assign',
       'config.manage',
+      'user.manage',
       'role.manage',
       'lead.read',
       'customer.read',
@@ -96,6 +82,14 @@ const BASE_ROLES: RoleSeed[] = [
       'audit.read',
       'verification.read',
       'verification.perform',
+      'integration.dlq_manage',
+      'automation.manage',
+      'automation.operate',
+      'api.manage',
+      'api.read',
+      'integration.manage',
+      'integration.read',
+      'webhook.manage',
     ],
   },
   {
@@ -524,7 +518,7 @@ export const USERS: UserSeed[] = [
     handle: 'admin',
     displayName: 'Asha Admin',
     branch: 'MUM01',
-    roles: [{ code: 'ROLE-TENANT-ADMIN', scope: 'TENANT' }],
+    roles: [{ code: 'ROLE-ORG-OWNER', scope: 'TENANT' }],
   },
   {
     handle: 'owner',

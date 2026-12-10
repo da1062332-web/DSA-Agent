@@ -97,6 +97,14 @@ describe('Module 9 — Tasks and SLA (MOD-TASK)', () => {
       primaryBranchId: branchA,
       branchIds: [branchA],
     });
+    userDirectoryPort.users.set('usr_partner_login', {
+      userId: 'usr_partner_login',
+      status: 'ACTIVE',
+      availability: 'AVAILABLE',
+      primaryBranchId: branchA,
+      branchIds: [branchA],
+      userType: 'CONNECTOR',
+    });
     userDirectoryPort.queues.set('queue_ops_01', {
       queueId: 'queue_ops_01',
       kind: 'INTAKE',
@@ -272,6 +280,17 @@ describe('Module 9 — Tasks and SLA (MOD-TASK)', () => {
 
       expect(res.status).toBe(422);
       expect(res.body.error.message).toMatch(/not active/);
+    });
+
+    it('TEST-TASK-OWNER-001 rejects task creation for a partner portal login', async () => {
+      const app = getApp();
+      const res = await request(app)
+        .post('/v1/tasks')
+        .set('Idempotency-Key', 'idem_task_partner_login')
+        .send({ ...validTaskPayload, ownerUserId: 'usr_partner_login' });
+
+      expect(res.status).toBe(422);
+      expect(res.body.error.message).toMatch(/cannot own tasks/);
     });
 
     it('rejects task creation when queue is inactive or does not accept tasks', async () => {

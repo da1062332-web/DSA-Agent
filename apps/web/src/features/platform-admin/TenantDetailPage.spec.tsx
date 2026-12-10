@@ -95,6 +95,44 @@ describe('tenant page: reaching it', () => {
 });
 
 describe('tenant page: what it shows', () => {
+  it("TEST-UI-TEN-USERS-01 each tenant page has a Users tab (?tab=users) listing that tenant's users only, emails masked, no tenant picker", () => {
+    const user = (id: string, name: string, email: string) => ({
+      id,
+      tenantId: 'ten_alpha',
+      tenantSlug: 'alpha',
+      tenantName: 'alpha Pvt Ltd',
+      tenantType: 'DSA_ORG',
+      displayName: name,
+      emailMasked: email,
+      userType: 'STAFF',
+      roles: ['ROLE-RM'],
+      createdAt: '2026-10-01T00:00:00.000Z',
+    });
+    const withUsers = render('/platform-admin/tenants/ten_alpha?tab=users', (qc) => {
+      qc.setQueryData(['platform-tenant', 'ten_alpha'], tenant('ten_alpha', 'alpha'));
+      qc.setQueryData(['platform-tenant-users', 'ten_alpha', '', 0], {
+        data: [
+          user('usr_1', 'Asha Rao', 'a***@alpha.example.com'),
+          user('usr_2', 'Ravi Nair', 'r***@alpha.example.com'),
+        ],
+        meta: { total: 2, limit: 50, offset: 0 },
+      });
+    });
+    expect(withUsers).toContain('Users');
+    expect(withUsers).toContain('Asha Rao');
+    expect(withUsers).toContain('a***@alpha.example.com');
+    expect(withUsers).toContain('Showing 1 to 2 of 2');
+    expect(withUsers).not.toContain('All tenants'); // the picker is for a cross-tenant list; this page is one tenant
+    expect(withUsers).not.toContain('Active users across tenants');
+
+    // The other tabs still show the tab; the overview does not load the list.
+    const overview = render('/platform-admin/tenants/ten_alpha', (qc) =>
+      qc.setQueryData(['platform-tenant', 'ten_alpha'], tenant('ten_alpha', 'alpha')),
+    );
+    expect(overview).toContain('platform.tenant.tab.users');
+    expect(overview).not.toContain('Asha Rao');
+  });
+
   it('TEST-UI-TEN-03 the overview shows the selected tenant only, with the no-business-data notice', () => {
     const html = render('/platform-admin/tenants/ten_alpha', (qc) =>
       qc.setQueryData(['platform-tenant', 'ten_alpha'], tenant('ten_alpha', 'alpha')),

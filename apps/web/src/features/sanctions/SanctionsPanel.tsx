@@ -633,7 +633,13 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
       {activeSanction && (
         <Can
           action="sanction.record"
-          fallback={<PostSanctionTab sanctionId={activeSanction.id} canEdit={false} />}
+          fallback={
+            // Read-only needs sanction.read (post-sanction-service assertRead). A finance user reaching the sanction through
+            // disbursement.read holds neither, so the tab is left out rather than shown refused (role audit OP-06).
+            <Can permission="sanction.read">
+              <PostSanctionTab sanctionId={activeSanction.id} canEdit={false} />
+            </Can>
+          }
         >
           <PostSanctionTab sanctionId={activeSanction.id} canEdit />
         </Can>

@@ -31,6 +31,7 @@ describe('migration 0139 grant repairs (static)', () => {
 
   it('TEST-PERM-M139-02 the seeded roles hold the codes, so a newly provisioned tenant gets them too', () => {
     for (const [role, codes] of Object.entries(ROLE_GRANTS_M139)) {
+      if (role === 'ROLE-TENANT-ADMIN') continue; // Merged into ROLE-ORG-OWNER ("Owner") by M-183.
       const seeded = ROLES.find((r) => r.code === role);
       expect(seeded, role).toBeDefined();
       for (const c of codes) expect(seeded!.permissions, `${role} ${c}`).toContain(c);
