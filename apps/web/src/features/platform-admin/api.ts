@@ -31,6 +31,33 @@ export async function fetchPlatformTenants(
   });
 }
 
+/** API-TEN-001: what the server answers after it provisions a tenant (the owner starts as INVITED). */
+export interface ProvisionedTenant {
+  id: string;
+  slug: string;
+  legalName: string;
+  tenantType: string;
+  status: string;
+  adminUserId: string;
+  adminStatus: string;
+}
+
+/**
+ * Creates a customer tenant with its head-office branch, Owner role and first owner (API-TEN-001). The server asks for a recent
+ * authenticator check (the client opens the step-up dialog) and treats the same `idempotencyKey` as the same request.
+ */
+export async function createPlatformTenant(
+  body: {
+    slug: string;
+    legalName: string;
+    tenantType: string;
+    admin: { email: string; displayName: string };
+  },
+  idempotencyKey: string,
+): Promise<ProvisionedTenant> {
+  return apiFetch<ProvisionedTenant>('/platform/v1/tenants', { method: 'POST', body, idempotencyKey });
+}
+
 /** M-184: the super admin's read-only list of active users across tenants (emails masked by the database). */
 export type PlatformUsersPage = PlatformActiveUsersPage;
 
