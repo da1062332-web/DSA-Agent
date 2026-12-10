@@ -62,6 +62,31 @@ export async function createPlatformTenant(
   return apiFetch<ProvisionedTenant>('/platform/v1/tenants', { method: 'POST', body, idempotencyKey });
 }
 
+/** What the server answers when the super admin sends a tenant's owner a new invitation. */
+export interface OwnerInvitationResult {
+  tenantId: string;
+  /** EMAIL: a new link was queued for the e-mail worker. TEMP_PASSWORD: a new one-time password is in `temporaryPassword`. */
+  delivery: 'EMAIL' | 'TEMP_PASSWORD';
+  temporaryPassword?: string;
+}
+
+/**
+ * Sends the tenant's first owner a new invitation (they must not have signed in yet). Needs a recent authenticator check; the client
+ * opens the step-up dialog. The owner's address never reaches the browser.
+ */
+export async function resendOwnerInvitation(
+  tenantId: string,
+  method: 'EMAIL' | 'TEMP_PASSWORD',
+): Promise<OwnerInvitationResult> {
+  return apiFetch<OwnerInvitationResult>(
+    `/platform/v1/tenants/${encodeURIComponent(tenantId)}/owner-invitation`,
+    {
+      method: 'POST',
+      body: { method },
+    },
+  );
+}
+
 /** M-184: the super admin's read-only list of active users across tenants (emails masked by the database). */
 export type PlatformUsersPage = PlatformActiveUsersPage;
 

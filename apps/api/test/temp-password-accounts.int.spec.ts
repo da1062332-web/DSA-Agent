@@ -54,7 +54,7 @@ afterAll(async () => {
   await env?.stop();
 });
 
-const operatorApp = (accounts: AccountProvisionerPort) => {
+const operatorApp = (accounts?: AccountProvisionerPort) => {
   const deps = createProductionDeps(createTxRunner(env.db));
   deps.accounts = accounts;
   return createApp({
@@ -255,5 +255,115 @@ describe('TEST-TEMPPW-INT temporary-password accounts', () => {
       { correlationId: 'corr_tp_owner', now: new Date() },
     );
     expect(principal.id).toBe(res.body.adminUserId);
+  });
+
+  it('TEST-TEMPPW-INT-05 the super admin can send a new owner invitation: a new one-time password with the switch on, only while the owner has not signed in', async () => {
+    const fake = fakeProvisioner();
+    const app = operatorApp(fake.port);
+    const made = await request(app)
+      .post('/platform/v1/tenants')
+      .set('Idempotency-Key', 'tp_tenant_0000002')
+      .send({
+        slug: 'resend-pass-dsa',
+        legalName: 'Resend Pass DSA Pvt Ltd',
+        tenantType: 'DSA_ORG',
+        admin: { email: 'owner@resend-pass.example.com', displayName: 'Resend Owner' },
+      });
+    expect(made.status, JSON.stringify(made.body)).toBe(201);
+
+    const again = await request(app).post(`/platform/v1/tenants/${made.body.id}/owner-invitation`);
+    expect(again.status, JSON.stringify(again.body)).toBe(200);
+    expect(again.headers['cache-control']).toContain('no-store');
+    expect(again.body).toMatchObject({ tenantId: made.body.id, delivery: 'TEMP_PASSWORD' });
+    expect(again.body.temporaryPassword).toMatch(PASSWORD_SHAPE);
+    expect(again.body.temporaryPassword).not.toBe(made.body.temporaryPassword);
+    expect(fake.reset[0]!.subject).toBe(fake.created[0]!.subject);
+    expect(JSON.stringify(again.body)).not.toContain('resend-pass.example.com');
+
+    // Once the owner has signed in there is nothing to resend.
+    const resolver = createPrincipalResolver(createTxRunner(env.db));
+    await resolver.resolve(
+      {
+        subject: fake.created[0]!.subject,
+        tenantId: made.body.id,
+        aal: 'aal1',
+        mfaVerifiedAt: null,
+        email: 'owner@resend-pass.example.com',
+        authMethods: ['password'],
+      },
+      { correlationId: 'corr_tp_resend', now: new Date() },
+    );
+    const late = await request(app).post(`/platform/v1/tenants/${made.body.id}/owner-invitation`);
+    expect(late.status).toBe(409);
+    expect(late.body.error.code).toBe('INVALID_STATE');
+
+    const unknown = await request(app).post('/platform/v1/tenants/ten_does_not_exist/owner-invitation');
+    expect(unknown.status).toBe(404);
+  });
+
+  it('TEST-TEMPPW-INT-06 with the switch off the super admin resend queues a new invitation e-mail for the worker, and a second one at once is refused', async () => {
+    const app = operatorApp();
+    const made = await request(app)
+      .post('/platform/v1/tenants')
+      .set('Idempotency-Key', 'tp_tenant_0000003')
+      .send({
+        slug: 'resend-mail-dsa',
+        legalName: 'Resend Mail DSA Pvt Ltd',
+        tenantType: 'DSA_ORG',
+        admin: { email: 'owner@resend-mail.example.com', displayName: 'Mail Owner' },
+      });
+    expect(made.status).toBe(201);
+    expect(made.body.temporaryPassword).toBeUndefined();
+
+    const first = await request(app).post(`/platform/v1/tenants/${made.body.id}/owner-invitation`);
+    expect(first.status, JSON.stringify(first.body)).toBe(200);
+    expect(first.body).toMatchObject({ delivery: 'EMAIL' });
+    expect(first.body.temporaryPassword).toBeUndefined();
+    const row = (
+      await env.admin.query(
+        `select status, delivery_state, tenant_id from app.staff_invitation where user_id = $1`,
+        [made.body.adminUserId],
+      )
+    ).rows[0];
+    expect(row).toMatchObject({ status: 'PENDING', delivery_state: 'QUEUED', tenant_id: made.body.id });
+
+    const second = await request(app).post(`/platform/v1/tenants/${made.body.id}/owner-invitation`);
+    expect(second.status).toBe(409);
+  });
+
+  it('TEST-TEMPPW-INT-07 the super admin picks the method: e-mail even when passwords are on, a password only when they are on', async () => {
+    const fake = fakeProvisioner();
+    const on = operatorApp(fake.port);
+    const made = await request(on)
+      .post('/platform/v1/tenants')
+      .set('Idempotency-Key', 'tp_tenant_0000004')
+      .send({
+        slug: 'resend-pick-dsa',
+        legalName: 'Resend Pick DSA Pvt Ltd',
+        tenantType: 'DSA_ORG',
+        admin: { email: 'owner@resend-pick.example.com', displayName: 'Pick Owner' },
+      });
+    expect(made.status).toBe(201);
+    // The account made at creation counts as a send: step past the one-minute gap that guards against e-mail floods.
+    await env.admin.query(
+      `update app.staff_invitation set requested_at = now() - interval '2 minutes' where user_id = $1`,
+      [made.body.adminUserId],
+    );
+    const mail = await request(on)
+      .post(`/platform/v1/tenants/${made.body.id}/owner-invitation`)
+      .send({ method: 'EMAIL' });
+    expect(mail.status, JSON.stringify(mail.body)).toBe(200);
+    expect(mail.body).toMatchObject({ delivery: 'EMAIL' });
+    expect(mail.body.temporaryPassword).toBeUndefined();
+
+    const off = operatorApp();
+    const refused = await request(off)
+      .post(`/platform/v1/tenants/${made.body.id}/owner-invitation`)
+      .send({ method: 'TEMP_PASSWORD' });
+    expect(refused.status).toBe(503);
+    const bad = await request(off)
+      .post(`/platform/v1/tenants/${made.body.id}/owner-invitation`)
+      .send({ method: 'SMS' });
+    expect(bad.status).toBe(422);
   });
 });

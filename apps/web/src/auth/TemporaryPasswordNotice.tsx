@@ -4,8 +4,8 @@ import { Alert, Box, Button, Stack, Typography } from '@mui/material';
 import { useState } from 'react';
 
 export interface TemporaryPasswordNoticeProps {
-  /** Who it is for: shown beside the password so the right person gets the right one. */
-  email: string;
+  /** Who it is for: shown beside the password so the right person gets the right one. Omitted when the page does not know it. */
+  email?: string;
   password: string;
 }
 
@@ -23,8 +23,9 @@ export function TemporaryPasswordNotice({ email, password }: TemporaryPasswordNo
     <Alert severity="warning" data-testid="auth.tempPassword.notice">
       <Stack spacing={1.5}>
         <Typography variant="body2">
-          Give this temporary password to <strong>{email}</strong>. It is shown only now. They sign in with
-          their e-mail and this password, and are asked to choose their own password straight away.
+          Give this temporary password to <strong>{email ?? 'the new user'}</strong>. It is shown only now.
+          They sign in with their e-mail and this password, and are asked to choose their own password
+          straight away.
         </Typography>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
           <Typography

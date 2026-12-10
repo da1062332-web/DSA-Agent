@@ -15,6 +15,7 @@ import type { Router } from 'express';
 import { sql } from 'kysely';
 import { z } from 'zod';
 import { TEMP_PASSWORD_TTL_MS } from '../../accounts/port';
+import { invitationExpiry } from '../platform/invitations';
 import { idempotencyKey, ifMatchVersion, requireCtx } from '../../http/request';
 import type { ApiDeps } from '../types';
 
@@ -162,6 +163,97 @@ export function registerTenantLifecycleRoutes(router: Router, deps: ApiDeps, req
       return;
     }
     res.status(result.status).json(result.body);
+  });
+
+  // POST /platform/v1/tenants/{id}/owner-invitation: sends the tenant's first owner a new invitation while they have not signed in. By
+  // e-mail it queues a new link for the provisioning worker; with ACCOUNT_PROVISIONING=TEMP_PASSWORD it makes (or resets) their account
+  // and returns a new one-time password, shown once and never stored. Needs a recent authenticator check. The owner's address is read
+  // inside this process to send the invitation and is never returned.
+  router.post('/v1/tenants/:id/owner-invitation', async (req, res) => {
+    const ctx = requireCtx(req);
+    await requirePlatform(ctx, 'platform.tenant.create');
+    deps.authz.requireStepUp(ctx);
+    const tenantId = req.params.id;
+    // The administrator chooses: a new e-mail link, or a one-time password. With no choice, a password when the system makes them.
+    const { method } = z
+      .object({ method: z.enum(['EMAIL', 'TEMP_PASSWORD']).optional() })
+      .strict()
+      .parse(req.body ?? {});
+    const wantPassword = method ? method === 'TEMP_PASSWORD' : Boolean(deps.accounts);
+    if (wantPassword && !deps.accounts) {
+      throw AppError.of(
+        'DEPENDENCY_UNAVAILABLE',
+        'Temporary passwords are not turned on for this system. Send the e-mail invitation instead.',
+      );
+    }
+    let temporaryPassword: string | undefined;
+    const accounts = wantPassword ? deps.accounts : undefined;
+    await deps.txRunner
+      .withTenantTx(ctx, async (tx) => {
+        const exists =
+          await sql`select 1 from app.tenant where id = ${tenantId} and tenant_type <> 'PLATFORM'`.execute(
+            tx,
+          );
+        if (!exists.rows.length) throw AppError.of('NOT_FOUND', 'Tenant not found.');
+        const owner = (
+          await sql<{ user_id: string; email: string; display_name: string; idp_subject: string }>`
+          select * from app.platform_owner_for_invitation(${tenantId})`.execute(tx)
+        ).rows[0];
+        if (!owner) {
+          throw AppError.of(
+            'INVALID_STATE',
+            'The owner of this tenant has already signed in, so there is no pending invitation.',
+          );
+        }
+        let createdSubject: string | undefined;
+        try {
+          if (accounts) {
+            let subject = owner.idp_subject;
+            if (owner.idp_subject === `invite:${owner.user_id}`) {
+              const account = await accounts.createWithTemporaryPassword({
+                email: owner.email.toLowerCase(),
+                displayName: owner.display_name,
+                tenantId,
+              });
+              if (!account.reused) createdSubject = account.subject;
+              subject = account.subject;
+              temporaryPassword = account.temporaryPassword;
+            } else {
+              temporaryPassword = (await accounts.resetTemporaryPassword({ subject, tenantId }))
+                .temporaryPassword;
+            }
+            await sql`
+              select app.platform_refresh_owner_invitation(${tenantId}, ${owner.user_id}, ${subject}, 'SENT',
+                ${new Date(ctx.now.getTime() + TEMP_PASSWORD_TTL_MS)}::timestamptz, ${ctx.principal.id})`.execute(
+              tx,
+            );
+          } else {
+            await sql`
+              select app.platform_refresh_owner_invitation(${tenantId}, ${owner.user_id}, null, 'QUEUED',
+                ${invitationExpiry(ctx.now)}::timestamptz, ${ctx.principal.id})`.execute(tx);
+          }
+          await audit(
+            deps,
+            tx,
+            ctx,
+            'tenant.owner_invitation_resent',
+            tenantId,
+            { after: { delivery: accounts ? 'TEMP_PASSWORD' : 'EMAIL' } },
+            'platform.tenant.create',
+          );
+        } catch (err) {
+          if (accounts && createdSubject) await accounts.deleteAccount(createdSubject).catch(() => undefined);
+          temporaryPassword = undefined;
+          throw err;
+        }
+      })
+      .catch(mapDbError);
+    res.set('Cache-Control', 'no-store');
+    res.status(200).json({
+      tenantId,
+      delivery: accounts ? 'TEMP_PASSWORD' : 'EMAIL',
+      ...(temporaryPassword ? { temporaryPassword } : {}),
+    });
   });
 
   for (const [suffix, status, action] of [
