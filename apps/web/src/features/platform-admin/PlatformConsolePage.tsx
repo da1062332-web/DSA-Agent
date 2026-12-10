@@ -144,6 +144,7 @@ import {
   updateFeatureFlag,
 } from './api';
 import { CONSOLE_TABS } from './console-tabs';
+import { CreateTenantDialog } from './CreateTenantDialog';
 import { JobsTab } from './JobsTab';
 
 export function PlatformConsolePage() {
@@ -177,6 +178,8 @@ export function PlatformConsolePage() {
 
   const [resumeDialogOpen, setResumeDialogOpen] = useState(false);
   const [resumeReason, setResumeReason] = useState('');
+
+  const [createTenantOpen, setCreateTenantOpen] = useState(false);
 
   const [supportDialogOpen, setSupportDialogOpen] = useState(false);
   const [supportTenantId, setSupportTenantId] = useState('');
@@ -311,6 +314,8 @@ export function PlatformConsolePage() {
         }
       />
 
+      <CreateTenantDialog open={createTenantOpen} onClose={() => setCreateTenantOpen(false)} />
+
       {/* Tabs */}
       <Paper elevation={0} sx={{ borderBottom: 1, borderColor: 'divider', mb: 3, borderRadius: 2 }}>
         <Tabs
@@ -345,9 +350,19 @@ export function PlatformConsolePage() {
 
           <Card variant="outlined" sx={{ borderRadius: 2 }}>
             <CardContent>
-              <Typography variant="h6" fontWeight={600} gutterBottom>
-                Registered Tenants Directory (API-TEN-002)
-              </Typography>
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2, mb: 1 }}>
+                <Typography variant="h6" fontWeight={600}>
+                  Registered Tenants Directory (API-TEN-002)
+                </Typography>
+                <Button
+                  variant="contained"
+                  onClick={() => setCreateTenantOpen(true)}
+                  data-testid="platform.tenants.create"
+                  sx={{ textTransform: 'none', fontWeight: 700 }}
+                >
+                  Create tenant
+                </Button>
+              </Box>
               {tenantsQuery.isLoading ? (
                 <Box sx={{ p: 4, textAlign: 'center' }}>
                   <CircularProgress size={32} />

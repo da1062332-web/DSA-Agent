@@ -24,6 +24,7 @@ import { PageHeader, PageContainer } from '../../ui';
 import { createInvitation, fetchBranches, fetchRoles } from './api';
 import type { Branch, Role } from './types';
 import { useMe } from '../../api/useMe';
+import { TemporaryPasswordNotice } from '../../auth/TemporaryPasswordNotice';
 
 /**
  * The staff roles a branch-scoped manager may give, mirroring BRANCH_ASSIGNABLE_ROLE_CODES in
@@ -57,6 +58,8 @@ export function UserCreatePage() {
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  // Set when temporary passwords are on: the page stays to show the password once, then the administrator opens the user.
+  const [issued, setIssued] = useState<{ userId: string; email: string; password: string } | null>(null);
 
   useEffect(() => {
     async function loadLookups() {
@@ -133,7 +136,11 @@ export function UserCreatePage() {
         roleIds: selectedRoleIds,
       });
 
-      navigate(`/users/${created.id}`, { state: { invitationSent: true } });
+      if (created.temporaryPassword) {
+        setIssued({ userId: created.id, email: created.email, password: created.temporaryPassword });
+      } else {
+        navigate(`/users/${created.id}`, { state: { invitationSent: true } });
+      }
     } catch (err) {
       setErrorMessage((err as Error).message || 'Failed to create user.');
     } finally {
@@ -161,7 +168,22 @@ export function UserCreatePage() {
             </Alert>
           )}
 
-          {loadingLookups ? (
+          {issued ? (
+            <Box data-testid="users.create.issued">
+              <Alert severity="success" sx={{ mb: 2 }}>
+                The account for {issued.email} is created.
+              </Alert>
+              <TemporaryPasswordNotice email={issued.email} password={issued.password} />
+              <Button
+                variant="contained"
+                sx={{ mt: 3 }}
+                onClick={() => navigate(`/users/${issued.userId}`)}
+                data-testid="users.create.openUser"
+              >
+                Open user
+              </Button>
+            </Box>
+          ) : loadingLookups ? (
             <Box sx={{ display: 'flex', justifyContent: 'center', py: 6 }}>
               <CircularProgress />
             </Box>

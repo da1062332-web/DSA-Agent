@@ -23,6 +23,7 @@ import { withIdempotency, type PrincipalResolverOptions } from '@dsa/kernel';
 import type { Router } from 'express';
 import { sql } from 'kysely';
 import { idempotencyKey, ifMatchVersion, requireCtx, sendResource } from '../../http/request';
+import { TEMP_PASSWORD_TTL_MS } from '../../accounts/port';
 import type { ApiDeps } from '../types';
 import { requireActiveBranch, type Row } from './db';
 import { globalJobQueue, type JobHandler } from './job-queue';
@@ -248,8 +249,10 @@ export function registerUserLifecycleRoutes(router: Router, deps: ApiDeps): void
     const key = idempotencyKey(req);
     const input = InviteUserRequest.parse(req.body);
     const email = input.email.trim().toLowerCase();
-    // The API never talks to Supabase Auth (Architecture B). It records the user and a QUEUED invitation; the provisioning worker
-    // creates or reuses the sign-in account, writes the tenant claim, binds the user and asks Supabase to send the e-mail.
+    // Default: the API records the user and a QUEUED invitation; the provisioning worker creates or reuses the sign-in account, writes
+    // the tenant claim, binds the user and asks Supabase to send the e-mail. With ACCOUNT_PROVISIONING=TEMP_PASSWORD (deps.accounts) the
+    // API creates the account itself with a random temporary password, shown once in this response and never stored.
+    let temporaryPassword: string | undefined;
     const result = await deps.txRunner.withTenantTx(ctx, (tx) =>
       withIdempotency(
         tx,
@@ -301,33 +304,88 @@ export function registerUserLifecycleRoutes(router: Router, deps: ApiDeps): void
             values (${deps.ids.next('ura')}, ${ctx.principal.tenantId}, ${userId}, ${roleId}, ${scopeType}, ${scopeBranchIds},
                     ${ctx.principal.id})`.execute(tx);
           }
-          // One PENDING invitation per user, QUEUED for the provisioning worker. It cannot activate anyone until the worker marks it SENT.
-          // The worker sets the real expiry when the e-mail goes out.
+          // One PENDING invitation per user. By e-mail it is QUEUED for the provisioning worker and cannot activate anyone until the worker
+          // marks it SENT. With a temporary password the account exists already, so it is SENT now and the user is activated by their first
+          // password sign-in as always (D4: an administrator never activates anyone).
           const invitationId = deps.ids.next('inv');
-          await sql`
-          insert into staff_invitation (id, tenant_id, user_id, status, delivery_state, requested_at, next_attempt_at,
-                                        sent_at, expires_at, created_by, updated_by)
-          values (${invitationId}, ${ctx.principal.tenantId}, ${userId}, 'PENDING', 'QUEUED', ${ctx.now}::timestamptz,
-                  ${ctx.now}::timestamptz, ${ctx.now}::timestamptz, ${invitationExpiry(ctx.now)}::timestamptz,
-                  ${ctx.principal.id}, ${ctx.principal.id})`.execute(tx);
-          await deps.audit.record(tx, ctx, {
-            action: 'user.invited',
-            entityType: 'USER',
-            entityId: userId,
-            after: {
-              status: 'INVITED',
-              primaryBranchId: input.primaryBranchId,
-              roleIds: input.roleIds ?? [],
-              invitationId,
-              delivery: 'QUEUED',
-            },
-            permissionUsed: 'user.manage',
-          });
-          await emit(deps, tx, ctx, 'user.invited', userId, { primaryBranchId: input.primaryBranchId });
+          let accountSubject: string | undefined;
+          let accountIsNew = false;
+          try {
+            if (deps.accounts) {
+              const account = await deps.accounts.createWithTemporaryPassword({
+                email,
+                displayName: input.displayName.trim(),
+                tenantId: ctx.principal.tenantId,
+              });
+              accountSubject = account.subject;
+              accountIsNew = !account.reused;
+              const taken = await sql`
+                select 1 from app_user where idp_subject = ${account.subject} and id <> ${userId}`.execute(
+                tx,
+              );
+              if (taken.rows.length) {
+                accountIsNew = false; // not ours to delete
+                throw AppError.of(
+                  'VALIDATION_ERROR',
+                  'This e-mail address cannot be used for a new account.',
+                  [{ field: 'email', issue: 'EMAIL_NOT_AVAILABLE' }],
+                );
+              }
+              await sql`update app_user set idp_subject = ${account.subject} where id = ${userId}`.execute(
+                tx,
+              );
+              temporaryPassword = account.temporaryPassword;
+              await sql`
+              insert into staff_invitation (id, tenant_id, user_id, status, delivery_state, requested_at, next_attempt_at,
+                                            sent_at, expires_at, created_by, updated_by)
+              values (${invitationId}, ${ctx.principal.tenantId}, ${userId}, 'PENDING', 'SENT', ${ctx.now}::timestamptz,
+                      ${ctx.now}::timestamptz, ${ctx.now}::timestamptz,
+                      ${new Date(ctx.now.getTime() + TEMP_PASSWORD_TTL_MS)}::timestamptz,
+                      ${ctx.principal.id}, ${ctx.principal.id})`.execute(tx);
+            } else {
+              await sql`
+              insert into staff_invitation (id, tenant_id, user_id, status, delivery_state, requested_at, next_attempt_at,
+                                            sent_at, expires_at, created_by, updated_by)
+              values (${invitationId}, ${ctx.principal.tenantId}, ${userId}, 'PENDING', 'QUEUED', ${ctx.now}::timestamptz,
+                      ${ctx.now}::timestamptz, ${ctx.now}::timestamptz, ${invitationExpiry(ctx.now)}::timestamptz,
+                      ${ctx.principal.id}, ${ctx.principal.id})`.execute(tx);
+            }
+            await deps.audit.record(tx, ctx, {
+              action: 'user.invited',
+              entityType: 'USER',
+              entityId: userId,
+              after: {
+                status: 'INVITED',
+                primaryBranchId: input.primaryBranchId,
+                roleIds: input.roleIds ?? [],
+                invitationId,
+                delivery: deps.accounts ? 'TEMP_PASSWORD' : 'QUEUED',
+              },
+              permissionUsed: 'user.manage',
+            });
+            await emit(deps, tx, ctx, 'user.invited', userId, { primaryBranchId: input.primaryBranchId });
+          } catch (err) {
+            // The database step failed after the account was made: remove the account so no login exists without its user.
+            if (deps.accounts && accountSubject && accountIsNew) {
+              await deps.accounts.deleteAccount(accountSubject).catch(() => undefined);
+            }
+            temporaryPassword = undefined;
+            throw err;
+          }
           return { status: 201, body: await readUser(tx, userId), resourceRef: userId };
         },
       ),
     );
+    if (temporaryPassword && !result.replayed) {
+      // Shown once: never cached, never stored (the replayed answer of this idempotency key carries no password).
+      res.set('Cache-Control', 'no-store');
+      const withPassword: { version?: number; temporaryPassword: string } = {
+        ...result.body,
+        temporaryPassword,
+      };
+      sendResource(res, result.status, withPassword, false);
+      return;
+    }
     sendResource(res, result.status, result.body, result.replayed);
   });
 
@@ -410,6 +468,104 @@ export function registerUserLifecycleRoutes(router: Router, deps: ApiDeps): void
       });
     });
     res.status(202).json({ id: userId, invitation: 'QUEUED' });
+  });
+
+  // Gives an invited user a new random temporary password (only with ACCOUNT_PROVISIONING=TEMP_PASSWORD). It is the way back when the
+  // first one was lost or has expired. Only a user who has never signed in (INVITED) can be given one, so an active account can never be
+  // taken over this way. The password is shown once in this response and is not stored, logged or audited.
+  router.post('/users/:id/temporary-password', async (req, res) => {
+    const ctx = requireCtx(req);
+    requireAnyPermission(deps.authz, ctx, withLegacy('user.invite'));
+    const accounts = deps.accounts;
+    if (!accounts) {
+      throw AppError.of('DEPENDENCY_UNAVAILABLE', 'Temporary passwords are not turned on for this system.');
+    }
+    const userId = req.params.id;
+    let temporaryPassword = '';
+    await deps.txRunner.withTenantTx(ctx, async (tx) => {
+      const person = (
+        await sql<{
+          status: string;
+          idp_subject: string;
+          email: string;
+          display_name: string;
+          user_type: string;
+        }>`
+        select status, idp_subject, email, display_name, user_type from app_user where id = ${userId} for update`.execute(
+          tx,
+        )
+      ).rows[0];
+      if (!person) throw AppError.of('NOT_FOUND', 'User not found.');
+      refuseSelf(ctx, userId, 'issue a password for');
+      if (person.status !== 'INVITED' || person.user_type !== 'STAFF') {
+        throw AppError.of(
+          'INVALID_STATE',
+          'Only a staff member who has not signed in yet can be given a new temporary password.',
+        );
+      }
+      let createdSubject: string | undefined;
+      try {
+        if (isUnboundSubject(person.idp_subject)) {
+          const account = await accounts.createWithTemporaryPassword({
+            email: person.email.toLowerCase(),
+            displayName: person.display_name,
+            tenantId: ctx.principal.tenantId,
+          });
+          if (!account.reused) createdSubject = account.subject;
+          const taken = await sql`
+            select 1 from app_user where idp_subject = ${account.subject} and id <> ${userId}`.execute(tx);
+          if (taken.rows.length) {
+            createdSubject = undefined; // not ours to delete
+            throw AppError.of('VALIDATION_ERROR', 'This e-mail address cannot be used for a new account.', [
+              { field: 'email', issue: 'EMAIL_NOT_AVAILABLE' },
+            ]);
+          }
+          await sql`update app_user set idp_subject = ${account.subject} where id = ${userId}`.execute(tx);
+          temporaryPassword = account.temporaryPassword;
+        } else {
+          temporaryPassword = (
+            await accounts.resetTemporaryPassword({
+              subject: person.idp_subject,
+              tenantId: ctx.principal.tenantId,
+            })
+          ).temporaryPassword;
+        }
+        const expiry = new Date(ctx.now.getTime() + TEMP_PASSWORD_TTL_MS);
+        const current = (
+          await sql<{ id: string }>`
+          select id from staff_invitation where user_id = ${userId} and status in ('PENDING', 'EXPIRED')
+           order by requested_at desc limit 1 for update`.execute(tx)
+        ).rows[0];
+        if (current) {
+          await sql`
+            update staff_invitation
+               set status = 'PENDING', delivery_state = 'SENT', requested_at = ${ctx.now}::timestamptz,
+                   sent_at = ${ctx.now}::timestamptz, expires_at = ${expiry}::timestamptz, resend_count = resend_count + 1,
+                   last_failure = null, claimed_at = null, claimed_by = null, updated_by = ${ctx.principal.id}
+             where id = ${current.id}`.execute(tx);
+        } else {
+          await sql`
+            insert into staff_invitation (id, tenant_id, user_id, status, delivery_state, requested_at, next_attempt_at,
+                                          sent_at, expires_at, created_by, updated_by)
+            values (${deps.ids.next('inv')}, ${ctx.principal.tenantId}, ${userId}, 'PENDING', 'SENT', ${ctx.now}::timestamptz,
+                    ${ctx.now}::timestamptz, ${ctx.now}::timestamptz, ${expiry}::timestamptz, ${ctx.principal.id},
+                    ${ctx.principal.id})`.execute(tx);
+        }
+        await deps.audit.record(tx, ctx, {
+          action: 'user.temporary_password_issued',
+          entityType: 'USER',
+          entityId: userId,
+          after: { status: 'INVITED', delivery: 'TEMP_PASSWORD' },
+          permissionUsed: 'user.manage',
+        });
+      } catch (err) {
+        if (createdSubject) await accounts.deleteAccount(createdSubject).catch(() => undefined);
+        temporaryPassword = '';
+        throw err;
+      }
+    });
+    res.set('Cache-Control', 'no-store');
+    res.status(200).json({ id: userId, temporaryPassword });
   });
 
   // The state of the latest invitation of a user, for administrators (API-USR-001).

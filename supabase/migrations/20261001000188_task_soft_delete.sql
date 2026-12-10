@@ -1,9 +1,9 @@
--- Migration 0186 (Dev 6's task table, guest change by Dipanshu; number taken 2026-12-10, the next free after 0185 on origin/pk).
+-- Migration 0188 (Dev 6's task table, guest change by Dipanshu; renumbered from 0186 after it collided with beta's 0186_platform_resend_owner_invitation).
 -- A task's creator may delete it (DELETE /v1/tasks/{id}). The row is kept, with its audit trail: deleted_at and deleted_by mark it, and
 -- every task read (get, list, the task port) leaves a deleted task out, so it disappears for everyone. Only a person who created the task
 -- may delete it (created_by_source USER and created_by = the caller); the API enforces that. A deleted task cannot be brought back.
 -- No new permission, role or grant (dsa_app already holds UPDATE on task; it still has no DELETE). Additive and idempotent.
--- Verify: tools/sql/0186/verify.sql. Rollback: tools/sql/0186/rollback.sql.
+-- Verify: tools/sql/0188/verify.sql. Rollback: tools/sql/0188/rollback.sql.
 
 SET search_path = app, extensions, public;
 

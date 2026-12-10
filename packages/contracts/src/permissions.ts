@@ -126,6 +126,8 @@ export const PERMISSION_CODES = [
   'incentive.read',
   'incentive.manage',
   'incentive.approve',
+  // Added 2026-12-10 (additive, Contracts §15; migration 0187): the sidebar's My incentives. Every role but the DSA owner holds it when this lands.
+  'incentive.own',
   'connector.bank_change_approve',
   'connector.attribution_change',
   'connector.dispute_resolve',

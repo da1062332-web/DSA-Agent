@@ -124,6 +124,7 @@ export function SidebarContent({
   can,
   platformRealm,
   disabledModules,
+  heldRoles,
   connectorLogin = false,
   onNavigate,
   collapsed = false,
@@ -141,6 +142,8 @@ export function SidebarContent({
   platformRealm?: boolean;
   /** Gated modules the tenant has switched off (GET /v1/me disabledModules). Their screens are not offered. */
   disabledModules?: readonly string[];
+  /** The roles the person holds (GET /v1/me roles): an item that is not for them is left out of the menu. */
+  heldRoles?: readonly string[];
   /** A connector portal login: the menu, search and footer show the portal only. */
   connectorLogin?: boolean;
   onNavigate?: () => void;
@@ -155,7 +158,7 @@ export function SidebarContent({
   onResetWidth?: () => void;
 }) {
   const location = useLocation();
-  const groups = visibleGroups(isAdmin, can, platformRealm, connectorLogin, disabledModules);
+  const groups = visibleGroups(isAdmin, can, platformRealm, connectorLogin, disabledModules, heldRoles);
 
   // Initialize all visible groups to expanded (true) by default
   const [expanded, setExpanded] = useState<Record<string, boolean>>(() => {

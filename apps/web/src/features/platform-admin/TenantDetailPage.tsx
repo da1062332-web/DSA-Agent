@@ -48,6 +48,7 @@ import {
 } from './api';
 import { confirmMessage, flagState, onOff, updateRequest } from './tenant-flags-model';
 import { NotSet } from '../../ui/NotSet';
+import { OwnerAccessCard } from './OwnerAccessCard';
 import { UsersTab, USERS_PAGE_SIZE } from './UsersTab';
 
 const notFound = (error: unknown) => error instanceof ApiError && error.httpStatus === 404;
@@ -287,6 +288,7 @@ export function TenantDetailPage() {
                   </Grid>
                 ))}
               </Grid>
+              <OwnerAccessCard tenantId={tenant.id} />
             </Box>
           )}
 

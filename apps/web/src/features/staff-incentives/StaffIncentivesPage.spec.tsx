@@ -55,9 +55,10 @@ describe('TEST-INC-WEB-02 staff incentives pages', () => {
     expect(render(<MyIncentivesPage />, [])).toContain('data-testid="incentives.mine"');
   });
 
-  it('opens My incentives to every staff user and Staff incentives only with an incentive permission', () => {
+  it('opens My incentives only with incentive.own and Staff incentives only with an incentive permission', () => {
     const none = () => false;
-    expect(routeAllowed('/my-incentives', none, false)).toBe(true);
+    expect(routeAllowed('/my-incentives', none, false)).toBe(false);
+    expect(routeAllowed('/my-incentives', (c) => c === 'incentive.own', false)).toBe(true);
     expect(routeAllowed('/staff-incentives', none, false)).toBe(false);
     expect(routeAllowed('/staff-incentives', (c) => c === 'incentive.read', false)).toBe(true);
     expect(routeAllowed('/my-incentives', none, true)).toBe(false);

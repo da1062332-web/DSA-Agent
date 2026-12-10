@@ -19,6 +19,11 @@ export interface AccessRule {
   allOf?: string[];
   /** A connector portal login only. Staff never see it: the page has nothing for them. */
   connectorOnly?: boolean;
+  /**
+   * Left out of the sidebar of a person whose every role is listed (the DSA owner has no call queue, field visits or support tickets of
+   * their own). The permission rule still decides the route and the API: this only keeps the menu short.
+   */
+  notForRoles?: string[];
 }
 
 export interface NavItem extends AccessRule {
@@ -60,6 +65,7 @@ export interface NavGroup {
 // report.read, customer.read), and `module` hides a screen whose module the tenant has switched off. Items with no rule (Home,
 // Notifications, the account Security page and the Soon items) are open to every signed-in user: they belong to the person, not a role.
 const RULE_AUTHORING = ['rule.author', 'rule.simulate'];
+const OWNER_ONLY = ['ROLE-ORG-OWNER'];
 
 export const NAV_GROUPS: NavGroup[] = [
   {
@@ -74,15 +80,22 @@ export const NAV_GROUPS: NavGroup[] = [
       },
       { label: 'Activity', to: '/activities', anyOf: opens('activity.read') },
       // F-06 (Bhushan): the RM's planned visits for the day, and the team's planned against done for a manager.
-      { label: 'Field visits', to: '/visits', anyOf: ['activity.create', 'attendance.manage'] },
+      {
+        label: 'Field visits',
+        to: '/visits',
+        anyOf: ['activity.create', 'attendance.manage'],
+        notForRoles: OWNER_ONLY,
+      },
       { label: 'Notifications', to: '/notifications' },
-      // F-04: every staff user's own incentives of approved months (GET /v1/staff-incentives/me needs no permission).
-      { label: 'My incentives', to: '/my-incentives' },
+      // F-04: a person's own incentives of approved months. incentive.own (M-187) is given to every role but the owner, and an administrator
+      // gives it to a role that is paid an incentive. The API (GET /v1/staff-incentives/me) returns only the caller's own lines.
+      { label: 'My incentives', to: '/my-incentives', anyOf: ['incentive.own'] },
       // P4-12 (Dipanshu): the problems I reported to the support desk, and the desk queue for managers.
       {
         label: 'My support tickets',
         to: '/support',
         anyOf: ['support_ticket.create', 'support_ticket.manage'],
+        notForRoles: OWNER_ONLY,
       },
       { label: 'Support desk', to: '/support-desk', anyOf: ['support_ticket.manage'] },
     ],
@@ -92,7 +105,7 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { label: 'Leads', to: '/leads', anyOf: ['lead.read'] },
       // P3-01: the telecaller's own calling queue (own leads and their queues' leads, next lead, call outcome, handover).
-      { label: 'Call queue', to: '/leads/calls', anyOf: ['lead.update'] },
+      { label: 'Call queue', to: '/leads/calls', anyOf: ['lead.update'], notForRoles: OWNER_ONLY },
       { label: 'Customers', to: '/customers', anyOf: ['customer.read'] },
       { label: 'Messaging', to: '/messaging', anyOf: ['message.send', ...opens('message_template.manage')] },
       { label: 'Grievances', to: '/complaints', anyOf: opens('complaint.read') },
@@ -200,7 +213,11 @@ export const NAV_GROUPS: NavGroup[] = [
         module: 'MOD-PERF',
       },
       // F-07: one question to each customer after disbursement; the report and the low scores to review, and its settings for an admin.
-      { label: 'Customer feedback', to: '/feedback', anyOf: ['report.read', 'report.manage', 'config.manage'] },
+      {
+        label: 'Customer feedback',
+        to: '/feedback',
+        anyOf: ['report.read', 'report.manage', 'config.manage'],
+      },
       {
         label: 'Reports & Catalogue',
         to: '/reports',
@@ -303,8 +320,12 @@ export function visibleGroups(
   platformRealm = false,
   connectorLogin = false,
   disabledModules: readonly string[] = [],
+  heldRoles: readonly string[] = [],
 ): NavGroup[] {
   if (connectorLogin) return CONNECTOR_LOGIN_GROUPS;
+  // A person whose every role is in an item's notForRoles does not get the item in the menu (someone who also holds another role does).
+  const hiddenForRoles = (i: NavItem) =>
+    !!i.notForRoles && heldRoles.length > 0 && heldRoles.every((r) => i.notForRoles!.includes(r));
   // A platform operator holds no tenant admin permission, yet its one admin-group screen is the Platform Console.
   return NAV_GROUPS.filter((g) => !g.adminOnly || isAdmin || platformRealm)
     .map((g) => ({
@@ -317,6 +338,7 @@ export function visibleGroups(
           (platformRealm || i.to !== '/platform-admin') &&
           // The connector portal is for connector logins; staff have nothing there.
           !i.connectorOnly &&
+          !hiddenForRoles(i) &&
           ruleAllows(i, can, disabledModules),
       ),
     }))

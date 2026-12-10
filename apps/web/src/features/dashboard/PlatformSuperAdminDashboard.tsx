@@ -37,6 +37,7 @@ import {
   fetchSupportAccessRequests,
   fetchSystemHealth,
 } from '../platform-admin/api';
+import { CreateTenantDialog } from '../platform-admin/CreateTenantDialog';
 import { KpiMetricCard } from './components';
 
 // Inline Icons to avoid heavy dependencies
@@ -110,6 +111,7 @@ export function PlatformSuperAdminDashboard() {
   const me = useMe();
   const queryClient = useQueryClient();
   const [searchTerm, setSearchTerm] = useState('');
+  const [createTenantOpen, setCreateTenantOpen] = useState(false);
 
   // 1. Fetch Tenants
   const {
@@ -282,6 +284,16 @@ export function PlatformSuperAdminDashboard() {
                 </IconButton>
               </span>
             </Tooltip>
+
+            <Button
+              variant="outlined"
+              onClick={() => setCreateTenantOpen(true)}
+              data-testid="platform.dashboard.createTenant"
+              sx={{ fontWeight: 700, textTransform: 'none', px: 2.5, py: 0.9, borderRadius: 1.5 }}
+            >
+              Create tenant
+            </Button>
+            <CreateTenantDialog open={createTenantOpen} onClose={() => setCreateTenantOpen(false)} />
 
             <Button
               variant="contained"
