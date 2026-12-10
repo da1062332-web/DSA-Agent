@@ -40,6 +40,9 @@ export interface ProvisionedTenant {
   status: string;
   adminUserId: string;
   adminStatus: string;
+  /** The starting roles the tenant was made with (M-189). */
+  rolePreset?: 'OWNER_ONLY' | 'SMALL_DSA';
+  staffRolesCreated?: number;
   /** TEMP_PASSWORD when the server made the owner's sign-in account itself; OPERATOR_TOOL when an operator still has to. */
   adminDelivery?: 'TEMP_PASSWORD' | 'OPERATOR_TOOL';
   /** Shown once to the super admin, never stored. Present only with TEMP_PASSWORD, and not on a replay of the same request. */
@@ -55,6 +58,7 @@ export async function createPlatformTenant(
     slug: string;
     legalName: string;
     tenantType: string;
+    rolePreset?: 'OWNER_ONLY' | 'SMALL_DSA';
     admin: { email: string; displayName: string };
   },
   idempotencyKey: string,

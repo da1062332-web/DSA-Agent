@@ -23,6 +23,7 @@ import { TemporaryPasswordNotice } from '../../auth/TemporaryPasswordNotice';
 import { createPlatformTenant, type ProvisionedTenant } from './api';
 import {
   EMPTY_TENANT_FORM,
+  ROLE_PRESETS,
   TENANT_TYPES,
   suggestSlug,
   toProvisionBody,
@@ -83,8 +84,11 @@ export function CreateTenantDialog({ open, onClose }: CreateTenantDialogProps) {
         {created ? (
           <Stack spacing={2} sx={{ pt: 1 }}>
             <Alert severity="success" data-testid="platform.createTenant.created">
-              <strong>{created.legalName}</strong> ({created.slug}) is set up with a head office branch and an
-              Owner role.
+              <strong>{created.legalName}</strong> ({created.slug}) is set up with a head office branch and{' '}
+              {created.rolePreset === 'SMALL_DSA'
+                ? 'an Owner role plus Relationship manager, Telecaller, Loan operations and Finance executive roles'
+                : 'an Owner role'}
+              .
             </Alert>
             {created.temporaryPassword ? (
               <TemporaryPasswordNotice
@@ -102,8 +106,8 @@ export function CreateTenantDialog({ open, onClose }: CreateTenantDialogProps) {
         ) : (
           <Stack spacing={2} sx={{ pt: 1 }}>
             <Typography variant="body2" color="text.secondary">
-              Sets up an empty customer tenant with its head office branch and an Owner role. You will be
-              asked for your authenticator code.
+              Sets up a customer tenant with its head office branch and an Owner role, and optionally the
+              roles a small DSA starts with. You will be asked for your authenticator code.
             </Typography>
             {mutation.isError && (
               <Alert severity="error" data-testid="platform.createTenant.error">
@@ -151,6 +155,20 @@ export function CreateTenantDialog({ open, onClose }: CreateTenantDialogProps) {
               {TENANT_TYPES.map((t) => (
                 <MenuItem key={t.value} value={t.value}>
                   {t.label}
+                </MenuItem>
+              ))}
+            </TextField>
+            <TextField
+              select
+              label="Starting roles"
+              value={form.rolePreset}
+              onChange={(e) => set({ rolePreset: e.target.value as CreateTenantForm['rolePreset'] })}
+              helperText={ROLE_PRESETS.find((p) => p.value === form.rolePreset)?.hint}
+              inputProps={{ 'data-testid': 'platform.createTenant.rolePreset' }}
+            >
+              {ROLE_PRESETS.map((p) => (
+                <MenuItem key={p.value} value={p.value}>
+                  {p.label}
                 </MenuItem>
               ))}
             </TextField>

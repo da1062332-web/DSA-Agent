@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   EMPTY_TENANT_FORM,
+  ROLE_PRESETS,
   suggestSlug,
   toProvisionBody,
   validateTenantForm,
@@ -12,6 +13,7 @@ const valid: CreateTenantForm = {
   legalName: 'Sharma Finserv Pvt Ltd',
   slug: 'sharma-finserv',
   tenantType: 'DSA_ORG',
+  rolePreset: 'OWNER_ONLY',
   ownerName: 'Asha Sharma',
   ownerEmail: 'Asha@Example.com',
 };
@@ -52,7 +54,14 @@ describe('API-TEN-001 Create tenant form', () => {
       slug: 'sharma-finserv',
       legalName: 'Sharma Finserv Pvt Ltd',
       tenantType: 'DSA_ORG',
+      rolePreset: 'OWNER_ONLY',
       admin: { email: 'asha@example.com', displayName: 'Asha Sharma' },
     });
+  });
+
+  it('TEST-TEN-FORM-005 the Small DSA starter is offered and goes into the request body; Owner only is the default', () => {
+    expect(EMPTY_TENANT_FORM.rolePreset).toBe('OWNER_ONLY');
+    expect(ROLE_PRESETS.map((p) => p.value)).toEqual(['OWNER_ONLY', 'SMALL_DSA']);
+    expect(toProvisionBody({ ...valid, rolePreset: 'SMALL_DSA' }).rolePreset).toBe('SMALL_DSA');
   });
 });

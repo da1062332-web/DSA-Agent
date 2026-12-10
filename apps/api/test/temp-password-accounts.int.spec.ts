@@ -366,4 +366,68 @@ describe('TEST-TEMPPW-INT temporary-password accounts', () => {
       .send({ method: 'SMS' });
     expect(bad.status).toBe(422);
   });
+
+  it('TEST-TEN-PRESET-01 the Small DSA starter adds four staff roles with their permissions, never a platform.* code; Owner only adds none', async () => {
+    const app = operatorApp();
+    const small = await request(app)
+      .post('/platform/v1/tenants')
+      .set('Idempotency-Key', 'tp_tenant_0000005')
+      .send({
+        slug: 'preset-small-dsa',
+        legalName: 'Preset Small DSA Pvt Ltd',
+        tenantType: 'DSA_ORG',
+        rolePreset: 'SMALL_DSA',
+        admin: { email: 'owner@preset-small.example.com', displayName: 'Small Owner' },
+      });
+    expect(small.status, JSON.stringify(small.body)).toBe(201);
+    expect(small.body).toMatchObject({ rolePreset: 'SMALL_DSA', staffRolesCreated: 4 });
+    const roles = (
+      await env.admin.query(
+        `select r.code, count(rp.permission_code)::int as n,
+                bool_or(rp.permission_code like 'platform.%') as platform,
+                bool_or(rp.permission_code = 'incentive.own') as own
+           from app.role r left join app.role_permission rp on rp.role_id = r.id
+          where r.tenant_id = $1 group by r.code order by r.code`,
+        [small.body.id],
+      )
+    ).rows;
+    expect(roles.map((r) => r.code)).toEqual([
+      'ROLE-FINANCE-EXEC',
+      'ROLE-LOAN-OPS',
+      'ROLE-ORG-OWNER',
+      'ROLE-RM',
+      'ROLE-SALES-EXEC',
+    ]);
+    const by = Object.fromEntries(roles.map((r) => [r.code, r]));
+    expect(by['ROLE-RM'].n).toBeGreaterThan(40);
+    expect(by['ROLE-SALES-EXEC'].n).toBe(15);
+    expect(roles.some((r) => r.platform)).toBe(false);
+    for (const c of ['ROLE-RM', 'ROLE-SALES-EXEC', 'ROLE-LOAN-OPS', 'ROLE-FINANCE-EXEC'])
+      expect(by[c].own).toBe(true);
+    expect(by['ROLE-ORG-OWNER'].own).toBeFalsy();
+    // None of the staff roles can manage users or roles.
+    const risky = await env.admin.query(
+      `select count(*)::int as n from app.role_permission rp join app.role r on r.id = rp.role_id
+        where r.tenant_id = $1 and r.code <> 'ROLE-ORG-OWNER'
+          and rp.permission_code in ('user.manage','role.manage','org.manage','config.manage','audit.seal','rule.publish')`,
+      [small.body.id],
+    );
+    expect(risky.rows[0].n).toBe(0);
+
+    const plain = await request(app)
+      .post('/platform/v1/tenants')
+      .set('Idempotency-Key', 'tp_tenant_0000006')
+      .send({
+        slug: 'preset-owner-only',
+        legalName: 'Preset Owner Only Pvt Ltd',
+        tenantType: 'DSA_ORG',
+        admin: { email: 'owner@preset-plain.example.com', displayName: 'Plain Owner' },
+      });
+    expect(plain.status).toBe(201);
+    expect(plain.body).toMatchObject({ rolePreset: 'OWNER_ONLY', staffRolesCreated: 0 });
+    const n = await env.admin.query(`select count(*)::int as n from app.role where tenant_id = $1`, [
+      plain.body.id,
+    ]);
+    expect(n.rows[0].n).toBe(1);
+  });
 });
