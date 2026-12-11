@@ -1097,7 +1097,7 @@ export class MessagingService {
           ? await sql<{
               b: string;
               o: string | null;
-            }>`SELECT home_branch_id AS b, NULL::text AS o FROM app.customer WHERE id = ${id}`.execute(tx)
+            }>`SELECT home_branch_id AS b, created_by AS o FROM app.customer WHERE id = ${id}`.execute(tx)
           : await sql<{
               b: string;
               o: string | null;

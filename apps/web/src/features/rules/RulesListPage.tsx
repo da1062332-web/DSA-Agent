@@ -25,6 +25,7 @@ import {
 } from '@mui/material';
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { ruleErrorText } from './error-text';
 import { createRuleSet, fetchDecisionDefinitions, fetchRuleSets } from './api';
 import {
   DataTable,
@@ -36,6 +37,8 @@ import {
   type ColumnDef,
 } from '../../ui';
 import type { DecisionDefinitionResponse, DecisionKey, RuleSetResponse, ScopeType } from './types';
+
+const SCOPE_ID_PREFIX = { TENANT_DEFAULT: '', BRANCH: 'br', LENDER: 'lnd', PRODUCT_VERSION: 'prv' } as const;
 
 const MVP_DECISION_KEYS: DecisionKey[] = [
   'DK-lead.duplicate',
@@ -118,13 +121,18 @@ export function RulesListPage() {
       setCreateError('Rule Set Name is required');
       return;
     }
+    const scoped = newScopeType !== 'TENANT_DEFAULT';
+    if (scoped && !newScopeRef.trim()) {
+      setCreateError('Scope Reference ID is required');
+      return;
+    }
     try {
       setCreateSubmitting(true);
       setCreateError(null);
       const created = await createRuleSet({
         decisionKey: newDecisionKey,
         scopeType: newScopeType,
-        scopeRef: newScopeRef.trim() || undefined,
+        scopeRef: scoped ? newScopeRef.trim() : undefined,
         name: newName.trim(),
       });
       setCreateOpen(false);
@@ -132,7 +140,7 @@ export function RulesListPage() {
       setNewScopeRef('');
       navigate(`/rules/${created.id}`);
     } catch (err) {
-      setCreateError(err instanceof Error ? err.message : 'Failed to create rule set');
+      setCreateError(ruleErrorText(err));
     } finally {
       setCreateSubmitting(false);
     }
@@ -254,7 +262,7 @@ export function RulesListPage() {
 
       {tabIndex === 0 && (
         <>
-          <StatCardGrid columns={{ xs: 1, sm: 3, md: 3 }} sx={{ mb: 3 }}>
+          <StatCardGrid columns={{ xs: 12, sm: 4, md: 4 }} sx={{ mb: 3 }}>
             <StatCard
               title="Total Rule Sets"
               value={ruleSets.length}
@@ -481,7 +489,7 @@ export function RulesListPage() {
                 fullWidth
                 value={newScopeRef}
                 onChange={(e) => setNewScopeRef(e.target.value)}
-                placeholder="e.g. brn_01JTEST..., len_01JTEST..."
+                placeholder={`e.g. ${SCOPE_ID_PREFIX[newScopeType]}_01J…`}
                 helperText="Identifier of the entity this rule set applies to"
               />
             )}

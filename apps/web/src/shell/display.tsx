@@ -130,15 +130,20 @@ export function useUserName(id: string | null | undefined): string | null {
         return null;
       }
     },
-    enabled: Boolean(id && !match && !isLoading && (canManageUser || id === me?.id)),
+    // A system actor (SYSTEM:..., a job or migration) is not a user record: it is never looked up (role test 2026-12-09, O-09).
+    enabled: Boolean(id && !isSystemActor(id) && !match && !isLoading && (canManageUser || id === me?.id)),
     staleTime: 5 * 60_000,
     retry: false,
   });
 
   if (!id) return null;
+  if (isSystemActor(id)) return 'System';
   if (match) return match.displayName || match.fullName || (match as any).name || match.email || null;
   return singleUser ?? null;
 }
+
+/** An actor id written by the system rather than a person: `SYSTEM:...` (jobs, migrations, resets). */
+export const isSystemActor = (id: string): boolean => id.startsWith('SYSTEM:') || id === 'SYSTEM';
 
 export function useConnectorName(id: string | null | undefined): string | null {
   const { data: connectors = [] } = useDisplayLookup<ConnectorItem>('/v1/connectors', undefined, Boolean(id));

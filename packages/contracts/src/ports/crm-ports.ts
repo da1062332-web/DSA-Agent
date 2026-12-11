@@ -147,6 +147,8 @@ export interface DirectoryQueue {
 export interface UserDirectoryPort {
   getUser(tx: Tx, userId: string): Promise<DirectoryUser | null>;
   getQueue(tx: Tx, queueId: string): Promise<DirectoryQueue | null>;
+  /** Whether the tenant has this branch (rule set scope, additive 2026-12-11, Contracts §15; optional so older fakes still satisfy it). */
+  branchExists?(tx: Tx, branchId: string): Promise<boolean>;
   findBranchQueue(tx: Tx, branchId: string, kind: 'INTAKE' | 'UNASSIGNED'): Promise<{ queueId: string }>;
   /** Round-robin among ACTIVE + AVAILABLE can_pick members (effective now); SELECT … FOR UPDATE on work_queue; advances cursor. */
   pickRoundRobin(tx: Tx, queueId: string): Promise<{ userId: string } | null>;

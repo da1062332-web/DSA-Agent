@@ -586,7 +586,7 @@ export function PayoutsDashboardPage() {
       />
 
       {/* KPI Stats */}
-      <StatCardGrid columns={{ xs: 1, sm: 2, md: 4 }} sx={{ mb: 3 }}>
+      <StatCardGrid columns={{ xs: 12, sm: 6, md: 3 }} sx={{ mb: 3 }}>
         <StatCard title="Total Requests" value={requests.length} subtext="Registered payouts" />
         <StatCard
           title="Pending Approvals"

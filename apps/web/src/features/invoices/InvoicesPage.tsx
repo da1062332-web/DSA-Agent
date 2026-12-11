@@ -89,7 +89,7 @@ export function InvoicesPage() {
   const [formNotes, setFormNotes] = useState('');
 
   // State for Connector Statements Tab
-  const [statementConnectorId, setStatementConnectorId] = useState(me?.id ?? '');
+  const [statementConnectorId, setStatementConnectorId] = useState('');
   const [statementFromDate, setStatementFromDate] = useState(() => {
     const d = new Date();
     d.setDate(d.getDate() - 30);
@@ -563,7 +563,7 @@ export function InvoicesPage() {
       {tabIndex === 0 && (
         <Box>
           {/* KPI Summary Cards */}
-          <StatCardGrid columns={{ xs: 1, sm: 2, md: 4 }} sx={{ mb: 3 }}>
+          <StatCardGrid columns={{ xs: 12, sm: 6, md: 3 }} sx={{ mb: 3 }}>
             <StatCard
               title="Total Volume"
               value={formatCurrency(metrics.totalAmount)}
@@ -731,7 +731,7 @@ export function InvoicesPage() {
           ) : (
             <Box>
               {/* Summary Cards */}
-              <StatCardGrid columns={{ xs: 1, sm: 2, md: 5 }} sx={{ mb: 3 }}>
+              <StatCardGrid columns={{ xs: 12, sm: 6, md: 2.4 }} sx={{ mb: 3 }}>
                 <StatCard
                   title="Opening Balance"
                   value={formatCurrency(statementData.openingBalance, statementData.currency)}

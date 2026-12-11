@@ -105,6 +105,8 @@ export function createRouter(deps: ApiDeps): Router {
     const applicationId = getParamId(req);
 
     const idempotencyKey = extractIdempotencyKey(req);
+    // Permission before the body (role test 2026-12-09, O-07): a role without it gets 403, not a 422 that describes the schema.
+    deps.authz.requirePermission(ctx, 'lender_case.submit');
 
     const parseResult = CreateLenderCaseInputSchema.safeParse(req.body);
     if (!parseResult.success) {

@@ -21,6 +21,7 @@ import {
 } from '../loan-file';
 import { STATUS_LABELS } from '../rules';
 import { JourneyStepper } from './JourneyStepper';
+import { CUSTOMER_UPLOAD_LINKS_OPEN } from '../../document-sharing/upload-links-state';
 
 function Fact({ label, children, testId }: { label: string; children: ReactNode; testId?: string }) {
   return (
@@ -141,6 +142,7 @@ export function LoanFileHeader({
               </Typography>
             </Box>
             {hasPermission(me.data, 'document.upload') &&
+              CUSTOMER_UPLOAD_LINKS_OPEN &&
               (app.productVersionId ? (
                 <AppButton
                   size="small"

@@ -423,6 +423,10 @@ function DiffViewer({ before, after }: DiffViewerProps) {
 // =========================================================================
 // MAIN PAGE: AuditSearchPage
 // =========================================================================
+
+/** An actor id the user list does not name (another tenant's, a removed account, or one without a display name). */
+const actorFallback = (id: string): string => `User …${id.slice(-6)}`;
+
 export function AuditSearchPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -432,6 +436,8 @@ export function AuditSearchPage() {
   // Search Results
   const [events, setEvents] = useState<AuditEvent[]>([]);
   const [totalCount, setTotalCount] = useState<number>(0);
+  // The list is paged (50 a page) and the API gives no total: the card counts what is shown and says when more match (O-11).
+  const [hasMore, setHasMore] = useState(false);
 
   // Filters
   const [entityType, setEntityType] = useState('');
@@ -478,6 +484,8 @@ export function AuditSearchPage() {
       });
       setEvents(result?.data ?? []);
       setTotalCount(result?.meta?.total ?? result?.data?.length ?? 0);
+      const meta = (result?.meta ?? {}) as { hasMore?: boolean; cursor?: string | null; nextCursor?: string | null; total?: number };
+      setHasMore(meta.total === undefined && Boolean(meta.hasMore || meta.cursor || meta.nextCursor));
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Failed to search audit events');
     } finally {
@@ -601,15 +609,16 @@ export function AuditSearchPage() {
           colorVariant="success"
         />
         <StatCard
-          title="Logged Tenant Events"
-          value={`${totalCount} Events`}
-          subtext="Total events in audit ledger"
+          title={hasMore ? 'Events shown' : 'Matching events'}
+          value={`${totalCount}${hasMore ? '+' : ''} Events`}
+          subtext={hasMore ? 'More match: narrow the filter or load more' : 'All events matching the filter'}
           colorVariant="info"
         />
         <StatCard
-          title="Governance Compliance"
-          value="RBI & Sec 65B"
-          subtext="Evidence Act compliant"
+          // A fixed claim of legal compliance is not a check the page makes (role test 2026-12-09, O-12): it states what the ledger does.
+          title="Evidence"
+          value="Tamper-evident"
+          subtext="Each change sealed into the hash chain"
           colorVariant="secondary"
         />
       </StatCardGrid>
@@ -776,7 +785,8 @@ export function AuditSearchPage() {
                     </TableCell>
                     <TableCell>
                       {ev.actorType === 'USER' ? (
-                        <UserName id={ev.actorId} typographyProps={{ fontWeight: 500 }} />
+                        // A user whose name the list does not give is shown by id, never as "Unassigned": an audit row always has an actor (O-15).
+                        <UserName id={ev.actorId} fallback={actorFallback(ev.actorId)} typographyProps={{ fontWeight: 500 }} />
                       ) : (
                         <Typography variant="body2" fontWeight={500}>
                           {ev.actorType}: {ev.actorId.slice(0, 14)}...
@@ -785,7 +795,7 @@ export function AuditSearchPage() {
                     </TableCell>
                     <TableCell>
                       <Typography variant="caption" fontFamily="monospace">
-                        {ev.ip || '127.0.0.1'}
+                        {ev.ip || 'Not recorded'}
                       </Typography>
                     </TableCell>
                     <TableCell>
@@ -915,6 +925,7 @@ export function AuditSearchPage() {
                       {selectedEvent.actorType === 'USER' ? (
                         <UserName
                           id={selectedEvent.actorId}
+                          fallback={actorFallback(selectedEvent.actorId)}
                           typographyProps={{ fontWeight: 600, variant: 'body2' }}
                         />
                       ) : (

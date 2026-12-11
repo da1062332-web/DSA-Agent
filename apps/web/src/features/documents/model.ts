@@ -130,7 +130,7 @@ export function itemActions(
 export function progressText(s: ChecklistSummary): string {
   if (s.total === 0) return 'No documents have been requested for this application yet.';
   if (s.complete) return 'Every required document is accepted, waived or not applicable.';
-  return `${s.outstandingMandatory} of ${s.mandatory} required document${s.mandatory === 1 ? '' : 's'} still outstanding.`;
+  return `${s.outstandingMandatory} of ${s.mandatory} required document${s.mandatory === 1 ? '' : 's'} still to be accepted.`;
 }
 
 // ---- Document types (API-DOC-007 / API-DOC-008) ----

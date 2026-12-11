@@ -25,6 +25,8 @@ import {
   type DecisionKey,
   type PermissionCode,
   type RequestContext,
+  type CreateRuleSetRequest,
+  type Tx,
 } from '@dsa/contracts';
 import {
   compileRuleSet,
@@ -132,6 +134,30 @@ function parseIfMatch(req: Request): number {
   return ver;
 }
 
+const SCOPE_NAMES = { BRANCH: 'branch', LENDER: 'lender', PRODUCT_VERSION: 'product version' } as const;
+
+/** A scoped rule set names a record of this tenant. The value is typed by hand, so it is never echoed back. */
+async function requireScopeTarget(
+  tx: Tx,
+  deps: ApiDeps,
+  ctx: RequestContext,
+  { scopeType, scopeRef }: CreateRuleSetRequest,
+): Promise<void> {
+  if (scopeType === 'TENANT_DEFAULT' || !scopeRef) return;
+  let found: boolean | undefined;
+  if (scopeType === 'BRANCH') {
+    found = await (deps.userDirectory ?? deps.userDirectoryPort)?.branchExists?.(tx, scopeRef);
+  } else if (scopeType === 'LENDER') {
+    found = await deps.lenderPort?.exists(tx, scopeRef);
+  } else if (deps.productVersionPort) {
+    found = (await deps.productVersionPort.getVersion(tx, scopeRef, ctx.now)) !== null;
+  }
+  if (found === undefined) {
+    throw AppError.of('DEPENDENCY_UNAVAILABLE', 'The scope reference cannot be checked right now.');
+  }
+  if (!found) throw AppError.of('NOT_FOUND', `No ${SCOPE_NAMES[scopeType]} with that ID.`);
+}
+
 export function createRouter(deps: ApiDeps): Router {
   const router = Router();
   const decisionEngine = deps.decisionPort;
@@ -181,6 +207,7 @@ export function createRouter(deps: ApiDeps): Router {
       const versionId = `rsv_${nextUlid()}`;
 
       const created = await deps.txRunner.withTenantTx(ctx, async (tx) => {
+        await requireScopeTarget(tx, deps, ctx, body);
         return createRuleSet(tx, ctx, id, versionId, body);
       });
 

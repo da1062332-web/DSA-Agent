@@ -33,6 +33,11 @@ export function createUserDirectory(): UserDirectoryPort {
         : null;
     },
 
+    async branchExists(tx, branchId) {
+      const r = await sql<{ id: string }>`select id from branch where id = ${branchId}`.execute(tx);
+      return r.rows.length > 0;
+    },
+
     async getQueue(tx, queueId) {
       const r = await sql<{
         id: string;

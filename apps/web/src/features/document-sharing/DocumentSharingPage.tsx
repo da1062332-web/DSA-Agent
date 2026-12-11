@@ -50,6 +50,7 @@ import { ConnectorSelect } from '../connectors/ConnectorSelect';
 import { useChecklist } from '../documents/api';
 import { readable } from '../documents/model';
 import { RowAction } from '../../shell/RowAction';
+import { CUSTOMER_UPLOAD_LINKS_OPEN, UPLOAD_LINKS_OFF_TEXT } from './upload-links-state';
 
 /** Checklist items a customer can still send: nothing accepted, waived or not applicable. */
 const OPEN_FOR_UPLOAD = ['PENDING', 'REJECTED', 'EXPIRED', 'SUBMITTED'];
@@ -136,7 +137,7 @@ export function DocumentSharingPage() {
 
   // A link from a customer or application page opens the upload-link form for that application.
   useEffect(() => {
-    if (fromUrl && params.get('action') === 'upload-link') {
+    if (fromUrl && params.get('action') === 'upload-link' && CUSTOMER_UPLOAD_LINKS_OPEN) {
       setIsLinkModalOpen(true);
       params.delete('action');
       setParams(params, { replace: true });
@@ -304,6 +305,8 @@ export function DocumentSharingPage() {
                   setCreatedLinkResult(null);
                   setIsLinkModalOpen(true);
                 }}
+                disabled={!CUSTOMER_UPLOAD_LINKS_OPEN}
+                title={CUSTOMER_UPLOAD_LINKS_OPEN ? undefined : UPLOAD_LINKS_OFF_TEXT}
                 data-testid="sharing.link.open"
               >
                 + Generate Upload Link
@@ -344,9 +347,15 @@ export function DocumentSharingPage() {
             ) : !uploadLinksData?.data?.length ? (
               <Box sx={{ textAlign: 'center', py: 6 }}>
                 <Typography color="text.secondary">No customer upload links created yet.</Typography>
-                <Button sx={{ mt: 1.5 }} variant="text" onClick={() => setIsLinkModalOpen(true)}>
-                  Generate your first upload link
-                </Button>
+                {CUSTOMER_UPLOAD_LINKS_OPEN ? (
+                  <Button sx={{ mt: 1.5 }} variant="text" onClick={() => setIsLinkModalOpen(true)}>
+                    Generate your first upload link
+                  </Button>
+                ) : (
+                  <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }} data-testid="sharing.link.off">
+                    {UPLOAD_LINKS_OFF_TEXT}
+                  </Typography>
+                )}
               </Box>
             ) : (
               <DataTable<(typeof uploadLinksData.data)[number]>

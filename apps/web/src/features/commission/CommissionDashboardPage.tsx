@@ -537,7 +537,7 @@ export function CommissionDashboardPage() {
       />
 
       {/* KPI Stat Cards */}
-      <StatCardGrid columns={{ xs: 1, sm: 2, md: 4 }} sx={{ mb: 3 }}>
+      <StatCardGrid columns={{ xs: 12, sm: 6, md: 3 }} sx={{ mb: 3 }}>
         <StatCard title="Commission Plans" value={plans.length} subtext="Active & draft lender agreements" />
         <StatCard
           title="Calculations"

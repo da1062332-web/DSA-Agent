@@ -113,7 +113,7 @@ export async function getConnectorStatements(
 
   const queryStr = q.toString() ? `?${q.toString()}` : '';
   const res = await request<ConnectorStatement>(
-    `/v1/connectors/${encodeURIComponent(connectorId)}/statements${queryStr}`,
+    `/v1/connectors/${encodeURIComponent(connectorId)}/invoice-statements${queryStr}`,
     { method: 'GET' },
   );
   return res.data;

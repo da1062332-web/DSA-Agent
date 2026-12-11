@@ -1,5 +1,6 @@
 // apps/api/src/modules/origination/sanctions/service.ts — owner: Dev 3 (MOD-SND Service)
 import {
+  type AuditPort,
   AppError,
   type ApplicationPort,
   type CancelSanctionRequest,
@@ -25,6 +26,10 @@ export class SanctionService {
     private readonly repo: SanctionRepository,
     private readonly txRunner: TxRunner,
     private readonly applicationPort?: ApplicationPort,
+    /** Audit trail for every sanction and disbursement change, written in the same transaction as the change and its outbox event
+     *  (Contracts: audit and outbox with the state change). Optional only so older unit tests keep constructing the service;
+     *  production (router.ts) always passes deps.audit. Role audit 2026-12-09 found these actions had no audit records. */
+    private readonly audit?: AuditPort,
   ) {}
 
   /** A lender roll-up on the application (ROLLUP-4, ROLLUP-5). The application module writes the status, history, event
@@ -225,6 +230,13 @@ export class SanctionService {
         },
         occurredAt: now,
       });
+      await this.audit?.record(tx, ctx, {
+        action: 'sanction.recorded',
+        entityType: 'SANCTION',
+        entityId: sanctionId,
+        after: { lenderCaseId, version: nextVersion, amount: req.amount, validUntil: req.validUntil },
+        permissionUsed: 'sanction.record',
+      });
 
       return { sanction: toSanctionDto(created) };
     });
@@ -332,6 +344,15 @@ export class SanctionService {
           actor: ctx.principal.id,
         },
         occurredAt: now,
+      });
+      await this.audit?.record(tx, ctx, {
+        action: 'sanction.cancelled',
+        entityType: 'SANCTION',
+        entityId: sanctionId,
+        before: { status: sanction.status },
+        after: { status: updated.status },
+        reason: req.reason,
+        permissionUsed: 'sanction.record',
       });
 
       return toSanctionDto(updated);
@@ -528,6 +549,19 @@ export class SanctionService {
         },
         occurredAt: now,
       });
+      await this.audit?.record(tx, ctx, {
+        action: 'disbursement.recorded',
+        entityType: 'DISBURSEMENT_TRANCHE',
+        entityId: trancheId,
+        after: {
+          sanctionId,
+          trancheNo: nextTrancheNo,
+          amount: req.amount,
+          disbursedOn: req.disbursedOn,
+          evidenceAttached: Boolean(req.evidenceDocumentId),
+        },
+        permissionUsed: 'disbursement.record',
+      });
 
       return {
         tranche: toTrancheDto(created),
@@ -634,6 +668,14 @@ export class SanctionService {
           },
           occurredAt: now,
         });
+        await this.audit?.record(tx, ctx, {
+          action: 'disbursement.verified',
+          entityType: 'DISBURSEMENT_TRANCHE',
+          entityId: trancheId,
+          before: { status: tranche.status, recordedBy: tranche.recorded_by },
+          after: { status: 'VERIFIED' },
+          permissionUsed: 'disbursement.verify',
+        });
 
         return toTrancheDto(updated);
       } else {
@@ -643,6 +685,14 @@ export class SanctionService {
           status: 'RETURNED',
           verification_comment: req.comment ?? null,
           updated_by: ctx.principal.id,
+        });
+        await this.audit?.record(tx, ctx, {
+          action: 'disbursement.returned',
+          entityType: 'DISBURSEMENT_TRANCHE',
+          entityId: trancheId,
+          before: { status: tranche.status },
+          after: { status: 'RETURNED' },
+          permissionUsed: 'disbursement.verify',
         });
 
         return toTrancheDto(updated);
@@ -678,6 +728,15 @@ export class SanctionService {
         exception_approval_id: exceptionApprovalId,
         verification_comment: `Exception approved by ${ctx.principal.id}: ${req.reason}`,
         updated_by: ctx.principal.id,
+      });
+      await this.audit?.record(tx, ctx, {
+        action: 'disbursement.exception_approved',
+        entityType: 'DISBURSEMENT_TRANCHE',
+        entityId: trancheId,
+        after: { exceptionApprovalId },
+        reason: req.reason,
+        approvalRef: exceptionApprovalId,
+        permissionUsed: 'disbursement.exception_approve',
       });
 
       return toTrancheDto(updated);
@@ -724,6 +783,15 @@ export class SanctionService {
         void_reason: req.reason,
         replaced_by_tranche_id: replacementDto ? replacementDto.id : null,
         updated_by: ctx.principal.id,
+      });
+      await this.audit?.record(tx, ctx, {
+        action: 'disbursement.voided',
+        entityType: 'DISBURSEMENT_TRANCHE',
+        entityId: trancheId,
+        before: { status: tranche.status },
+        after: { status: 'VOIDED', replacedByTrancheId: replacementDto ? replacementDto.id : null },
+        reason: req.reason,
+        permissionUsed: 'disbursement.record',
       });
 
       return {

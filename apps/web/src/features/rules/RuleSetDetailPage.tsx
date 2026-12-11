@@ -30,6 +30,7 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
+import { ruleErrorText } from './error-text';
 import { DataTable, PageHeader } from '../../ui';
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -47,6 +48,7 @@ import type {
   TestCaseResponse,
   VersionStatus,
 } from './types';
+import { TEST_CASE_STATUSES } from './types';
 import { NotSet } from '../../ui/NotSet';
 
 function getStatusColor(
@@ -96,7 +98,7 @@ export function RuleSetDetailPage() {
   const [tcOpen, setTcOpen] = useState(false);
   const [tcName, setTcName] = useState('');
   const [tcInputJson, setTcInputJson] = useState('{\n  \n}');
-  const [tcExpectedStatus, setTcExpectedStatus] = useState<'MATCHED' | 'NO_MATCH' | 'ERROR'>('MATCHED');
+  const [tcExpectedStatus, setTcExpectedStatus] = useState<TestCaseResponse['expectedStatus']>('OK');
   const [tcExpectedOutputJson, setTcExpectedOutputJson] = useState('{\n  \n}');
   const [tcSubmitting, setTcSubmitting] = useState(false);
   const [tcError, setTcError] = useState<string | null>(null);
@@ -138,7 +140,7 @@ export function RuleSetDetailPage() {
       setDraftOpen(false);
       navigate(`/rules/versions/${created.id}`);
     } catch (err) {
-      setDraftError(err instanceof Error ? err.message : 'Failed to create draft version');
+      setDraftError(ruleErrorText(err));
     } finally {
       setDraftSubmitting(false);
     }
@@ -167,7 +169,7 @@ export function RuleSetDetailPage() {
       setTcOpen(false);
       loadData();
     } catch (err) {
-      setTcError(err instanceof Error ? err.message : 'Failed to create test case');
+      setTcError(ruleErrorText(err));
     } finally {
       setTcSubmitting(false);
     }
@@ -516,11 +518,13 @@ export function RuleSetDetailPage() {
                 labelId="expected-status-label"
                 value={tcExpectedStatus}
                 label="Expected Status"
-                onChange={(e) => setTcExpectedStatus(e.target.value as 'MATCHED' | 'NO_MATCH' | 'ERROR')}
+                onChange={(e) => setTcExpectedStatus(e.target.value as TestCaseResponse['expectedStatus'])}
               >
-                <MenuItem value="MATCHED">MATCHED</MenuItem>
-                <MenuItem value="NO_MATCH">NO_MATCH</MenuItem>
-                <MenuItem value="ERROR">ERROR</MenuItem>
+                {TEST_CASE_STATUSES.map((s) => (
+                  <MenuItem key={s.value} value={s.value}>
+                    {s.label}
+                  </MenuItem>
+                ))}
               </Select>
             </FormControl>
             <TextField

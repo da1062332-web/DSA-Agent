@@ -1,6 +1,24 @@
 // packages/contracts/src/rules.ts — owner: Developer 2 & 6 (Module 23: Business Rule Engine)
 import { z } from 'zod';
 import { IdSchema } from './ids';
+import { freeTextNoS3 } from './s3-text';
+
+// Free text on a rule request never carries identity or account numbers (freeTextNoS3). Request schemas only: stored rules still parse.
+const noS3 = (s: string) => !freeTextNoS3(s);
+const NO_S3 = 'must not contain identity or account numbers';
+
+// Rule outputs, condition values and test or simulation facts are JSON, so every key and string inside them is checked. Record ids and decimal money amounts are
+// left out first: a ULID can look like a PAN by chance, and a large amount like an account number. Numbers are never free text.
+const RECORD_ID = /\b[a-z]{2,6}_[0-9A-HJKMNP-TV-Z]{26}\b/g;
+const DECIMAL_AMOUNT = /^-?\d+\.\d{1,2}$/;
+function jsonHasS3(value: unknown): boolean {
+  if (typeof value === 'string') {
+    return !DECIMAL_AMOUNT.test(value) && !noS3(value.replace(RECORD_ID, ' '));
+  }
+  if (value === null || typeof value !== 'object') return false;
+  return Object.entries(value).some(([key, item]) => jsonHasS3(key) || jsonHasS3(item));
+}
+const jsonNoS3 = (value: unknown) => !jsonHasS3(value);
 
 export const DECISION_KEYS = [
   'DK-lead.duplicate',
@@ -125,8 +143,8 @@ export const CreateRuleSetRequestSchema = z
     decisionKey: z.enum(DECISION_KEYS),
     scopeType: z.enum(RULE_SCOPE_TYPES).default('TENANT_DEFAULT'),
     scopeRef: z.string().nullable().optional(),
-    name: z.string().min(1, 'Rule set name is required').max(100),
-    description: z.string().max(500).optional(),
+    name: z.string().min(1, 'Rule set name is required').max(100).refine(noS3, NO_S3),
+    description: z.string().max(500).refine(noS3, NO_S3).optional(),
   })
   .refine((data) => (data.scopeType === 'TENANT_DEFAULT' ? !data.scopeRef : !!data.scopeRef), {
     message: 'scopeRef must be null if and only if scopeType is TENANT_DEFAULT',
@@ -178,18 +196,32 @@ export type RuleSetListResponse = z.infer<typeof RuleSetListResponseSchema>;
 // Rule Set Version Schemas
 export const CreateRuleSetVersionRequestSchema = z.object({
   cloneFromVersionId: z.string().optional(),
-  changeReason: z.string().max(500).optional(),
+  changeReason: z.string().max(500).refine(noS3, NO_S3).optional(),
   hitPolicy: z.enum(HIT_POLICIES).default('FIRST'),
   aggregator: z.enum(AGGREGATORS).optional(),
 });
 export type CreateRuleSetVersionRequest = z.infer<typeof CreateRuleSetVersionRequestSchema>;
 
 export const UpdateRuleSetVersionRequestSchema = z.object({
-  definition: RuleSetDefinitionSchema,
+  definition: RuleSetDefinitionSchema.superRefine((definition, ctx) => {
+    const refuse = (path: (string | number)[]) => ctx.addIssue({ code: 'custom', path, message: NO_S3 });
+    definition.rules.forEach((rule, index) => {
+      for (const key of ['name', 'description', 'explanation'] as const) {
+        if (!noS3(rule[key] ?? '')) refuse(['rules', index, key]);
+      }
+      if (!noS3(rule.uid)) refuse(['rules', index, 'uid']);
+      if (!jsonNoS3(rule.output)) refuse(['rules', index, 'output']);
+      rule.conditions.forEach((condition, at) => {
+        if (!noS3(condition.field)) refuse(['rules', index, 'conditions', at, 'field']);
+        if (!jsonNoS3(condition.value)) refuse(['rules', index, 'conditions', at, 'value']);
+      });
+    });
+    if (!jsonNoS3(definition.defaultOutput)) refuse(['defaultOutput']);
+  }),
   hitPolicy: z.enum(HIT_POLICIES).optional(),
   aggregator: z.enum(AGGREGATORS).optional(),
-  defaultOutput: z.record(z.string(), z.unknown()).nullable().optional(),
-  changeReason: z.string().max(500).optional(),
+  defaultOutput: z.record(z.string(), z.unknown()).refine(jsonNoS3, NO_S3).nullable().optional(),
+  changeReason: z.string().max(500).refine(noS3, NO_S3).optional(),
 });
 export type UpdateRuleSetVersionRequest = z.infer<typeof UpdateRuleSetVersionRequestSchema>;
 
@@ -253,7 +285,7 @@ export type ValidationReportResponse = z.infer<typeof ValidationReportResponseSc
 
 // Simulation Schemas
 export const CreateSimulationRequestSchema = z.object({
-  facts: z.record(z.string(), z.unknown()),
+  facts: z.record(z.string(), z.unknown()).refine(jsonNoS3, NO_S3),
   scope: z
     .object({
       branchId: z.string().optional(),
@@ -333,21 +365,21 @@ export type ImpactAnalysisResponse = z.infer<typeof ImpactAnalysisResponseSchema
 
 // Test Cases Schemas
 export const CreateTestCaseRequestSchema = z.object({
-  name: z.string().min(1, 'Test case name is required').max(100),
+  name: z.string().min(1, 'Test case name is required').max(100).refine(noS3, NO_S3),
   evaluationTime: z.string().datetime().optional(),
-  scope: z.record(z.string(), z.unknown()).default({}),
-  input: z.record(z.string(), z.unknown()),
+  scope: z.record(z.string(), z.unknown()).refine(jsonNoS3, NO_S3).default({}),
+  input: z.record(z.string(), z.unknown()).refine(jsonNoS3, NO_S3),
   expectedStatus: z.enum(['OK', 'NO_MATCH', 'UNKNOWN']).default('OK'),
-  expectedOutput: z.record(z.string(), z.unknown()),
+  expectedOutput: z.record(z.string(), z.unknown()).refine(jsonNoS3, NO_S3),
   active: z.boolean().default(true),
 });
 export type CreateTestCaseRequest = z.infer<typeof CreateTestCaseRequestSchema>;
 
 export const UpdateTestCaseRequestSchema = z.object({
-  name: z.string().min(1).max(100).optional(),
-  input: z.record(z.string(), z.unknown()).optional(),
+  name: z.string().min(1).max(100).refine(noS3, NO_S3).optional(),
+  input: z.record(z.string(), z.unknown()).refine(jsonNoS3, NO_S3).optional(),
   expectedStatus: z.enum(['OK', 'NO_MATCH', 'UNKNOWN']).optional(),
-  expectedOutput: z.record(z.string(), z.unknown()).optional(),
+  expectedOutput: z.record(z.string(), z.unknown()).refine(jsonNoS3, NO_S3).optional(),
   active: z.boolean().optional(),
 });
 export type UpdateTestCaseRequest = z.infer<typeof UpdateTestCaseRequestSchema>;
@@ -373,14 +405,14 @@ export type TestCaseResponse = z.infer<typeof TestCaseResponseSchema>;
 
 // Lifecycle Transition Schemas
 export const SubmitVersionRequestSchema = z.object({
-  changeReason: z.string().min(3, 'changeReason must be at least 3 characters').max(500),
+  changeReason: z.string().min(3, 'changeReason must be at least 3 characters').max(500).refine(noS3, NO_S3),
 });
 export type SubmitVersionRequest = z.infer<typeof SubmitVersionRequestSchema>;
 
 export const ReviewVersionRequestSchema = z.object({
   seat: z.enum(APPROVAL_SEATS).default('RULE_APPROVER'),
   action: z.enum(APPROVAL_ACTIONS),
-  comment: z.string().min(3, 'Comment must be between 3 and 2000 characters').max(2000),
+  comment: z.string().min(3, 'Comment must be between 3 and 2000 characters').max(2000).refine(noS3, NO_S3),
   reviewedContentHash: z.string().regex(/^sha256:[0-9a-f]{64}$/, 'Valid sha256 content hash required'),
 });
 export type ReviewVersionRequest = z.infer<typeof ReviewVersionRequestSchema>;
@@ -388,28 +420,28 @@ export type ReviewVersionRequest = z.infer<typeof ReviewVersionRequestSchema>;
 export const PublishVersionRequestSchema = z.object({
   effectiveFrom: z.string().datetime().optional(),
   effectiveTo: z.string().datetime().optional(),
-  reason: z.string().min(3, 'Publish reason required').max(500),
+  reason: z.string().min(3, 'Publish reason required').max(500).refine(noS3, NO_S3),
 });
 export type PublishVersionRequest = z.infer<typeof PublishVersionRequestSchema>;
 
 export const SuspendVersionRequestSchema = z.object({
-  suspendReason: z.string().min(3, 'Suspend reason is required').max(500),
+  suspendReason: z.string().min(3, 'Suspend reason is required').max(500).refine(noS3, NO_S3),
 });
 export type SuspendVersionRequest = z.infer<typeof SuspendVersionRequestSchema>;
 
 export const ReinstateVersionRequestSchema = z.object({
-  reason: z.string().min(3, 'Reinstate reason is required').max(500),
+  reason: z.string().min(3, 'Reinstate reason is required').max(500).refine(noS3, NO_S3),
 });
 export type ReinstateVersionRequest = z.infer<typeof ReinstateVersionRequestSchema>;
 
 export const RetireVersionRequestSchema = z.object({
-  reason: z.string().min(3, 'Retire reason is required').max(500),
+  reason: z.string().min(3, 'Retire reason is required').max(500).refine(noS3, NO_S3),
 });
 export type RetireVersionRequest = z.infer<typeof RetireVersionRequestSchema>;
 
 export const RollbackRequestSchema = z.object({
   targetVersionId: z.string().min(1, 'Target version ID required'),
-  reason: z.string().min(3, 'Rollback reason required').max(500),
+  reason: z.string().min(3, 'Rollback reason required').max(500).refine(noS3, NO_S3),
 });
 export type RollbackRequest = z.infer<typeof RollbackRequestSchema>;
 

@@ -44,7 +44,7 @@ function handleZodError(err: ZodError): never {
 
 export function createRouter(deps: ApiDeps): Router {
   const repo = (deps.sanctionRepository as SanctionRepository) ?? new SqlSanctionRepository();
-  const service = new SanctionService(repo, deps.txRunner, deps.applicationPort);
+  const service = new SanctionService(repo, deps.txRunner, deps.applicationPort, deps.audit);
 
   const router = Router();
 
@@ -67,6 +67,8 @@ export function createRouter(deps: ApiDeps): Router {
     try {
       const ctx = getRequestContext(req);
       const lenderCaseId = getParamId(req);
+      // Permission before the body (role test 2026-12-09, O-07): a role without it gets 403, not a 422 that describes the schema.
+      deps.authz.requirePermission(ctx, 'sanction.record');
 
       let body: any;
       try {
@@ -166,6 +168,8 @@ export function createRouter(deps: ApiDeps): Router {
     try {
       const ctx = getRequestContext(req);
       const sanctionId = getParamId(req);
+      // Permission before the body (role test 2026-12-09, O-07): a role without it gets 403, not a 422 that describes the schema.
+      deps.authz.requirePermission(ctx, 'disbursement.record');
 
       let body: any;
       try {
