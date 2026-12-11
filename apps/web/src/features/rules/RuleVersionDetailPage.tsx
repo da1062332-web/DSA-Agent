@@ -209,7 +209,7 @@ export function RuleVersionDetailPage() {
       const res = await simulateRuleSetVersion(version.id, { facts });
       setSimResult((res as any)?.data ?? res);
     } catch (err) {
-      setSimError(err instanceof Error ? err.message : 'Simulation failed');
+      setSimError(ruleErrorText(err));
     } finally {
       setSimRunning(false);
     }

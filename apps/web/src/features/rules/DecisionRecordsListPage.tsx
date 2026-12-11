@@ -159,7 +159,7 @@ export function DecisionRecordsListPage() {
         backTo="/rules"
       />
 
-      <StatCardGrid columns={{ xs: 1, sm: 3, md: 3 }} sx={{ mb: 3 }}>
+      <StatCardGrid columns={{ xs: 12, sm: 4, md: 4 }} sx={{ mb: 3 }}>
         <StatCard title="Total Evaluated" value={records.length} subtext="Captured decision runs" />
         <StatCard
           title="Successful Matches"

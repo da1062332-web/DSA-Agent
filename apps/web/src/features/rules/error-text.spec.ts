@@ -18,6 +18,12 @@ describe('Rule screen error text', () => {
       'definition.rules.0.output',
       'definition.rules.0.conditions.0.value',
       'definition.defaultOutput',
+      'definition.rules.0.uid',
+      'definition.rules.0.conditions.0.field',
+      'input',
+      'expectedOutput',
+      'scope',
+      'facts',
     ]) {
       expect(ruleErrorText(refused(field))).toBe(
         'Leave out PAN, Aadhaar, account numbers and dates of birth.',

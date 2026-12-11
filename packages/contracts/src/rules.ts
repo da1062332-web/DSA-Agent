@@ -7,7 +7,7 @@ import { freeTextNoS3 } from './s3-text';
 const noS3 = (s: string) => !freeTextNoS3(s);
 const NO_S3 = 'must not contain identity or account numbers';
 
-// Rule outputs and condition values are JSON, so every key and string inside them is checked. Record ids and decimal money amounts are
+// Rule outputs, condition values and test or simulation facts are JSON, so every key and string inside them is checked. Record ids and decimal money amounts are
 // left out first: a ULID can look like a PAN by chance, and a large amount like an account number. Numbers are never free text.
 const RECORD_ID = /\b[a-z]{2,6}_[0-9A-HJKMNP-TV-Z]{26}\b/g;
 const DECIMAL_AMOUNT = /^-?\d+\.\d{1,2}$/;
@@ -209,8 +209,10 @@ export const UpdateRuleSetVersionRequestSchema = z.object({
       for (const key of ['name', 'description', 'explanation'] as const) {
         if (!noS3(rule[key] ?? '')) refuse(['rules', index, key]);
       }
+      if (!noS3(rule.uid)) refuse(['rules', index, 'uid']);
       if (!jsonNoS3(rule.output)) refuse(['rules', index, 'output']);
       rule.conditions.forEach((condition, at) => {
+        if (!noS3(condition.field)) refuse(['rules', index, 'conditions', at, 'field']);
         if (!jsonNoS3(condition.value)) refuse(['rules', index, 'conditions', at, 'value']);
       });
     });
@@ -283,7 +285,7 @@ export type ValidationReportResponse = z.infer<typeof ValidationReportResponseSc
 
 // Simulation Schemas
 export const CreateSimulationRequestSchema = z.object({
-  facts: z.record(z.string(), z.unknown()),
+  facts: z.record(z.string(), z.unknown()).refine(jsonNoS3, NO_S3),
   scope: z
     .object({
       branchId: z.string().optional(),
@@ -365,19 +367,19 @@ export type ImpactAnalysisResponse = z.infer<typeof ImpactAnalysisResponseSchema
 export const CreateTestCaseRequestSchema = z.object({
   name: z.string().min(1, 'Test case name is required').max(100).refine(noS3, NO_S3),
   evaluationTime: z.string().datetime().optional(),
-  scope: z.record(z.string(), z.unknown()).default({}),
-  input: z.record(z.string(), z.unknown()),
+  scope: z.record(z.string(), z.unknown()).refine(jsonNoS3, NO_S3).default({}),
+  input: z.record(z.string(), z.unknown()).refine(jsonNoS3, NO_S3),
   expectedStatus: z.enum(['OK', 'NO_MATCH', 'UNKNOWN']).default('OK'),
-  expectedOutput: z.record(z.string(), z.unknown()),
+  expectedOutput: z.record(z.string(), z.unknown()).refine(jsonNoS3, NO_S3),
   active: z.boolean().default(true),
 });
 export type CreateTestCaseRequest = z.infer<typeof CreateTestCaseRequestSchema>;
 
 export const UpdateTestCaseRequestSchema = z.object({
   name: z.string().min(1).max(100).refine(noS3, NO_S3).optional(),
-  input: z.record(z.string(), z.unknown()).optional(),
+  input: z.record(z.string(), z.unknown()).refine(jsonNoS3, NO_S3).optional(),
   expectedStatus: z.enum(['OK', 'NO_MATCH', 'UNKNOWN']).optional(),
-  expectedOutput: z.record(z.string(), z.unknown()).optional(),
+  expectedOutput: z.record(z.string(), z.unknown()).refine(jsonNoS3, NO_S3).optional(),
   active: z.boolean().optional(),
 });
 export type UpdateTestCaseRequest = z.infer<typeof UpdateTestCaseRequestSchema>;

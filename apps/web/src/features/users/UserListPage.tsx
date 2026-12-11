@@ -317,7 +317,7 @@ export function UserListPage() {
 
       {/* Metrics Row */}
       {/* USR-01 (manual test report 2026-12-02): an invited user was counted in the total but in no card, so the cards did not add up. */}
-      <StatCardGrid columns={{ xs: 1, sm: 2, md: 4 }} sx={{ mb: 3 }}>
+      <StatCardGrid columns={{ xs: 12, sm: 6, md: 3 }} sx={{ mb: 3 }}>
         <StatCard title="Total Users" value={users.length} subtext="Total directory headcount" />
         <StatCard
           title="Active Users"

@@ -3,7 +3,7 @@ import { ApiError, errorText } from '../../api/client';
 
 // The fields freeTextNoS3 guards on rule requests (packages/contracts/src/rules.ts). The API reports its refusal as CUSTOM.
 const FREE_TEXT_FIELD =
-  /(?:^|\.)(?:name|description|explanation|changeReason|comment|reason|suspendReason|output|defaultOutput|value)$/;
+  /(?:^|\.)(?:name|description|explanation|changeReason|comment|reason|suspendReason|output|defaultOutput|value|uid|field|input|expectedOutput|scope|facts)$/;
 
 export function ruleErrorText(err: unknown): string {
   if (

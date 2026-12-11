@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   CreateRuleSetRequestSchema,
   CreateRuleSetVersionRequestSchema,
+  CreateSimulationRequestSchema,
   CreateTestCaseRequestSchema,
   PublishVersionRequestSchema,
   ReinstateVersionRequestSchema,
@@ -100,5 +101,46 @@ describe('Rule definitions — text inside outputs and condition values', () => 
     expect(save(withValue([id, 'br_mumbai']))).toBe(true);
     expect(save(withOutput({ cap: { amount: '300000000.00', currency: 'INR' } }))).toBe(true);
     expect(save(withValue(300000000))).toBe(true);
+  });
+});
+
+describe('Rule requests — identifiers and test case JSON', () => {
+  const save = (extra: Record<string, unknown>) =>
+    UpdateRuleSetVersionRequestSchema.safeParse({ definition: definition(extra) }).success;
+  const testCase = (extra: Record<string, unknown>) =>
+    CreateTestCaseRequestSchema.safeParse({
+      name: 'case',
+      input: {},
+      expectedOutput: {},
+      ...extra,
+    }).success;
+
+  it('TEST-RULE-S3-005 refuses S3 data in a rule UID or a condition field name', () => {
+    expect(save({ uid: 'RUL-ABCDE1234F' })).toBe(false);
+    expect(save({ conditions: [{ field: 'lead.ABCDE1234F', operator: '==', value: 'x' }] })).toBe(false);
+    expect(save({ uid: 'RUL-LEAD-ASSIGN-01' })).toBe(true);
+  });
+
+  it('TEST-RULE-S3-006 refuses S3 data in test case input, expected output and scope', () => {
+    for (const key of ['input', 'expectedOutput', 'scope']) {
+      expect(testCase({ [key]: { note: PAN } })).toBe(false);
+    }
+    for (const key of ['input', 'expectedOutput']) {
+      expect(UpdateTestCaseRequestSchema.safeParse({ [key]: { n: [AADHAAR] } }).success).toBe(false);
+    }
+    const id = 'br_01ABCDE1234F00000000000000';
+    expect(testCase({ input: { lead: { branch_id: id, amount: '300000000.00' } } })).toBe(true);
+  });
+});
+
+// The facts a person types into the simulator are stored with the run (rule_simulation.params).
+describe('Rule simulations — typed facts', () => {
+  const run = (facts: Record<string, unknown>) => CreateSimulationRequestSchema.safeParse({ facts }).success;
+
+  it('TEST-RULE-S3-007 refuses S3 data in simulation facts and accepts ordinary ones', () => {
+    expect(run({ note: PAN })).toBe(false);
+    expect(run({ lead: { notes: ['ok', AADHAAR] } })).toBe(false);
+    const id = 'br_01ABCDE1234F00000000000000';
+    expect(run({ lead: { branch_id: id, amount: '300000000.00', income: 85000 } })).toBe(true);
   });
 });
