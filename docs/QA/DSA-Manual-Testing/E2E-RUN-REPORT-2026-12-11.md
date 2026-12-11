@@ -71,8 +71,8 @@ Every control tested held:
 
 ## Notes for the tester
 
-- The Aadhaar item holds a file **adhar.jpg** uploaded during the run, not by the automation. I accepted it without opening it. Please confirm it is a sample image. If it shows a real person's card, delete that version.
-- The duplicate test lead (lead_01M9HVW90E9FQXCWZ6YVCSZ1DG) is still open. A Branch manager can archive it.
+- The Aadhaar item holds **adhar.jpg**, uploaded by the tester during the run. The tester confirmed on 11 Dec that it is a sample image.
+- The duplicate test lead (lead_01M9HVW90E9FQXCWZ6YVCSZ1DG) was archived by the tester on 11 Dec.
 - The bank-statement document ID was used as tranche evidence, because no bank-advice slot exists.
 - Nothing was committed or pushed. No roles, permissions or plans were changed. No exception was approved.
 
