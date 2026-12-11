@@ -852,8 +852,9 @@ function registerPartyAndDocumentPaths(registry: OpenAPIRegistry, tag: string[])
       'The latest bank-statement analysis of the application (bank_analysis.read). Money as { amount, currency }; only the last four account digits',
     responses: {
       200: { description: 'The analysis', content: json(BankAnalysisSchema) },
+      204: { description: 'The application is in the caller scope and has no analysis yet (no body)' },
       403: { description: 'FORBIDDEN' },
-      404: { description: 'NOT_FOUND (no analysis, another tenant or outside the caller scope)' },
+      404: { description: 'NOT_FOUND (another tenant or outside the caller scope)' },
     },
   });
 
@@ -890,8 +891,9 @@ function registerPartyAndDocumentPaths(registry: OpenAPIRegistry, tag: string[])
       'The latest Account Aggregator request of the application (bank_analysis.read): status and dates only. A request whose time is up reads as EXPIRED',
     responses: {
       200: { description: 'The request', content: json(AaConsentRequestSchema) },
+      204: { description: 'The application is in the caller scope and has no request yet (no body)' },
       403: { description: 'FORBIDDEN' },
-      404: { description: 'NOT_FOUND (no request, another tenant or outside the caller scope)' },
+      404: { description: 'NOT_FOUND (another tenant or outside the caller scope)' },
     },
   });
 

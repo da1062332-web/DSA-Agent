@@ -232,9 +232,12 @@ export function registerBankAnalysisRoutes(router: Router, deps: ApiDeps): void 
       const r = await sql<Row>`
         select * from bank_statement_analysis where application_id = ${String(app.rows[0].id)}
          order by created_at desc, id desc limit 1`.execute(tx);
-      if (!r.rows[0]) throw AppError.of('NOT_FOUND', 'No bank-statement analysis on this application.');
+      // An application the caller may see that has no analysis yet is 204, not 404: nothing is missing, there is just nothing to show.
+      // An unknown, other-tenant or out-of-scope application is still 404 above, so the answer does not reveal who owns an id.
+      if (!r.rows[0]) return null;
       return toBankAnalysis(r.rows[0]);
     });
+    if (!body) return res.status(204).end();
     res.set('ETag', `"${body.lockVersion}"`);
     res.json(body);
   });

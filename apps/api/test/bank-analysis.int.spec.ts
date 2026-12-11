@@ -521,8 +521,12 @@ describe('P4-15 TEST-BANK-INT bank-statement analysis API', () => {
   });
 
   it('TEST-BANK-INT-17 row-level security: tenant B sees no analysis of tenant A through the API role', async () => {
+    // Tenant B's own application has no analysis: 204 (nothing to show). Tenant A's application is not B's to see: 404.
+    const none = await request(env.appAs(env.B, READ)).get(`/v1/applications/${APP_B}/bank-analyses/latest`);
+    expect(none.status).toBe(204);
+    expect(none.body).toEqual({});
     expect(
-      (await request(env.appAs(env.B, READ)).get(`/v1/applications/${APP_B}/bank-analyses/latest`)).status,
+      (await request(env.appAs(env.B, READ)).get(`/v1/applications/${APP_A}/bank-analyses/latest`)).status,
     ).toBe(404);
     const ids = await env.deps.txRunner.withTenantTx(serviceCtx(B), async (tx) => {
       const { sql } = await import('kysely');

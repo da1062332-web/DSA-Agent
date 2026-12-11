@@ -208,6 +208,17 @@ describe('F-08 TEST-AA-INT Account Aggregator consent', () => {
     expect(res.body.error.details[0].issue).toBe('NO_MOBILE');
   });
 
+  it('TEST-AA-INT-05a an application with no request yet reads as 204 with no body; an unknown application is still 404', async () => {
+    const none = await request(env.appAs(env.A, BOTH)).get(
+      `/v1/applications/${APP_NO_MOBILE}/aa-consents/latest`,
+    );
+    expect(none.status).toBe(204);
+    expect(none.body).toEqual({});
+    expect(
+      (await request(env.appAs(env.A, BOTH)).get(`/v1/applications/app_nope/aa-consents/latest`)).status,
+    ).toBe(404);
+  });
+
   it('TEST-AA-INT-05 a retryable provider error is 503, stores nothing, and leaves the key usable', async () => {
     await setProvider({ simulateError: 'TIMEOUT' });
     const k = key('retry');

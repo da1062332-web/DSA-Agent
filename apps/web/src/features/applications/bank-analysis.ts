@@ -12,11 +12,13 @@ import { ApiError, apiFetch } from '../../api/client';
 
 export type { AaConsentRequest, BankAnalysis };
 
-/** The latest analysis of the application, or null when there is none yet (the API answers 404 for both "none" and "not yours"). */
+/** The latest analysis of the application, or null when there is none yet (the API answers 204; 404 means "not yours" and also reads as none). */
 export async function fetchLatestBankAnalysis(applicationId: string): Promise<BankAnalysis | null> {
   try {
-    return await apiFetch<BankAnalysis>(
-      `/v1/applications/${encodeURIComponent(applicationId)}/bank-analyses/latest`,
+    return (
+      (await apiFetch<BankAnalysis | undefined>(
+        `/v1/applications/${encodeURIComponent(applicationId)}/bank-analyses/latest`,
+      )) ?? null
     );
   } catch (err) {
     if (err instanceof ApiError && err.httpStatus === 404) return null;
@@ -128,11 +130,13 @@ export function bankConsentState(
 
 // ---- F-08 Account Aggregator request (owner Vaibhav, built by Bhushan) ----
 
-/** The latest Account Aggregator request of the application, or null when there is none (404 also means "not yours"). */
+/** The latest Account Aggregator request of the application, or null when there is none (204; 404 means "not yours" and also reads as none). */
 export async function fetchLatestAaConsent(applicationId: string): Promise<AaConsentRequest | null> {
   try {
-    return await apiFetch<AaConsentRequest>(
-      `/v1/applications/${encodeURIComponent(applicationId)}/aa-consents/latest`,
+    return (
+      (await apiFetch<AaConsentRequest | undefined>(
+        `/v1/applications/${encodeURIComponent(applicationId)}/aa-consents/latest`,
+      )) ?? null
     );
   } catch (err) {
     if (err instanceof ApiError && err.httpStatus === 404) return null;

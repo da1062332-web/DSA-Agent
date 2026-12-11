@@ -42259,10 +42259,12 @@ paths:
                   - completedAt
                   - createdAt
                   - lockVersion
+        "204":
+          description: The application is in the caller scope and has no analysis yet (no body)
         "403":
           description: FORBIDDEN
         "404":
-          description: NOT_FOUND (no analysis, another tenant or outside the caller scope)
+          description: NOT_FOUND (another tenant or outside the caller scope)
   /v1/applications/{id}/aa-consents:
     post:
       tags: *a5
@@ -42410,10 +42412,12 @@ paths:
                   - fetchedAt
                   - createdAt
                   - lockVersion
+        "204":
+          description: The application is in the caller scope and has no request yet (no body)
         "403":
           description: FORBIDDEN
         "404":
-          description: NOT_FOUND (no request, another tenant or outside the caller scope)
+          description: NOT_FOUND (another tenant or outside the caller scope)
   /v1/applications/{id}/status-link:
     post:
       tags: *a5
