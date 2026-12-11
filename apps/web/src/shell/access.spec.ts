@@ -541,4 +541,50 @@ describe('sidebar: items that are not for the DSA owner', () => {
     expect(lenders('ROLE-LOAN-OPS')).toContain('Lenders');
     expect(lenders('ROLE-POLICY-MGR')).toContain('Lenders');
   });
+
+  it('TEST-ACC-OWN-03 the Owner menu leaves out only the checker screens, they stay searchable, and the staff roles keep theirs', () => {
+    const everything = () => true;
+    const owner = NAMES(visibleGroups(true, everything, false, false, [], ['ROLE-ORG-OWNER']));
+    for (const kept of [
+      'Home',
+      'Tasks',
+      'Approvals',
+      'Leads',
+      'Customers',
+      'Applications',
+      'Lender cases',
+      'Sanction and disbursement',
+      'Commission',
+      'Payouts',
+      'Staff incentives',
+      'Performance Dashboard',
+      'Reports & Catalogue',
+      'Lender emails',
+      'Support desk',
+      'Invoices',
+      'Reconciliation',
+      'Connectors',
+      'Workforce',
+      'Targets',
+      'Leaderboard',
+      'Customer feedback',
+    ])
+      expect(owner, kept).toContain(kept);
+    for (const left of ['Activity', 'Documents', 'Verification', 'Verification workbench'])
+      expect(owner, left).not.toContain(left);
+    // Left out of the menu, not closed: the search and the route guard still follow the permission.
+    const found = getSearchableItems(true, everything, false, false, []).map((i) => i.label);
+    for (const label of ['Activity', 'Documents', 'Verification']) expect(found, label).toContain(label);
+    for (const to of ['/activities', '/documents', '/verifications'])
+      expect(routeAllowed(to, everything, false, []), to).toBe(true);
+    // The staff roles that do this work keep their screens.
+    const keeps = (role: string, code: string, label: string) =>
+      expect(
+        NAMES(visibleGroups(false, (c) => c === code, false, false, [], [role])),
+        `${role} ${label}`,
+      ).toContain(label);
+    keeps('ROLE-LOAN-OPS', 'document.view', 'Documents');
+    keeps('ROLE-LOAN-OPS', 'lender_case.update_status', 'Lender emails');
+    keeps('ROLE-BRANCH-MGR', 'attendance.read', 'Workforce');
+  });
 });

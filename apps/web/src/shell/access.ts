@@ -69,6 +69,8 @@ const OWNER_ONLY = ['ROLE-ORG-OWNER'];
 /** A Relationship manager works leads, customers and applications: no calling queue and no partner screens in the menu. */
 const NOT_FOR_OWNER_OR_RM = ['ROLE-ORG-OWNER', 'ROLE-RM'];
 const NOT_FOR_RM = ['ROLE-RM'];
+// The Owner's menu leaves out only the screens that are a checker's own work: the activity log, the document workbench and the two
+// verification screens. They stay one search away: the menu search and the route guard follow the permission, not this list.
 /** Field visits are an RM's and a manager's planned visits; a Telecaller works the phone and has none. */
 const NOT_FOR_OWNER_OR_TELECALLER = ['ROLE-ORG-OWNER', 'ROLE-SALES-EXEC'];
 
@@ -83,7 +85,7 @@ export const NAV_GROUPS: NavGroup[] = [
         to: '/approvals',
         anyOf: ['config.manage', 'commission.plan.approve', 'payout.approve'],
       },
-      { label: 'Activity', to: '/activities', anyOf: opens('activity.read') },
+      { label: 'Activity', to: '/activities', anyOf: opens('activity.read'), notForRoles: OWNER_ONLY },
       // F-06 (Bhushan): the RM's planned visits for the day, and the team's planned against done for a manager.
       {
         label: 'Field visits',
@@ -102,7 +104,11 @@ export const NAV_GROUPS: NavGroup[] = [
         anyOf: ['support_ticket.create', 'support_ticket.manage'],
         notForRoles: OWNER_ONLY,
       },
-      { label: 'Support desk', to: '/support-desk', anyOf: ['support_ticket.manage'] },
+      {
+        label: 'Support desk',
+        to: '/support-desk',
+        anyOf: ['support_ticket.manage'],
+      },
     ],
   },
   {
@@ -131,6 +137,7 @@ export const NAV_GROUPS: NavGroup[] = [
         label: 'Documents',
         to: '/documents',
         anyOf: ['document.view', 'document.download', 'document.review', 'document.waive'],
+        notForRoles: OWNER_ONLY,
       },
       {
         label: 'Document sharing',
@@ -153,6 +160,7 @@ export const NAV_GROUPS: NavGroup[] = [
           'audit.read',
         ],
         module: 'MOD-VER',
+        notForRoles: OWNER_ONLY,
       },
       {
         // The workbench lists the requests (verification.read) and records the checks (verification.perform): it needs both.
@@ -160,6 +168,7 @@ export const NAV_GROUPS: NavGroup[] = [
         to: '/verifications/workbench',
         allOf: ['verification.read', 'verification.perform'],
         module: 'MOD-VER',
+        notForRoles: OWNER_ONLY,
       },
       { label: 'Lender cases', to: '/lender-cases', anyOf: opens('lender_case.read') },
       // F-05: lender emails read against each lender's rules; the ones not applied automatically wait here for review.
@@ -189,7 +198,12 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { label: 'Commission', to: '/commission', anyOf: opens('commission.view'), module: 'MOD-COM' },
       { label: 'Payouts', to: '/payouts', anyOf: opens('payout.view'), module: 'MOD-PAY' },
-      { label: 'Invoices', to: '/invoices', anyOf: opens('invoice.view'), module: 'MOD-INV' },
+      {
+        label: 'Invoices',
+        to: '/invoices',
+        anyOf: opens('invoice.view'),
+        module: 'MOD-INV',
+      },
       // F-04: plans, the monthly runs, approval and the payroll file (incentive.read for a branch manager's own branch lines).
       {
         label: 'Staff incentives',
@@ -227,7 +241,12 @@ export const NAV_GROUPS: NavGroup[] = [
         anyOf: opens('performance.read'),
         module: 'MOD-RPT',
       },
-      { label: 'Targets', to: '/targets', anyOf: opens('target.read'), module: 'MOD-PERF' },
+      {
+        label: 'Targets',
+        to: '/targets',
+        anyOf: opens('target.read'),
+        module: 'MOD-PERF',
+      },
       {
         label: 'Leaderboard',
         to: '/performance/leaderboard',
