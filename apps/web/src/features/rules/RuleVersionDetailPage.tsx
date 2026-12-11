@@ -26,6 +26,7 @@ import {
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Can } from '../../shell/Can';
+import { ruleErrorText } from './error-text';
 import { useMe } from '../../api/useMe';
 import { PageHeader } from '../../ui';
 import { UserName } from '../../shell/display';
@@ -172,7 +173,7 @@ export function RuleVersionDetailPage() {
       setValidationReport(null); // invalidates stale validation
       setSuccessMsg('Draft definition updated successfully.');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to save draft');
+      setError(ruleErrorText(err));
     } finally {
       setSavingDraft(false);
     }
@@ -225,7 +226,7 @@ export function RuleVersionDetailPage() {
       loadVersion();
       setSuccessMsg('Version successfully submitted for review.');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Submit failed');
+      setError(ruleErrorText(err));
     } finally {
       setActionLoading(false);
     }
@@ -247,7 +248,7 @@ export function RuleVersionDetailPage() {
       loadVersion();
       setSuccessMsg(`Version review completed: ${reviewAction}.`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Review action failed');
+      setError(ruleErrorText(err));
     } finally {
       setActionLoading(false);
     }
@@ -267,7 +268,7 @@ export function RuleVersionDetailPage() {
       loadVersion();
       setSuccessMsg('Version published to ACTIVE status.');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Publish failed');
+      setError(ruleErrorText(err));
     } finally {
       setActionLoading(false);
     }
@@ -286,7 +287,7 @@ export function RuleVersionDetailPage() {
       loadVersion();
       setSuccessMsg('Version successfully suspended.');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Suspension failed');
+      setError(ruleErrorText(err));
     } finally {
       setActionLoading(false);
     }
@@ -305,7 +306,7 @@ export function RuleVersionDetailPage() {
       loadVersion();
       setSuccessMsg('Version reinstated to ACTIVE status.');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Reinstatement failed');
+      setError(ruleErrorText(err));
     } finally {
       setActionLoading(false);
     }

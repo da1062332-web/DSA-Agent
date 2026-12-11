@@ -82,11 +82,18 @@ export interface SimulateVersionInput {
   stepBudget?: number;
 }
 
+/** The expected statuses the API accepts on a test case, as the form offers them. */
+export const TEST_CASE_STATUSES: { value: TestCaseResponse['expectedStatus']; label: string }[] = [
+  { value: 'OK', label: 'OK (a rule matched)' },
+  { value: 'NO_MATCH', label: 'NO_MATCH (no rule matched)' },
+  { value: 'UNKNOWN', label: 'UNKNOWN (could not be decided)' },
+];
+
 export interface CreateTestCaseInput {
   name: string;
   evaluationTime?: string;
   scope?: Record<string, unknown>;
   input: Record<string, unknown>;
-  expectedStatus: 'MATCHED' | 'NO_MATCH' | 'ERROR';
+  expectedStatus: TestCaseResponse['expectedStatus'];
   expectedOutput: Record<string, unknown>;
 }

@@ -25,6 +25,7 @@ import {
 } from '@mui/material';
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { ruleErrorText } from './error-text';
 import { createRuleSet, fetchDecisionDefinitions, fetchRuleSets } from './api';
 import {
   DataTable,
@@ -132,7 +133,7 @@ export function RulesListPage() {
       setNewScopeRef('');
       navigate(`/rules/${created.id}`);
     } catch (err) {
-      setCreateError(err instanceof Error ? err.message : 'Failed to create rule set');
+      setCreateError(ruleErrorText(err));
     } finally {
       setCreateSubmitting(false);
     }
