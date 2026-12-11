@@ -1,5 +1,6 @@
 // MOD-DOC documents (Module 20; API-DOC-001..009, API-PRV-004). Owner: Dev 3. Added 2026-10-19 (additive, Contracts §15).
 import { z } from 'zod';
+import { freeTextNoS3 } from './s3-text';
 
 export const DOCUMENT_CATEGORIES = [
   'IDENTITY',
@@ -201,7 +202,12 @@ export const ReviewDocumentVersionSchema = z
   .object({
     decision: z.enum(['ACCEPT', 'REJECT']),
     reasonCode: z.enum(DOCUMENT_REJECT_REASONS).optional(),
-    comment: z.string().max(1000).optional(),
+    // F-06 (QA 11 Dec 2026): a review comment is free text, so it never carries a PAN, Aadhaar, account number or date of birth.
+    comment: z
+      .string()
+      .max(1000)
+      .refine((s) => !freeTextNoS3(s), 'must not contain identity or account numbers')
+      .optional(),
     validUntil: z
       .string()
       .regex(/^\d{4}-\d{2}-\d{2}$/)

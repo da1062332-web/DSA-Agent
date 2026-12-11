@@ -101,6 +101,8 @@ export function createRouter(
   router.post('/leads', async (req: Request, res: Response) => {
     const ctx = getRequestContext(req);
     const idemKey = extractIdempotencyKey(req);
+    // Permission before the body (role test 2026-12-09, O-07): a role without it gets 403, not a 422 that describes the schema.
+    deps.authz.requirePermission(ctx, 'lead.create');
 
     const parseResult = CreateLeadInputSchema.safeParse(req.body);
     if (!parseResult.success) {

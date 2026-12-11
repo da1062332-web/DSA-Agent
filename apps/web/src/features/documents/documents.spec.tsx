@@ -111,7 +111,7 @@ describe('checklist rules on the screen', () => {
     expect(progressText({ ...base, total: 0, mandatory: 0, outstandingMandatory: 0 })).toMatch(
       /No documents/,
     );
-    expect(progressText(base)).toBe('2 of 3 required documents still outstanding.');
+    expect(progressText(base)).toBe('2 of 3 required documents still to be accepted.');
     expect(progressText({ ...base, outstandingMandatory: 0, complete: true })).toMatch(
       /Every required document/,
     );

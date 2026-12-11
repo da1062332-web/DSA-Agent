@@ -31,6 +31,7 @@ import {
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { CreditBureau, CreditReport } from '@dsa/contracts';
 import { newIdempotencyKey } from '../../../api/client';
+import { useMe } from '../../../api/useMe';
 import { Can, useCan } from '../../../shell/Can';
 import { getCustomerConsents } from '../../customers/api';
 import { BureauPullSession } from './bureau-pull-session';
@@ -73,11 +74,29 @@ export function BureauCard(props: {
   session?: BureauPullSession;
   defaultDialogOpen?: boolean;
 }) {
+  const me = useMe().data;
   return (
     <Can action="credit_report.read">
-      <BureauCardBody {...props} />
+      {ownScopeOnly(me) ? (
+        <Alert severity="info" data-testid={tid('own-scope')}>
+          Credit reports for this customer are pulled and viewed by your branch team. Ask your team manager or the
+          loan operations desk.
+        </Alert>
+      ) : (
+        <BureauCardBody {...props} />
+      )}
     </Can>
   );
+}
+
+/**
+ * Stopgap for role test 2026-12-09, O-01: the API checks a credit report against the customer's branch only (it does not yet know the
+ * customer's owner), so a role whose credit_report.read is OWN-scoped is refused every time. Until that API check is fixed, such a role
+ * sees a short note instead of a card whose every call fails. Remove this when the API covers OWN scope.
+ */
+function ownScopeOnly(me: { grants?: { code: string; scope: string }[] } | undefined): boolean {
+  const grants = (me?.grants ?? []).filter((g) => g.code === 'credit_report.read');
+  return grants.length > 0 && grants.every((g) => g.scope === 'OWN');
 }
 
 function ReportView({ report }: { report: CreditReport }) {

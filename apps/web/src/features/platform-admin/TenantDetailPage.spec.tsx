@@ -19,6 +19,7 @@ vi.mock('../../config', () => ({
 import { ApiError } from '../../api/client';
 import { fetchPlatformTenant, fetchTenantFeatureFlags, updateTenantFeatureFlag } from './api';
 import { PlatformConsolePage } from './PlatformConsolePage';
+import { EntitlementChips } from './EntitlementChips';
 import { TenantDetailPage } from './TenantDetailPage';
 import { routes } from './routes';
 import { confirmMessage, flagState, updateRequest } from './tenant-flags-model';
@@ -142,7 +143,25 @@ describe('tenant page: what it shows', () => {
     expect(html).toContain('Overview');
     expect(html).toContain('Feature Flags');
     expect(html).toContain('Zero Business Data Projection');
+    expect(html).toContain('None enabled');
     expect(html).not.toContain('beta');
+
+    const withEntitlements = render('/platform-admin/tenants/ten_alpha', (qc) =>
+      qc.setQueryData(['platform-tenant', 'ten_alpha'], {
+        ...tenant('ten_alpha', 'alpha'),
+        entitlements: ['MOD-WFA', 'MOD-COM'],
+      }),
+    );
+    expect(withEntitlements).toContain('MOD-WFA, MOD-COM');
+
+    const chipsWithValues = renderToString(
+      <EntitlementChips entitlements={['MOD-WFA', 'MOD-COM', 'MOD-PAY', 'MOD-REC']} />,
+    );
+    expect(chipsWithValues).toContain('MOD-WFA');
+    expect(chipsWithValues).toContain('+1');
+
+    const chipsEmpty = renderToString(<EntitlementChips entitlements={[]} />);
+    expect(chipsEmpty).toContain('None enabled');
   });
 
   it("TEST-UI-TEN-04 the flags tab (?tab=flags) shows default, this tenant's value and state per flag, and says the change is for this tenant only", () => {

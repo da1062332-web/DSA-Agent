@@ -87,6 +87,12 @@ services:
     envVars:
       - key: NODE_ENV
         value: production
+      # The worker refuses to start unless this is exactly "true" (apps/api/src/provisioning/config.ts). Without it the service crashes at
+      # start-up and every invitation stays QUEUED: nothing is sent and nobody can be activated.
+      - key: PROVISIONING_WORKER_ENABLED
+        value: "true"
+      # DATABASE_URL must connect as dsa_api (never postgres or service_role); INVITE_REDIRECT_URL must be the web app's
+      # /accept-invitation URL, on the Supabase redirect allow-list.
       - key: DATABASE_URL
         sync: false
       - key: SUPABASE_URL

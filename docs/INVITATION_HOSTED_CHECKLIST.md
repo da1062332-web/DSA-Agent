@@ -51,6 +51,10 @@ Until both are applied, the API's invitation routes fail on the hosted database 
 2. Remove `SUPABASE_SERVICE_ROLE_KEY` from `apps/api/.env`. (The API also removes it from its own process and warns if it finds it.) The older tools `provision:tenant` and `provision:platform-admin` still read `apps/api/.env`; give them the key only when they are run.
 3. Start the worker: `npm run provisioning:worker -w @dsa/tools`, or `-- --once` from a scheduler. It prints one line per invitation: result, invitation id, tenant id, and a failure code if any.
 
+**On Render** the worker is the `dsa-provisioning` background worker in `render.yaml`. It needs the same five settings as service environment variables, including `PROVISIONING_WORKER_ENABLED=true`: without it the service exits at start-up and invitations stay QUEUED with no attempt and no failure message (seen 2026-12-10). Check the service is "Live" and its log shows `provisioning worker started`.
+
+If invitations are SENT but the e-mail never arrives in Gmail: the built-in Supabase mailer is rate-limited and often lands in spam. Set a custom SMTP provider under Authentication, Emails, SMTP Settings, and publish SPF and DKIM for the sender domain. A user can also be given a temporary password instead (`ACCOUNT_PROVISIONING=TEMP_PASSWORD`, ADR-SB-02a).
+
 Rollback: stop the worker. Invitations then stay QUEUED and can activate nobody; nothing else changes.
 
 ## 4. Identity binding (D5)

@@ -27,7 +27,7 @@ const NAME = 'Meenakshi Raghunathan Pillai';
 const ID = 'cust_ui_bureau_1';
 const START = new Date('2026-11-28T10:00:00.000Z');
 
-function mockGrants(grants: string[]) {
+function mockGrants(grants: string[], scope = 'TENANT') {
   vi.mocked(useMeModule.useMe).mockReturnValue({
     data: {
       id: 'usr_test',
@@ -36,7 +36,7 @@ function mockGrants(grants: string[]) {
       displayName: 'Test User',
       primaryBranchId: null,
       queueIds: [],
-      grants: grants.map((code) => ({ code, scope: 'TENANT', branchIds: [] })),
+      grants: grants.map((code) => ({ code, scope, branchIds: [] })),
       mfaVerifiedAt: null,
     },
     isLoading: false,
@@ -187,6 +187,13 @@ describe('P1-05 Bureau card: who sees it', () => {
     const html = render();
     expect(has(html, 'card')).toBe(true);
     expect(html).toContain('Credit bureau report');
+  });
+
+  it('TEST-WEB-BUREAU-O01 an OWN-scoped reader sees a note instead of a card the API would refuse', () => {
+    mockGrants(['customer.read', 'credit_report.read', 'credit_report.pull'], 'OWN');
+    const html = render();
+    expect(has(html, 'own-scope')).toBe(true);
+    expect(has(html, 'card')).toBe(false);
   });
 
   it('P1-05 the Pull button is not drawn without credit_report.pull, and the reading still works', () => {

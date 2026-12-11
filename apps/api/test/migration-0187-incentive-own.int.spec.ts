@@ -27,7 +27,7 @@ describe('migration 0187 incentive.own (Testcontainers)', () => {
     expect(platform.rows[0].n).toBe(0);
     const everyoneElse = await env.admin.query(
       `select count(*)::int as missing from app.role r join app.tenant t on t.id = r.tenant_id
-        where t.tenant_type <> 'PLATFORM' and r.code <> 'ROLE-ORG-OWNER'
+        where t.tenant_type <> 'PLATFORM' and r.code not in ('ROLE-ORG-OWNER', 'ROLE-COMPLIANCE', 'ROLE-POLICY-MGR')
           and not exists (select 1 from app.role_permission rp where rp.role_id = r.id and rp.permission_code = 'incentive.own')`,
     );
     expect(everyoneElse.rows[0].missing).toBe(0);
@@ -44,5 +44,13 @@ describe('migration 0187 incentive.own (Testcontainers)', () => {
     expect(codes.length).toBeGreaterThan(50);
     expect(codes.filter((c) => c.startsWith('platform.'))).toEqual([]);
     expect(codes).toContain('incentive.own');
+  });
+
+  it('TEST-M191-INT-01 no Compliance officer or Lender policy manager role holds incentive.own (M-191)', async () => {
+    const held = await env.admin.query(
+      `select count(*)::int as n from app.role_permission rp join app.role r on r.id = rp.role_id
+        where rp.permission_code = 'incentive.own' and r.code in ('ROLE-COMPLIANCE', 'ROLE-POLICY-MGR')`,
+    );
+    expect(held.rows[0].n).toBe(0);
   });
 });

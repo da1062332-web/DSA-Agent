@@ -270,7 +270,7 @@ export function TenantDetailPage() {
                     { label: 'Created by', value: <UserName id={tenant.createdBy} /> },
                     {
                       label: 'Entitlements',
-                      value: tenant.entitlements.length ? tenant.entitlements.join(', ') : 'None recorded',
+                      value: tenant.entitlements.length ? tenant.entitlements.join(', ') : 'None enabled',
                     },
                   ] as Array<{ label: string; value: React.ReactNode }>
                 ).map(({ label, value }) => (

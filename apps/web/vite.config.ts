@@ -17,6 +17,11 @@ export default defineConfig(({ mode }) => {
     '/v1': proxied,
     '/auth': proxied,
     '/public': proxied,
+    // The connector portal API (/portal/v1). Without it a portal login on the dev server got index.html for every call (role audit
+    // 2026-12-09).
+    '/portal/v1': proxied,
+    // The platform console API (/platform/v1), for a platform operator signed in on the dev server (same gap, same audit).
+    '/platform/v1': proxied,
   };
   const supabaseTarget = viteEnv.VITE_SUPABASE_PROXY_TARGET;
   if (supabaseTarget) {

@@ -42,6 +42,7 @@ import type { Application } from '../applications/ApplicationsPage';
 import { NotSet } from '../../ui/NotSet';
 import { RecordLink } from '../../ui/RecordLink';
 import { ReportProblemButton } from '../support/ReportProblemButton'; // P4-12 (Dipanshu)
+import { CUSTOMER_UPLOAD_LINKS_OPEN } from '../document-sharing/upload-links-state';
 
 export function CustomerDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -395,7 +396,7 @@ export function CustomerDetailPage() {
                           disableGutters
                           divider
                           secondaryAction={
-                            canLink ? (
+                            canLink && CUSTOMER_UPLOAD_LINKS_OPEN ? (
                               // TC-WF3-025: the checklist exists only once a product is chosen, so the link waits for it and says why.
                               a.productVersionId ? (
                                 <Button

@@ -121755,6 +121755,12 @@ paths:
                     - email
                     - displayName
                   additionalProperties: false
+                rolePreset:
+                  type: string
+                  enum:
+                    - OWNER_ONLY
+                    - SMALL_DSA
+                  default: OWNER_ONLY
               required:
                 - slug
                 - legalName

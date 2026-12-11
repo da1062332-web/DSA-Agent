@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import type { FeatureFlag, MasterDataItem, PlatformTenantSummary } from '@dsa/contracts';
 import { DataTable, PageHeader } from '../../ui';
+import { EntitlementChips } from './EntitlementChips';
 import {
   Alert,
   Box,
@@ -416,20 +417,7 @@ export function PlatformConsolePage() {
                     {
                       id: 'entitlements',
                       header: 'Entitlements',
-                      render: (t) => (
-                        <Box sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap' }}>
-                          {t.entitlements.slice(0, 3).map((e) => (
-                            <Chip key={e} label={e} size="small" sx={{ fontSize: '0.65rem' }} />
-                          ))}
-                          {t.entitlements.length > 3 && (
-                            <Chip
-                              label={`+${t.entitlements.length - 3}`}
-                              size="small"
-                              sx={{ fontSize: '0.65rem' }}
-                            />
-                          )}
-                        </Box>
-                      ),
+                      render: (t) => <EntitlementChips entitlements={t.entitlements} />,
                     },
                     {
                       id: 'status',

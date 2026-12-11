@@ -28,6 +28,14 @@ const inMemoryTxRunner: TxRunner = {
 describe('Module 19 — Sanction and Disbursement (MOD-SND)', () => {
   let applicationPort: FakeApplicationPort;
   let repository: InMemorySanctionRepository;
+  // Audit records the service writes (role audit 2026-12-09: sanction and disbursement changes had none).
+  let audits: { action: string; entityType: string; entityId: string | null }[];
+  const fakeAudit = {
+    async record(_tx: Tx, _ctx: RequestContext, e: { action: string; entityType: string; entityId: string | null }) {
+      audits.push(e);
+      return `aud_${audits.length}`;
+    },
+  };
 
   const tenantA = 'ten_01JTESTTENANTA0000000000000';
   const tenantB = 'ten_01JTESTTENANTB0000000000000';
@@ -72,6 +80,7 @@ describe('Module 19 — Sanction and Disbursement (MOD-SND)', () => {
   const caseId = 'lcs_01JTESTCASE000000000000001';
 
   beforeEach(() => {
+    audits = [];
     repository = new InMemorySanctionRepository();
 
     // Seed eligible lender case
@@ -106,6 +115,7 @@ describe('Module 19 — Sanction and Disbursement (MOD-SND)', () => {
         txRunner: inMemoryTxRunner,
         sanctionRepository: repository,
         applicationPort,
+        audit: fakeAudit,
       } as any,
     });
   }
@@ -411,6 +421,13 @@ describe('Module 19 — Sanction and Disbursement (MOD-SND)', () => {
       // P2-03: the event names the partner whose lead this is, so commission can be split up that partner's chain.
       const verified = repository.outboxEvents.find((e) => e.eventName === 'disbursement.verified');
       expect(verified?.payload.connectorId).toBe('con_sanction_partner');
+      // TEST-SND-AUDIT-01: each change is in the audit trail, in the same transaction as its outbox event.
+      expect(audits.map((a) => a.action)).toEqual([
+        'sanction.recorded',
+        'disbursement.recorded',
+        'disbursement.verified',
+      ]);
+      expect(audits[2]).toMatchObject({ entityType: 'DISBURSEMENT_TRANCHE', entityId: trancheId });
     });
 
     it('rejects verification with 422 EVIDENCE_MISSING when neither evidence document nor exception exists', async () => {

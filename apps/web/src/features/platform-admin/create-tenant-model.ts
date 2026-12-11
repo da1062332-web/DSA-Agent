@@ -9,10 +9,27 @@ export const TENANT_TYPES = [
 
 export type TenantTypeValue = (typeof TENANT_TYPES)[number]['value'];
 
+/** The roles a new tenant starts with (M-189). The Owner role is always made. */
+export const ROLE_PRESETS = [
+  {
+    value: 'OWNER_ONLY',
+    label: 'Owner only',
+    hint: 'The tenant builds its own roles in Access control.',
+  },
+  {
+    value: 'SMALL_DSA',
+    label: 'Small DSA (one location, a few agents)',
+    hint: 'Also adds Relationship manager, Telecaller, Loan operations and Finance executive, with their permissions set.',
+  },
+] as const;
+
+export type RolePresetValue = (typeof ROLE_PRESETS)[number]['value'];
+
 export interface CreateTenantForm {
   legalName: string;
   slug: string;
   tenantType: TenantTypeValue;
+  rolePreset: RolePresetValue;
   ownerName: string;
   ownerEmail: string;
 }
@@ -21,6 +38,7 @@ export const EMPTY_TENANT_FORM: CreateTenantForm = {
   legalName: '',
   slug: '',
   tenantType: 'DSA_ORG',
+  rolePreset: 'OWNER_ONLY',
   ownerName: '',
   ownerEmail: '',
 };
@@ -60,6 +78,7 @@ export function toProvisionBody(form: CreateTenantForm) {
     slug: form.slug,
     legalName: form.legalName.trim(),
     tenantType: form.tenantType,
+    rolePreset: form.rolePreset,
     admin: { email: form.ownerEmail.trim().toLowerCase(), displayName: form.ownerName.trim() },
   };
 }

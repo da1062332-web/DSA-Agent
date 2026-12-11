@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { defineConfig } from 'vitest/config';
 
-// Integration tests: Testcontainers postgres:16 (Contracts §13). Requires a running Docker daemon.
+// Integration tests: Testcontainerss postgres:16 (Contracts §13). Requires a running Docker daemon.
 // The guard refuses any connection to a non-local host, so no test can reach the hosted database by accident.
 export default defineConfig({
   test: {

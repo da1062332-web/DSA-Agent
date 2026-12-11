@@ -49,6 +49,8 @@ export const TenantProvision = z
       .regex(/^[A-Za-z]+\/[A-Za-z_]+$/)
       .default('Asia/Kolkata'),
     admin: z.object({ email: z.string().email(), displayName: z.string().trim().min(2).max(100) }).strict(),
+    /** OWNER_ONLY: the Owner role alone. SMALL_DSA: also Relationship manager, Telecaller, Loan operations and Finance executive (M-189). */
+    rolePreset: z.enum(['OWNER_ONLY', 'SMALL_DSA']).default('OWNER_ONLY'),
   })
   .strict();
 export const TenantStatusChange = z.object({ reason: Reason }).strict();
@@ -110,6 +112,12 @@ export function registerTenantLifecycleRoutes(router: Router, deps: ApiDeps, req
                                                         ${input.timezone}, ${input.admin.email}, ${input.admin.displayName},
                                                         ${ctx.principal.id})`.execute(tx);
             const row = r.rows[0]!;
+            const rolesMade = (
+              await sql<{ made: number }>`
+              select app.platform_apply_role_preset(${row.tenant_id}, ${input.rolePreset}, ${ctx.principal.id}) as made`.execute(
+                tx,
+              )
+            ).rows[0]!.made;
             if (deps.accounts) {
               let subject: string | undefined;
               try {
@@ -138,7 +146,7 @@ export function registerTenantLifecycleRoutes(router: Router, deps: ApiDeps, req
               ctx,
               'tenant.provisioned',
               row.tenant_id,
-              { after: { slug: input.slug, tenantType: input.tenantType } },
+              { after: { slug: input.slug, tenantType: input.tenantType, rolePreset: input.rolePreset } },
               'platform.tenant.create',
             );
             const body = {
@@ -149,6 +157,8 @@ export function registerTenantLifecycleRoutes(router: Router, deps: ApiDeps, req
               status: 'ACTIVE',
               adminUserId: row.admin_user_id,
               adminStatus: 'INVITED',
+              rolePreset: input.rolePreset,
+              staffRolesCreated: Number(rolesMade),
               adminDelivery: deps.accounts ? 'TEMP_PASSWORD' : 'OPERATOR_TOOL',
             };
             return { status: 201, body, resourceRef: row.tenant_id };

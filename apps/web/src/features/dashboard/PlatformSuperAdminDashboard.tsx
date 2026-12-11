@@ -38,6 +38,7 @@ import {
   fetchSystemHealth,
 } from '../platform-admin/api';
 import { CreateTenantDialog } from '../platform-admin/CreateTenantDialog';
+import { EntitlementChips } from '../platform-admin/EntitlementChips';
 import { KpiMetricCard } from './components';
 
 // Inline Icons to avoid heavy dependencies
@@ -500,30 +501,7 @@ export function PlatformSuperAdminDashboard() {
                           </Typography>
                         </TableCell>
                         <TableCell>
-                          <Stack
-                            direction="row"
-                            spacing={0.5}
-                            flexWrap="wrap"
-                            gap={0.5}
-                            sx={{ maxWidth: 220 }}
-                          >
-                            {(t.entitlements || []).slice(0, 3).map((mod) => (
-                              <Chip
-                                key={mod}
-                                label={mod}
-                                size="small"
-                                sx={{ height: 20, fontSize: '0.65rem', fontWeight: 600 }}
-                              />
-                            ))}
-                            {(t.entitlements || []).length > 3 && (
-                              <Chip
-                                label={`+${t.entitlements.length - 3}`}
-                                size="small"
-                                variant="outlined"
-                                sx={{ height: 20, fontSize: '0.65rem' }}
-                              />
-                            )}
-                          </Stack>
+                          <EntitlementChips entitlements={t.entitlements} />
                         </TableCell>
                         <TableCell>
                           <Chip

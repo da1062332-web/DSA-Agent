@@ -1,0 +1,1 @@
+-- Rollback of 20261001000190: re-run supabase/migrations/20261001000189_platform_small_dsa_role_preset.sql to restore the earlier lists.
