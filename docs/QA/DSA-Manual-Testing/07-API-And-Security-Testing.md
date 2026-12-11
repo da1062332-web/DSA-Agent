@@ -12,7 +12,7 @@ All data goes through the Express API under `/v1` with the user's access token. 
 | API-SEC-04 | Unknown ID | Signed in | 1) GET /v1/leads/lead_00000000000000000000000000 | — | 404, not 500 | GET credit reports for a made-up customer ID → 404, not 500 | Pass | Browser run 10 Dec 2026 |  |
 | API-SEC-05 | Idempotency | Role may create | 1) POST the same create twice with the same Idempotency-Key | — | One record; second call returns the first result |  | Not Run |  |  |
 | API-SEC-06 | Optimistic locking | Record exists | 1) PATCH with an old If-Match | — | 412/409; no change |  | Not Run |  |  |
-| API-SEC-07 | Sensitive data in free text | Any free-text field | 1) Enter a synthetic PAN-shaped or 12-digit Aadhaar-shaped value in remarks | ABCDE1234F | 422 VALIDATION_ERROR |  | Not Run |  |  |
+| API-SEC-07 | Sensitive data in free text | Any free-text field | 1) Enter a synthetic PAN-shaped or 12-digit Aadhaar-shaped value in remarks | ABCDE1234F | 422 VALIDATION_ERROR | Fee-disclosure proof refuses a PAN pattern, but the document review comment accepted "PAN seen ABCDE1234F matches" (F-06) | Fail | Browser run 10 Dec 2026 |  |
 | API-SEC-08 | Masking in lists | Leads exist | 1) GET /v1/leads | — | Mobile and e-mail masked | GET /v1/leads returns mobileMasked and emailMasked only; /v1/users returns no e-mail or phone | Pass | Browser run 10 Dec 2026 |  |
 | API-SEC-09 | No secrets in responses or console | Any screen | 1) Open DevTools Console and Network | — | No tokens, keys, raw PAN or DOB printed |  | Not Run |  |  |
 | API-SEC-10 | Pagination limit | — | 1) GET a list with limit=1000 | — | Capped at 200 or 422 |  | Not Run |  |  |

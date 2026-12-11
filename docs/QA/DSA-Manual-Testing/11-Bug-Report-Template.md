@@ -44,6 +44,11 @@ Status:            New | Open | Fixed | Retest | Closed | Won't fix
 | O-14 | Evidence pack download returns only a receipt | High | Akash / Dev 1 | Awaiting approval |
 | O-13 | Verify chain reports false BROKEN_CHAIN when seq numbers have gaps | High | Akash | Awaiting approval |
 | O-17 | Verifier account removed outside the app | High (process) | Admin | Awaiting confirmation |
-| O-18 | Application shows Disbursed before disbursement is verified | Medium | Business | Decision needed |
+| O-18 | Application shows Disbursed before disbursement is verified — reproduced 11 Dec; cause: sanctions/service.ts recordTranche rolls up status (~l.515–532) | Medium–High | Business + Sanctions owner | Decision needed |
 | O-01 | RM cannot see credit reports of own customers | Medium | Prathamesh | Awaiting approval |
 | O-08 | Tranche amount format | Low | Sanctions owner | Later |
+| F-06 | Document review comment accepts PAN/Aadhaar patterns | High | Documents owner | New 11 Dec |
+| F-07 | Tranche evidence document ID not validated; no bank-advice document type | Medium | Sanctions owner | New 11 Dec |
+| F-08 | Update Status offers DISBURSED directly | Low | Lender-cases owner | New 11 Dec |
+| F-09 | Lender query/response not audited as lender-case events | Low | Lender-cases owner | New 11 Dec |
+| F-10 | Inconsistent date formats | Low | Web | New 11 Dec |

@@ -172,8 +172,23 @@ For each signed-in role:
 | LGN-LOANOPS-01 | 01-Role-Wise-Login-Testing.md | ROLE-LOAN-OPS | Valid login | Pass | Tester signed in; GET /v1/me returned Qloax Loan Operations with role ROLE-LOAN-OPS |
 | LGN-BRANCHMGR-01 | 01-Role-Wise-Login-Testing.md | ROLE-BRANCH-MGR | Valid login | Pass | Tester signed in; GET /v1/me returned Qloax Branch Manager with role ROLE-BRANCH-MGR |
 | API-SEC-12 | 07-API-And-Security-Testing.md | ROLE-PLATFORM-SUPERADMIN | Platform realm isolation | Pass | Super admin is in its own "Platform Operations" tenant: /v1/leads and /v1/customers 403; lenders, products 0 rows; users 2 (platform only); audit shows platform events only; only Home, Security and Platform admin screens open, 54 others refused |
+| E2E-01 | 06-DSA-End-To-End-Workflow.md | E2E run | End to end | Pass | Lead lead_01M9HVTEM5443T8Z23PR7JXEGB created with consent; status New → Contact attempted → In progress; first-contact task created |
+| E2E-02 | 06-DSA-End-To-End-Workflow.md | E2E run | End to end | Pass | Second lead with the same mobile was created but flagged "Exact duplicate · May duplicate: QA Test Customer 01"; no warning on the form |
+| E2E-04 | 06-DSA-End-To-End-Workflow.md | E2E run | End to end | Pass | RM qualified the lead (Salaried, ₹75,000) |
+| E2E-05 | 06-DSA-End-To-End-Workflow.md | E2E run | End to end | Pass | Convert created customer and APP-KS8TZFSV together; lead Converted |
+| E2E-06 | 06-DSA-End-To-End-Workflow.md | E2E run | End to end | Pass | Consents CONTACT (inherited), LOAN_PROCESSING, SHARE_WITH_LENDER, VERIFICATION_CHECK recorded |
+| E2E-07 | 06-DSA-End-To-End-Workflow.md | E2E run | End to end | Pass | 5 synthetic PDFs uploaded; .exe and a disguised .exe refused; Aadhaar accepted only as a maskable image |
+| E2E-08 | 06-DSA-End-To-End-Workflow.md | E2E run | End to end | Pass | Accept/reject with reason worked; uploader cannot accept own file (maker-checker); all 6 accepted |
+| E2E-09 | 06-DSA-End-To-End-Workflow.md | E2E run | End to end | Pass | Lender match, fee disclosure, package built and submitted to P104 Test Lender A (QA-REF-0001) |
+| E2E-10 | 06-DSA-End-To-End-Workflow.md | E2E run | End to end | Pass | Query raised and answered; status Under processing → Sanctioned; application rolled up to Sanctioned |
+| E2E-11 | 06-DSA-End-To-End-Workflow.md | E2E run | End to end | Pass | Sanction ₹2,80,000 / 36 m / 11.5% recorded; KFS receipt recorded |
+| E2E-12 | 06-DSA-End-To-End-Workflow.md | E2E run | End to end | Fail | Tranche ₹1,40,000 recorded by Loan Ops and verified by Branch manager (maker-checker works), but the application showed PARTIALLY_DISBURSED before verification (O-18) |
+| E2E-14 | 06-DSA-End-To-End-Workflow.md | E2E run | End to end | Fail | All steps audited and the chain sealed (76 events), but Verify Chain shows BROKEN_CHAIN (known O-13) |
+| E2E-15 | 06-DSA-End-To-End-Workflow.md | E2E run | End to end | Pass | Owner dashboard Dec 2026 counts include the new case |
+| E2E-N02 | 06-DSA-End-To-End-Workflow.md | E2E run | End to end | Pass | Package refused while one mandatory document was still under review |
+| API-SEC-07 | 07-API-And-Security-Testing.md | ROLE-LOAN-OPS | Sensitive data in free text | Fail | Fee-disclosure proof refuses a PAN pattern, but the document review comment accepted "PAN seen ABCDE1234F matches" (F-06) |
 
-Also marked **Blocked**: 42 login and RBAC cases for Tenant admin and Platform support (no user holds those roles).
+Also marked **Blocked**: 43 login and RBAC cases for Tenant admin and Platform support (no user holds those roles).
 
 ## Not executed, and why
 
