@@ -75,3 +75,30 @@ describe('Rule requests — free text refuses S3 data', () => {
     expect(schema.safeParse(body('Mumbai PL routing, v2')).success).toBe(true);
   });
 });
+
+describe('Rule definitions — text inside outputs and condition values', () => {
+  const save = (body: Record<string, unknown>) => UpdateRuleSetVersionRequestSchema.safeParse(body).success;
+  const withOutput = (output: Record<string, unknown>) => ({ definition: definition({ output }) });
+  const withValue = (value: unknown) => ({
+    definition: definition({ conditions: [{ field: 'lead.branch_id', operator: '==', value }] }),
+  });
+
+  it('TEST-RULE-S3-003 refuses S3 data nested in an output, a condition value or a default output', () => {
+    expect(save(withOutput({ reasonText: PAN }))).toBe(false);
+    expect(save(withOutput({ pool: { notes: ['ok', AADHAAR] } }))).toBe(false);
+    expect(save(withOutput({ [PAN]: 'x' }))).toBe(false);
+    expect(save(withValue(PAN))).toBe(false);
+    expect(save(withValue(['PL', AADHAAR]))).toBe(false);
+    expect(save({ definition: definition({}), defaultOutput: { reasonText: PAN } })).toBe(false);
+    expect(save({ definition: { ...definition({}), defaultOutput: { reasonText: PAN } } })).toBe(false);
+  });
+
+  // A ULID may hold five letters, four digits and a letter by chance; a large money amount is a digit run. Neither is S3 data.
+  it('TEST-RULE-S3-004 accepts record ids, decimal money amounts and numbers', () => {
+    const id = 'lnd_01ABCDE1234F00000000000000';
+    expect(save(withOutput({ lenderId: id, byLender: { [id]: 'PL' } }))).toBe(true);
+    expect(save(withValue([id, 'br_mumbai']))).toBe(true);
+    expect(save(withOutput({ cap: { amount: '300000000.00', currency: 'INR' } }))).toBe(true);
+    expect(save(withValue(300000000))).toBe(true);
+  });
+});

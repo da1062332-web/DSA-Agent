@@ -10,7 +10,15 @@ const refused = (field: string) =>
 
 describe('Rule screen error text', () => {
   it('TEST-UI-BRE-007 says why free text was refused', () => {
-    for (const field of ['name', 'changeReason', 'comment', 'definition.rules.0.explanation']) {
+    for (const field of [
+      'name',
+      'changeReason',
+      'comment',
+      'definition.rules.0.explanation',
+      'definition.rules.0.output',
+      'definition.rules.0.conditions.0.value',
+      'definition.defaultOutput',
+    ]) {
       expect(ruleErrorText(refused(field))).toBe(
         'Leave out PAN, Aadhaar, account numbers and dates of birth.',
       );

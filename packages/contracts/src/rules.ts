@@ -7,6 +7,19 @@ import { freeTextNoS3 } from './s3-text';
 const noS3 = (s: string) => !freeTextNoS3(s);
 const NO_S3 = 'must not contain identity or account numbers';
 
+// Rule outputs and condition values are JSON, so every key and string inside them is checked. Record ids and decimal money amounts are
+// left out first: a ULID can look like a PAN by chance, and a large amount like an account number. Numbers are never free text.
+const RECORD_ID = /\b[a-z]{2,6}_[0-9A-HJKMNP-TV-Z]{26}\b/g;
+const DECIMAL_AMOUNT = /^-?\d+\.\d{1,2}$/;
+function jsonHasS3(value: unknown): boolean {
+  if (typeof value === 'string') {
+    return !DECIMAL_AMOUNT.test(value) && !noS3(value.replace(RECORD_ID, ' '));
+  }
+  if (value === null || typeof value !== 'object') return false;
+  return Object.entries(value).some(([key, item]) => jsonHasS3(key) || jsonHasS3(item));
+}
+const jsonNoS3 = (value: unknown) => !jsonHasS3(value);
+
 export const DECISION_KEYS = [
   'DK-lead.duplicate',
   'DK-customer.duplicate',
@@ -191,17 +204,21 @@ export type CreateRuleSetVersionRequest = z.infer<typeof CreateRuleSetVersionReq
 
 export const UpdateRuleSetVersionRequestSchema = z.object({
   definition: RuleSetDefinitionSchema.superRefine((definition, ctx) => {
+    const refuse = (path: (string | number)[]) => ctx.addIssue({ code: 'custom', path, message: NO_S3 });
     definition.rules.forEach((rule, index) => {
       for (const key of ['name', 'description', 'explanation'] as const) {
-        if (!noS3(rule[key] ?? '')) {
-          ctx.addIssue({ code: 'custom', path: ['rules', index, key], message: NO_S3 });
-        }
+        if (!noS3(rule[key] ?? '')) refuse(['rules', index, key]);
       }
+      if (!jsonNoS3(rule.output)) refuse(['rules', index, 'output']);
+      rule.conditions.forEach((condition, at) => {
+        if (!jsonNoS3(condition.value)) refuse(['rules', index, 'conditions', at, 'value']);
+      });
     });
+    if (!jsonNoS3(definition.defaultOutput)) refuse(['defaultOutput']);
   }),
   hitPolicy: z.enum(HIT_POLICIES).optional(),
   aggregator: z.enum(AGGREGATORS).optional(),
-  defaultOutput: z.record(z.string(), z.unknown()).nullable().optional(),
+  defaultOutput: z.record(z.string(), z.unknown()).refine(jsonNoS3, NO_S3).nullable().optional(),
   changeReason: z.string().max(500).refine(noS3, NO_S3).optional(),
 });
 export type UpdateRuleSetVersionRequest = z.infer<typeof UpdateRuleSetVersionRequestSchema>;
