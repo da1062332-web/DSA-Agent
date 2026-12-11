@@ -12,9 +12,10 @@ export function createUserDirectory(): UserDirectoryPort {
         status: DirectoryUser['status'];
         availability: DirectoryUser['availability'];
         primary_branch_id: string;
+        user_type: string;
         branch_ids: string[];
       }>`
-        select u.id, u.status, u.availability, u.primary_branch_id,
+        select u.id, u.status, u.availability, u.primary_branch_id, u.user_type,
                array(select distinct b from unnest(array[u.primary_branch_id] || array(
                  select t.branch_id from team_membership m join team t on t.id = m.team_id
                   where m.user_id = u.id and m.effective_range @> now() and t.branch_id is not null)) b) as branch_ids
@@ -27,6 +28,7 @@ export function createUserDirectory(): UserDirectoryPort {
             availability: u.availability,
             primaryBranchId: u.primary_branch_id,
             branchIds: u.branch_ids,
+            userType: u.user_type,
           }
         : null;
     },

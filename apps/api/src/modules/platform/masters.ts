@@ -19,6 +19,7 @@ import {
   type MasterOverride,
   type MasterValue,
   type PermissionCode,
+  type PincodeDirectoryPort,
   type RequestContext,
   type Tx,
 } from '@dsa/contracts';
@@ -151,6 +152,34 @@ async function lookup(tx: Tx, ds: MasterDataset, code: string): Promise<MasterVa
   );
   const row = r.rows[0];
   return row && row.label != null ? toValue(row) : null;
+}
+
+/** The official India Post file has 19,586 pincodes; a database with fewer than this holds only sample rows (tests, local). */
+const OFFICIAL_PINCODE_LIST_MIN = 10_000;
+const LIST_CHECK_TTL_MS = 10 * 60_000;
+
+/**
+ * The pincode directory other modules check a pincode against (PincodeDirectoryPort, contributed by Dipanshu). A pincode is known when
+ * it is an active row of the platform list. Whether the official list is loaded is read once and kept for ten minutes, so a check
+ * costs one indexed lookup.
+ */
+export function createPincodeDirectory(): PincodeDirectoryPort {
+  let loaded: { value: boolean; at: number } | null = null;
+  return {
+    async isKnown(tx, pincode) {
+      if (!loaded || Date.now() - loaded.at > LIST_CHECK_TTL_MS) {
+        const c = await sql<{ n: number }>`
+          select count(*)::int as n from master_data_item where dataset = 'pincodes'`.execute(tx);
+        loaded = { value: (c.rows[0]?.n ?? 0) >= OFFICIAL_PINCODE_LIST_MIN, at: Date.now() };
+      }
+      if (!loaded.value) return null;
+      const r = await sql<Row>`
+        select 1 from master_data_item where dataset = 'pincodes' and code = ${pincode} and is_active`.execute(
+        tx,
+      );
+      return r.rows.length > 0;
+    },
+  };
 }
 
 export function registerMasterRoutes(router: Router, deps: ApiDeps): void {

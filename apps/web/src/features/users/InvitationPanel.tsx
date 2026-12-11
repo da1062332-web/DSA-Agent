@@ -2,7 +2,8 @@
 // the provisioning worker is still sending it, and counts down until the next resend is allowed, using the server's clock.
 import { Alert, Box, Button, Stack } from '@mui/material';
 import { useCallback, useEffect, useState } from 'react';
-import { fetchInvitationStatus, resendInvitation, type InvitationStatus } from './api';
+import { TemporaryPasswordNotice } from '../../auth/TemporaryPasswordNotice';
+import { fetchInvitationStatus, issueTemporaryPassword, resendInvitation, type InvitationStatus } from './api';
 
 const POLL_MS = 3000;
 
@@ -108,12 +109,22 @@ export function resendButton(
   return { label: 'Resend invitation', enabled: true };
 }
 
-export function InvitationPanel({ userId, canResend }: { userId: string; canResend: boolean }) {
+export function InvitationPanel({
+  userId,
+  canResend,
+  email,
+}: {
+  userId: string;
+  canResend: boolean;
+  /** Shown beside a newly issued temporary password so it goes to the right person. */
+  email?: string;
+}) {
   const [status, setStatus] = useState<InvitationStatus | null>(null);
   const [fetchedAt, setFetchedAt] = useState(0);
   const [now, setNow] = useState(() => Date.now());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [issuedPassword, setIssuedPassword] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -158,6 +169,20 @@ export function InvitationPanel({ userId, canResend }: { userId: string; canRese
     }
   };
 
+  // Only works when temporary passwords are on (the server says so otherwise). Shown once, never stored.
+  const issue = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      setIssuedPassword((await issueTemporaryPassword(userId)).temporaryPassword);
+    } catch (err) {
+      setError((err as Error).message || 'A temporary password could not be issued. Try again.');
+    } finally {
+      setBusy(false);
+      await load();
+    }
+  };
+
   const button = resendButton(status, secondsLeft, busy);
   const message = status ? deliveryMessage(status) : null;
   return (
@@ -171,15 +196,30 @@ export function InvitationPanel({ userId, canResend }: { userId: string; canRese
           message && <Alert severity={message.severity}>{message.text}</Alert>
         )}
       </Stack>
+      {issuedPassword && (
+        <Box sx={{ mb: 2 }}>
+          <TemporaryPasswordNotice email={email ?? 'this user'} password={issuedPassword} />
+        </Box>
+      )}
       {canResend && (
-        <Button
-          variant="outlined"
-          disabled={!button.enabled}
-          onClick={() => void resend()}
-          data-testid="invitation.resend"
-        >
-          {button.label}
-        </Button>
+        <Stack direction="row" spacing={1.5} flexWrap="wrap">
+          <Button
+            variant="outlined"
+            disabled={!button.enabled}
+            onClick={() => void resend()}
+            data-testid="invitation.resend"
+          >
+            {button.label}
+          </Button>
+          <Button
+            variant="outlined"
+            disabled={busy}
+            onClick={() => void issue()}
+            data-testid="invitation.issuePassword"
+          >
+            Issue temporary password
+          </Button>
+        </Stack>
       )}
     </Box>
   );

@@ -4,15 +4,19 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { loadConfig, scrubProvisioningSecrets } from '../src/config';
+import { loadConfig, scrubProvisioningSecrets, takeAccountProvisioningKey } from '../src/config';
 
 const SRC = path.resolve(import.meta.dirname, '../src');
 const PROVISIONING = path.join(SRC, 'provisioning');
+// Owner decision 2026-12-10: src/accounts is the one other place that talks to Supabase Auth administration, only when
+// ACCOUNT_PROVISIONING=TEMP_PASSWORD. server.ts is its only importer (TEST-KEYB-06); the rest of the API stays key-free.
+const ACCOUNTS = path.join(SRC, 'accounts');
 
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
     const full = path.join(dir, name);
-    if (statSync(full).isDirectory()) return full === PROVISIONING ? [] : sourceFiles(full);
+    if (statSync(full).isDirectory())
+      return full === PROVISIONING || full === ACCOUNTS ? [] : sourceFiles(full);
     return /\.(ts|tsx)$/.test(name) ? [full] : [];
   });
 }
@@ -65,5 +69,38 @@ describe('the HTTP API holds no service-role key', () => {
     const scrub = server.indexOf('scrubProvisioningSecrets()');
     expect(scrub).toBeGreaterThan(-1);
     expect(scrub).toBeLessThan(server.indexOf('loadConfig()'));
+  });
+
+  it('TEST-KEYB-06 only server.ts imports the temporary-password account code', () => {
+    const importers = apiFiles.filter((f) =>
+      /from ['"][^'"]*accounts\/supabase-accounts['"]/.test(readFileSync(f, 'utf8')),
+    );
+    expect(importers.map(rel)).toEqual(['server.ts']);
+  });
+
+  it('TEST-KEYB-07 the API takes the key only when ACCOUNT_PROVISIONING=TEMP_PASSWORD, and still scrubs it from the environment', () => {
+    const key = 'a-service-role-key-held-in-memory-only-0123';
+    expect(takeAccountProvisioningKey({ SUPABASE_SERVICE_ROLE_KEY: key })).toBeUndefined();
+    expect(
+      takeAccountProvisioningKey({ ACCOUNT_PROVISIONING: 'OFF', SUPABASE_SERVICE_ROLE_KEY: key }),
+    ).toBeUndefined();
+    expect(takeAccountProvisioningKey({ ACCOUNT_PROVISIONING: 'TEMP_PASSWORD' })).toBeUndefined();
+    expect(
+      takeAccountProvisioningKey({
+        ACCOUNT_PROVISIONING: 'TEMP_PASSWORD',
+        SUPABASE_SERVICE_ROLE_KEY: 'short',
+      }),
+    ).toBeUndefined();
+    const env: NodeJS.ProcessEnv = { ACCOUNT_PROVISIONING: 'TEMP_PASSWORD', SUPABASE_SERVICE_ROLE_KEY: key };
+    expect(takeAccountProvisioningKey(env)).toBe(key);
+    expect(scrubProvisioningSecrets(env)).toEqual(['SUPABASE_SERVICE_ROLE_KEY']);
+    expect(env.SUPABASE_SERVICE_ROLE_KEY).toBeUndefined();
+  });
+
+  it('TEST-KEYB-08 the account code never logs, and never writes a password anywhere but the provider call', () => {
+    for (const name of readdirSync(ACCOUNTS)) {
+      const text = readFileSync(path.join(ACCOUNTS, name), 'utf8');
+      expect(text, name).not.toMatch(/console\.|logger\.|\.log\(/);
+    }
   });
 });

@@ -475,7 +475,7 @@ export function UserDetailPage() {
             {user.status === 'INVITED' && (
               <Can action="user.invite">
                 <Box sx={{ mb: 3 }}>
-                  <InvitationPanel userId={user.id} canResend />
+                  <InvitationPanel userId={user.id} canResend email={user.email} />
                 </Box>
               </Can>
             )}

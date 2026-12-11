@@ -31,6 +31,66 @@ export async function fetchPlatformTenants(
   });
 }
 
+/** API-TEN-001: what the server answers after it provisions a tenant (the owner starts as INVITED). */
+export interface ProvisionedTenant {
+  id: string;
+  slug: string;
+  legalName: string;
+  tenantType: string;
+  status: string;
+  adminUserId: string;
+  adminStatus: string;
+  /** The starting roles the tenant was made with (M-189). */
+  rolePreset?: 'OWNER_ONLY' | 'SMALL_DSA';
+  staffRolesCreated?: number;
+  /** TEMP_PASSWORD when the server made the owner's sign-in account itself; OPERATOR_TOOL when an operator still has to. */
+  adminDelivery?: 'TEMP_PASSWORD' | 'OPERATOR_TOOL';
+  /** Shown once to the super admin, never stored. Present only with TEMP_PASSWORD, and not on a replay of the same request. */
+  temporaryPassword?: string;
+}
+
+/**
+ * Creates a customer tenant with its head-office branch, Owner role and first owner (API-TEN-001). The server asks for a recent
+ * authenticator check (the client opens the step-up dialog) and treats the same `idempotencyKey` as the same request.
+ */
+export async function createPlatformTenant(
+  body: {
+    slug: string;
+    legalName: string;
+    tenantType: string;
+    rolePreset?: 'OWNER_ONLY' | 'SMALL_DSA';
+    admin: { email: string; displayName: string };
+  },
+  idempotencyKey: string,
+): Promise<ProvisionedTenant> {
+  return apiFetch<ProvisionedTenant>('/platform/v1/tenants', { method: 'POST', body, idempotencyKey });
+}
+
+/** What the server answers when the super admin sends a tenant's owner a new invitation. */
+export interface OwnerInvitationResult {
+  tenantId: string;
+  /** EMAIL: a new link was queued for the e-mail worker. TEMP_PASSWORD: a new one-time password is in `temporaryPassword`. */
+  delivery: 'EMAIL' | 'TEMP_PASSWORD';
+  temporaryPassword?: string;
+}
+
+/**
+ * Sends the tenant's first owner a new invitation (they must not have signed in yet). Needs a recent authenticator check; the client
+ * opens the step-up dialog. The owner's address never reaches the browser.
+ */
+export async function resendOwnerInvitation(
+  tenantId: string,
+  method: 'EMAIL' | 'TEMP_PASSWORD',
+): Promise<OwnerInvitationResult> {
+  return apiFetch<OwnerInvitationResult>(
+    `/platform/v1/tenants/${encodeURIComponent(tenantId)}/owner-invitation`,
+    {
+      method: 'POST',
+      body: { method },
+    },
+  );
+}
+
 /** M-184: the super admin's read-only list of active users across tenants (emails masked by the database). */
 export type PlatformUsersPage = PlatformActiveUsersPage;
 

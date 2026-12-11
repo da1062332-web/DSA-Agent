@@ -272,7 +272,7 @@ describe('RoleDashboardRouter & Persona Dashboards', () => {
     } as any);
 
     const html = renderRouter();
-    expect(html).toContain('Tenant Admin');
+    expect(html).toContain('Owner');
     expect(html).toContain('Leads &amp; CRM');
   });
 
@@ -340,7 +340,7 @@ describe('RoleDashboardRouter & Persona Dashboards', () => {
 
     const html = renderRouter();
     expect(html).toContain('data-testid="admin-dashboard"');
-    expect(html).toContain('Organisation Owner');
+    expect(html).toContain('Owner');
   });
 
   it('supports multi-role persona switching', () => {

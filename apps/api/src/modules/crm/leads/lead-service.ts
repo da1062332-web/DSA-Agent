@@ -14,6 +14,8 @@ import {
   type TaskPort,
   type Tx,
   type UserDirectoryPort,
+  type PincodeDirectoryPort,
+  assertKnownPincode,
 } from '@dsa/contracts';
 import { ulid } from 'ulid';
 import type { ConsentResource } from '../customers/types';
@@ -78,6 +80,8 @@ export interface LeadServiceDeps {
   auditPort?: AuditPort;
   outboxPort?: OutboxPort;
   idGenerator?: IdGenerator;
+  /** Real-pincode check: a pincode must be on the India Post list. Absent in unit tests (any six digits pass). */
+  pincodeDirectory?: PincodeDirectoryPort;
 }
 
 export class LeadService {
@@ -320,6 +324,7 @@ export class LeadService {
     const emailNorm = normalizeEmail(input.email);
     const emailHash = emailNorm ? computeEmailHash(tenantId, emailNorm) : null;
     const pincode = validatePincode(input.pincode);
+    await assertKnownPincode(this.deps.pincodeDirectory, tx, pincode);
     const birthYear = checkBirthYear(input.birthYear, ctx.now);
 
     // Free text S3 protection
@@ -794,6 +799,9 @@ export class LeadService {
     const emailNorm = input.email !== undefined ? normalizeEmail(input.email) : undefined;
     const emailHash = emailNorm ? computeEmailHash(ctx.principal.tenantId, emailNorm) : undefined;
     const pincode = input.pincode !== undefined ? validatePincode(input.pincode) : undefined;
+    // Only a changed pincode is checked, so an old lead saved before the check still saves when its pincode is left as it is.
+    if (pincode && pincode !== lead.pincode)
+      await assertKnownPincode(this.deps.pincodeDirectory, tx, pincode);
 
     const updates: Partial<LeadRow> = {
       updated_by: ctx.principal.id,
@@ -1259,7 +1267,13 @@ export class LeadService {
     // Validate assignee if directory port exists
     if (input.toUserId && this.deps.userDirectoryPort) {
       const dirUser = await this.deps.userDirectoryPort.getUser(tx, input.toUserId);
-      if (!dirUser || dirUser.status !== 'ACTIVE' || !dirUser.branchIds.includes(lead.branch_id)) {
+      // A partner portal login (user_type CONNECTOR) never owns a lead, whatever its branch.
+      if (
+        !dirUser ||
+        dirUser.status !== 'ACTIVE' ||
+        (dirUser.userType ?? 'STAFF') !== 'STAFF' ||
+        !dirUser.branchIds.includes(lead.branch_id)
+      ) {
         throw AppError.of(
           'INVALID_ASSIGNEE',
           `User ${input.toUserId} cannot own leads in branch ${lead.branch_id}`,

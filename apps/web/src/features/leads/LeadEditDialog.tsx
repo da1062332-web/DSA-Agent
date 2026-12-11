@@ -17,6 +17,7 @@ import { useMutation } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { errorText } from '../../api/client';
 import { displayEmail } from '../../shell/display';
+import { PincodeField, pincodeProblem, usePincodeStatus } from '../../shell/MasterPicker';
 import { ApiError, updateLeadDetails } from './api';
 import { leadActions } from './lead-actions';
 import {
@@ -79,7 +80,11 @@ export function LeadEditPanel({ lead, etag, onClose, onSaved, onReload }: LeadEd
         issue?: string;
       }>) {
         const field = editFieldFor(d.field);
-        if (field) fromApi[field] = sentenceCase(d.issue ?? 'INVALID_VALUE');
+        if (field)
+          fromApi[field] =
+            d.issue === 'UNKNOWN_PINCODE'
+              ? 'Not a valid Indian pincode'
+              : sentenceCase(d.issue ?? 'INVALID_VALUE');
       }
       setErrors(fromApi);
       setFormError(errorText(err));
@@ -109,11 +114,16 @@ export function LeadEditPanel({ lead, etag, onClose, onSaved, onReload }: LeadEd
   const closed = !leadActions(base.lead.state, () => true).edit;
   const unchanged = Object.keys(leadEditChanges(form, base.lead)).length === 0;
 
+  const pinCheck = usePincodeStatus(form.pincode);
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (unchanged || conflict || closed || save.isPending) return;
     setFormError(null);
     const found = validateLeadEdit(form, base.lead);
+    // A changed pincode the India Post list does not have is refused here too, not only by the API.
+    const pinProblem =
+      form.pincode.trim() !== (base.lead.pincode ?? '') ? pincodeProblem(pinCheck.status) : null;
+    if (pinProblem && !found.pincode) found.pincode = pinProblem;
     setErrors(found);
     if (Object.keys(found).length === 0) save.mutate();
   };
@@ -174,13 +184,13 @@ export function LeadEditPanel({ lead, etag, onClose, onSaved, onReload }: LeadEd
             }
             inputProps={{ 'data-testid': 'lead.edit.email' }}
           />
-          <TextField
-            label="Pincode"
+          {/* Suggests pincodes from the India Post list and refuses six digits that are not on it. */}
+          <PincodeField
             value={form.pincode}
-            onChange={(e) => set('pincode')(e.target.value.replace(/\D/g, ''))}
+            onChange={(pin) => set('pincode')(pin)}
             error={!!errors.pincode}
-            helperText={errors.pincode ?? '6-digit postal code'}
-            inputProps={{ inputMode: 'numeric', maxLength: 6, 'data-testid': 'lead.edit.pincode' }}
+            helperText={errors.pincode}
+            data-testid="lead.edit.pincode"
           />
           <TextField
             label={`Indicative amount (${base.lead.indicativeAmount?.currency ?? 'INR'})`}

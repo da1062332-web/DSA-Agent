@@ -17,7 +17,7 @@ import { sql } from 'kysely';
 import { z } from 'zod';
 import { requireFinancialStepUp } from '../../http/financial-step-up';
 import { idempotencyKey, requireCtx } from '../../http/request';
-import { computeMobileHash, normalizeMobile } from '../crm/leads/normalizer';
+import { computeMobileHash, normalizeMobile, withTwoDecimals } from '../crm/leads/normalizer';
 import { createLeadService } from '../crm/leads/router';
 import { CreateLeadInputSchema } from '../crm/leads/types';
 import { partnerLeadStatus, partnerTimeline, PARTNER_LEAD_STATUS } from '../partner-view/partner-progress';
@@ -255,7 +255,7 @@ export function createConnectorPortalRouter(deps: ApiDeps): Router {
             fullName: input.fullName,
             mobile,
             productCategory: input.productCategory,
-            indicativeAmount: input.indicativeAmount ?? null,
+            indicativeAmount: withTwoDecimals(input.indicativeAmount) ?? null,
             pincode: input.pincode ?? null,
             branchId: m.branchId,
             source: 'REFERRAL',

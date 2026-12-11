@@ -97,6 +97,14 @@ describe('Module 9 — Tasks and SLA (MOD-TASK)', () => {
       primaryBranchId: branchA,
       branchIds: [branchA],
     });
+    userDirectoryPort.users.set('usr_partner_login', {
+      userId: 'usr_partner_login',
+      status: 'ACTIVE',
+      availability: 'AVAILABLE',
+      primaryBranchId: branchA,
+      branchIds: [branchA],
+      userType: 'CONNECTOR',
+    });
     userDirectoryPort.queues.set('queue_ops_01', {
       queueId: 'queue_ops_01',
       kind: 'INTAKE',
@@ -272,6 +280,17 @@ describe('Module 9 — Tasks and SLA (MOD-TASK)', () => {
 
       expect(res.status).toBe(422);
       expect(res.body.error.message).toMatch(/not active/);
+    });
+
+    it('TEST-TASK-OWNER-001 rejects task creation for a partner portal login', async () => {
+      const app = getApp();
+      const res = await request(app)
+        .post('/v1/tasks')
+        .set('Idempotency-Key', 'idem_task_partner_login')
+        .send({ ...validTaskPayload, ownerUserId: 'usr_partner_login' });
+
+      expect(res.status).toBe(422);
+      expect(res.body.error.message).toMatch(/cannot own tasks/);
     });
 
     it('rejects task creation when queue is inactive or does not accept tasks', async () => {
@@ -805,6 +824,63 @@ describe('Module 9 — Tasks and SLA (MOD-TASK)', () => {
       expect(bulkRes.status).toBe(409);
       expect(bulkRes.body.error.code).toBe('INVALID_STATE');
       expect(bulkRes.body.error.message).toMatch(/TASK-411/);
+    });
+  });
+
+  describe("API-TASK-DELETE (M-188): delete by the task's creator only", () => {
+    async function createAsA(key: string) {
+      const res = await request(getApp(principalA))
+        .post('/v1/tasks')
+        .set('Idempotency-Key', key)
+        .send(validTaskPayload);
+      return { id: res.body.id as string, etag: res.headers.etag as string };
+    }
+
+    it('TEST-TASK-DEL-001 the creator deletes the task: 204, then it is gone from detail and every list, and audited', async () => {
+      const { id, etag } = await createAsA('idem_del_001');
+      const del = await request(getApp(principalA)).delete(`/v1/tasks/${id}`).set('If-Match', etag);
+      expect(del.status).toBe(204);
+
+      expect((await request(getApp(principalA)).get(`/v1/tasks/${id}`)).status).toBe(404);
+      const list = await request(getApp(principalA)).get('/v1/tasks').query({ view: 'ALL' });
+      expect(list.status).toBe(200);
+      expect(list.body.data.map((t: { id: string }) => t.id)).not.toContain(id);
+      expect(repository.auditEvents.some((e) => e.action === 'task.deleted' && e.entity_id === id)).toBe(
+        true,
+      );
+      // The row is kept, marked deleted.
+      expect(repository.tasks.get(`${tenantA}:${id}`)?.deleted_by).toBe(principalA.id);
+    });
+
+    it('TEST-TASK-DEL-002 someone who can see the task but did not create it gets 403, and the task stays', async () => {
+      const { id, etag } = await createAsA('idem_del_002');
+      const del = await request(getApp(branchUser)).delete(`/v1/tasks/${id}`).set('If-Match', etag);
+      expect(del.status).toBe(403);
+      expect((await request(getApp(principalA)).get(`/v1/tasks/${id}`)).status).toBe(200);
+    });
+
+    it("TEST-TASK-DEL-003 a task outside the caller's scope or tenant is 404", async () => {
+      const { id, etag } = await createAsA('idem_del_003');
+      expect(
+        (await request(getApp(otherBranchUser)).delete(`/v1/tasks/${id}`).set('If-Match', etag)).status,
+      ).toBe(404);
+      expect((await request(getApp(principalB)).delete(`/v1/tasks/${id}`).set('If-Match', etag)).status).toBe(
+        404,
+      );
+    });
+
+    it('TEST-TASK-DEL-004 a stale If-Match is 409, a missing one 422, and a second delete 404', async () => {
+      const { id, etag } = await createAsA('idem_del_004');
+      expect(
+        (await request(getApp(principalA)).delete(`/v1/tasks/${id}`).set('If-Match', '"7"')).status,
+      ).toBe(409);
+      expect((await request(getApp(principalA)).delete(`/v1/tasks/${id}`)).status).toBe(422);
+      expect((await request(getApp(principalA)).delete(`/v1/tasks/${id}`).set('If-Match', etag)).status).toBe(
+        204,
+      );
+      expect(
+        (await request(getApp(principalA)).delete(`/v1/tasks/${id}`).set('If-Match', '"1"')).status,
+      ).toBe(404);
     });
   });
 });

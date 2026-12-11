@@ -168,6 +168,36 @@ export function pincodePlace(v: MasterValue | null | undefined): { district: str
   };
 }
 
+export type PincodeStatus = 'empty' | 'incomplete' | 'checking' | 'known' | 'unknown' | 'unavailable';
+export const UNKNOWN_PINCODE_MESSAGE = 'Not a valid Indian pincode';
+
+/**
+ * Whether a typed pincode is a real one (real-pincode check, contributed by Dipanshu): six digits are looked up on the India Post list.
+ * unknown: the list does not have it (the form must not save; the API refuses it too). unavailable: the list could not be read, so
+ * the form does not block and the API decides. checking: the lookup is on its way.
+ */
+export function usePincodeStatus(pincode: string): { status: PincodeStatus; value: MasterValue | null } {
+  const code = pincode.trim();
+  const complete = /^[1-9][0-9]{5}$/.test(code);
+  const q = useQuery({
+    queryKey: ['masters', 'pincodes', 'code', code],
+    queryFn: () => fetchMasterValue('pincodes', code),
+    enabled: complete,
+    staleTime: 300_000,
+    retry: false,
+  });
+  if (!code) return { status: 'empty', value: null };
+  if (!complete) return { status: 'incomplete', value: null };
+  if (q.isError) return { status: 'unavailable', value: null };
+  if (q.isPending) return { status: 'checking', value: null };
+  if (!q.data || !q.data.active) return { status: 'unknown', value: null };
+  return { status: 'known', value: q.data };
+}
+
+/** The message a form shows and refuses to save on, or null: only a pincode the list does not have is a problem here. */
+export const pincodeProblem = (status: PincodeStatus): string | null =>
+  status === 'unknown' ? UNKNOWN_PINCODE_MESSAGE : null;
+
 export interface PincodeFieldProps {
   value: string;
   /** The digits typed (at most six) and, once the pincode is on the master list, its value (district and state in attributes). */
@@ -181,8 +211,9 @@ export interface PincodeFieldProps {
 }
 
 /**
- * A pincode text field that suggests matching pincodes from the master list as you type. Any six digits are accepted even when the
- * pincode is not on the list, so a form never blocks on a missing master row; the form's own validation still applies.
+ * A pincode text field that suggests matching pincodes from the master list as you type. Six digits that are not on the India Post
+ * list show "Not a valid Indian pincode" (the form refuses to save them with usePincodeStatus); when the list cannot be read the field
+ * does not block and the API decides. The form's own validation still applies and its error wins.
  */
 export function PincodeField({
   value,
@@ -202,8 +233,10 @@ export function PincodeField({
     staleTime: 300_000,
   });
   const options = list.data?.data ?? [];
-  const known = options.find((o) => o.code === value) ?? null;
+  const check = usePincodeStatus(value);
+  const known = options.find((o) => o.code === value) ?? check.value;
   const place = pincodePlace(known);
+  const problem = pincodeProblem(check.status);
 
   return (
     <Autocomplete<MasterValue, false, false, true>
@@ -232,8 +265,10 @@ export function PincodeField({
           {...params}
           fullWidth
           label={label}
-          error={error}
+          error={error || !!problem}
           helperText={
+            (error ? helperText : undefined) ??
+            problem ??
             helperText ??
             (place.district
               ? [place.district, place.state].filter(Boolean).join(', ')

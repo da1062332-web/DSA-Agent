@@ -61,8 +61,7 @@ describe('F-08 the route guard and the sidebar agree, for every role', () => {
   });
 
   it('TEST-ACC-03 every route the web app defines is covered by a rule or is deliberately open', () => {
-    // /my-incentives (F-04): a staff user's own incentives; GET /v1/staff-incentives/me needs no permission.
-    const open = new Set(['/', '/notifications', '/account/security', '/my-incentives']);
+    const open = new Set(['/', '/notifications', '/account/security']);
     for (const route of featureRoutes) {
       const path = (route.path ?? '').replace(/:[A-Za-z]+/g, 'x1');
       if (!path || path === '*') continue;
@@ -481,5 +480,65 @@ describe('TEST-WEB-ACCESS-OP03 nested record screens', () => {
     expect(routeAllowed('/applications/app_x/lender-cases', caseReader, false)).toBe(true);
     // The application itself is unchanged.
     expect(routeAllowed('/applications/app_x', appReaderOnly, false)).toBe(true);
+  });
+});
+
+describe('sidebar: items that are not for the DSA owner', () => {
+  const NAMES = (groups: ReturnType<typeof visibleGroups>) =>
+    groups.flatMap((g) => g.items.map((i) => i.label));
+  const everything = () => true;
+
+  it('TEST-ACC-OWN-01 an owner who holds every permission does not get My incentives, Call queue, Field visits or My support tickets', () => {
+    const labels = NAMES(
+      visibleGroups(true, (c) => c !== 'incentive.own', false, false, [], ['ROLE-ORG-OWNER']),
+    );
+    for (const gone of ['My incentives', 'Call queue', 'Field visits', 'My support tickets']) {
+      expect(labels, gone).not.toContain(gone);
+    }
+    expect(labels).toContain('Leads');
+    expect(labels).toContain('Staff incentives');
+  });
+
+  it('TEST-ACC-OWN-02 My incentives follows incentive.own, and a person with another role as well keeps the other items', () => {
+    expect(NAMES(visibleGroups(false, (c) => c === 'incentive.own'))).toContain('My incentives');
+    expect(NAMES(visibleGroups(false, () => false))).not.toContain('My incentives');
+    const both = NAMES(
+      visibleGroups(true, everything, false, false, [], ['ROLE-ORG-OWNER', 'ROLE-TELECALLER']),
+    );
+    expect(both).toContain('Call queue');
+    expect(both).toContain('My incentives');
+  });
+
+  it('TEST-ACC-RM-01 a Relationship manager does not get Connectors or Call queue in the menu, and keeps the sales screens', () => {
+    const rm = new Set([
+      'connector.read',
+      'lead.update',
+      'lead.read',
+      'customer.read',
+      'application.read',
+      'task.read',
+    ]);
+    const labels = NAMES(visibleGroups(false, (c) => rm.has(c), false, false, [], ['ROLE-RM']));
+    expect(labels).not.toContain('Connectors');
+    expect(labels).not.toContain('Call queue');
+    for (const kept of ['Leads', 'Customers', 'Applications', 'Tasks']) expect(labels, kept).toContain(kept);
+    // A Finance executive (connector.read for bank-detail approvals) still gets Connectors.
+    expect(
+      NAMES(visibleGroups(false, (c) => c === 'connector.read', false, false, [], ['ROLE-FINANCE-EXEC'])),
+    ).toContain('Connectors');
+  });
+
+  it('TEST-ACC-RM-02 Field visits are not offered to a Telecaller or the Owner, and Lenders not to a Relationship manager; the roles that need them keep them', () => {
+    const visits = (role: string) =>
+      NAMES(visibleGroups(false, (c) => c === 'activity.create', false, false, [], [role]));
+    expect(visits('ROLE-SALES-EXEC')).not.toContain('Field visits');
+    expect(visits('ROLE-ORG-OWNER')).not.toContain('Field visits');
+    expect(visits('ROLE-RM')).toContain('Field visits');
+    expect(visits('ROLE-BRANCH-MGR')).toContain('Field visits');
+    const lenders = (role: string) =>
+      NAMES(visibleGroups(false, (c) => c === 'lender_policy.read', false, false, [], [role]));
+    expect(lenders('ROLE-RM')).not.toContain('Lenders');
+    expect(lenders('ROLE-LOAN-OPS')).toContain('Lenders');
+    expect(lenders('ROLE-POLICY-MGR')).toContain('Lenders');
   });
 });

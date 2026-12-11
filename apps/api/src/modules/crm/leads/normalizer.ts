@@ -97,6 +97,20 @@ export function validatePincode(raw?: string | null): string | null {
   return cleaned;
 }
 
+/**
+ * Puts an amount a person typed ("500000", "500000.5") into the contract form, exactly two decimals ("500000.00"). The public apply form
+ * and the partner portal accept whole rupees, but MoneySchema (Contracts §5) requires two places, so the lead was refused with a 422.
+ * Anything that is not digits with up to two decimals is returned unchanged, so the schema still rejects it.
+ */
+export function withTwoDecimals<T extends { amount: string; currency: string }>(
+  money: T | null | undefined,
+): T | null | undefined {
+  if (!money) return money;
+  const m = /^(\d{1,16})(?:\.(\d{1,2}))?$/.exec(money.amount);
+  if (!m) return money;
+  return { ...money, amount: `${m[1]}.${(m[2] ?? '').padEnd(2, '0')}` };
+}
+
 /** Enforces no S3-class data (PAN, Aadhaar, account numbers) in free-text fields (ADR-4D-04). */
 export function assertNoS3Data(text?: string | null, fieldName = 'text'): void {
   if (!text) return;

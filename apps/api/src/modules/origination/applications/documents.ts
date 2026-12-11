@@ -895,7 +895,13 @@ export function createPartnerUploadRouter(deps: ApiDeps): Router {
     const leadId = String(req.params.leadId);
     const data = await deps.txRunner.withTenantTx(ctx, async (tx) => {
       const connectorId = await activeConnectorOf(tx, ctx);
-      const app = await ownedApplication(tx, connectorId, leadId);
+      // A new referral has no application yet, so it has no checklist. That is not "not found": the referral is the partner's own, and the
+      // answer is an empty list that says why. A referral that is not the partner's is still not found.
+      const owned = await sql<Row>`select id from lead where id = ${leadId} and connector_id = ${connectorId}`.execute(tx);
+      if (!owned.rows[0]) throw AppError.of('NOT_FOUND', 'Referral not found.');
+      const application = await sql<Row>`select * from loan_application where lead_id = ${leadId}`.execute(tx);
+      const app = application.rows[0];
+      if (!app) return { uploadAvailable: false, unavailableReason: 'NO_APPLICATION_YET' as const, items: [] };
       const rows = (
         await sql<Row>`
           select c.id, c.status, t.name, t.allowed_mime, t.max_size_bytes

@@ -38,6 +38,19 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   }, []);
   const dismiss = useCallback(() => setQueue((q) => q.slice(1)), []);
 
+  // The toast closes on its own timer. MUI's autoHideDuration pauses while focus or the mouse is inside the toast and while the
+  // window is in the background, and resumes only when that ends: after a dialog closed, focus could stay in the toast and it
+  // never went away. Each toast has its own timer (keyed by id), so a new one in the queue gets its full time.
+  useEffect(() => {
+    if (!current) return undefined;
+    const id = current.id;
+    const timer = setTimeout(
+      () => setQueue((q) => (q[0]?.id === id ? q.slice(1) : q)),
+      DURATION_MS[current.severity],
+    );
+    return () => clearTimeout(timer);
+  }, [current]);
+
   const api = useMemo<ToastApi>(
     () => ({
       success: (m) => push('success', m),
@@ -61,7 +74,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       <Snackbar
         key={current?.id}
         open={!!current}
-        autoHideDuration={current ? DURATION_MS[current.severity] : null}
+        autoHideDuration={null}
         onClose={(_e, reason) => {
           if (reason !== 'clickaway') dismiss();
         }}

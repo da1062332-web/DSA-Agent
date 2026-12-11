@@ -129,6 +129,11 @@ export interface DirectoryUser {
   availability: 'AVAILABLE' | 'BUSY' | 'OFF_DUTY' | 'ON_LEAVE';
   primaryBranchId: string;
   branchIds: string[];
+  /**
+   * STAFF or CONNECTOR (a partner portal login). Optional and additive: a directory that does not say is read as STAFF. Only STAFF can
+   * own leads and tasks or be assigned a ticket; a portal login never holds work.
+   */
+  userType?: string;
 }
 
 export interface DirectoryQueue {

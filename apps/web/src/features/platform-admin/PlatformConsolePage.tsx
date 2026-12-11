@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import type { FeatureFlag, MasterDataItem, PlatformTenantSummary } from '@dsa/contracts';
 import { DataTable, PageHeader } from '../../ui';
+import { EntitlementChips } from './EntitlementChips';
 import {
   Alert,
   Box,
@@ -144,6 +145,7 @@ import {
   updateFeatureFlag,
 } from './api';
 import { CONSOLE_TABS } from './console-tabs';
+import { CreateTenantDialog } from './CreateTenantDialog';
 import { JobsTab } from './JobsTab';
 
 export function PlatformConsolePage() {
@@ -177,6 +179,8 @@ export function PlatformConsolePage() {
 
   const [resumeDialogOpen, setResumeDialogOpen] = useState(false);
   const [resumeReason, setResumeReason] = useState('');
+
+  const [createTenantOpen, setCreateTenantOpen] = useState(false);
 
   const [supportDialogOpen, setSupportDialogOpen] = useState(false);
   const [supportTenantId, setSupportTenantId] = useState('');
@@ -311,6 +315,8 @@ export function PlatformConsolePage() {
         }
       />
 
+      <CreateTenantDialog open={createTenantOpen} onClose={() => setCreateTenantOpen(false)} />
+
       {/* Tabs */}
       <Paper elevation={0} sx={{ borderBottom: 1, borderColor: 'divider', mb: 3, borderRadius: 2 }}>
         <Tabs
@@ -345,9 +351,19 @@ export function PlatformConsolePage() {
 
           <Card variant="outlined" sx={{ borderRadius: 2 }}>
             <CardContent>
-              <Typography variant="h6" fontWeight={600} gutterBottom>
-                Registered Tenants Directory (API-TEN-002)
-              </Typography>
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2, mb: 1 }}>
+                <Typography variant="h6" fontWeight={600}>
+                  Registered Tenants Directory (API-TEN-002)
+                </Typography>
+                <Button
+                  variant="contained"
+                  onClick={() => setCreateTenantOpen(true)}
+                  data-testid="platform.tenants.create"
+                  sx={{ textTransform: 'none', fontWeight: 700 }}
+                >
+                  Create tenant
+                </Button>
+              </Box>
               {tenantsQuery.isLoading ? (
                 <Box sx={{ p: 4, textAlign: 'center' }}>
                   <CircularProgress size={32} />
@@ -401,20 +417,7 @@ export function PlatformConsolePage() {
                     {
                       id: 'entitlements',
                       header: 'Entitlements',
-                      render: (t) => (
-                        <Box sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap' }}>
-                          {t.entitlements.slice(0, 3).map((e) => (
-                            <Chip key={e} label={e} size="small" sx={{ fontSize: '0.65rem' }} />
-                          ))}
-                          {t.entitlements.length > 3 && (
-                            <Chip
-                              label={`+${t.entitlements.length - 3}`}
-                              size="small"
-                              sx={{ fontSize: '0.65rem' }}
-                            />
-                          )}
-                        </Box>
-                      ),
+                      render: (t) => <EntitlementChips entitlements={t.entitlements} />,
                     },
                     {
                       id: 'status',

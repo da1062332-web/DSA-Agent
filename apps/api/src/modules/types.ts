@@ -43,6 +43,7 @@ import type {
   KycCheckPort,
   OutboxPort,
   PartyPort,
+  PincodeDirectoryPort,
   BorrowerFinancialsPort,
   TaskPort,
   ActivityPort,
@@ -52,11 +53,15 @@ import type {
   WhatsAppProviderPort,
 } from '@dsa/contracts';
 import type { Router } from 'express';
+import type { AccountProvisionerPort } from '../accounts/port';
 
 /** Dependencies handed to every module router.
  *  Ports and services are optional and resolve to real/fallback when not passed. */
 export interface ApiDeps {
   txRunner: TxRunner;
+  /** Creates sign-in accounts with a random temporary password. Present only when ACCOUNT_PROVISIONING=TEMP_PASSWORD (server.ts);
+   * without it new staff and tenants are invited by e-mail through the provisioning worker, as before. */
+  accounts?: AccountProvisionerPort;
   authz: Authz;
   auditPort?: AuditPort;
   audit: AuditPort;
@@ -93,6 +98,8 @@ export interface ApiDeps {
   lenderPort?: LenderPort;
   /** The ACTIVE lender policies a match run evaluates (P1-04). Provided by origination/catalogue; matching fails closed without it. */
   lenderPolicyPort?: LenderPolicyPort;
+  /** Real-pincode check (India Post list, P4-06 masters). Without it any six digits are accepted, as before. */
+  pincodeDirectory?: PincodeDirectoryPort;
   /** A lender case's current submission package, for the pack download (P2-04). Provided by origination/lender-cases; the
    *  download is refused (503) without it. */
   lenderCasePackagePort?: LenderCasePackagePort;

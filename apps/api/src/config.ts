@@ -230,6 +230,17 @@ export type ApiConfig = z.infer<typeof EnvSchema>;
  */
 export const PROVISIONING_ONLY_SECRETS = ['SUPABASE_SERVICE_ROLE_KEY'] as const;
 
+/**
+ * Owner decision 2026-12-10: when ACCOUNT_PROVISIONING=TEMP_PASSWORD the API itself creates sign-in accounts with a random temporary
+ * password (accounts/supabase-accounts.ts). Only then does it keep the service-role key, in memory and never in process.env: this
+ * returns the key to hold, and the scrub that follows removes it from the environment as before. Off (the default), it returns undefined.
+ */
+export function takeAccountProvisioningKey(env: NodeJS.ProcessEnv = process.env): string | undefined {
+  if (env.ACCOUNT_PROVISIONING !== 'TEMP_PASSWORD') return undefined;
+  const key = env.SUPABASE_SERVICE_ROLE_KEY;
+  return key && key.length >= 20 ? key : undefined;
+}
+
 /** Deletes the provisioning-only secrets from `env` and returns the names that were present. Never returns values. */
 export function scrubProvisioningSecrets(env: NodeJS.ProcessEnv = process.env): string[] {
   const removed: string[] = [];

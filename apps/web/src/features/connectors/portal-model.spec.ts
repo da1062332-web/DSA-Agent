@@ -64,8 +64,14 @@ describe('partner portal rules (TEST-CPTUI)', () => {
     expect(uploadUnavailableMessage('NO_APPROVED_TYPES')).toMatch(/not currently available/);
     expect(uploadUnavailableMessage('SCANNER_UNAVAILABLE')).toMatch(/temporarily unavailable/);
     expect(uploadUnavailableMessage('APPLICATION_CLOSED')).toMatch(/no longer be added/);
+    expect(uploadUnavailableMessage('NO_APPLICATION_YET')).toMatch(/has started/);
     expect(uploadUnavailableMessage(null)).toBeNull();
-    for (const reason of ['NO_APPROVED_TYPES', 'SCANNER_UNAVAILABLE', 'APPLICATION_CLOSED'] as const) {
+    for (const reason of [
+      'NO_APPLICATION_YET',
+      'NO_APPROVED_TYPES',
+      'SCANNER_UNAVAILABLE',
+      'APPLICATION_CLOSED',
+    ] as const) {
       expect(uploadUnavailableMessage(reason)).not.toMatch(
         /clamd|ClamAV|scanner is not configured|partner_upload/i,
       );

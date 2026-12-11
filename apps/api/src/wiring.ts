@@ -61,6 +61,7 @@ import { applicationProduct } from './modules/origination/applications/migration
 import { createApplicationSubjectPort } from './modules/origination/applications/subject-port';
 import { createLenderPort } from './modules/origination/catalogue/lender-port';
 import { createLenderPolicyPort } from './modules/origination/catalogue/lender-policy-port';
+import { createPincodeDirectory } from './modules/platform/masters';
 import { createLenderCaseStatusPort } from './modules/origination/lender-cases/status-port';
 import { createLenderCaseApiPort } from './modules/origination/lender-cases/api-port';
 import { createLenderPackPort } from './modules/origination/applications/lender-pack';
@@ -183,6 +184,8 @@ export function createProductionDeps(
     lenderPort: createLenderPort(),
     // Lender matching (P1-04) loads the ACTIVE policies through this port; without it a match run is refused (503).
     lenderPolicyPort: createLenderPolicyPort(),
+    // Pincodes saved on leads, customers, collateral, branches and partner sign-ups must be on the India Post list (422 otherwise).
+    pincodeDirectory: createPincodeDirectory(),
     // The lender pack download (P2-04) reads the case's frozen package through this port; without it the download is refused (503).
     lenderCasePackagePort: createLenderCasePackagePort(),
     // Customer upload-link files, read by the pack download. The same local store the document-sharing service writes to.

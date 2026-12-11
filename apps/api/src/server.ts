@@ -16,7 +16,8 @@ try {
 import { createPrincipalResolver, createTokenVerifier } from '@dsa/kernel';
 import { pino } from 'pino';
 import { createApp } from './app';
-import { loadConfig, scrubProvisioningSecrets, type ApiConfig } from './config';
+import { loadConfig, scrubProvisioningSecrets, takeAccountProvisioningKey, type ApiConfig } from './config';
+import { createSupabaseAccountProvisioner } from './accounts/supabase-accounts';
 import { resolveTestAuth } from './test-auth';
 import { redactSecrets, registerDatabaseUrl, registerSecrets } from './http/redact';
 import { createSessionChecker } from './http/session-check';
@@ -67,6 +68,8 @@ import { REPORT_SCHEDULE_JOB, createReportScheduleJobHandler } from './modules/r
 
 // The HTTP API never holds the service-role key (ADR-SB-02, Architecture B): only the provisioning worker does. It is removed from this
 // process before anything else reads the environment.
+// Exception (owner decision 2026-12-10): with ACCOUNT_PROVISIONING=TEMP_PASSWORD the key is kept in memory for the account provisioner.
+const accountProvisioningKey = takeAccountProvisioningKey();
 const scrubbedSecrets = scrubProvisioningSecrets();
 
 let config: ApiConfig;
@@ -128,7 +131,7 @@ if (!signingSecret) {
     'APP_SIGNING_SECRET is not set: document links work only until this API restarts, and webhook subscriptions are refused. Set it in apps/api/.env.',
   );
 }
-if (scrubbedSecrets.length > 0) {
+if (scrubbedSecrets.length > 0 && !accountProvisioningKey) {
   logger.warn(
     `${scrubbedSecrets.join(', ')} was set in the API environment and has been removed from this process: the API never uses it. Keep it only in the provisioning worker's environment (apps/api/.env.provisioning).`,
   );
@@ -168,6 +171,14 @@ const deps = createProductionDeps(txRunner, {
   ...documentBackends,
   documentScanner,
 });
+// New tenants and staff get a random temporary password instead of an e-mail invitation when this is on (accounts/port.ts).
+if (accountProvisioningKey) {
+  deps.accounts = createSupabaseAccountProvisioner({
+    supabaseUrl: config.SUPABASE_URL,
+    serviceRoleKey: accountProvisioningKey,
+  });
+  logger.info('Temporary-password accounts are on (ACCOUNT_PROVISIONING=TEMP_PASSWORD).');
+}
 globalJobQueue.registerHandler(USER_TRANSFER_JOB, createUserTransferHandler(deps));
 globalJobQueue.registerHandler(WEBHOOK_DELIVERY_JOB, createWebhookDeliveryHandler(deps));
 globalJobQueue.registerHandler(BANK_ANALYSIS_POLL_JOB, createBankAnalysisPollHandler(deps)); // P4-15

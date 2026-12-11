@@ -202,6 +202,9 @@ export class TaskService {
       if (user && user.status !== 'ACTIVE') {
         throw AppError.of('VALIDATION_ERROR', `Assigned user '${input.ownerUserId}' is not active.`);
       }
+      if (user && (user.userType ?? 'STAFF') !== 'STAFF') {
+        throw AppError.of('VALIDATION_ERROR', `Assigned user '${input.ownerUserId}' cannot own tasks.`);
+      }
     }
     if (input.ownerQueueId && this.deps.userDirectoryPort) {
       const queue = await this.deps.userDirectoryPort.getQueue(tx, input.ownerQueueId);
@@ -635,5 +638,50 @@ export class TaskService {
     requireTaskAccess(ctx, 'task.read', task);
 
     return this.toResource(task);
+  }
+
+  /**
+   * Delete a task (M-188): only the person who created it, in any status. The row stays, marked deleted, and is left out of every
+   * read from then on; the audit trail keeps who deleted it and when. Someone who can see the task but did not create it gets 403;
+   * a task they cannot see, or one already deleted, is 404.
+   */
+  async deleteTask(tx: Tx, ctx: RequestContext, id: string, expectedLockVersion: number): Promise<void> {
+    const tenantId = ctx.principal.tenantId;
+    const task = await this.deps.repository.findTaskByIdForUpdate(tx, tenantId, id);
+    if (!task) throw AppError.of('NOT_FOUND', 'Task not found or outside authorized scope');
+
+    const isCreator =
+      ctx.principal.kind === 'USER' &&
+      task.created_by_source === 'USER' &&
+      task.created_by === ctx.principal.id;
+    if (!isCreator) {
+      requireTaskAccess(ctx, 'task.read', task);
+      throw AppError.of('FORBIDDEN', 'Only the person who created this task can delete it.');
+    }
+
+    const deleted = await this.deps.repository.softDeleteTask(
+      tx,
+      tenantId,
+      id,
+      expectedLockVersion,
+      ctx.principal.id,
+      ctx.now,
+    );
+    if (!deleted) {
+      throw AppError.of('VERSION_CONFLICT', 'Task delete conflicted with another change (ETag mismatch).');
+    }
+
+    await this.deps.repository.insertAuditEvent(tx, {
+      id: this.nextId('aud'),
+      tenant_id: tenantId,
+      actor_type: ctx.principal.kind,
+      actor_id: ctx.principal.id,
+      action: 'task.deleted',
+      entity_type: 'task',
+      entity_id: id,
+      after: { status: task.status, deletedAt: ctx.now.toISOString(), deletedBy: ctx.principal.id },
+      correlation_id: ctx.correlationId,
+      occurred_at: ctx.now,
+    });
   }
 }

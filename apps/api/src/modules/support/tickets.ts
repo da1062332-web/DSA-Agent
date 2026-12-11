@@ -368,7 +368,7 @@ export function registerSupportTicketRoutes(router: Router, deps: ApiDeps): void
         if (input.assigneeId !== null) {
           if (!deps.userDirectoryPort) throw unavailable('user');
           const user = await deps.userDirectoryPort.getUser(tx, input.assigneeId);
-          if (!user || user.status !== 'ACTIVE') {
+          if (!user || user.status !== 'ACTIVE' || (user.userType ?? 'STAFF') !== 'STAFF') {
             throw AppError.of(
               'VALIDATION_ERROR',
               'The assignee must be an active user of this organisation.',

@@ -50,6 +50,15 @@ export interface TaskRepository {
     >,
   ): Promise<TaskRow | null>;
   listTasks(tx: Tx, params: TaskListParams): Promise<{ tasks: TaskRow[]; nextCursor: string | null }>;
+  /** M-188: marks a live task deleted (its creator's DELETE). Null when the version does not match or the task is gone. */
+  softDeleteTask(
+    tx: Tx,
+    tenantId: string,
+    id: string,
+    expectedLockVersion: number,
+    deletedBy: string,
+    at: Date,
+  ): Promise<TaskRow | null>;
   insertOutboxEvent(
     tx: Tx,
     event: {
@@ -112,7 +121,7 @@ export class SqlTaskRepository implements TaskRepository {
     }
     const result = await sql<TaskRow>`
       SELECT * FROM task
-      WHERE tenant_id = ${tenantId} AND id = ${id}
+      WHERE tenant_id = ${tenantId} AND id = ${id} AND deleted_at IS NULL
     `.execute(tx);
     return result.rows[0] ?? null;
   }
@@ -125,7 +134,7 @@ export class SqlTaskRepository implements TaskRepository {
     }
     const result = await sql<TaskRow>`
       SELECT * FROM task
-      WHERE tenant_id = ${tenantId} AND id = ${id}
+      WHERE tenant_id = ${tenantId} AND id = ${id} AND deleted_at IS NULL
       FOR UPDATE
     `.execute(tx);
     return result.rows[0] ?? null;
@@ -222,6 +231,7 @@ export class SqlTaskRepository implements TaskRepository {
     const result = await sql<TaskRow>`
       SELECT * FROM task
       WHERE tenant_id = ${params.tenantId}
+        AND deleted_at IS NULL
         ${params.status ? sql`AND status = ${params.status}` : sql``}
         ${params.priority ? sql`AND priority = ${params.priority}` : sql``}
         ${params.linkedType ? sql`AND linked_type = ${params.linkedType}` : sql``}
@@ -266,6 +276,24 @@ export class SqlTaskRepository implements TaskRepository {
     }
 
     return { tasks: rows, nextCursor };
+  }
+
+  async softDeleteTask(
+    tx: Tx,
+    tenantId: string,
+    id: string,
+    expectedLockVersion: number,
+    deletedBy: string,
+    at: Date,
+  ): Promise<TaskRow | null> {
+    const result = await sql<TaskRow>`
+      UPDATE task
+      SET deleted_at = ${at}, deleted_by = ${deletedBy}, updated_by = ${deletedBy},
+          lock_version = lock_version + 1, updated_at = now()
+      WHERE tenant_id = ${tenantId} AND id = ${id} AND lock_version = ${expectedLockVersion} AND deleted_at IS NULL
+      RETURNING *
+    `.execute(tx);
+    return result.rows[0] ?? null;
   }
 
   async insertOutboxEvent(
@@ -341,7 +369,30 @@ export class InMemoryTaskRepository implements TaskRepository {
         { field: 'tenantId', issue: 'TENANT_CONTEXT_MISSING' },
       ]);
     }
-    return this.tasks.get(`${tenantId}:${id}`) ?? null;
+    const t = this.tasks.get(`${tenantId}:${id}`);
+    return t && !t.deleted_at ? t : null;
+  }
+
+  async softDeleteTask(
+    _tx: Tx,
+    tenantId: string,
+    id: string,
+    expectedLockVersion: number,
+    deletedBy: string,
+    at: Date,
+  ): Promise<TaskRow | null> {
+    const existing = this.tasks.get(`${tenantId}:${id}`);
+    if (!existing || existing.deleted_at || existing.lock_version !== expectedLockVersion) return null;
+    const updated: TaskRow = {
+      ...existing,
+      deleted_at: at,
+      deleted_by: deletedBy,
+      updated_by: deletedBy,
+      lock_version: existing.lock_version + 1,
+      updated_at: new Date(),
+    };
+    this.tasks.set(`${tenantId}:${id}`, updated);
+    return updated;
   }
 
   async findTaskByIdForUpdate(tx: Tx, tenantId: string, id: string): Promise<TaskRow | null> {
@@ -418,7 +469,9 @@ export class InMemoryTaskRepository implements TaskRepository {
   }
 
   async listTasks(_tx: Tx, params: TaskListParams): Promise<{ tasks: TaskRow[]; nextCursor: string | null }> {
-    let list = Array.from(this.tasks.values()).filter((t) => t.tenant_id === params.tenantId);
+    let list = Array.from(this.tasks.values()).filter(
+      (t) => t.tenant_id === params.tenantId && !t.deleted_at,
+    );
 
     if (params.status) {
       list = list.filter((t) => t.status === params.status);

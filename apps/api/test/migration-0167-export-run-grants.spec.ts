@@ -33,8 +33,9 @@ describe('migration 0167 export.run grants (static)', () => {
   });
 
   it('TEST-PERM-M167-02 the seeded roles hold export.run, so a newly provisioned tenant gets it too', () => {
-    // The demo seed defines the owner and the administrator; finance roles come from migrations, as for M-124.
-    expect(ROLES.map((r) => r.code)).toEqual(expect.arrayContaining(['ROLE-ORG-OWNER', 'ROLE-TENANT-ADMIN']));
+    // The demo seed defines Owner (ROLE-ORG-OWNER; M-183 merged ROLE-TENANT-ADMIN into it); finance roles come from migrations.
+    expect(ROLES.map((r) => r.code)).toContain('ROLE-ORG-OWNER');
+    expect(ROLES.map((r) => r.code)).not.toContain('ROLE-TENANT-ADMIN');
     for (const [role, codes] of Object.entries(ROLE_GRANTS_M167)) {
       const seeded = ROLES.find((r) => r.code === role);
       if (!seeded) continue;

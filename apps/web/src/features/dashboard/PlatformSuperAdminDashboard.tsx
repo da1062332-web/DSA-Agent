@@ -37,6 +37,8 @@ import {
   fetchSupportAccessRequests,
   fetchSystemHealth,
 } from '../platform-admin/api';
+import { CreateTenantDialog } from '../platform-admin/CreateTenantDialog';
+import { EntitlementChips } from '../platform-admin/EntitlementChips';
 import { KpiMetricCard } from './components';
 
 // Inline Icons to avoid heavy dependencies
@@ -110,6 +112,7 @@ export function PlatformSuperAdminDashboard() {
   const me = useMe();
   const queryClient = useQueryClient();
   const [searchTerm, setSearchTerm] = useState('');
+  const [createTenantOpen, setCreateTenantOpen] = useState(false);
 
   // 1. Fetch Tenants
   const {
@@ -282,6 +285,16 @@ export function PlatformSuperAdminDashboard() {
                 </IconButton>
               </span>
             </Tooltip>
+
+            <Button
+              variant="outlined"
+              onClick={() => setCreateTenantOpen(true)}
+              data-testid="platform.dashboard.createTenant"
+              sx={{ fontWeight: 700, textTransform: 'none', px: 2.5, py: 0.9, borderRadius: 1.5 }}
+            >
+              Create tenant
+            </Button>
+            <CreateTenantDialog open={createTenantOpen} onClose={() => setCreateTenantOpen(false)} />
 
             <Button
               variant="contained"
@@ -488,30 +501,7 @@ export function PlatformSuperAdminDashboard() {
                           </Typography>
                         </TableCell>
                         <TableCell>
-                          <Stack
-                            direction="row"
-                            spacing={0.5}
-                            flexWrap="wrap"
-                            gap={0.5}
-                            sx={{ maxWidth: 220 }}
-                          >
-                            {(t.entitlements || []).slice(0, 3).map((mod) => (
-                              <Chip
-                                key={mod}
-                                label={mod}
-                                size="small"
-                                sx={{ height: 20, fontSize: '0.65rem', fontWeight: 600 }}
-                              />
-                            ))}
-                            {(t.entitlements || []).length > 3 && (
-                              <Chip
-                                label={`+${t.entitlements.length - 3}`}
-                                size="small"
-                                variant="outlined"
-                                sx={{ height: 20, fontSize: '0.65rem' }}
-                              />
-                            )}
-                          </Stack>
+                          <EntitlementChips entitlements={t.entitlements} />
                         </TableCell>
                         <TableCell>
                           <Chip

@@ -140,6 +140,34 @@ describe('Module 7 — Leads (MOD-LEAD)', () => {
   }
 
   describe('API-LEAD-001 POST /v1/leads — Create Lead', () => {
+    it('TEST-LEAD-PIN-001 refuses a pincode that is not on the India Post list (422 UNKNOWN_PINCODE) and creates nothing', async () => {
+      const app = createTestApp({
+        auth: fakeAuth(principalA),
+        deps: {
+          txRunner: inMemoryTxRunner,
+          leadRepository: repository,
+          applicationPort,
+          decisionPort,
+          taskPort,
+          userDirectoryPort: directory,
+          pincodeDirectory: { isKnown: async (_tx, pin) => pin === '560001' },
+        },
+      });
+      const bad = await request(app)
+        .post('/v1/leads')
+        .set('Idempotency-Key', 'lead_pin_unknown_001')
+        .send({ ...validLeadPayload, pincode: '999999' });
+      expect(bad.status).toBe(422);
+      expect(bad.body.error.code).toBe('VALIDATION_ERROR');
+      expect(bad.body.error.details).toEqual([{ field: 'pincode', issue: 'UNKNOWN_PINCODE' }]);
+
+      const good = await request(app)
+        .post('/v1/leads')
+        .set('Idempotency-Key', 'lead_pin_known_001')
+        .send({ ...validLeadPayload, pincode: '560001' });
+      expect(good.status).toBe(201);
+    });
+
     it('TC-LEAD-001 creates a NEW lead with consent, ETag, and masked mobile', async () => {
       const app = getApp();
       const res = await request(app)
@@ -819,6 +847,34 @@ describe('Module 7 — Leads (MOD-LEAD)', () => {
         .set('If-Match', '"0"')
         .set('Idempotency-Key', 'asg_inval_step')
         .send({ toUserId: 'usr_other_branch', reasonCode: 'MANUAL' });
+
+      expect(res.status).toBe(422);
+      expect(res.body.error.code).toBe('INVALID_ASSIGNEE');
+    });
+
+    it('TEST-LEAD-OWNER-002 rejects assignment to a partner portal login (user type CONNECTOR) with 422 INVALID_ASSIGNEE, even in the lead branch', async () => {
+      const directory = new FakeUserDirectoryPort();
+      directory.users.set('usr_partner_login', {
+        userId: 'usr_partner_login',
+        status: 'ACTIVE',
+        availability: 'AVAILABLE',
+        primaryBranchId: 'br_blr_01',
+        branchIds: ['br_blr_01'],
+        userType: 'CONNECTOR',
+      });
+
+      const app = getApp(principalA, directory);
+      const createRes = await request(app)
+        .post('/v1/leads')
+        .set('Idempotency-Key', 'lead_asg_partner_01')
+        .send(validLeadPayload);
+
+      const leadId = createRes.body.id;
+      const res = await request(app)
+        .post(`/v1/leads/${leadId}/assignments`)
+        .set('If-Match', '"0"')
+        .set('Idempotency-Key', 'asg_partner_step')
+        .send({ toUserId: 'usr_partner_login', reasonCode: 'MANUAL' });
 
       expect(res.status).toBe(422);
       expect(res.body.error.code).toBe('INVALID_ASSIGNEE');

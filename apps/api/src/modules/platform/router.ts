@@ -14,10 +14,11 @@
 // - PATCH /v1/branches/:id (update branch)
 // - GET /v1/config (get tenant & org config)
 // - PATCH /v1/config (update tenant & org config)
-import type { PermissionCode, RequestContext, Tx } from '@dsa/contracts';
+import { PLATFORM_TENANT_ID, type PermissionCode, type RequestContext, type Tx } from '@dsa/contracts';
 import { withIdempotency } from '@dsa/kernel';
 import {
   AppError,
+  assertKnownPincode,
   AssignRoleRequest,
   CreateBranchRequest,
   CreateRoleRequest,
@@ -470,6 +471,7 @@ export function createRouter(deps: ApiDeps): Router {
           ]);
         }
 
+        await assertKnownPincode(deps.pincodeDirectory, tx, body.pincode);
         const branchId = 'br_' + nextUlid();
         await sql`
           INSERT INTO app.branch (
@@ -688,6 +690,8 @@ export function createRouter(deps: ApiDeps): Router {
 
         const newName = body.name ?? current.name;
         const newPincode = body.pincode !== undefined ? body.pincode : current.pincode;
+        // Only a changed pincode is checked, so a branch saved before the check still saves when its pincode is left as it is.
+        if (newPincode !== current.pincode) await assertKnownPincode(deps.pincodeDirectory, tx, newPincode);
         const newTimezone = body.timezone ?? current.timezone;
         const newStatus = body.status ?? current.status;
         const newLockVersion = current.lock_version + 1;
@@ -1010,6 +1014,9 @@ export function createRouter(deps: ApiDeps): Router {
     try {
       const ctx = getContext(req);
       requireAnyPermission(ctx, withLegacy('role.read'));
+      // The platform.* codes belong to the platform realm: a customer tenant's role editor must not list them (the API refuses them in
+      // a customer role anyway, assertNoPlatformPermissionsForTenant).
+      const isPlatformRealm = ctx.principal.tenantId === PLATFORM_TENANT_ID;
 
       const permissions = await deps.txRunner.withTenantTx(ctx, async (tx) => {
         const result = await sql<{
@@ -1019,6 +1026,7 @@ export function createRouter(deps: ApiDeps): Router {
         }>`
           SELECT code, description, introduced_in
           FROM app.permission
+          WHERE ${isPlatformRealm} OR code NOT LIKE 'platform.%'
           ORDER BY code ASC
         `.execute(tx);
 
