@@ -122,7 +122,7 @@ export function SanctionsListPage(): React.ReactElement {
     },
     {
       id: 'lenderCaseId',
-      header: 'Lender Case',
+      header: 'Banking Partner Case',
       accessor: (s) => (
         <Box>
           <Typography
@@ -136,7 +136,7 @@ export function SanctionsListPage(): React.ReactElement {
               '&:hover': { textDecoration: 'underline' },
             }}
           >
-            Open lender case
+            Open banking partner case
           </Typography>
         </Box>
       ),
@@ -296,7 +296,7 @@ export function SanctionsListPage(): React.ReactElement {
     <Container maxWidth={false} disableGutters>
       <PageHeader
         title="Sanctions & Disbursements"
-        subtitle="Manage lender credit sanctions, conditional letters, and recorded disbursement tranches across all lender cases"
+        subtitle="Manage banking partner credit sanctions, conditional letters, and recorded disbursement tranches across all banking partner cases"
       />
 
       {/* Metrics Row */}
@@ -347,7 +347,7 @@ export function SanctionsListPage(): React.ReactElement {
       <FilterToolbar
         searchPlaceholder={
           currentTab === 'sanctions'
-            ? 'Search by sanction ID or lender case ID...'
+            ? 'Search by sanction ID or banking partner case ID...'
             : 'Search by tranche ID, sanction ID, or UTR...'
         }
         searchValue={searchTerm}

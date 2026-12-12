@@ -77,7 +77,7 @@ function InboxPanel({ canManage }: { canManage: boolean }) {
         Inbound address
       </Typography>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
-        Set your email provider to post each lender email here (its inbound parse webhook), signed with the
+        Set your email provider to post each banking partner email here (its inbound parse webhook), signed with the
         secret: header X-Email-Timestamp and X-Email-Signature = v1=HMAC-SHA256(secret, timestamp +
         &quot;.&quot; + body). Attachments are ignored.
       </Typography>
@@ -160,14 +160,14 @@ function AcceptDialog({ email, onClose }: { email: InboundLenderEmail; onClose: 
   });
   return (
     <Dialog open onClose={onClose} maxWidth="sm" fullWidth>
-      <DialogTitle>Apply this email to a lender case</DialogTitle>
+      <DialogTitle>Apply this email to a banking partner case</DialogTitle>
       <DialogContent>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-          {email.lenderName ?? 'Unknown lender'}: {email.excerpt}
+          {email.lenderName ?? 'Unknown banking partner'}: {email.excerpt}
         </Typography>
         {!email.senderVerified && (
           <Alert severity="warning" sx={{ mb: 2 }} data-testid="lenderEmails.accept.unverified">
-            The sender of this email could not be verified. Check the status with the lender before applying
+            The sender of this email could not be verified. Check the status with the banking partner before applying
             it.
           </Alert>
         )}
@@ -178,14 +178,14 @@ function AcceptDialog({ email, onClose }: { email: InboundLenderEmail; onClose: 
         )}
         <Stack spacing={2}>
           <TextField
-            label="Lender case ID"
+            label="Banking partner case ID"
             value={caseId}
             onChange={(e) => setCaseId(e.target.value)}
             placeholder="lcs_…"
             helperText={
               email.matchedCaseId
                 ? 'Suggested from the reference in the email'
-                : 'Find the case of this lender and paste its ID'
+                : 'Find the case of this banking partner and paste its ID'
             }
             inputProps={{ 'data-testid': 'lenderEmails.accept.caseId' }}
           />
@@ -205,7 +205,7 @@ function AcceptDialog({ email, onClose }: { email: InboundLenderEmail; onClose: 
           {status === 'REJECTED' && (
             <TextField
               select
-              label="Lender's reason"
+              label="Banking partner's reason"
               value={reason}
               onChange={(e) => setReason(e.target.value as DeclineReasonCode)}
               helperText="Recorded on the case. Other when the email does not say."
@@ -265,8 +265,8 @@ export function LenderEmailsPage() {
   return (
     <Container maxWidth="xl" sx={{ py: 3 }}>
       <PageHeader
-        title="Lender emails"
-        subtitle="Status emails from lenders, read against each lender's email rule. Set the rules on each lender's page."
+        title="Banking partner emails"
+        subtitle="Status emails from banking partners, read against each banking partner's email rule. Set the rules on each banking partner's page."
         dataTestId="lenderEmails.header"
       />
       {canSetUp && <InboxPanel canManage={canManage} />}
@@ -296,7 +296,7 @@ export function LenderEmailsPage() {
         isLoading={list.isPending}
         isError={list.isError}
         error={list.isError ? errorText(list.error) : null}
-        emptyMessage={state === 'PENDING' ? 'Nothing is waiting for review.' : 'No lender emails here.'}
+        emptyMessage={state === 'PENDING' ? 'Nothing is waiting for review.' : 'No banking partner emails here.'}
         columns={[
           {
             id: 'received',
@@ -305,7 +305,7 @@ export function LenderEmailsPage() {
           },
           {
             id: 'lender',
-            header: 'Lender',
+            header: 'Banking partner',
             render: (e) =>
               e.lenderId ? (
                 <RouterLink to={`/lenders/${e.lenderId}`}>{e.lenderName ?? e.lenderId}</RouterLink>

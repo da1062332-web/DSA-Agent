@@ -290,7 +290,7 @@ export function DocumentSharingPage() {
     <Box>
       <PageHeader
         title="Document Sharing"
-        subtitle="Secure upload links for customers, and consent-checked case packages for lenders"
+        subtitle="Secure upload links for customers, and consent-checked case packages for banking partners"
         actions={
           <Stack direction="row" spacing={1.5}>
             <Can action="share.create">
@@ -509,7 +509,7 @@ export function DocumentSharingPage() {
               <Box sx={{ textAlign: 'center', py: 6 }}>
                 <Typography color="text.secondary">No external share packages created yet.</Typography>
                 <Button sx={{ mt: 1.5 }} variant="text" onClick={() => setIsShareModalOpen(true)}>
-                  Create a lender share package
+                  Create a banking partner share package
                 </Button>
               </Box>
             ) : (
@@ -785,8 +785,8 @@ export function DocumentSharingPage() {
                       setShareRecipientId('');
                     }}
                   >
-                    <MenuItem value="LENDER">Lender</MenuItem>
-                    <MenuItem value="CO_LENDER">Co-Lender</MenuItem>
+                    <MenuItem value="LENDER">Banking partner</MenuItem>
+                    <MenuItem value="CO_LENDER">Co-lending partner</MenuItem>
                     {moduleEnabled(me, 'MOD-CON') && <MenuItem value="PARTNER">Partner</MenuItem>}
                     <MenuItem value="AUDITOR">Auditor</MenuItem>
                   </Select>
@@ -795,7 +795,7 @@ export function DocumentSharingPage() {
                 {shareRecipientType === 'LENDER' || shareRecipientType === 'CO_LENDER' ? (
                   <TextField
                     select
-                    label="Lender"
+                    label="Banking partner"
                     fullWidth
                     required
                     value={shareRecipientId}
@@ -855,7 +855,7 @@ export function DocumentSharingPage() {
                     label="Purpose"
                     onChange={(e) => setSharePurpose(e.target.value)}
                   >
-                    <MenuItem value="LENDER_SUBMISSION">Lender Submission</MenuItem>
+                    <MenuItem value="LENDER_SUBMISSION">Banking Partner Submission</MenuItem>
                     <MenuItem value="PORTFOLIO_REVIEW">Portfolio Review</MenuItem>
                     <MenuItem value="AUDIT_INSPECTION">Audit Inspection</MenuItem>
                   </Select>

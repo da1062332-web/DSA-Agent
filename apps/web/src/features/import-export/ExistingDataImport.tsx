@@ -139,7 +139,7 @@ export function ExistingDataImport() {
           Import your existing data
         </Typography>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-          Bring partners, applications, lender cases and opening payout balances over from your old system, in
+          Bring partners, applications, banking partner cases and opening payout balances over from your old system, in
           this order. Imported records are history: no customer is messaged, nothing is routed and no
           commission is calculated. The same file imported twice changes nothing.
         </Typography>

@@ -106,7 +106,7 @@ export function FeeDisclosureCard({ applicationId }: { applicationId: string }) 
     <Card sx={{ mb: 3 }} data-testid="application.fee-disclosure-card">
       <CardHeader
         title="Fees and interest shown to the customer"
-        subheader="RBI 101N: before a file goes to a lender, the customer must be shown its interest rate and fees."
+        subheader="RBI 101N: before a file goes to a banking partner, the customer must be shown its interest rate and fees."
         action={
           canRecord && (
             <Button
@@ -125,8 +125,8 @@ export function FeeDisclosureCard({ applicationId }: { applicationId: string }) 
           <Alert severity="error">{errorText(list.error)}</Alert>
         ) : rows.length === 0 && !list.isLoading ? (
           <Alert severity="warning" data-testid="application.fee-disclosure.none">
-            Nothing recorded yet. A lender case cannot be submitted until the customer has been shown that
-            lender's terms.
+            Nothing recorded yet. A banking partner case cannot be submitted until the customer has been shown that
+            banking partner's terms.
           </Alert>
         ) : (
           <DataTable<FeeDisclosure>
@@ -134,7 +134,7 @@ export function FeeDisclosureCard({ applicationId }: { applicationId: string }) 
             data={rows}
             columns={[
               { id: 'when', header: 'Shown', render: (d) => new Date(d.disclosedAt).toLocaleString('en-IN') },
-              { id: 'lender', header: 'Lender', render: (d) => names.get(d.lenderId) ?? d.lenderId },
+              { id: 'lender', header: 'Banking partner', render: (d) => names.get(d.lenderId) ?? d.lenderId },
               {
                 id: 'rate',
                 header: 'Interest rate',
@@ -166,7 +166,7 @@ export function FeeDisclosureCard({ applicationId }: { applicationId: string }) 
               {
                 id: 'source',
                 header: 'Figures',
-                render: (d) => (d.matchRunId ? 'From lender match' : 'Typed in'),
+                render: (d) => (d.matchRunId ? 'From banking partner match' : 'Typed in'),
               },
               {
                 id: 'by',
@@ -199,7 +199,7 @@ export function FeeDisclosureCard({ applicationId }: { applicationId: string }) 
                     data-testid="application.fee-disclosure.manual"
                   />
                 }
-                label="The lender quoted other figures, or is not in the match: type them"
+                label="The banking partner quoted other figures, or is not in the match: type them"
               />
             )}
             {form.manual ? (
@@ -213,12 +213,12 @@ export function FeeDisclosureCard({ applicationId }: { applicationId: string }) 
             ) : (
               <TextField
                 select
-                label="Lender"
+                label="Banking partner"
                 value={form.lenderId}
                 onChange={(e) => edit({ lenderId: e.target.value })}
                 error={touched && !!errors.lenderId}
                 helperText={
-                  (touched && errors.lenderId) || 'The rate, fee and EMI come from the latest lender match.'
+                  (touched && errors.lenderId) || 'The rate, fee and EMI come from the latest banking partner match.'
                 }
                 inputProps={{ 'data-testid': 'application.fee-disclosure.lender' }}
               >

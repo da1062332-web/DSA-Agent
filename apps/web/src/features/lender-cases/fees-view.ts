@@ -40,7 +40,7 @@ export function feeStatusColour(
 /** What the caption under a fee says. An expected fee reads by age, because that is what gets it chased. */
 export function feeWhenLabel(fee: Pick<LenderFee, 'status' | 'paidOn' | 'recordedOn' | 'overdue'>): string {
   if (fee.paidOn) return `Paid ${fee.paidOn}`;
-  if (fee.status === 'WAIVED') return 'Waived by the lender';
+  if (fee.status === 'WAIVED') return 'Waived by the banking partner';
   return fee.overdue ? `Unpaid since ${fee.recordedOn}` : `Recorded ${fee.recordedOn}`;
 }
 

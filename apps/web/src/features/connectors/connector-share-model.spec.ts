@@ -35,7 +35,7 @@ describe('TEST-CON-SPLIT-UI connector share form', () => {
   });
 
   it('TEST-CON-SPLIT-UI-04 the summary says what the partner earns and what the DSA keeps', () => {
-    expect(shareSummary(0.6)).toBe('Earns 60% of the lender commission. The DSA keeps 40%.');
+    expect(shareSummary(0.6)).toBe('Earns 60% of the banking partner commission. The DSA keeps 40%.');
     expect(shareSummary(null)).toBe('Standard share (70%). The DSA keeps 30%.');
   });
 });

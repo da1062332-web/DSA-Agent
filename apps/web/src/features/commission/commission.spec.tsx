@@ -44,7 +44,7 @@ describe('Commission Management Frontend Components & API Compatibility', () => 
   it('CommissionDashboardPage renders header, 3 tabs, and action buttons', () => {
     const html = renderWithProviders(<CommissionDashboardPage />);
     expect(html).toContain('Commission Management Hub');
-    expect(html).toContain('Lender plans, disbursement tranche');
+    expect(html).toContain('Banking partner plans, disbursement tranche');
     expect(html).toContain('1. Commission Plans');
     expect(html).toContain('2. Calculations &amp; Connector Payables');
     expect(html).toContain('3. Recalculation Proposals');

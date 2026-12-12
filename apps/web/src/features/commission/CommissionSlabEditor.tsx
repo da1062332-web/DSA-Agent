@@ -221,7 +221,7 @@ export function CommissionSlabEditor({ plan, canEdit }: { plan: CommissionPlan; 
           columns={columns}
           data={slabs}
           loading={loading}
-          emptyTitle="No bands yet. Add one below — until then a calculation for this lender has no rate to use and will be refused."
+          emptyTitle="No bands yet. Add one below — until then a calculation for this banking partner has no rate to use and will be refused."
         />
       </Card>
 

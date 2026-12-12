@@ -82,7 +82,7 @@ export function ProductDetailPage() {
     <>
       <PageHeader
         title={p.name}
-        subtitle={`${CATEGORY_LABELS[p.category]} · lender ${lender.data?.name ?? '…'} · version ${p.version}`}
+        subtitle={`${CATEGORY_LABELS[p.category]} · banking partner ${lender.data?.name ?? '…'} · version ${p.version}`}
         action={<StatusChip active={p.status === 'ACTIVE'} label={p.status} />}
       />
       {p.status !== 'ACTIVE' && (
@@ -137,7 +137,7 @@ function DetailsCard({
           Details
         </Typography>
         <Typography variant="body2" sx={{ mb: 2 }}>
-          <strong>Lender:</strong> <RecordLink to={`/lenders/${product.lenderId}`}>{lenderName}</RecordLink>
+          <strong>Banking partner:</strong> <RecordLink to={`/lenders/${product.lenderId}`}>{lenderName}</RecordLink>
         </Typography>
         <ErrorAlert error={save.error} />
         <FieldGrid minColumnWidth={260} spanNonFields>

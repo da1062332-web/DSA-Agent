@@ -440,7 +440,7 @@ export function IdentityTab({ customerId, readOnly }: { customerId: string; read
             onChange={(e) => setReason(e.target.value)}
             fullWidth
             required
-            placeholder="Lender query on login"
+            placeholder="Banking partner query on login"
             inputProps={{ 'data-testid': 'customer.identity.reveal-reason' }}
           />
         </DialogContent>

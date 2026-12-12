@@ -75,7 +75,7 @@ export interface ConsentFormValues {
 }
 
 export const LENDER_OR_AGENCY_REQUIRED =
-  'Target lender or agency identifier is required for this consent purpose.';
+  'Target banking partner or agency identifier is required for this consent purpose.';
 export const BUREAU_REQUIRED = 'Choose the credit bureau this consent is for.';
 /** Same pattern as the API (CreateConsentSchema): capitals only. TC-WF3-019: a lowercase version is refused here, naming the field. */
 export const NOTICE_VERSION_PATTERN = /^[A-Z0-9._-]{2,40}$/;

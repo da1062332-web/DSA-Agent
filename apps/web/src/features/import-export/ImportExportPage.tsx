@@ -260,7 +260,7 @@ export function ImportExportPage() {
                       >
                         <MenuItem value="LEAD">Leads (ENT-020)</MenuItem>
                         <MenuItem value="CUSTOMER">Customers (ENT-025)</MenuItem>
-                        <MenuItem value="LENDER_CASE_STATUS">Lender case status (daily bank sheet)</MenuItem>
+                        <MenuItem value="LENDER_CASE_STATUS">Banking partner case status (daily bank sheet)</MenuItem>
                       </Select>
                     </FormControl>
                   </Grid>
@@ -273,12 +273,12 @@ export function ImportExportPage() {
                   {isStatusImport && (
                     <Grid item xs={12}>
                       <LenderSelect
-                        label="Lender whose sheet this is"
+                        label="Banking partner whose sheet this is"
                         value={misLenderId}
                         onChange={setMisLenderId}
                         required
                         data-testid="import.mis-lender"
-                        helperText="Each bank words its stages differently, so the sheet is read with that lender's saved mapping."
+                        helperText="Each bank words its stages differently, so the sheet is read with that banking partner's saved mapping."
                       />
                     </Grid>
                   )}
@@ -291,7 +291,7 @@ export function ImportExportPage() {
 
                 {isStatusImport && misLenderId && !loadingMisMapping && !misMapping && (
                   <Alert severity="warning" sx={{ mb: 2 }} data-testid="import.mis-no-mapping">
-                    This lender has no saved mapping yet. Save one below first — without the bank&apos;s stage
+                    This banking partner has no saved mapping yet. Save one below first — without the bank&apos;s stage
                     words every row would be an exception.
                   </Alert>
                 )}
@@ -332,7 +332,7 @@ export function ImportExportPage() {
                   <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
                     Map CSV header columns to target {selectedBatch.targetEntity} fields. Required fields:{' '}
                     {selectedBatch.targetEntity === 'LENDER_CASE_STATUS'
-                      ? 'Lender reference, Stage.'
+                      ? 'Banking partner reference, Stage.'
                       : 'Full Name, Mobile.'}
                   </Typography>
 
@@ -364,7 +364,7 @@ export function ImportExportPage() {
                               {selectedBatch.targetEntity === 'LENDER_CASE_STATUS'
                                 ? [
                                     <MenuItem key="ref" value="lenderReference">
-                                      Lender reference (Required)
+                                      Banking partner reference (Required)
                                     </MenuItem>,
                                     <MenuItem key="st" value="status">
                                       Stage (Required)

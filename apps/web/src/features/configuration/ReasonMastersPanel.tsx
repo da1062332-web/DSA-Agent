@@ -158,7 +158,7 @@ export function ReasonMastersPanel() {
           <Typography variant="h6">Reason lists</Typography>
           <Typography variant="body2" color="text.secondary">
             The reasons your team picks when a lead is not interested, is disqualified, does not convert, or
-            is rejected by a lender. Retired reasons stay on the leads that already use them but cannot be
+            is rejected by a banking partner. Retired reasons stay on the leads that already use them but cannot be
             picked again.
           </Typography>
         </Box>

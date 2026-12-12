@@ -74,6 +74,29 @@ export function inputsToForm(v: LenderMatchInputValues): MatchForm {
   };
 }
 
+/**
+ * The form a person returns to. A value the application file holds wins (it may have changed since the last run); a box the file
+ * cannot fill keeps what was typed for the last run, so age, existing EMIs or bureau score are not typed again every time.
+ * `remembered` names those boxes and their values.
+ */
+export function startingForm(
+  fromFile: LenderMatchInputValues,
+  lastRun: LenderMatchInputValues | null,
+): { form: MatchForm; remembered: Partial<MatchForm> } {
+  const form = inputsToForm(fromFile);
+  const remembered: Partial<MatchForm> = {};
+  if (lastRun) {
+    const last = inputsToForm(lastRun);
+    for (const f of Object.keys(form) as (keyof MatchForm)[]) {
+      if (form[f] === '' && last[f] !== '') {
+        form[f] = last[f];
+        remembered[f] = last[f];
+      }
+    }
+  }
+  return { form, remembered };
+}
+
 /** The run body: every field is sent, so an emptied box clears the prefilled value for this run. */
 export function formToRun(form: MatchForm): {
   body: LenderMatchRunRequest | null;

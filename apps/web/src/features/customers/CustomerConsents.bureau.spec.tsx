@@ -120,10 +120,10 @@ describe('P1-05 consents page: the Record dialog and BUREAU_PULL', () => {
     expect(render('?record=BUREAU_PULL&bureau=EQUIFAX')).toMatch(/MuiSelect-select[^>]*>Equifax</);
   });
 
-  it('P1-05 BUREAU_PULL shows no lender field and no agency field', () => {
+  it('P1-05 BUREAU_PULL shows no banking partner field and no agency field', () => {
     const html = render('?record=BUREAU_PULL&bureau=CIBIL');
 
-    expect(html).not.toContain('Target Lender');
+    expect(html).not.toContain('Target Banking partner');
     expect(html).not.toContain('Verification Agency / Target');
     expect(html).not.toContain('LENDER_HDFC_01');
   });
@@ -158,18 +158,18 @@ describe('P1-05 consents page: the Record dialog and BUREAU_PULL', () => {
     }
   });
 
-  it('P1-05 a link for a lender consent still shows the lender field and not the bureau field; for an agency, the agency field', () => {
+  it('P1-05 a link for a banking partner consent still shows the banking partner field and not the bureau field; for an agency, the agency field', () => {
     const lender = render('?record=SHARE_WITH_LENDER');
     const agency = render('?record=VERIFICATION_CHECK');
     const contact = render('?record=CONTACT');
 
-    expect(lender).toContain('Target Lender');
+    expect(lender).toContain('Target Banking partner');
     expect(bureauSelect(lender)).toBe(false);
     expect(agency).toContain('Verification Agency / Target');
     expect(bureauSelect(agency)).toBe(false);
     for (const html of [contact, render('?record=MARKETING'), render('?record=LOAN_PROCESSING')]) {
       expect(html).toContain(DIALOG_TITLE);
-      expect(html).not.toContain('Target Lender');
+      expect(html).not.toContain('Target Banking partner');
       expect(html).not.toContain('Verification Agency / Target');
       expect(bureauSelect(html)).toBe(false);
     }

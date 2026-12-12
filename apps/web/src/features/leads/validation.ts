@@ -32,7 +32,7 @@ export const LEAD_SOURCES = [
 export const CONSENT_PURPOSES = [
   { value: 'CONTACT', label: 'Contact' },
   { value: 'LOAN_PROCESSING', label: 'Loan processing' },
-  { value: 'SHARE_WITH_LENDER', label: 'Share with lender' },
+  { value: 'SHARE_WITH_LENDER', label: 'Share with banking partner' },
   { value: 'VERIFICATION_CHECK', label: 'Verification check' },
   { value: 'MARKETING', label: 'Marketing' },
 ] as const;

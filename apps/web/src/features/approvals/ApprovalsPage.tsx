@@ -143,7 +143,7 @@ function FinanceApprovalsTab({
                 <TableHead>
                   <TableRow>
                     <TableCell>Plan</TableCell>
-                    <TableCell>Lender</TableCell>
+                    <TableCell>Banking partner</TableCell>
                     <TableCell>Event and basis</TableCell>
                     <TableCell>Updated</TableCell>
                   </TableRow>

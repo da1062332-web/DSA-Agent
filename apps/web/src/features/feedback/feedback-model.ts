@@ -10,7 +10,7 @@ export const SCORE_ENDS = { low: 'Not at all likely', high: 'Extremely likely' }
 export const GROUP_LABEL: Record<(typeof FEEDBACK_GROUP_BY)[number], string> = {
   BRANCH: 'Branch',
   RM: 'Relationship manager',
-  LENDER: 'Lender',
+  LENDER: 'Banking partner',
   MONTH: 'Month',
 };
 

@@ -29,7 +29,7 @@ export const ROLE_LABELS: Record<DashboardRole, string> = {
   'ROLE-FINANCE-EXEC': 'Finance Executive',
   'ROLE-COMMISSION-APPROVER': 'Commission Approver',
   'ROLE-COMPLIANCE': 'Compliance Officer',
-  'ROLE-POLICY-MGR': 'Lender Policy Manager',
+  'ROLE-POLICY-MGR': 'Banking Partner Policy Manager',
   'ROLE-RULE-AUTHOR': 'Rule Author',
   'ROLE-RULE-APPROVER': 'Rule Approver',
   'ROLE-ORG-OWNER': 'Owner',

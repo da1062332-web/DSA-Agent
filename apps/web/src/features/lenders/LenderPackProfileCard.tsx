@@ -67,7 +67,7 @@ export function LenderPackProfileCard({ lenderId }: { lenderId: string }) {
             Document pack
           </Typography>
         }
-        subheader="How this lender wants the submission pack: the document order, the file names, and a ZIP or one PDF."
+        subheader="How this banking partner wants the submission pack: the document order, the file names, and a ZIP or one PDF."
         action={
           canEdit &&
           p && (
@@ -184,7 +184,7 @@ function PackProfileDialog({
       <DialogContent dividers>
         <Stack spacing={2}>
           <Typography variant="body2" color="text.secondary">
-            List the document types in the order the lender wants them. Types you do not list follow, in the
+            List the document types in the order the banking partner wants them. Types you do not list follow, in the
             package order.
           </Typography>
           <List dense data-testid="lenderPack.dialog.order">

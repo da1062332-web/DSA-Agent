@@ -65,11 +65,11 @@ async function caseInScope(deps: ApiDeps, tx: Tx, ctx: RequestContext, id: strin
     select id, application_id, lender_id, status from lender_case
      where tenant_id = ${ctx.principal.tenantId} and id = ${id}`.execute(tx);
   const lc = r.rows[0];
-  if (!lc) throw AppError.of('NOT_FOUND', `Lender case '${id}' not found.`);
+  if (!lc) throw AppError.of('NOT_FOUND', `Banking partner case '${id}' not found.`);
   if (!deps.applicationPort) throw AppError.of('DEPENDENCY_UNAVAILABLE', 'Applications are not available.');
   const app = await deps.applicationPort.getApplicationSummary(tx, ctx, String(lc.application_id));
   if (!app || !inBranchScope(ctx, codes, app.branchId)) {
-    throw AppError.of('NOT_FOUND', `Lender case '${id}' not found.`);
+    throw AppError.of('NOT_FOUND', `Banking partner case '${id}' not found.`);
   }
   return { lc, app };
 }
@@ -102,7 +102,7 @@ export function registerDedupeResultRoutes(router: Router, deps: ApiDeps): void 
         async () => {
           const { lc } = await caseInScope(deps, tx, ctx, id, codes);
           if (lc.status === 'WITHDRAWN') {
-            throw AppError.of('INVALID_STATE', 'A withdrawn lender case takes no dedupe answer.');
+            throw AppError.of('INVALID_STATE', 'A withdrawn banking partner case takes no dedupe answer.');
           }
           const checkedAt = input.checkedAt ? new Date(input.checkedAt) : ctx.now;
           if (checkedAt.getTime() > ctx.now.getTime() + CLOCK_SKEW_MS) {

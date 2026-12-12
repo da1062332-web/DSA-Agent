@@ -92,8 +92,8 @@ export function signupBody(token: string, version: string, f: SignupForm) {
 /** The partner code of conduct as short points. The agreement version the API checks is PARTNER_AGREEMENT_VERSION. */
 export const CODE_OF_CONDUCT: string[] = [
   'I refer customers only with their knowledge and consent, and never share a customer’s details without it.',
-  'I do not promise a loan, a rate or an approval; only the lender decides.',
-  'I do not collect money from a customer in the name of the DSA or any lender.',
+  'I do not promise a loan, a rate or an approval; only the banking partner decides.',
+  'I do not collect money from a customer in the name of the DSA or any banking partner.',
   'I give true details about myself, and I will tell the DSA if they change.',
   'The DSA may pause or end this arrangement, and commission is paid only as the agreed rate card says.',
 ];

@@ -241,18 +241,18 @@ export const PERMISSION_GROUPS: readonly PermissionModuleGroup[] = [
   },
   {
     id: 'lending',
-    label: 'Lenders, products and lender cases',
+    label: 'Banking partners, products and banking partner cases',
     features: [
-      { id: 'lenders', label: 'Lenders', codes: ['lender.read', 'lender.manage'] },
+      { id: 'lenders', label: 'Banking partners', codes: ['lender.read', 'lender.manage'] },
       {
         id: 'lender-policies',
-        label: 'Lender policies and matching',
+        label: 'Banking partner policies and matching',
         codes: ['lender_policy.read', 'lender_policy.manage', 'lender_match.run'],
       },
       { id: 'products', label: 'Products', codes: ['product.read', 'product.manage'] },
       {
         id: 'lender-cases',
-        label: 'Lender cases',
+        label: 'Banking partner cases',
         codes: ['lender_case.read', 'lender_case.submit', 'lender_case.update_status'],
       },
       {

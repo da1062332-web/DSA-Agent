@@ -202,7 +202,7 @@ export class StatementMappingService {
     this.assert(ctx);
     return this.deps.txRunner.withTenantTx(ctx, async (tx: Tx) => {
       const row = await this.deps.repository.findByLender(tx, ctx.principal.tenantId, lenderId);
-      if (!row) throw AppError.of('NOT_FOUND', `No statement mapping for lender ${lenderId}`);
+      if (!row) throw AppError.of('NOT_FOUND', `No statement mapping for banking partner ${lenderId}`);
       return toMappingResponse(row);
     });
   }
@@ -224,7 +224,7 @@ export class StatementMappingService {
       const tenantId = ctx.principal.tenantId;
       // Before anything else: this tenant's own lender, or nothing. A mapping is only ever about a lender it holds.
       if (!(await this.deps.repository.lenderExists(tx, tenantId, lenderId))) {
-        throw AppError.of('NOT_FOUND', `Lender ${lenderId} not found.`);
+        throw AppError.of('NOT_FOUND', `Banking partner ${lenderId} not found.`);
       }
       const current = await this.deps.repository.findByLender(tx, tenantId, lenderId);
 
@@ -259,7 +259,7 @@ export class StatementMappingService {
         // wherever a caller meets one.
         throw AppError.of(
           'MALFORMED_REQUEST',
-          'This lender already has a mapping; If-Match with its ETag is required to replace it.',
+          'This banking partner already has a mapping; If-Match with its ETag is required to replace it.',
           [{ field: 'If-Match', issue: 'REQUIRED' }],
         );
       }
@@ -272,7 +272,7 @@ export class StatementMappingService {
         patch,
         ctx.principal.id,
       );
-      if (!saved) throw AppError.of('VERSION_CONFLICT', `The mapping for lender ${lenderId} has changed.`);
+      if (!saved) throw AppError.of('VERSION_CONFLICT', `The mapping for banking partner ${lenderId} has changed.`);
       await this.audit(tx, ctx, 'statement_mapping.updated', saved.id, input, {
         dateFormat: current.date_format,
         negativeNotation: current.negative_notation,

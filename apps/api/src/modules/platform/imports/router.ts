@@ -174,7 +174,7 @@ export function createRouter(deps: ApiDeps): Router {
     // 404 rather than an empty object: a lender with no mapping saved yet is a different thing from one whose
     // mapping is empty, and the editor opens differently for each.
     if (!mapping) {
-      throw AppError.of('NOT_FOUND', `No MIS mapping saved for lender ${lenderId}.`);
+      throw AppError.of('NOT_FOUND', `No MIS mapping saved for banking partner ${lenderId}.`);
     }
     res.setHeader('ETag', `"${mapping.lockVersion}"`);
     res.status(200).json(mapping);

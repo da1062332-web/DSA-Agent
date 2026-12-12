@@ -35,7 +35,7 @@ const CASE_STATUSES = [
 ] as const;
 
 const MIS_FIELDS = [
-  { value: 'lenderReference', label: 'Lender reference (required)' },
+  { value: 'lenderReference', label: 'Banking partner reference (required)' },
   { value: 'status', label: 'Stage (required)' },
   { value: 'reasonText', label: 'Remarks' },
   { value: 'disbursedAmount', label: 'Disbursed amount' },
@@ -82,7 +82,7 @@ export function MisMappingEditor({
       <Card sx={{ mb: 3 }}>
         <CardContent>
           <Typography variant="body2" color="text.secondary">
-            Choose a lender above to see or edit how its sheet is read.
+            Choose a banking partner above to see or edit how its sheet is read.
           </Typography>
         </CardContent>
       </Card>

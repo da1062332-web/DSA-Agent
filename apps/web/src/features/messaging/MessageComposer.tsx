@@ -260,7 +260,7 @@ export function MessageComposer({ templates, onMessageSent }: MessageComposerPro
                     Filled in automatically:{' '}
                     {filledVariables
                       .map((v) =>
-                        v.name === 'companyName' ? 'your business name' : "the application's lender",
+                        v.name === 'companyName' ? 'your business name' : "the application's banking partner",
                       )
                       .join(' and ')}
                     .

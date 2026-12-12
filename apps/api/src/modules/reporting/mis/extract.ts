@@ -88,7 +88,7 @@ export function resolveMisQuery(
 ): MisResolvedQuery {
   const info = MIS_REPORTS[code];
   if (filters.lenderId && !info.filters.includes('LENDER')) {
-    throw AppError.of('VALIDATION_ERROR', `${info.title} cannot be filtered by lender.`, [
+    throw AppError.of('VALIDATION_ERROR', `${info.title} cannot be filtered by banking partner.`, [
       { field: 'lenderId', issue: 'Not a filter of this report' },
     ]);
   }

@@ -71,7 +71,7 @@ export const LenderFeesCard: React.FC<Props> = ({ caseId, canEdit }) => {
     try {
       setFees((await feesApi.list(caseId)).data);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not load the lender fees.');
+      setError(err instanceof Error ? err.message : 'Could not load the banking partner fees.');
     } finally {
       setLoading(false);
     }
@@ -140,8 +140,8 @@ export const LenderFeesCard: React.FC<Props> = ({ caseId, canEdit }) => {
 
   return (
     <AppCard
-      title="Lender fees"
-      subtitle="What the lender charged the borrower. Recorded here; the lender collects it, never us."
+      title="Banking partner fees"
+      subtitle="What the banking partner charged the borrower. Recorded here; the banking partner collects it, never us."
       badge={
         overdue > 0 ? (
           <Chip
@@ -323,7 +323,7 @@ export const LenderFeesCard: React.FC<Props> = ({ caseId, canEdit }) => {
               are not stored in this product at all. */}
           <TextField
             size="small"
-            label="Lender receipt ref"
+            label="Banking partner receipt ref"
             value={receiptRef}
             onChange={(e) => setReceiptRef(e.target.value)}
             sx={{ minWidth: 190 }}

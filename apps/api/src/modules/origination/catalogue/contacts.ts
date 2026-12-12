@@ -36,7 +36,7 @@ export function registerContactRoutes(router: Router, deps: ApiDeps): void {
     const ctx = requireCtx(req);
     const rows = await deps.txRunner.withTenantTx(ctx, async (tx) => {
       const lender = await sql<{ id: string }>`select id from lender where id = ${req.params.id}`.execute(tx);
-      if (!lender.rows[0]) throw AppError.of('NOT_FOUND', 'Lender not found.');
+      if (!lender.rows[0]) throw AppError.of('NOT_FOUND', 'Banking partner not found.');
       const r = await sql<Row>`
         select * from lender_contact
          where lender_id = ${req.params.id} and removed_at is null

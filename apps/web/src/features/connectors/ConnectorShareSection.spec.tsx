@@ -26,7 +26,7 @@ function render(c: ConnectorResource, canManage = true) {
 
 describe('TEST-CON-SPLIT-UI commission share panel', () => {
   it('TEST-CON-SPLIT-UI-06 a configured share shows what the partner earns and what the DSA keeps', () => {
-    expect(render(connector(0.6))).toContain('Earns 60% of the lender commission. The DSA keeps 40%.');
+    expect(render(connector(0.6))).toContain('Earns 60% of the banking partner commission. The DSA keeps 40%.');
   });
 
   it('TEST-CON-SPLIT-UI-07 with no share set the standard share is shown', () => {

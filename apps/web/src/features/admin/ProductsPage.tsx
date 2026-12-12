@@ -117,7 +117,7 @@ export function ProductsPage() {
     },
     {
       id: 'lender',
-      header: 'Lender',
+      header: 'Banking partner',
       accessor: (p) => lenderName(p.lenderId),
     },
     {
@@ -152,7 +152,7 @@ export function ProductsPage() {
     <>
       <PageHeader
         title="Products"
-        subtitle="Loan products under each lender. Terms are versioned; a change is a new version, never an edit."
+        subtitle="Loan products under each banking partner. Terms are versioned; a change is a new version, never an edit."
         action={
           canEdit && (
             <Button variant="contained" onClick={() => setCreating(true)} data-testid="admin.products.new">
@@ -168,9 +168,9 @@ export function ProductsPage() {
         filters={
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
             <FormControl size="small" sx={{ minWidth: 200 }}>
-              <InputLabel>Lender</InputLabel>
-              <Select value={lenderId} label="Lender" onChange={(e) => setLenderId(e.target.value)}>
-                <MenuItem value="">All lenders</MenuItem>
+              <InputLabel>Banking partner</InputLabel>
+              <Select value={lenderId} label="Banking partner" onChange={(e) => setLenderId(e.target.value)}>
+                <MenuItem value="">All banking partners</MenuItem>
                 {(lenders.data ?? []).map((l) => (
                   <MenuItem key={l.id} value={l.id}>
                     {l.name}
@@ -250,11 +250,11 @@ function CreateProductDialog({ lenders, onClose }: { lenders: Lender[]; onClose:
         <Stack spacing={2} sx={{ mt: 1 }}>
           <TextField
             select
-            label="Lender"
+            label="Banking partner"
             value={lenderId}
             onChange={(e) => setLenderId(e.target.value)}
             required
-            helperText={lenders.length === 0 ? 'Add a lender first.' : undefined}
+            helperText={lenders.length === 0 ? 'Add a banking partner first.' : undefined}
             inputProps={{ 'data-testid': 'admin.product.lender' }}
           >
             {lenders.map((l) => (

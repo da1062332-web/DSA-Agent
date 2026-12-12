@@ -71,7 +71,7 @@ export function createLenderApiPushHandler(deps: ApiDeps): JobHandler {
     const lenderApi = deps.lenderApiPort;
     const packs = deps.lenderPackPort;
     if (!cases || !lenderApi || !packs || !deps.applicationPort) {
-      throw AppError.of('DEPENDENCY_UNAVAILABLE', 'The lender API connector is not available.');
+      throw AppError.of('DEPENDENCY_UNAVAILABLE', 'The banking partner API connector is not available.');
     }
     const ctx = lenderApiContext(tenantId, `lap_push_${caseId}`);
     const snapshot = await cases.findById(tx, caseId);
@@ -110,12 +110,12 @@ export function createLenderApiPushHandler(deps: ApiDeps): JobHandler {
       // The lender may or may not have the case; the push is idempotent on the case reference, so trying again is safe.
       throw AppError.of(
         'DEPENDENCY_UNAVAILABLE',
-        'The lender API did not answer. The push will be tried again.',
+        'The banking partner API did not answer. The push will be tried again.',
       );
     }
     if (outcome.kind === 'REFUSED') {
       if (outcome.reason === 'RATE_LIMITED') {
-        throw AppError.of('RATE_LIMITED', 'The lender API is busy. The push will be tried again.');
+        throw AppError.of('RATE_LIMITED', 'The banking partner API is busy. The push will be tried again.');
       }
       await audit(
         outcome.reason === 'NO_ACTIVE_CONNECTION' ? 'lender_api.push_skipped' : 'lender_api.push_refused',

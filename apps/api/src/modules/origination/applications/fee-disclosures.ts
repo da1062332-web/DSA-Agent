@@ -122,7 +122,7 @@ export function registerFeeDisclosureRoutes(router: Router, deps: ApiDeps): void
           }
           const lender = await sql<Row>`select id from lender where id = ${input.lenderId}`.execute(tx);
           if (!lender.rows[0]) {
-            throw AppError.of('VALIDATION_ERROR', 'That lender was not found.', [
+            throw AppError.of('VALIDATION_ERROR', 'That banking partner was not found.', [
               { field: 'lenderId', issue: 'NOT_FOUND' },
             ]);
           }
@@ -141,7 +141,7 @@ export function registerFeeDisclosureRoutes(router: Router, deps: ApiDeps): void
           if (!snapshot) {
             throw AppError.of(
               'VALIDATION_ERROR',
-              'The latest lender match has no eligible result for this lender. Run a match, or enter the rate and fees it quoted.',
+              'The latest banking partner match has no eligible result for this banking partner. Run a match, or enter the rate and fees it quoted.',
               [{ field: 'terms', issue: 'TERMS_REQUIRED' }],
             );
           }

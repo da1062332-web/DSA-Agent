@@ -59,7 +59,7 @@ const COMMON_VARIABLES: { name: string; description: string }[] = [
   { name: 'loanAmount', description: 'Loan amount (INR)' },
   { name: 'status', description: 'Application or case status' },
   { name: 'productName', description: 'Loan product name' },
-  { name: 'lenderName', description: 'Lender name (filled in automatically for an application)' },
+  { name: 'lenderName', description: 'Banking partner name (filled in automatically for an application)' },
   { name: 'branchName', description: 'Branch name' },
   { name: 'agentName', description: 'Sales or relationship manager name' },
   { name: 'agentMobile', description: 'Sales or relationship manager mobile' },

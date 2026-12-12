@@ -43,7 +43,7 @@ const email: InboundLenderEmail = {
   senderDomain: 'lenderx.example.com',
   receivedAt: '2026-12-08T05:00:00.000Z',
   lenderId: 'lnd_1',
-  lenderName: 'Lender X Synthetic',
+  lenderName: 'Banking partner X Synthetic',
   ruleId: rule.id,
   parsedReference: null,
   parsedStatus: 'QUERY_RAISED',
@@ -72,8 +72,8 @@ beforeEach(() => {
   me.grants = [];
 });
 
-describe('F-05 lender email screens', () => {
-  it('TEST-LEM-UI-01 the rule card shows how the lender is read, and offers editing only to integration.manage', () => {
+describe('F-05 banking partner email screens', () => {
+  it('TEST-LEM-UI-01 the rule card shows how the banking partner is read, and offers editing only to integration.manage', () => {
     me.grants = grant('integration.read');
     const html = render(<LenderEmailRuleCard lenderId="lnd_1" />, (qc) =>
       qc.setQueryData(['lender-email-rule', 'lnd_1'], rule),
@@ -106,9 +106,9 @@ describe('F-05 lender email screens', () => {
         pageParams: [null],
       });
     const html = render(<LenderEmailsPage />, fill);
-    expect(html).toContain('Lender X Synthetic');
+    expect(html).toContain('Banking partner X Synthetic');
     expect(html).toContain('******3210');
-    expect(html).toContain('No lender reference found');
+    expect(html).toContain('No banking partner reference found');
     // Whether DKIM proved the sender is on every row.
     expect(html).toContain('Sender not verified');
     expect(html).toContain(`lenderEmails.accept.${email.id}`);
@@ -123,7 +123,7 @@ describe('F-05 lender email screens', () => {
 });
 
 describe('F-03 owner Home card', () => {
-  it('TEST-EMPEXP-UI-04 the card lists each agreement ending soon with its lender, end date and badge', () => {
+  it('TEST-EMPEXP-UI-04 the card lists each agreement ending soon with its banking partner, end date and badge', () => {
     const in5 = new Date(Date.now() + 5 * 24 * 60 * 60 * 1000 + 6 * 60 * 60 * 1000)
       .toISOString()
       .slice(0, 10);

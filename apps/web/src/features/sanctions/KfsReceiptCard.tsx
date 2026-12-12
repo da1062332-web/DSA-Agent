@@ -33,7 +33,7 @@ export const KFS_CHANNEL_OPTIONS: readonly { value: KfsReceiptChannel; label: st
   { value: 'EMAIL', label: 'E-mail' },
   { value: 'WHATSAPP', label: 'WhatsApp' },
   { value: 'SMS', label: 'SMS link' },
-  { value: 'LENDER_PORTAL', label: "Lender's portal" },
+  { value: 'LENDER_PORTAL', label: "Banking partner's portal" },
   { value: 'COURIER', label: 'Courier' },
 ];
 
@@ -120,7 +120,7 @@ export function KfsReceiptCard({ sanctionId, canEdit }: { sanctionId: string; ca
               Key Facts Statement
             </Typography>
             <Typography variant="body2" color="text.secondary">
-              Record that the customer received the lender's KFS before signing.
+              Record that the customer received the banking partner's KFS before signing.
             </Typography>
           </Box>
           <Stack direction="row" spacing={1} alignItems="center">
@@ -187,7 +187,7 @@ export function KfsReceiptCard({ sanctionId, canEdit }: { sanctionId: string; ca
               ))}
             </TextField>
             <TextField
-              label="Lender's KFS reference (optional)"
+              label="Banking partner's KFS reference (optional)"
               value={form.kfsReference}
               onChange={(e) => edit({ kfsReference: e.target.value })}
               error={touched && !!errors.kfsReference}

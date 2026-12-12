@@ -90,7 +90,7 @@ function IncomeWorking({ app }: { app: Application }) {
   return (
     <Section title="Income and obligations" testId="application.eligibility-working">
       <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-        Lenders add the income of the borrower and the earning co-applicants and count everyone&apos;s
+        Banking partners add the income of the borrower and the earning co-applicants and count everyone&apos;s
         existing EMIs. A guarantor&apos;s income is not counted. Update a figure on the person&apos;s customer
         profile.
       </Typography>
@@ -182,7 +182,7 @@ function IncomeWorking({ app }: { app: Application }) {
         <Figure
           label="Borrower age"
           value={age === null ? '—' : `${age} years`}
-          hint={runAge !== null ? 'As entered in the last lender match' : 'From the year of birth'}
+          hint={runAge !== null ? 'As entered in the last banking partner match' : 'From the year of birth'}
         />
       </Box>
 
@@ -191,7 +191,7 @@ function IncomeWorking({ app }: { app: Application }) {
           {totals.missingIncome.length === 1
             ? 'One applicant has'
             : `${totals.missingIncome.length} applicants have`}{' '}
-          no income on record. Lenders will not count them until it is added to their profile.
+          no income on record. Banking partners will not count them until it is added to their profile.
         </Alert>
       )}
     </Section>
@@ -210,7 +210,7 @@ export function EligibilityTab({ app }: { app: Application }) {
         </>
       ) : (
         <Alert severity="info">
-          Lender-wise eligibility needs the lender matching permission (lender_match.run).
+          Lender-wise eligibility needs the banking partner matching permission (lender_match.run).
         </Alert>
       )}
     </Stack>

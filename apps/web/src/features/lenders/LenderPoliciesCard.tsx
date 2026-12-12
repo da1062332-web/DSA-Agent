@@ -79,7 +79,7 @@ export function LenderPoliciesCard({ lenderId, lenderOpen }: { lenderId: string;
             Credit policies
           </Typography>
         }
-        subheader="The lender's credit policy for each product version. Matching uses the ACTIVE version only; a draft needs a second person to activate it."
+        subheader="The banking partner's credit policy for each product version. Matching uses the ACTIVE version only; a draft needs a second person to activate it."
         action={
           canManage && (
             <Button
@@ -105,7 +105,7 @@ export function LenderPoliciesCard({ lenderId, lenderOpen }: { lenderId: string;
         data={policies}
         isLoading={list.isPending}
         keyExtractor={(p) => p.id}
-        emptyMessage="No credit policy yet. Without an ACTIVE policy this lender is left out of lender matching."
+        emptyMessage="No credit policy yet. Without an ACTIVE policy this banking partner is left out of banking partner matching."
         columns={[
           {
             id: 'product',

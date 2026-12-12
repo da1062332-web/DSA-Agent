@@ -53,12 +53,12 @@ export function LendersPage() {
   return (
     <>
       <PageHeader
-        title="Lenders"
-        subtitle="Lender directory, status and empanelments. A paused lender takes no new cases."
+        title="Banking partners"
+        subtitle="Banking partner directory, status and DSA codes. A paused banking partner takes no new cases."
         action={
           canEdit && (
             <Button variant="contained" onClick={() => setCreating(true)} data-testid="admin.lenders.new">
-              New lender
+              New banking partner
             </Button>
           )
         }
@@ -92,7 +92,7 @@ export function LendersPage() {
           dataTestId="admin.table.lenders"
           data={rows}
           keyExtractor={(l) => l.id}
-          emptyMessage="No lenders match."
+          emptyMessage="No banking partners match."
           columns={[
             {
               id: 'name',
@@ -153,7 +153,7 @@ function CreateLenderDialog({ onClose }: { onClose: () => void }) {
 
   return (
     <Dialog open onClose={onClose} maxWidth="sm" fullWidth>
-      <DialogTitle>New lender</DialogTitle>
+      <DialogTitle>New banking partner</DialogTitle>
       <DialogContent>
         <ErrorAlert error={create.error} />
         <Stack spacing={2} sx={{ mt: 1 }}>
@@ -183,7 +183,7 @@ function CreateLenderDialog({ onClose }: { onClose: () => void }) {
             helperText="For example the RBI registration number. Optional."
           />
           <TextField
-            label="Global lender reference"
+            label="Global banking partner reference"
             value={globalLenderRef}
             onChange={(e) => setGlobalLenderRef(e.target.value)}
             helperText="Optional."

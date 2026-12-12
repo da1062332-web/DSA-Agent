@@ -41,10 +41,10 @@ export function ExpiringAgreementsCard() {
   return (
     <Paper variant="outlined" sx={{ p: 2, mb: 2.5 }} data-testid="home.expiringAgreements">
       <Typography variant="subtitle1" fontWeight={700}>
-        Lender agreements ending in the next 60 days
+        Banking partner agreements ending in the next 60 days
       </Typography>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-        New cases to a lender stop the day after its agreement ends. Renew on the lender page.
+        New cases to a banking partner stop the day after its agreement ends. Renew on the banking partner page.
       </Typography>
       {q.isPending ? (
         <Box sx={{ py: 2, display: 'flex', justifyContent: 'center' }}>
@@ -61,7 +61,7 @@ export function ExpiringAgreementsCard() {
           <Table size="small">
             <TableHead>
               <TableRow>
-                <TableCell>Lender</TableCell>
+                <TableCell>Banking partner</TableCell>
                 <TableCell>DSA code</TableCell>
                 <TableCell>Ends on</TableCell>
                 <TableCell />

@@ -142,7 +142,7 @@ export function LenderDetailPage() {
     e.preventDefault();
     if (!lender) return;
     if ((editStatus === 'PAUSED' || editStatus === 'TERMINATED') && !editStatusReason.trim()) {
-      setEditError('A reason is required to pause or terminate a lender.');
+      setEditError('A reason is required to pause or terminate a banking partner.');
       return;
     }
     try {
@@ -158,7 +158,7 @@ export function LenderDetailPage() {
       const updated = await updateLender(lender.id, lender.version, input);
       // The PATCH answer is the lender alone: keep the empanelments and contacts already on screen.
       setLender({ ...updated, empanelments: lender.empanelments, contacts: lender.contacts });
-      setSuccessMsg('Lender profile updated successfully.');
+      setSuccessMsg('Banking partner profile updated successfully.');
       setEditProfileOpen(false);
     } catch (err) {
       setEditError(errorText(err));
@@ -185,7 +185,7 @@ export function LenderDetailPage() {
         agreementDocumentId: empAgreementDocId.trim() || undefined,
       };
       await createEmpanelment(lender.id, input);
-      setSuccessMsg(`Empanelment for DSA Code "${empDsaCode.trim()}" created successfully.`);
+      setSuccessMsg(`DSA code "${empDsaCode.trim()}" added.`);
       setAddEmpDialogOpen(false);
       setEmpDsaCode('');
       setEmpAgreementDocId('');
@@ -201,7 +201,7 @@ export function LenderDetailPage() {
     try {
       setError(null);
       await updateEmpanelment(emp.id, emp.version, { status: nextStatus });
-      setSuccessMsg(`Empanelment ${emp.dsaCode} updated to ${nextStatus}.`);
+      setSuccessMsg(`DSA code ${emp.dsaCode} updated to ${nextStatus}.`);
       await loadLender();
     } catch (err) {
       setError(errorText(err));
@@ -271,7 +271,7 @@ export function LenderDetailPage() {
       await setLenderContacts(lender.id, lender.version, {
         contacts: contactRows,
       });
-      setSuccessMsg('Lender contacts and escalation hierarchy updated.');
+      setSuccessMsg('Banking partner contacts and escalation hierarchy updated.');
       setContactsDialogOpen(false);
       await loadLender();
     } catch (err) {
@@ -324,9 +324,9 @@ export function LenderDetailPage() {
   if (!lender) {
     return (
       <Container maxWidth={false} disableGutters>
-        <Alert severity="error">Lender not found.</Alert>
+        <Alert severity="error">Banking partner not found.</Alert>
         <Button component={RouterLink} to="/lenders" sx={{ mt: 2 }}>
-          Back to Lenders
+          Back to Banking partners
         </Button>
       </Container>
     );
@@ -335,7 +335,7 @@ export function LenderDetailPage() {
   return (
     <Container maxWidth={false} disableGutters>
       <Button component={RouterLink} to="/lenders" sx={{ mb: 2 }}>
-        ← Back to Lender Directory
+        ← Back to Banking Partner Directory
       </Button>
 
       {successMsg && (
@@ -425,15 +425,15 @@ export function LenderDetailPage() {
       {/* How this lender's status emails are read (F-05) */}
       <LenderEmailRuleCard lenderId={lender.id} />
 
-      {/* Empanelment Register */}
+      {/* Your DSA codes */}
       <Card sx={{ mb: 4 }}>
         <CardHeader
           title={
             <Typography variant="h6" fontWeight={700}>
-              Empanelment Register
+              Your DSA codes
             </Typography>
           }
-          subheader="Agreements, DSA codes, permitted loan categories and geographic validity"
+          subheader="The code each banking partner gave your firm, the loan types it covers and how long it is valid"
           action={
             canManage && (
               <Button
@@ -444,7 +444,7 @@ export function LenderDetailPage() {
                   setAddEmpDialogOpen(true);
                 }}
               >
-                Add Empanelment
+                Add DSA code
               </Button>
             )
           }
@@ -454,7 +454,7 @@ export function LenderDetailPage() {
           dataTestId="lender.table.empanelments"
           data={lender.empanelments ?? []}
           keyExtractor={(emp) => emp.id}
-          emptyMessage="No active empanelment agreements registered. Case submissions will fail the empanelment gate."
+          emptyMessage="No DSA code added yet. Add one before you send loan files to this banking partner."
           columns={[
             { id: 'code', header: 'DSA Code', render: (emp) => <strong>{emp.dsaCode}</strong> },
             {
@@ -576,7 +576,7 @@ export function LenderDetailPage() {
           dataTestId="lender.table.contacts"
           data={lender.contacts ?? []}
           keyExtractor={(c) => c.id}
-          emptyMessage="No contacts registered for this lender."
+          emptyMessage="No contacts registered for this banking partner."
           columns={[
             {
               id: 'level',
@@ -595,7 +595,7 @@ export function LenderDetailPage() {
       {/* Edit Profile Modal */}
       <Dialog open={editProfileOpen} onClose={() => setEditProfileOpen(false)} maxWidth="sm" fullWidth>
         <form onSubmit={handleSaveProfile}>
-          <DialogTitle>Edit Lender Profile</DialogTitle>
+          <DialogTitle>Edit Banking Partner Profile</DialogTitle>
           <DialogContent>
             {editError && (
               <Alert severity="error" sx={{ mb: 2 }}>
@@ -606,15 +606,15 @@ export function LenderDetailPage() {
               <TextField
                 required
                 fullWidth
-                label="Lender Legal Name"
+                label="Banking Partner Legal Name"
                 value={editName}
                 onChange={(e) => setEditName(e.target.value)}
               />
               <FormControl fullWidth>
-                <InputLabel>Lender Type</InputLabel>
+                <InputLabel>Banking Partner Type</InputLabel>
                 <Select
                   value={editType}
-                  label="Lender Type"
+                  label="Banking Partner Type"
                   onChange={(e) => setEditType(e.target.value as LenderType)}
                 >
                   <MenuItem value="BANK">Commercial Bank</MenuItem>
@@ -647,7 +647,7 @@ export function LenderDetailPage() {
                   label="Status Change Reason"
                   value={editStatusReason}
                   onChange={(e) => setEditStatusReason(e.target.value)}
-                  placeholder="Explain why this lender is paused or terminated"
+                  placeholder="Explain why this banking partner is paused or terminated"
                   helperText="Required when setting status to Paused or Terminated"
                 />
               )}
@@ -665,7 +665,7 @@ export function LenderDetailPage() {
       {/* Add Empanelment Modal */}
       <Dialog open={addEmpDialogOpen} onClose={() => setAddEmpDialogOpen(false)} maxWidth="sm" fullWidth>
         <form onSubmit={handleAddEmpanelment}>
-          <DialogTitle>Add Empanelment Agreement</DialogTitle>
+          <DialogTitle>Add DSA code</DialogTitle>
           <DialogContent>
             {empError && (
               <Alert severity="error" sx={{ mb: 2 }}>
@@ -727,7 +727,7 @@ export function LenderDetailPage() {
           <DialogActions>
             <Button onClick={() => setAddEmpDialogOpen(false)}>Cancel</Button>
             <Button type="submit" variant="contained" disabled={savingEmpanelment}>
-              {savingEmpanelment ? <CircularProgress size={24} /> : 'Add Empanelment'}
+              {savingEmpanelment ? <CircularProgress size={24} /> : 'Add DSA code'}
             </Button>
           </DialogActions>
         </form>
@@ -744,7 +744,7 @@ export function LenderDetailPage() {
               </Alert>
             )}
             <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-              Cases can be sent to this lender through the end date, inclusive. Reminders come 60, 30 and 7
+              Cases can be sent to this banking partner through the end date, inclusive. Reminders come 60, 30 and 7
               days before it.
             </Typography>
             <TextField
@@ -777,7 +777,7 @@ export function LenderDetailPage() {
 
       {/* Contacts Management Dialog */}
       <Dialog open={contactsDialogOpen} onClose={() => setContactsDialogOpen(false)} maxWidth="md" fullWidth>
-        <DialogTitle>Manage Lender Contacts & Escalation Matrix</DialogTitle>
+        <DialogTitle>Manage Banking Partner Contacts & Escalation Matrix</DialogTitle>
         <DialogContent>
           {contactsError && (
             <Alert severity="error" sx={{ mb: 2 }}>

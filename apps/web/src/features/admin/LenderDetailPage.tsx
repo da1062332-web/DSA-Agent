@@ -88,7 +88,7 @@ export function LenderDetailPage() {
       {l.status !== 'ACTIVE' && (
         <Alert severity="warning" sx={{ mb: 2 }}>
           {l.status === 'PAUSED' ? 'Paused' : 'Terminated'}: {l.statusReason ?? 'no reason recorded'}. New
-          lender cases are refused.
+          banking partner cases are refused.
         </Alert>
       )}
 
@@ -166,7 +166,7 @@ function DetailsCard({ lender, canEdit }: { lender: Lender; canEdit: boolean }) 
             disabled={!canEdit}
           />
           <TextField
-            label="Global lender reference"
+            label="Global banking partner reference"
             value={globalLenderRef}
             onChange={(e) => setGlobalLenderRef(e.target.value)}
             disabled={!canEdit}
@@ -259,20 +259,20 @@ function StatusCard({ lender, canEdit }: { lender: Lender; canEdit: boolean }) {
 const ACTION_TEXT: Record<EmpAction, { title: string; text: string; button: string; needsReason: boolean }> =
   {
     deactivate: {
-      title: 'Deactivate empanelment',
+      title: 'Deactivate DSA code',
       text: 'The DSA code stops taking new cases until it is reactivated. Nothing is deleted.',
       button: 'Deactivate',
       needsReason: true,
     },
     reactivate: {
-      title: 'Reactivate empanelment',
+      title: 'Reactivate DSA code',
       text: 'The DSA code can take new cases again, if its validity dates still cover today.',
       button: 'Reactivate',
       needsReason: false,
     },
     terminate: {
-      title: 'Terminate empanelment',
-      text: 'This ends the empanelment today. It cannot be reactivated afterwards. The record is kept for history.',
+      title: 'Terminate DSA code',
+      text: 'This ends the DSA code today. It cannot be reactivated afterwards. The record is kept for history.',
       button: 'Terminate',
       needsReason: true,
     },
@@ -297,10 +297,10 @@ function EmpanelmentsCard({
     <Card sx={{ mb: 3 }}>
       <CardContent>
         <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 1 }}>
-          <Typography variant="h6">Empanelments</Typography>
+          <Typography variant="h6">DSA codes</Typography>
           {canEdit && (
             <Button variant="outlined" onClick={() => setAdding(true)} data-testid="admin.emp.new">
-              Add empanelment
+              Add DSA code
             </Button>
           )}
         </Stack>
@@ -311,7 +311,7 @@ function EmpanelmentsCard({
             dataTestId="admin.table.empanelments"
             data={rows}
             keyExtractor={(e) => e.id}
-            emptyMessage="No empanelments yet."
+            emptyMessage="No DSA codes yet."
             columns={[
               {
                 id: 'code',
@@ -471,7 +471,7 @@ function AddEmpanelmentDialog({ lenderId, onClose }: { lenderId: string; onClose
 
   return (
     <Dialog open onClose={onClose} maxWidth="sm" fullWidth>
-      <DialogTitle>Add empanelment</DialogTitle>
+      <DialogTitle>Add DSA code</DialogTitle>
       <DialogContent>
         <ErrorAlert error={create.error} />
         <Stack spacing={2} sx={{ mt: 1 }}>
@@ -798,7 +798,7 @@ function ContactsCard({
       <ConfirmDialog
         open={!!removing}
         title={`Remove ${removing?.name ?? 'contact'}?`}
-        text="The contact is removed from this lender. It stays in the history, and the audit log records the removal without personal details."
+        text="The contact is removed from this banking partner. It stays in the history, and the audit log records the removal without personal details."
         confirmLabel="Remove"
         busy={remove.isPending}
         error={remove.error}

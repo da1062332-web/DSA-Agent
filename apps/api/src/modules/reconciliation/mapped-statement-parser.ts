@@ -73,7 +73,7 @@ export function parseAmount(raw: string, notation: NegativeNotation, field: stri
     if (notation !== 'BRACKETS') {
       throw AppError.of(
         'VALIDATION_ERROR',
-        `Row ${rowNo}: ${field} is written in brackets, but this lender is set to write a negative with a minus. Check the mapping before trusting the file.`,
+        `Row ${rowNo}: ${field} is written in brackets, but this banking partner is set to write a negative with a minus. Check the mapping before trusting the file.`,
         [{ field, issue: 'UNEXPECTED_BRACKETED_AMOUNT' }],
       );
     }
@@ -191,7 +191,7 @@ export function parseMappedCsvFeed(content: string, mapping: StatementMappingFor
     if (missing.length > 0) {
       throw AppError.of(
         'VALIDATION_ERROR',
-        `The file does not hold the columns this lender's mapping names: ${missing.join(', ')}. The mapping or the file has changed.`,
+        `The file does not hold the columns this banking partner's mapping names: ${missing.join(', ')}. The mapping or the file has changed.`,
         missing.map((field) => ({ field, issue: 'COLUMN_NOT_IN_FILE' })),
       );
     }
@@ -202,7 +202,7 @@ export function parseMappedCsvFeed(content: string, mapping: StatementMappingFor
       if (!Number.isInteger(index) || index < 1) {
         throw AppError.of(
           'VALIDATION_ERROR',
-          `This lender's file has no header row, so every mapping key must be a column number; "${key}" is not.`,
+          `This banking partner's file has no header row, so every mapping key must be a column number; "${key}" is not.`,
           [{ field: key, issue: 'NOT_A_COLUMN_NUMBER' }],
         );
       }

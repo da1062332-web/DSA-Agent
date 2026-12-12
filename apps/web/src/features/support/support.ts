@@ -14,7 +14,7 @@ export const ISSUE_LABELS: Record<SupportIssueType, string> = {
   BUG: 'Something is broken',
   DATA_FIX: 'Wrong data needs fixing',
   ACCESS: 'Access or permission',
-  LENDER_INTEGRATION: 'Lender connection or submission',
+  LENDER_INTEGRATION: 'Banking partner connection or submission',
   HOW_TO: 'How do I…',
   OTHER: 'Other',
 };
@@ -36,8 +36,8 @@ export const REFERENCE_LABELS: Record<SupportReferenceType, string> = {
   LEAD: 'Lead',
   CUSTOMER: 'Customer',
   LOAN_APPLICATION: 'Application',
-  LENDER_CASE: 'Lender case',
-  LENDER: 'Lender',
+  LENDER_CASE: 'Banking partner case',
+  LENDER: 'Banking partner',
   GENERAL: 'General',
 };
 

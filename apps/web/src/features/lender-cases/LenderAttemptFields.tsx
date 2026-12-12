@@ -73,7 +73,7 @@ export function LenderAttemptFields({
         select
         fullWidth
         required
-        label="Lender"
+        label="Banking partner"
         value={value.lenderId}
         onChange={(e) => {
           setProductId('');
@@ -94,16 +94,16 @@ export function LenderAttemptFields({
         select
         fullWidth
         required
-        label="Empanelment"
+        label="Your DSA code with this banking partner"
         value={usableEmpanelments.some((e) => e.id === value.empanelmentId) ? value.empanelmentId : ''}
         onChange={(e) => onChange({ ...value, empanelmentId: e.target.value })}
         disabled={!value.lenderId || empanelments.isPending}
         helperText={
           value.lenderId && !empanelments.isPending && usableEmpanelments.length === 0
             ? blockedEmpanelments.length > 0
-              ? `Cases cannot be sent to this lender now. ${blockedEmpanelments[0]!.reason}.`
-              : 'This lender has no active empanelment for this product category.'
-            : undefined
+              ? `Cases cannot be sent to this banking partner now. ${blockedEmpanelments[0]!.reason}.`
+              : 'No DSA code for this banking partner and loan type yet. Add it under Banking partners: open the banking partner, then Add DSA code.'
+            : 'The code this banking partner gave your firm. It lets you send them loan files.'
         }
         error={
           !!value.lenderId &&
@@ -142,7 +142,7 @@ export function LenderAttemptFields({
         disabled={!value.lenderId || products.isPending}
         helperText={
           value.lenderId && !products.isPending && (products.data ?? []).length === 0
-            ? 'This lender has no active product in this category.'
+            ? 'This banking partner has no active product in this category.'
             : undefined
         }
         inputProps={{ 'data-testid': 'lender-case.create.product' }}
