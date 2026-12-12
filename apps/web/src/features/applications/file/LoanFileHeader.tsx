@@ -21,6 +21,7 @@ import {
 } from '../loan-file';
 import { STATUS_LABELS } from '../rules';
 import { JourneyStepper } from './JourneyStepper';
+import { DownloadApplicationButton } from './DownloadApplicationButton';
 import { CUSTOMER_UPLOAD_LINKS_OPEN } from '../../document-sharing/upload-links-state';
 
 function Fact({ label, children, testId }: { label: string; children: ReactNode; testId?: string }) {
@@ -141,6 +142,9 @@ export function LoanFileHeader({
                 {formatInr(app.requestedAmount)}
               </Typography>
             </Box>
+            {(app.status === 'DISBURSED' || app.status === 'CLOSED') && (
+              <DownloadApplicationButton app={app} variant="contained" />
+            )}
             {hasPermission(me.data, 'document.upload') &&
               CUSTOMER_UPLOAD_LINKS_OPEN &&
               (app.productVersionId ? (

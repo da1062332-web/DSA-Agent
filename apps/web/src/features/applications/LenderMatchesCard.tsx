@@ -24,6 +24,7 @@ import {
 } from '@mui/material';
 import {
   ACTIVE_LENDER_CASE_STATUSES,
+  CONSTITUTIONS,
   type LenderCaseStatus,
   type LenderMatchInputSource,
   type LenderMatchPrefill,
@@ -50,6 +51,31 @@ import {
   rupees,
   type MatchForm,
 } from './lender-matches';
+
+const CONSTITUTION_LABELS: Record<string, string> = {
+  INDIVIDUAL: 'Individual',
+  PROPRIETORSHIP: 'Proprietorship',
+  PARTNERSHIP: 'Partnership',
+  LLP: 'LLP',
+  PRIVATE_LIMITED: 'Private Limited',
+  PUBLIC_LIMITED: 'Public Limited',
+  TRUST: 'Trust',
+  HUF: 'HUF',
+};
+
+const DISPLAY_LABEL: Record<keyof MatchForm, string> = {
+  requestedAmount: 'Loan amount (₹)',
+  tenureMonths: 'Tenure (months)',
+  collateralValue: 'Property value (₹)',
+  monthlyIncome: 'Monthly income (₹)',
+  monthlyObligations: 'Existing EMIs (₹ / month)',
+  bureauScore: 'Credit / CIBIL score',
+  ageYears: 'Borrower age (years)',
+  pincode: 'Pincode (6 digits)',
+  employmentType: 'Applicant type',
+  constitution: 'Constitution / business type',
+  vintageMonths: 'Work experience (months)',
+};
 
 const OUTCOME = {
   ELIGIBLE: { label: 'Eligible', color: 'success' },
@@ -140,16 +166,17 @@ export function LenderMatchesCard({
   /** An input box; `kind` guards what can be typed (numbers only for amounts, months, age, score and pincode). */
   const field = (f: keyof MatchForm, help?: string, kind?: GuardKind, limits?: GuardOptions) => {
     const source = prefill.data?.sources[f];
-    const note = source
+    const sourceNote = source
       ? SOURCE_TEXT[source]
       : remembered[f] !== undefined && form?.[f] === remembered[f]
         ? 'from your last match'
-        : help;
+        : null;
+    const note = sourceNote && help ? `${help} · ${sourceNote}` : (sourceNote ?? help);
     return (
       <TextField
         fullWidth
         size="small"
-        label={FIELD_TEXT[f]}
+        label={DISPLAY_LABEL[f]}
         value={form?.[f] ?? ''}
         onChange={
           kind ? tg.guard(f, kind, (v) => setForm((s) => (s ? { ...s, [f]: v } : s)), limits) : set(f)
@@ -160,82 +187,158 @@ export function LenderMatchesCard({
     );
   };
   const result = latest.data ?? null;
+  const constitutionOptions =
+    form?.constitution && !(CONSTITUTIONS as readonly string[]).includes(form.constitution)
+      ? [form.constitution, ...CONSTITUTIONS]
+      : [...CONSTITUTIONS];
 
   return (
     <Card sx={{ mb: 3 }} data-testid="lenderMatches.card">
       <CardHeader
         title={<Typography variant="h6">Banking partner matches</Typography>}
-        subheader="An estimate only, based on each banking partner’s active rules. It is not an offer or an approval."
+        subheader="Check which banks and NBFCs match this loan. An estimate only — it is not an offer or an approval."
       />
       <Divider />
       <CardContent>
         {prefill.error ? <Alert severity="error">{errorText(prefill.error)}</Alert> : null}
         {form && (
-          <Grid container spacing={2}>
-            <Grid item xs={12} sm={4}>
-              {field('requestedAmount', '₹', 'rupees')}
-            </Grid>
-            <Grid item xs={12} sm={4}>
-              {field('tenureMonths', 'Months', 'integer', { max: 480 })}
-            </Grid>
-            <Grid item xs={12} sm={4}>
-              {field('monthlyIncome', '₹ a month', 'rupees')}
-            </Grid>
-            <Grid item xs={12} sm={4}>
-              {field('monthlyObligations', 'Existing EMIs, ₹ a month; enter 0 for none', 'rupees')}
-            </Grid>
-            <Grid item xs={12} sm={4}>
-              {field('ageYears', 'Completed years', 'integer', { max: 100 })}
-            </Grid>
-            <Grid item xs={12} sm={4}>
-              {field('pincode', undefined, 'digits', { maxLength: 6 })}
-            </Grid>
-            <Grid item xs={12} sm={4}>
-              {field('bureauScore', '300 to 900', 'integer', { max: 900 })}
-            </Grid>
-            <Grid item xs={12} sm={4}>
-              {field('collateralValue', '₹, secured loans', 'rupees')}
-            </Grid>
-            <Grid item xs={12} sm={4}>
-              <TextField
-                select
-                fullWidth
-                size="small"
-                label={FIELD_TEXT.employmentType}
-                value={form.employmentType}
-                onChange={set('employmentType')}
-                helperText={
-                  prefill.data?.sources.employmentType
-                    ? SOURCE_TEXT[prefill.data.sources.employmentType]
-                    : ' '
-                }
-                inputProps={{ 'data-testid': 'lenderMatches.input.employmentType' }}
+          <Stack spacing={2.5}>
+            <Box>
+              <Typography
+                variant="caption"
+                color="text.secondary"
+                sx={{ fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.6, display: 'block', mb: 1.5 }}
               >
-                <MenuItem value="">Not known</MenuItem>
-                {EMPLOYMENT_OPTIONS.map((t) => (
-                  <MenuItem key={t} value={t}>
-                    {EMPLOYMENT_LABELS[t]}
-                  </MenuItem>
-                ))}
-              </TextField>
-            </Grid>
-            <Grid item xs={12} sm={4}>
-              {field('constitution', 'Such as PROPRIETORSHIP', 'codeList')}
-            </Grid>
-            <Grid item xs={12} sm={4}>
-              {field('vintageMonths', 'Months in business or job', 'integer', { max: 1200 })}
-            </Grid>
-            <Grid item xs={12} sm={4} sx={{ display: 'flex', alignItems: 'flex-start' }}>
+                1. Loan &amp; property
+              </Typography>
+              <Grid container spacing={2}>
+                <Grid item xs={12} sm={4}>
+                  {field('requestedAmount', 'Amount needed in ₹', 'rupees')}
+                </Grid>
+                <Grid item xs={12} sm={4}>
+                  {field('tenureMonths', 'Repayment period in months', 'integer', { max: 480 })}
+                </Grid>
+                <Grid item xs={12} sm={4}>
+                  {field('collateralValue', 'Market value for secured loans', 'rupees')}
+                </Grid>
+              </Grid>
+            </Box>
+
+            <Box>
+              <Typography
+                variant="caption"
+                color="text.secondary"
+                sx={{ fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.6, display: 'block', mb: 1.5 }}
+              >
+                2. Income &amp; credit
+              </Typography>
+              <Grid container spacing={2}>
+                <Grid item xs={12} sm={4}>
+                  {field('monthlyIncome', 'Combined monthly income', 'rupees')}
+                </Grid>
+                <Grid item xs={12} sm={4}>
+                  {field('monthlyObligations', 'Enter 0 if no existing EMIs', 'rupees')}
+                </Grid>
+                <Grid item xs={12} sm={4}>
+                  {field('bureauScore', '300 to 900', 'integer', { max: 900 })}
+                </Grid>
+              </Grid>
+            </Box>
+
+            <Box>
+              <Typography
+                variant="caption"
+                color="text.secondary"
+                sx={{ fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.6, display: 'block', mb: 1.5 }}
+              >
+                3. Borrower details
+              </Typography>
+              <Grid container spacing={2}>
+                <Grid item xs={12} sm={4}>
+                  {field('ageYears', 'Completed years (18–100)', 'integer', { max: 100 })}
+                </Grid>
+                <Grid item xs={12} sm={4}>
+                  {field('pincode', '6-digit area pincode', 'digits', { maxLength: 6 })}
+                </Grid>
+                <Grid item xs={12} sm={4}>
+                  <TextField
+                    select
+                    fullWidth
+                    size="small"
+                    label={DISPLAY_LABEL.employmentType}
+                    value={form.employmentType}
+                    onChange={set('employmentType')}
+                    helperText={
+                      prefill.data?.sources.employmentType
+                        ? SOURCE_TEXT[prefill.data.sources.employmentType]
+                        : 'Select salaried or self-employed'
+                    }
+                    inputProps={{ 'data-testid': 'lenderMatches.input.employmentType' }}
+                  >
+                    <MenuItem value="">Not selected</MenuItem>
+                    {EMPLOYMENT_OPTIONS.map((t) => (
+                      <MenuItem key={t} value={t}>
+                        {EMPLOYMENT_LABELS[t]}
+                      </MenuItem>
+                    ))}
+                  </TextField>
+                </Grid>
+                <Grid item xs={12} sm={4}>
+                  <TextField
+                    select
+                    fullWidth
+                    size="small"
+                    label={DISPLAY_LABEL.constitution}
+                    value={form.constitution}
+                    onChange={set('constitution')}
+                    error={!!errors.constitution}
+                    helperText={
+                      errors.constitution ??
+                      (prefill.data?.sources.constitution
+                        ? SOURCE_TEXT[prefill.data.sources.constitution]
+                        : 'Individual for salaried, or firm type')
+                    }
+                    inputProps={{ 'data-testid': 'lenderMatches.input.constitution' }}
+                  >
+                    <MenuItem value="">Not selected</MenuItem>
+                    {constitutionOptions.map((c) => (
+                      <MenuItem key={c} value={c}>
+                        {CONSTITUTION_LABELS[c] ?? c}
+                      </MenuItem>
+                    ))}
+                  </TextField>
+                </Grid>
+                <Grid item xs={12} sm={4}>
+                  {field('vintageMonths', 'Total months in current job/business', 'integer', { max: 1200 })}
+                </Grid>
+              </Grid>
+            </Box>
+
+            <Box
+              sx={{
+                display: 'flex',
+                flexWrap: 'wrap',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 1.5,
+                pt: 1,
+                borderTop: 1,
+                borderColor: 'divider',
+              }}
+            >
+              <Typography variant="body2" color="text.secondary">
+                Update any figure above and click to check eligible banking partners.
+              </Typography>
               <Button
                 variant="contained"
                 onClick={submit}
                 disabled={run.isPending}
                 data-testid="lenderMatches.run"
               >
-                {run.isPending ? 'Matching…' : 'Run banking partner match'}
+                {run.isPending ? 'Checking banks…' : 'Run banking partner match'}
               </Button>
-            </Grid>
-          </Grid>
+            </Box>
+          </Stack>
         )}
         {run.error ? (
           <Alert severity="error" sx={{ mt: 2 }}>
@@ -523,6 +626,11 @@ function CreateCaseButton({
     meta: { handled: true },
   });
   const open = openCaseFor(cases.data ?? [], result.lenderId);
+  const priorCase = !open
+    ? (cases.data ?? []).find(
+        (c) => c.lenderId === result.lenderId && (c.status === 'REJECTED' || c.status === 'WITHDRAWN'),
+      )
+    : undefined;
   const create = useMutation({
     meta: { handled: true },
     mutationFn: async () => {
@@ -541,7 +649,10 @@ function CreateCaseButton({
     },
     onSuccess: async () => {
       key.current = newIdempotencyKey();
-      await qc.invalidateQueries({ queryKey: ['lender-cases', applicationId] });
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ['lender-cases', applicationId] }),
+        qc.invalidateQueries({ queryKey: [`/v1/applications/${applicationId}`] }),
+      ]);
     },
   });
   if (create.isSuccess) return <Chip size="small" color="success" variant="outlined" label="Case created" />;
@@ -586,6 +697,17 @@ function CreateCaseButton({
           data-testid={`lenderMatches.createCase.${result.policyId}.error`}
         >
           {createCaseErrorText(create.error)}
+        </Typography>
+      ) : priorCase ? (
+        <Typography
+          variant="caption"
+          color="text.secondary"
+          textAlign="right"
+          data-testid={`lenderMatches.createCase.${result.policyId}.prior`}
+        >
+          {priorCase.status === 'REJECTED'
+            ? 'Previous attempt rejected — you can re-apply or pick another bank'
+            : 'Previous attempt withdrawn — you can re-apply'}
         </Typography>
       ) : null}
     </Stack>

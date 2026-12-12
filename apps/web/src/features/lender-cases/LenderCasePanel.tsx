@@ -142,13 +142,22 @@ export function LenderCasePanel({ applicationId: propAppId }: LenderCasePanelPro
     enabled: !!applicationId,
   });
 
-  /** Refreshes the attempt list and every case screen that shows a case's queries, history or package. */
+  /** Refreshes the attempt list, the parent loan file, and every case screen that shows a case's queries, history or package. */
   const refreshCaseViews = () => {
     queryClient.invalidateQueries({ queryKey: ['lender-cases', applicationId] });
     queryClient.invalidateQueries({ queryKey: ['lender-case'] });
     queryClient.invalidateQueries({ queryKey: ['lender-case-queries'] });
     queryClient.invalidateQueries({ queryKey: ['lender-case-history'] });
     queryClient.invalidateQueries({ queryKey: ['lender-case-package'] });
+    if (applicationId) {
+      queryClient.invalidateQueries({
+        predicate: (q) =>
+          q.queryKey.some(
+            (part) => typeof part === 'string' && part.startsWith(`/v1/applications/${applicationId}`),
+          ),
+      });
+      queryClient.invalidateQueries({ queryKey: ['/v1/applications'] });
+    }
   };
 
   /** Opens the status dialog with the target status already chosen (used by the row actions). */

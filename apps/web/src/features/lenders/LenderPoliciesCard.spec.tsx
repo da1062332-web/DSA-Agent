@@ -80,12 +80,15 @@ describe('P1-04 Lender policy grid card', () => {
     expect(html).toContain('2026-12-01');
   });
 
-  it('P1-04 a maker can draft, edit and retire, but Activate is disabled on their own draft', () => {
+  it('P1-04 a maker can draft, edit (draft and active) and deactivate, but Activate is disabled on their own draft', () => {
     setMe('usr_maker', ['lender_policy.read', 'lender_policy.manage', 'rule.approve']);
     const html = render();
     expect(html).toContain('data-testid="lenderPolicy.new"');
     expect(html).toContain('data-testid="lenderPolicy.edit.lpo_1"');
+    expect(html).toContain('data-testid="lenderPolicy.edit.lpo_0"');
     expect(html).toContain('data-testid="lenderPolicy.retire.lpo_0"');
+    expect(html).toContain('Deactivate');
+    expect(html).not.toContain('>Retire<');
     expect(html).toMatch(
       /disabled=""[^>]*data-testid="lenderPolicy\.activate\.lpo_1"|data-testid="lenderPolicy\.activate\.lpo_1"[^>]*disabled=""/,
     );

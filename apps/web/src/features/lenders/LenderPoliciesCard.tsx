@@ -54,6 +54,7 @@ import { useTypingGuard, type GuardKind, type GuardOptions } from './typing-guar
 
 const LIST = '/v1/lender-policies';
 const STATUS_COLOR = { DRAFT: 'default', ACTIVE: 'success', RETIRED: 'warning' } as const;
+const STATUS_LABEL = { DRAFT: 'DRAFT', ACTIVE: 'ACTIVE', RETIRED: 'DEACTIVATED' } as const;
 
 export function LenderPoliciesCard({ lenderId, lenderOpen }: { lenderId: string; lenderOpen: boolean }) {
   const me = useMe();
@@ -121,7 +122,7 @@ export function LenderPoliciesCard({ lenderId, lenderOpen }: { lenderId: string;
             render: (p) => (
               <Chip
                 size="small"
-                label={p.status}
+                label={STATUS_LABEL[p.status]}
                 color={STATUS_COLOR[p.status]}
                 data-testid={`lenderPolicy.status.${p.id}`}
               />
@@ -148,7 +149,7 @@ export function LenderPoliciesCard({ lenderId, lenderOpen }: { lenderId: string;
               const blocker = activationBlocker(p, me.data, canApprove);
               return (
                 <Stack direction="row" spacing={1} justifyContent="flex-end">
-                  {p.status === 'DRAFT' && canManage && (
+                  {canManage && (
                     <Button
                       size="small"
                       onClick={() => setEditing(p)}
@@ -159,7 +160,7 @@ export function LenderPoliciesCard({ lenderId, lenderOpen }: { lenderId: string;
                   )}
                   {p.status === 'DRAFT' && (
                     <Tooltip
-                      title={blocker ?? 'Activate this version; the current ACTIVE version is retired.'}
+                      title={blocker ?? 'Activate this version; the current ACTIVE version is deactivated.'}
                     >
                       <span>
                         <Button
@@ -182,7 +183,7 @@ export function LenderPoliciesCard({ lenderId, lenderOpen }: { lenderId: string;
                       onClick={() => activate.run(p, 'RETIRE')}
                       data-testid={`lenderPolicy.retire.${p.id}`}
                     >
-                      Retire
+                      Deactivate
                     </Button>
                   )}
                 </Stack>
@@ -295,22 +296,35 @@ function PolicyDialog({
     />
   );
 
+  const isEditingDraft = policy?.status === 'DRAFT';
   const save = () => {
-    const result = policy ? formToPatch(form) : formToCreate(lenderId, form);
+    const result = isEditingDraft ? formToPatch(form) : formToCreate(lenderId, form);
     setErrors(result.errors);
     const noProduct = !policy && !productId;
     setProductError(noProduct ? 'Pick a product.' : null);
     if (!result.body || noProduct) return;
-    const cmd = policy ? patch : create;
+    const cmd = isEditingDraft ? patch : create;
     cmd.mutate(result.body, { onSuccess: onClose });
   };
   const busy = create.isPending || patch.isPending;
 
   return (
     <Dialog open onClose={onClose} maxWidth="md" fullWidth data-testid="lenderPolicy.dialog">
-      <DialogTitle>{policy ? `Edit draft v${policy.versionNo}` : 'New policy draft'}</DialogTitle>
+      <DialogTitle>
+        {isEditingDraft
+          ? `Edit draft v${policy.versionNo}`
+          : policy
+            ? `Edit v${policy.versionNo} (new draft)`
+            : 'New policy draft'}
+      </DialogTitle>
       <DialogContent dividers>
         <Stack spacing={3}>
+          {policy && !isEditingDraft && (
+            <Alert severity="info">
+              Active and deactivated policies are versioned: saving creates a new DRAFT version with your
+              changes.
+            </Alert>
+          )}
           <FormHelperText sx={{ mt: -1 }}>Fields marked * are required.</FormHelperText>
           {!policy && (
             <Grid container spacing={2}>

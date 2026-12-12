@@ -28,6 +28,7 @@ import {
   type FileFacts,
 } from '../stage-checks';
 import { ApplicantsTab } from './ApplicantsTab';
+import { DownloadApplicationButton } from './DownloadApplicationButton';
 import { EligibilityTab } from './EligibilityTab';
 import { CUSTOMER_UPLOAD_LINKS_OPEN } from '../../document-sharing/upload-links-state';
 
@@ -296,6 +297,58 @@ export function StagePanel({
             <LenderMatchesCard applicationId={app.id} productCategory={app.productCategory} />
           )}
           <FeeDisclosureCard applicationId={app.id} />
+          <div data-slot="application.lender-cases">
+            <LenderCasePanel applicationId={app.id} />
+          </div>
+        </>
+      );
+      break;
+    case 'lender': {
+      const readyIndex = JOURNEY.findIndex((j) => j.key === 'ready');
+      work = (
+        <>
+          {app.status === 'REJECTED' && (
+            <Alert
+              severity="info"
+              sx={{ mb: 2 }}
+              action={
+                readyIndex >= 0 ? (
+                  <AppButton
+                    size="small"
+                    variant="outlined"
+                    onClick={() => onSelect(readyIndex)}
+                    dataTestId="application.reapply-eligible-bank"
+                  >
+                    Choose another eligible bank
+                  </AppButton>
+                ) : undefined
+              }
+            >
+              A banking partner rejected this file. You can re-apply to another eligible banking partner on this
+              same application—go back to Step {readyIndex + 1} to pick from your eligible matches, or click{' '}
+              <b>+ New Banking Partner Attempt</b> below.
+            </Alert>
+          )}
+          <div data-slot="application.lender-cases">
+            <LenderCasePanel applicationId={app.id} />
+          </div>
+        </>
+      );
+      break;
+    }
+    case 'disbursed':
+      work = (
+        <>
+          {(app.status === 'DISBURSED' || app.status === 'CLOSED') && (
+            <Alert
+              severity="success"
+              sx={{ mb: 2 }}
+              action={<DownloadApplicationButton app={app} variant="contained" />}
+            >
+              This loan application is completed. You can download a copy of the full application or print/save it
+              as a PDF.
+            </Alert>
+          )}
           <div data-slot="application.lender-cases">
             <LenderCasePanel applicationId={app.id} />
           </div>
