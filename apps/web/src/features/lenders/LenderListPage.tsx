@@ -311,7 +311,7 @@ export function LenderListPage() {
                 </RowAction>
                 <RowAction
                   allowed={canManage && lender.status === 'ACTIVE'}
-                  reason={canManage ? 'Only an active lender can be paused' : NO_PERMISSION}
+                  reason={canManage ? 'Only an active banking partner can be paused' : NO_PERMISSION}
                 >
                   <Button
                     size="small"
@@ -325,7 +325,7 @@ export function LenderListPage() {
                 </RowAction>
                 <RowAction
                   allowed={canManage && lender.status === 'PAUSED'}
-                  reason={canManage ? 'Only a paused lender can be activated' : NO_PERMISSION}
+                  reason={canManage ? 'Only a paused banking partner can be activated' : NO_PERMISSION}
                 >
                   <Button
                     size="small"
@@ -399,7 +399,7 @@ export function LenderListPage() {
           onClose={() => setEditing(null)}
           onSaved={(updated) => {
             setEditing(null);
-            setSuccessMsg(`Lender "${updated.name}" updated.`);
+            setSuccessMsg(`Banking partner "${updated.name}" updated.`);
             void loadLenders();
           }}
         />

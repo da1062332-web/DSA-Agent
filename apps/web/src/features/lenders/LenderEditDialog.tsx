@@ -81,7 +81,7 @@ export function LenderEditDialog({
       data-testid="lenders.edit-dialog"
     >
       <form onSubmit={save}>
-        <DialogTitle>Edit Lender</DialogTitle>
+        <DialogTitle>Edit Banking Partner</DialogTitle>
         <DialogContent>
           {error && (
             <Alert severity="error" sx={{ mb: 2 }}>
@@ -92,7 +92,7 @@ export function LenderEditDialog({
             <TextField
               required
               fullWidth
-              label="Lender Legal Name"
+              label="Banking Partner Legal Name"
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
               inputProps={{ maxLength: 120, 'data-testid': 'lenders.edit.name' }}
@@ -100,7 +100,7 @@ export function LenderEditDialog({
             <TextField
               select
               fullWidth
-              label="Lender Type"
+              label="Banking Partner Type"
               value={form.lenderType}
               onChange={(e) => setForm({ ...form, lenderType: e.target.value as LenderType })}
               inputProps={{ 'data-testid': 'lenders.edit.type' }}
