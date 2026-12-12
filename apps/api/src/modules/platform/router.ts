@@ -14,7 +14,13 @@
 // - PATCH /v1/branches/:id (update branch)
 // - GET /v1/config (get tenant & org config)
 // - PATCH /v1/config (update tenant & org config)
-import { PLATFORM_TENANT_ID, type PermissionCode, type RequestContext, type Tx } from '@dsa/contracts';
+import {
+  PLATFORM_TENANT_ID,
+  type PermissionCode,
+  type RequestContext,
+  type Principal,
+  type Tx,
+} from '@dsa/contracts';
 import { withIdempotency } from '@dsa/kernel';
 import {
   AppError,
@@ -59,6 +65,8 @@ import {
   assertRoleAllowedForUserType,
   assertRoleCodeNotReserved,
   countActiveAdministrators,
+  isTenantAdministrator,
+  RESERVED_ROLE_CODE_PREFIX,
 } from './role-guards';
 
 const nextUlid = monotonicFactory();
@@ -169,6 +177,38 @@ const STANDARD_ROLE_CODES: ReadonlySet<string> = new Set([
 
 function isBuiltInRole(role: { code: string; is_template: boolean }): boolean {
   return role.is_template || STANDARD_ROLE_CODES.has(role.code);
+}
+
+/** Never re-permissioned: a mistake on these locks the firm out, or changes what a platform account can do. */
+const LOCKED_ROLE_CODES: ReadonlySet<string> = new Set([
+  'ROLE-ORG-OWNER',
+  'ROLE-TENANT-ADMIN',
+  'ROLE-SUPER-ADMIN',
+  'ROLE-PLATFORM-SUPERADMIN',
+  'ROLE-PLATFORM-SUPPORT',
+]);
+
+/**
+ * Owner decision 2026-12-12: the firm's administrator may change the permissions of the firm's own copy of a standard role (RM,
+ * Loan operations and so on). Its name stays, and it still cannot be deleted. Shared templates (is_template) stay read-only.
+ */
+function canEditRolePermissions(role: { code: string; is_template: boolean }, principal: Principal): boolean {
+  if (role.is_template || LOCKED_ROLE_CODES.has(role.code) || role.code.startsWith(RESERVED_ROLE_CODE_PREFIX))
+    return false;
+  return !isBuiltInRole(role) || isTenantAdministrator(principal);
+}
+
+/** Why DELETE /roles/:id would refuse this role, so the screen can say so instead of offering it. Null when it can be deleted. */
+function deleteBlockerOf(role: {
+  code: string;
+  is_template: boolean;
+  assigned: boolean;
+  used: boolean;
+}): string | null {
+  if (isBuiltInRole(role)) return 'System roles cannot be deleted.';
+  if (role.assigned) return 'This role is assigned to a user, so it cannot be deleted.';
+  if (role.used) return 'This role has been assigned before, so it is kept for the record.';
+  return null;
 }
 
 export function createRouter(deps: ApiDeps): Router {
@@ -979,8 +1019,13 @@ export function createRouter(deps: ApiDeps): Router {
           is_template: boolean;
           version: number;
           permissions: string[] | null;
+          assigned: boolean;
+          used: boolean;
         }>`
           SELECT r.id, r.tenant_id, r.code, r.name, r.is_template, r.version,
+            EXISTS (SELECT 1 FROM app.user_role_assignment a
+                    WHERE a.tenant_id = r.tenant_id AND a.role_id = r.id AND a.effective_range @> now()) AS assigned,
+            EXISTS (SELECT 1 FROM app.user_role_assignment a WHERE a.tenant_id = r.tenant_id AND a.role_id = r.id) AS used,
             COALESCE(
               array_agg(rp.permission_code) FILTER (WHERE rp.permission_code IS NOT NULL),
               '{}'
@@ -998,6 +1043,8 @@ export function createRouter(deps: ApiDeps): Router {
           code: r.code,
           name: r.name,
           isTemplate: isBuiltInRole(r),
+          permissionsEditable: canEditRolePermissions(r, ctx.principal),
+          deleteBlocker: deleteBlockerOf(r),
           version: r.version,
           permissions: r.permissions ?? [],
         }));
@@ -1059,8 +1106,13 @@ export function createRouter(deps: ApiDeps): Router {
           is_template: boolean;
           version: number;
           permissions: string[] | null;
+          assigned: boolean;
+          used: boolean;
         }>`
           SELECT r.id, r.tenant_id, r.code, r.name, r.is_template, r.version,
+            EXISTS (SELECT 1 FROM app.user_role_assignment a
+                    WHERE a.tenant_id = r.tenant_id AND a.role_id = r.id AND a.effective_range @> now()) AS assigned,
+            EXISTS (SELECT 1 FROM app.user_role_assignment a WHERE a.tenant_id = r.tenant_id AND a.role_id = r.id) AS used,
             COALESCE(
               array_agg(rp.permission_code) FILTER (WHERE rp.permission_code IS NOT NULL),
               '{}'
@@ -1082,6 +1134,8 @@ export function createRouter(deps: ApiDeps): Router {
           code: row.code,
           name: row.name,
           isTemplate: isBuiltInRole(row),
+          permissionsEditable: canEditRolePermissions(row, ctx.principal),
+          deleteBlocker: deleteBlockerOf(row),
           version: row.version,
           permissions: row.permissions ?? [],
         };
@@ -1220,12 +1274,16 @@ export function createRouter(deps: ApiDeps): Router {
           throw AppError.of('NOT_FOUND', `Role ${roleId} not found.`);
         }
 
-        // System roles are the baseline every tenant starts from: they are never edited (the database refuses it too).
-        // DEF-R11-04: a tenant's copy of a standard role (is_template false) counts as a system role as well.
-        if (isBuiltInRole(current)) {
+        // Shared templates and the Owner role are never edited (the database refuses the templates too). The firm's own copy of a
+        // standard role (DEF-R11-04) takes permission changes from an administrator, but keeps its name.
+        const renamesStandardRole =
+          isBuiltInRole(current) && parsed.name !== undefined && parsed.name !== current.name;
+        if (!canEditRolePermissions(current, ctx.principal) || renamesStandardRole) {
           throw AppError.of(
             'VALIDATION_ERROR',
-            'System roles cannot be changed. Create a custom role instead.',
+            renamesStandardRole
+              ? 'A standard role cannot be renamed. Change its permissions only.'
+              : 'This system role cannot be changed. Create a custom role instead.',
             [{ field: 'roleId', issue: 'SYSTEM_ROLE' }],
           );
         }
@@ -1291,8 +1349,13 @@ export function createRouter(deps: ApiDeps): Router {
           is_template: boolean;
           version: number;
           permissions: string[] | null;
+          assigned: boolean;
+          used: boolean;
         }>`
           SELECT r.id, r.tenant_id, r.code, r.name, r.is_template, r.version,
+            EXISTS (SELECT 1 FROM app.user_role_assignment a
+                    WHERE a.tenant_id = r.tenant_id AND a.role_id = r.id AND a.effective_range @> now()) AS assigned,
+            EXISTS (SELECT 1 FROM app.user_role_assignment a WHERE a.tenant_id = r.tenant_id AND a.role_id = r.id) AS used,
             COALESCE(
               array_agg(rp.permission_code) FILTER (WHERE rp.permission_code IS NOT NULL),
               '{}'
@@ -1322,6 +1385,8 @@ export function createRouter(deps: ApiDeps): Router {
           code: row.code,
           name: row.name,
           isTemplate: isBuiltInRole(row),
+          permissionsEditable: canEditRolePermissions(row, ctx.principal),
+          deleteBlocker: deleteBlockerOf(row),
           version: row.version,
           permissions: row.permissions ?? [],
         };

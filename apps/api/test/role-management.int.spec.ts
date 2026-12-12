@@ -183,6 +183,65 @@ describe('editing a custom role', () => {
   });
 });
 
+describe("the firm's own copy of a standard role", () => {
+  /** As provisioning makes them: a standard code with is_template false. */
+  async function standardCopy(t: TenantFixture, code: string) {
+    const id = `rol_std_${Date.now()}_${seq++}`;
+    await env.admin.query(
+      `INSERT INTO app.role (id, tenant_id, code, name, is_template, version, created_by) VALUES ($1, $2, $3, 'Standard copy', false, 1, 'iso')`,
+      [id, t.tenantId, code],
+    );
+    await env.admin.query(
+      `INSERT INTO app.role_permission (tenant_id, role_id, permission_code) VALUES ($1, $2, 'lead.read')`,
+      [t.tenantId, id],
+    );
+    return id;
+  }
+  const patchRole = (id: string, body: object, held?: PermissionCode[]) =>
+    request(appFor(env.A, { held })).patch(`/v1/roles/${id}`).set('If-Match', '"1"').send(body);
+
+  it('TEST-ROLEMGMT-13 an administrator changes its permissions, but cannot rename or delete it', async () => {
+    const id = await standardCopy(env.A, 'ROLE-SUPERVISOR');
+    const renamed = await patchRole(id, { name: 'Renamed' });
+    expect(renamed.status).toBe(422);
+    expect(JSON.stringify(renamed.body)).toContain('SYSTEM_ROLE');
+    const changed = await patchRole(id, { name: 'Standard copy', permissions: ['task.read'] });
+    expect(changed.status, JSON.stringify(changed.body)).toBe(200);
+    expect(changed.body).toMatchObject({
+      permissions: ['task.read'],
+      isTemplate: true,
+      permissionsEditable: true,
+    });
+    expect((await request(appFor(env.A)).delete(`/v1/roles/${id}`)).status).toBe(422);
+    expect(await audit('role.updated', id)).toHaveLength(1);
+  });
+
+  it('TEST-ROLEMGMT-14 role.manage alone cannot change it, and nobody changes the Owner role', async () => {
+    const id = await standardCopy(env.A, 'ROLE-DOC-VERIFIER');
+    const byManager = await patchRole(id, { permissions: ['lead.read'] }, ['role.manage', 'lead.read']);
+    expect(byManager.status).toBe(422);
+    const owner = await standardCopy(env.A, 'ROLE-ORG-OWNER');
+    const byOwner = await patchRole(owner, { permissions: ['lead.read'] });
+    expect(byOwner.status).toBe(422);
+    expect(JSON.stringify(byOwner.body)).toContain('SYSTEM_ROLE');
+  });
+});
+
+describe('what can be deleted', () => {
+  it('TEST-ROLEMGMT-15 the role says why it cannot be deleted while assigned, and after', async () => {
+    const role = await createRole(env.A);
+    const read = async () => (await request(appFor(env.A)).get(`/v1/roles/${role.id}`)).body.deleteBlocker;
+    expect(await read()).toBeNull();
+    await addAdministrator(env.A, `usr_blocker_${seq++}`, role.id);
+    expect(await read()).toMatch(/assigned to a user/);
+    await env.admin.query(
+      `UPDATE app.user_role_assignment SET effective_range = tstzrange(lower(effective_range), now()) WHERE role_id = $1`,
+      [role.id],
+    );
+    expect(await read()).toMatch(/assigned before/);
+  });
+});
+
 describe('system roles', () => {
   async function systemRole(t: TenantFixture) {
     const id = `rol_sys_${Date.now()}_${seq++}`;

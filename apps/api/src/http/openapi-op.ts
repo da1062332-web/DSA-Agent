@@ -17,6 +17,8 @@ export interface OperationSpec {
   response?: ZodTypeAny;
   /** Success status; default 200 (201 for creating POSTs is set by the caller). */
   status?: number;
+  /** Set where the read can find nothing to return: documents a 204 with this description. */
+  emptyDescription?: string;
   idempotent?: boolean;
   ifMatch?: boolean;
   /** Unauthenticated route (/public/v1). */
@@ -65,6 +67,7 @@ export function registerOperation(registry: OpenAPIRegistry, op: OperationSpec):
         description: 'Success',
         content: { 'application/json': { schema: op.response ?? JsonObject } },
       },
+      ...(op.emptyDescription ? { 204: { description: op.emptyDescription } } : {}),
       ...errorResponses,
     },
   });

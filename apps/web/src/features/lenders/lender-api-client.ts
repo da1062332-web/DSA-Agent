@@ -17,7 +17,8 @@ export async function loadLenderApiConnection(lenderId: string): Promise<LoadedC
     const { data } = await apiRequest<LenderApiConnectionResource>(
       `/v1/lenders/${encodeURIComponent(lenderId)}/api-connection`,
     );
-    return { resource: data };
+    // 204: the partner has no connection yet.
+    return { resource: data ?? null };
   } catch (err) {
     if (err instanceof ApiError && err.httpStatus === 404 && err.code === 'NOT_FOUND')
       return { resource: null };

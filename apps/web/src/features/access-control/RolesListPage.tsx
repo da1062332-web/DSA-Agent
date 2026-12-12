@@ -195,7 +195,11 @@ export function RolesListPage() {
           <Button variant="outlined" size="small" component={RouterLink} to={`/roles/${role.id}`}>
             Configure
           </Button>
-          <RowAction allowed={!role.isTemplate} action="role.manage">
+          <RowAction
+            allowed={!role.isTemplate && !role.deleteBlocker}
+            action="role.manage"
+            reason={role.deleteBlocker ?? undefined}
+          >
             <Button variant="outlined" size="small" color="error" onClick={() => setDeleteRoleTarget(role)}>
               Delete
             </Button>
@@ -316,9 +320,7 @@ export function RolesListPage() {
                     .filter((p) => {
                       const q = createPermSearch.trim().toLowerCase();
                       return (
-                        !q ||
-                        p.code.toLowerCase().includes(q) ||
-                        p.description.toLowerCase().includes(q)
+                        !q || p.code.toLowerCase().includes(q) || p.description.toLowerCase().includes(q)
                       );
                     })
                     .map((p) => (
@@ -364,7 +366,7 @@ export function RolesListPage() {
         open={Boolean(deleteRoleTarget)}
         title="Delete Role"
         description={
-          <Typography variant="body2" color="text.secondary">
+          <Typography component="span" variant="body2" color="text.secondary">
             Are you sure you want to permanently delete custom role <strong>{deleteRoleTarget?.name}</strong>{' '}
             ({deleteRoleTarget?.code})?
             <br />

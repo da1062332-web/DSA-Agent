@@ -24,3 +24,6 @@ supabase/.temp/
 Thumbs.db
 reports/
 uploads/
+
+# Local session working copies; never part of the repository
+/DSA-Agent/

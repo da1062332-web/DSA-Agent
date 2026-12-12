@@ -92,6 +92,7 @@ export function registerPaths(registry: OpenAPIRegistry): void {
     summary: "The lender's API connection (provider, status map, webhook path, last sync): integration.read",
     tag,
     response: LenderApiConnectionResourceSchema,
+    emptyDescription: 'The banking partner has no API connection yet (no body)',
   });
   registerOperation(registry, {
     method: 'put',
@@ -252,6 +253,7 @@ export function registerPaths(registry: OpenAPIRegistry): void {
       "How this lender's emails are read: sender domain, subject phrase, reference pattern, status words (integration.read)",
     tag,
     response: LenderEmailRuleSchema,
+    emptyDescription: 'The banking partner has no email rule yet (no body)',
   });
   registerOperation(registry, {
     method: 'put',

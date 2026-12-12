@@ -108,6 +108,9 @@ describe('P1-04 policy form', () => {
     expect(activationBlocker(draft, { id: 'usr_maker' }, true)).toMatch(/someone else must approve/);
     expect(activationBlocker(draft, { id: 'usr_checker' }, false)).toMatch(/permission/);
     expect(activationBlocker({ ...draft, status: 'ACTIVE' }, { id: 'usr_checker' }, true)).toMatch(/draft/);
+    // The firm's administrator may activate their own draft, but still needs the approval permission.
+    expect(activationBlocker(draft, { id: 'usr_maker' }, true, true)).toBeNull();
+    expect(activationBlocker(draft, { id: 'usr_maker' }, false, true)).toMatch(/permission/);
     expect(rateBand(1050, 1200)).toBe('10.5 – 12%');
     expect(rateBand(1200, 1200)).toBe('12%');
   });

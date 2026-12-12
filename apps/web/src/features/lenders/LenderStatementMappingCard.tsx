@@ -62,9 +62,9 @@ export function LenderStatementMappingCard({ lenderId }: { lenderId: string }) {
     queryKey: [path],
     queryFn: async () => {
       try {
-        return await apiFetch<LenderStatementMappingResponse>(path);
+        // 204: a lender with no mapping, the state most lenders start in.
+        return (await apiFetch<LenderStatementMappingResponse | undefined>(path)) ?? null;
       } catch (err) {
-        // A lender with no mapping is a 404 by design, not a failure: it is the state most lenders start in.
         if (err instanceof ApiError && err.httpStatus === 404) return null;
         throw err;
       }

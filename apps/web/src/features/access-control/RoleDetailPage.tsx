@@ -19,6 +19,7 @@ import {
 import { Link as RouterLink, useNavigate, useParams } from 'react-router-dom';
 import { deleteRole, fetchPermissions, fetchRoleById, updateRole } from './api';
 import { Can } from '../../shell/Can';
+import { RowAction } from '../../shell/RowAction';
 import { ConfirmDialog, PageHeader, PageContainer, SearchInput } from '../../ui';
 import { filterPermissionGroups, groupPermissionsForEditor } from './permission-grouping';
 import type { Permission, Role } from './types';
@@ -177,16 +178,20 @@ export function RoleDetailPage() {
           <Stack direction="row" spacing={1}>
             {!role.isTemplate && (
               <Can action="role.manage">
-                <Button variant="outlined" color="error" onClick={handleDelete} disabled={saving}>
-                  Delete Role
+                <RowAction allowed={!role.deleteBlocker} reason={role.deleteBlocker ?? undefined}>
+                  <Button variant="outlined" color="error" onClick={handleDelete} disabled={saving}>
+                    Delete Role
+                  </Button>
+                </RowAction>
+              </Can>
+            )}
+            {(role.permissionsEditable ?? !role.isTemplate) && (
+              <Can action="role.manage">
+                <Button variant="contained" onClick={handleSave} disabled={saving}>
+                  {saving ? 'Saving...' : 'Save Changes'}
                 </Button>
               </Can>
             )}
-            <Can action="role.manage">
-              <Button variant="contained" onClick={handleSave} disabled={saving}>
-                {saving ? 'Saving...' : 'Save Changes'}
-              </Button>
-            </Can>
           </Stack>
         }
       />
@@ -200,6 +205,12 @@ export function RoleDetailPage() {
       {successMsg && (
         <Alert severity="success" sx={{ mb: 3 }} onClose={() => setSuccessMsg(null)}>
           {successMsg}
+        </Alert>
+      )}
+
+      {role.permissionsEditable === false && (
+        <Alert severity="info" sx={{ mb: 3 }}>
+          This role is read-only.
         </Alert>
       )}
 
@@ -220,6 +231,7 @@ export function RoleDetailPage() {
                 />
                 <TextField
                   label="Role Display Name"
+                  disabled={role.isTemplate}
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   fullWidth
@@ -254,9 +266,7 @@ export function RoleDetailPage() {
                   size="small"
                   onClick={() =>
                     setSelectedPermissions(
-                      selectedPermissions.length === permissions.length
-                        ? []
-                        : permissions.map((p) => p.code),
+                      selectedPermissions.length === permissions.length ? [] : permissions.map((p) => p.code),
                     )
                   }
                 >

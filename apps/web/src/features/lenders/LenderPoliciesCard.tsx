@@ -61,6 +61,8 @@ export function LenderPoliciesCard({ lenderId, lenderOpen }: { lenderId: string;
   const canRead = hasPermission(me.data, 'lender_policy.read');
   const canManage = hasPermission(me.data, 'lender_policy.manage') && lenderOpen;
   const canApprove = hasPermission(me.data, 'rule.approve');
+  const administrator =
+    me.data?.grants.some((g) => g.code === 'user.manage' && g.scope === 'TENANT') ?? false;
   const list = useList<LenderPolicy>(LIST, { lenderId }, 100, canRead);
   const products = useLookup<Product>('/v1/products', { lenderId }, canRead);
   const [editing, setEditing] = useState<LenderPolicy | 'new' | null>(null);
@@ -80,7 +82,7 @@ export function LenderPoliciesCard({ lenderId, lenderOpen }: { lenderId: string;
             Credit policies
           </Typography>
         }
-        subheader="The banking partner's credit policy for each product version. Matching uses the ACTIVE version only; a draft needs a second person to activate it."
+        subheader="The banking partner's credit policy for each product version. Matching uses the ACTIVE version only; a draft needs a second person to activate it, except the Owner's own."
         action={
           canManage && (
             <Button
@@ -146,7 +148,7 @@ export function LenderPoliciesCard({ lenderId, lenderOpen }: { lenderId: string;
             header: '',
             align: 'right',
             render: (p) => {
-              const blocker = activationBlocker(p, me.data, canApprove);
+              const blocker = activationBlocker(p, me.data, canApprove, administrator);
               return (
                 <Stack direction="row" spacing={1} justifyContent="flex-end">
                   {canManage && (
@@ -406,12 +408,20 @@ function PolicyDialog({
             <FormLabel>Limits</FormLabel>
             <Grid container spacing={2} sx={{ mt: 0 }}>
               <Grid item xs={12} sm={4}>
-                {field('foirCap', 'Max EMI as % of income', 'EMIs as a share of income', 'text', { kind: 'percent' })}
-              </Grid>
-              <Grid item xs={12} sm={4}>
-                {field('ltvCap', 'Max loan as % of property value', 'Secured loans: loan as % of pledged asset value', 'text', {
+                {field('foirCap', 'Max EMI as % of income', 'EMIs as a share of income', 'text', {
                   kind: 'percent',
                 })}
+              </Grid>
+              <Grid item xs={12} sm={4}>
+                {field(
+                  'ltvCap',
+                  'Max loan as % of property value',
+                  'Secured loans: loan as % of pledged asset value',
+                  'text',
+                  {
+                    kind: 'percent',
+                  },
+                )}
               </Grid>
               <Grid item xs={12} sm={4}>
                 {field('minIncome', 'Minimum monthly income (₹)', undefined, 'text', { kind: 'rupees' })}
@@ -438,10 +448,16 @@ function PolicyDialog({
                 })}
               </Grid>
               <Grid item xs={12} sm={3}>
-                {field('minVintageMonths', 'Minimum months in business or job', 'Time in business or job', 'text', {
-                  kind: 'integer',
-                  limits: { max: 1200 },
-                })}
+                {field(
+                  'minVintageMonths',
+                  'Minimum months in business or job',
+                  'Time in business or job',
+                  'text',
+                  {
+                    kind: 'integer',
+                    limits: { max: 1200 },
+                  },
+                )}
               </Grid>
               <Grid item xs={12} sm={6}>
                 {field(

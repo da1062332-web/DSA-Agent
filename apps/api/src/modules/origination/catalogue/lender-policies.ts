@@ -5,7 +5,7 @@
 //   POST  /v1/lender-policies (Idem)             lender_policy.manage   new DRAFT; version_no is the next for the pair
 //   PATCH /v1/lender-policies/{id} (If-Match)    lender_policy.manage   DRAFT only; the caller joins editors
 //   POST  /v1/lender-policies/{id}/transitions (If-Match)
-//         ACTIVATE  rule.approve + step-up (aal2, ≤ 900 s) + SOD-01 (the approver is not an editor); retires the previous ACTIVE
+//         ACTIVATE  rule.approve + step-up (aal2, ≤ 900 s) + SOD-01 (the approver is not an editor, unless they are the firm's administrator); retires the previous ACTIVE
 //         RETIRE    lender_policy.manage; ACTIVE only
 // Every write is audited, and activation and retirement emit an outbox event, in the same transaction (Contracts §4.1).
 // No S3 data: a policy holds thresholds, never applicant data, so the audit snapshot is the policy terms.
@@ -334,7 +334,13 @@ export function registerLenderPolicyRoutes(router: Router, deps: ApiDeps): void 
           [{ field: 'If-Match', issue: 'STALE', meta: { currentVersion: current.lock_version } }],
         );
       }
-      if (before.editors.includes(ctx.principal.id)) {
+      // Owner decision 2026-12-12: the firm's administrator (the Owner) may activate a draft they wrote; anyone else needs a second
+      // person (SOD-01). Migration 0192 holds the same rule in the database.
+      const ownDraft = before.editors.includes(ctx.principal.id);
+      const administrator = ctx.principal.grants.some(
+        (g) => g.code === 'user.manage' && g.scope === 'TENANT',
+      );
+      if (ownDraft && !administrator) {
         throw AppError.of(
           'SOD_VIOLATION',
           'You drafted or edited this policy, so someone else must activate it (SOD-01).',
@@ -383,6 +389,7 @@ export function registerLenderPolicyRoutes(router: Router, deps: ApiDeps): void 
         after: {
           status: activated.status,
           versionNo: activated.versionNo,
+          selfApproved: ownDraft,
           supersedes: superseded.rows.map((r) => r.id),
         },
         permissionUsed: 'rule.approve',
