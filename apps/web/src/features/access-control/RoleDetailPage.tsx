@@ -19,6 +19,7 @@ import {
 import { Link as RouterLink, useNavigate, useParams } from 'react-router-dom';
 import { deleteRole, fetchPermissions, fetchRoleById, updateRole } from './api';
 import { Can } from '../../shell/Can';
+import { RowAction } from '../../shell/RowAction';
 import { ConfirmDialog, PageHeader, PageContainer, SearchInput } from '../../ui';
 import { filterPermissionGroups, groupPermissionsForEditor } from './permission-grouping';
 import type { Permission, Role } from './types';
@@ -177,9 +178,11 @@ export function RoleDetailPage() {
           <Stack direction="row" spacing={1}>
             {!role.isTemplate && (
               <Can action="role.manage">
-                <Button variant="outlined" color="error" onClick={handleDelete} disabled={saving}>
-                  Delete Role
-                </Button>
+                <RowAction allowed={!role.deleteBlocker} reason={role.deleteBlocker ?? undefined}>
+                  <Button variant="outlined" color="error" onClick={handleDelete} disabled={saving}>
+                    Delete Role
+                  </Button>
+                </RowAction>
               </Can>
             )}
             {(role.permissionsEditable ?? !role.isTemplate) && (

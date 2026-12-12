@@ -6,6 +6,8 @@ export interface Role {
   isTemplate: boolean;
   /** Whether this signed-in user may save permission changes on this role. */
   permissionsEditable?: boolean;
+  /** Why this role cannot be deleted; null or missing when it can. */
+  deleteBlocker?: string | null;
   version: number;
   permissions: string[];
 }

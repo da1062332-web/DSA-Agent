@@ -198,6 +198,19 @@ function canEditRolePermissions(role: { code: string; is_template: boolean }, pr
   return !isBuiltInRole(role) || isTenantAdministrator(principal);
 }
 
+/** Why DELETE /roles/:id would refuse this role, so the screen can say so instead of offering it. Null when it can be deleted. */
+function deleteBlockerOf(role: {
+  code: string;
+  is_template: boolean;
+  assigned: boolean;
+  used: boolean;
+}): string | null {
+  if (isBuiltInRole(role)) return 'System roles cannot be deleted.';
+  if (role.assigned) return 'This role is assigned to a user, so it cannot be deleted.';
+  if (role.used) return 'This role has been assigned before, so it is kept for the record.';
+  return null;
+}
+
 export function createRouter(deps: ApiDeps): Router {
   const router = Router();
 
@@ -1006,8 +1019,13 @@ export function createRouter(deps: ApiDeps): Router {
           is_template: boolean;
           version: number;
           permissions: string[] | null;
+          assigned: boolean;
+          used: boolean;
         }>`
           SELECT r.id, r.tenant_id, r.code, r.name, r.is_template, r.version,
+            EXISTS (SELECT 1 FROM app.user_role_assignment a
+                    WHERE a.tenant_id = r.tenant_id AND a.role_id = r.id AND a.effective_range @> now()) AS assigned,
+            EXISTS (SELECT 1 FROM app.user_role_assignment a WHERE a.tenant_id = r.tenant_id AND a.role_id = r.id) AS used,
             COALESCE(
               array_agg(rp.permission_code) FILTER (WHERE rp.permission_code IS NOT NULL),
               '{}'
@@ -1026,6 +1044,7 @@ export function createRouter(deps: ApiDeps): Router {
           name: r.name,
           isTemplate: isBuiltInRole(r),
           permissionsEditable: canEditRolePermissions(r, ctx.principal),
+          deleteBlocker: deleteBlockerOf(r),
           version: r.version,
           permissions: r.permissions ?? [],
         }));
@@ -1087,8 +1106,13 @@ export function createRouter(deps: ApiDeps): Router {
           is_template: boolean;
           version: number;
           permissions: string[] | null;
+          assigned: boolean;
+          used: boolean;
         }>`
           SELECT r.id, r.tenant_id, r.code, r.name, r.is_template, r.version,
+            EXISTS (SELECT 1 FROM app.user_role_assignment a
+                    WHERE a.tenant_id = r.tenant_id AND a.role_id = r.id AND a.effective_range @> now()) AS assigned,
+            EXISTS (SELECT 1 FROM app.user_role_assignment a WHERE a.tenant_id = r.tenant_id AND a.role_id = r.id) AS used,
             COALESCE(
               array_agg(rp.permission_code) FILTER (WHERE rp.permission_code IS NOT NULL),
               '{}'
@@ -1111,6 +1135,7 @@ export function createRouter(deps: ApiDeps): Router {
           name: row.name,
           isTemplate: isBuiltInRole(row),
           permissionsEditable: canEditRolePermissions(row, ctx.principal),
+          deleteBlocker: deleteBlockerOf(row),
           version: row.version,
           permissions: row.permissions ?? [],
         };
@@ -1324,8 +1349,13 @@ export function createRouter(deps: ApiDeps): Router {
           is_template: boolean;
           version: number;
           permissions: string[] | null;
+          assigned: boolean;
+          used: boolean;
         }>`
           SELECT r.id, r.tenant_id, r.code, r.name, r.is_template, r.version,
+            EXISTS (SELECT 1 FROM app.user_role_assignment a
+                    WHERE a.tenant_id = r.tenant_id AND a.role_id = r.id AND a.effective_range @> now()) AS assigned,
+            EXISTS (SELECT 1 FROM app.user_role_assignment a WHERE a.tenant_id = r.tenant_id AND a.role_id = r.id) AS used,
             COALESCE(
               array_agg(rp.permission_code) FILTER (WHERE rp.permission_code IS NOT NULL),
               '{}'
@@ -1356,6 +1386,7 @@ export function createRouter(deps: ApiDeps): Router {
           name: row.name,
           isTemplate: isBuiltInRole(row),
           permissionsEditable: canEditRolePermissions(row, ctx.principal),
+          deleteBlocker: deleteBlockerOf(row),
           version: row.version,
           permissions: row.permissions ?? [],
         };

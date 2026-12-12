@@ -227,6 +227,21 @@ describe("the firm's own copy of a standard role", () => {
   });
 });
 
+describe('what can be deleted', () => {
+  it('TEST-ROLEMGMT-15 the role says why it cannot be deleted while assigned, and after', async () => {
+    const role = await createRole(env.A);
+    const read = async () => (await request(appFor(env.A)).get(`/v1/roles/${role.id}`)).body.deleteBlocker;
+    expect(await read()).toBeNull();
+    await addAdministrator(env.A, `usr_blocker_${seq++}`, role.id);
+    expect(await read()).toMatch(/assigned to a user/);
+    await env.admin.query(
+      `UPDATE app.user_role_assignment SET effective_range = tstzrange(lower(effective_range), now()) WHERE role_id = $1`,
+      [role.id],
+    );
+    expect(await read()).toMatch(/assigned before/);
+  });
+});
+
 describe('system roles', () => {
   async function systemRole(t: TenantFixture) {
     const id = `rol_sys_${Date.now()}_${seq++}`;
