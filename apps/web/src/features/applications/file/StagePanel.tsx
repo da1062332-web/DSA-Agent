@@ -3,7 +3,7 @@
 // file is at), and the cards for that stage's work. A finished stage stays open to look back at; an upcoming one says what it needs.
 import type { CollateralView, CustomerProfileView, LenderMatchRun } from '@dsa/contracts';
 import { Alert, Box, Chip, Stack, Typography } from '@mui/material';
-import { useQuery } from '@tanstack/react-query';
+import { useQueries, useQuery } from '@tanstack/react-query';
 import { useEffect, useState, type ReactNode } from 'react';
 import { ApiError, apiFetch } from '../../../api/client';
 import { hasPermission, useMe } from '../../../api/useMe';
@@ -20,13 +20,21 @@ import { ProductVariantCard } from '../ProductVariantCard'; // P4-04 (Dipanshu)
 import { FeeDisclosureCard } from '../FeeDisclosureCard';
 import { LenderMatchesCard } from '../LenderMatchesCard';
 import { JOURNEY, stagePosition, type JourneyState } from '../loan-file';
-import { openChecks, stageChecks, type CheckState, type FileFacts } from '../stage-checks';
+import {
+  missingProfileFields,
+  openChecks,
+  stageChecks,
+  type CheckState,
+  type FileFacts,
+} from '../stage-checks';
 import { ApplicantsTab } from './ApplicantsTab';
 import { EligibilityTab } from './EligibilityTab';
 import { CUSTOMER_UPLOAD_LINKS_OPEN } from '../../document-sharing/upload-links-state';
 
 interface Party {
+  customerId: string;
   role: 'PRIMARY' | 'CO_APPLICANT' | 'GUARANTOR';
+  partyType: 'INDIVIDUAL' | 'ENTITY';
   removedAt: string | null;
 }
 
@@ -42,10 +50,28 @@ export function useFileFacts(app: Application): FileFacts {
   const me = useMe();
   const parties = useLookup<Party>(`/v1/applications/${app.id}/parties`);
   const collateral = useLookup<CollateralView>(`/v1/applications/${app.id}/collateral`);
-  const profile = useResource<CustomerProfileView>(`/v1/customers/${app.customerId}/profile`);
   const inputs = useResource<{ declaredMonthlyIncome: unknown; verifiedMonthlyIncome: unknown }>(
     `/v1/applications/${app.id}/eligibility-inputs`,
   );
+
+  const live = (parties.data ?? []).filter((p) => p.removedAt === null);
+  const primaryParty = live.find((p) => p.role === 'PRIMARY');
+  const primaryCustomerId = primaryParty?.customerId ?? app.customerId;
+  const primaryPartyType: 'INDIVIDUAL' | 'ENTITY' =
+    primaryParty?.partyType ?? (app.applicantType === 'NON_INDIVIDUAL' ? 'ENTITY' : 'INDIVIDUAL');
+  const coApplicantParties = live.filter((p) => p.role === 'CO_APPLICANT');
+  const applicantTargets = [
+    { customerId: primaryCustomerId, partyType: primaryPartyType },
+    ...coApplicantParties.map((p) => ({ customerId: p.customerId, partyType: p.partyType })),
+  ];
+  const profileQueries = useQueries({
+    queries: applicantTargets.map((t) => ({
+      queryKey: [`/v1/customers/${t.customerId}/profile`],
+      queryFn: () => apiFetch<CustomerProfileView>(`/v1/customers/${t.customerId}/profile`),
+      enabled: Boolean(t.customerId),
+    })),
+  });
+
   const checklist = useChecklist(app.id);
   const canMatch = hasPermission(me.data, 'lender_match.run');
   const matchBase = `/v1/applications/${app.id}/lender-matches`;
@@ -61,10 +87,57 @@ export function useFileFacts(app: Application): FileFacts {
   const canCases = hasPermission(me.data, 'lender_case.read');
   const cases = useLookup<{ status: string }>(`/v1/applications/${app.id}/lender-cases`, {}, canCases);
 
-  const live = (parties.data ?? []).filter((p) => p.removedAt === null);
   const onApplication = !!(inputs.data?.declaredMonthlyIncome || inputs.data?.verifiedMonthlyIncome);
-  const borrowerIncome =
-    onApplication || profile.data?.monthlyIncome ? true : profile.error && inputs.error ? null : false;
+  const primaryQuery = profileQueries[0];
+  let borrowerIncome: boolean | null;
+  let applicantProfileComplete: boolean | null;
+  let applicantProfileMissing: string[] = [];
+
+  if (primaryQuery?.error) {
+    borrowerIncome = onApplication || inputs.error ? (onApplication ? true : null) : false;
+    applicantProfileComplete = null;
+  } else if (primaryQuery?.data) {
+    applicantProfileMissing = missingProfileFields(primaryQuery.data, primaryPartyType);
+    applicantProfileComplete = applicantProfileMissing.length === 0;
+    borrowerIncome = !!(onApplication || primaryQuery.data.monthlyIncome);
+  } else {
+    borrowerIncome = onApplication ? true : false;
+    applicantProfileComplete = false;
+  }
+
+  let coApplicantProfilesComplete: boolean | null = true;
+  const coApplicantProfileMissing: string[] = [];
+  if (coApplicantParties.length > 0) {
+    let anyError = false;
+    let anyPending = false;
+    let anyIncomplete = false;
+    coApplicantParties.forEach((party, idx) => {
+      const q = profileQueries[idx + 1];
+      if (q?.error) {
+        anyError = true;
+      } else if (q?.data) {
+        const missing = missingProfileFields(q.data, party.partyType);
+        if (missing.length > 0) {
+          anyIncomplete = true;
+          const prefix =
+            coApplicantParties.length === 1 ? 'Missing on co-applicant profile' : `Co-applicant ${idx + 1}`;
+          coApplicantProfileMissing.push(`${prefix}: ${missing.join(', ')}`);
+        }
+      } else {
+        anyPending = true;
+      }
+    });
+    if (anyIncomplete) {
+      coApplicantProfilesComplete = false;
+    } else if (anyError) {
+      coApplicantProfilesComplete = null;
+    } else if (anyPending) {
+      coApplicantProfilesComplete = false;
+    } else {
+      coApplicantProfilesComplete = true;
+    }
+  }
+
   const summary = checklist.data?.summary;
   return {
     productCategory: app.productCategory,
@@ -72,7 +145,11 @@ export function useFileFacts(app: Application): FileFacts {
     tenureMonths: app.tenureMonths,
     purposeCode: app.purposeCode,
     borrowerIncome,
-    coApplicants: live.filter((p) => p.role === 'CO_APPLICANT').length,
+    applicantProfileComplete,
+    applicantProfileMissing,
+    coApplicants: coApplicantParties.length,
+    coApplicantProfilesComplete,
+    coApplicantProfileMissing,
     collateralItems: collateral.error ? null : (collateral.data?.length ?? 0),
     checklist: summary
       ? {

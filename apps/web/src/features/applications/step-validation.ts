@@ -22,6 +22,7 @@ export interface StepProblem {
     | 'applicantType'
     | 'product'
     | 'income'
+    | 'coApplicantProfile'
     | 'collateral'
     | 'documents'
     | 'eligibility'
@@ -74,13 +75,28 @@ export function stepProblems(input: {
   const fileIsPast = fileIndex > stageIndex || status === 'PARTIALLY_DISBURSED' || status === 'CLOSED';
 
   switch (stage) {
-    case 'draft':
+    case 'draft': {
       if (form) out.push(...loanRequestProblems(form));
-      if (facts.borrowerIncome === false) {
+      const primaryDone =
+        facts.applicantProfileComplete !== undefined ? facts.applicantProfileComplete : facts.borrowerIncome;
+      if (primaryDone === false) {
+        const missing =
+          facts.applicantProfileMissing && facts.applicantProfileMissing.length > 0
+            ? ` (missing: ${facts.applicantProfileMissing.join(', ')})`
+            : '';
         out.push({
           field: 'income',
-          message:
-            "Record the borrower's monthly income on their customer profile: banking partners size the loan on it.",
+          message: `Complete the primary applicant's profile on their customer profile before going to the next step${missing}.`,
+        });
+      }
+      if (facts.coApplicants > 0 && facts.coApplicantProfilesComplete === false) {
+        const missing =
+          facts.coApplicantProfileMissing && facts.coApplicantProfileMissing.length > 0
+            ? ` (${facts.coApplicantProfileMissing.join('; ')})`
+            : '';
+        out.push({
+          field: 'coApplicantProfile',
+          message: `Complete the profile for every co-applicant on their customer profile before going to the next step${missing}.`,
         });
       }
       if (
@@ -93,6 +109,7 @@ export function stepProblems(input: {
         out.push({ field: 'product', message: 'Choose the product and the version in force today.' });
       }
       break;
+    }
     case 'documents':
       if (!fileIsPast && facts.checklist && !facts.checklist.complete) {
         out.push({

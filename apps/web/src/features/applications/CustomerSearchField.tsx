@@ -21,7 +21,7 @@ export function CustomerSearchField({
   onChange,
   excludeIds,
   onCreateNew,
-  label = 'Find customer by mobile or name',
+  label = 'Find customer by name',
   dataTestId,
 }: {
   value: FoundCustomer | null;
@@ -59,7 +59,7 @@ export function CustomerSearchField({
     (results.isFetching || term === null ? 'Searching…' : 'No customer found.');
 
   return (
-    <Box sx={{ minWidth: 0 }}>
+    <Box sx={{ width: '100%', minWidth: 0 }}>
       <Autocomplete<FoundCustomer, false, false, false>
         size="small"
         fullWidth
@@ -113,7 +113,7 @@ export function CustomerSearchField({
           <TextField
             {...params}
             label={label}
-            placeholder="98XXXXXXXX or name"
+            placeholder="Type customer name"
             inputProps={{ ...params.inputProps, 'data-testid': dataTestId, autoComplete: 'off' }}
           />
         )}

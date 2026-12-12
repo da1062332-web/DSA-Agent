@@ -4,30 +4,47 @@
 //                   2026-11-28: the customer is found by mobile or name (POST /v1/customers/search), never picked from the whole list.
 //   OwnersCard      API-APP-011             sales owner and operations owner (application.assign)
 // Each card shows only what the caller's permissions and the application's status allow (rules.ts); the API re-checks everything.
-import { partyRelationshipIssue, relationshipsForPrimary, type PartyRelationship } from '@dsa/contracts';
 import {
+  partyRelationshipIssue,
+  relationshipsForPrimary,
+  type CustomerProfileView,
+  type PartyRelationship,
+} from '@dsa/contracts';
+import {
+  Box,
   Card,
   CardContent,
+  Chip,
   Dialog,
   DialogActions,
   DialogContent,
   DialogTitle,
+  Link,
   MenuItem,
   Stack,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
   TextField,
+  Tooltip,
   Typography,
 } from '@mui/material';
 import { useState } from 'react';
+import { Link as RouterLink } from 'react-router-dom';
 import { hasPermission, useMe } from '../../api/useMe';
 import { CustomerName, UserName } from '../../shell/display';
 import { UserSelect } from '../../shell/selectors';
 import { AppButton, FieldGrid } from '../../ui';
-import { useCommand, useLookup } from '../admin/api';
+import { useCommand, useLookup, useResource } from '../admin/api';
 import { isValidMobile } from '../leads/validation';
 import { ErrorAlert } from '../admin/components';
 import type { Application } from './ApplicationsPage';
 import { CustomerSearchField, type FoundCustomer } from './CustomerSearchField';
 import { isMobileTerm } from './customer-search';
+import { formatInr } from './loan-file';
 import {
   canAssignOwners,
   canChangeParties,
@@ -36,6 +53,7 @@ import {
   isValidAssignmentReason,
   type PartyView,
 } from './rules';
+import { missingProfileFields } from './stage-checks';
 
 interface Party extends PartyView {
   id: string;
@@ -50,7 +68,121 @@ const ROLE_LABELS: Record<Party['role'], string> = {
   CO_APPLICANT: 'Co-applicant',
   GUARANTOR: 'Guarantor',
 };
+const ROLE_ORDER: Record<Party['role'], number> = {
+  PRIMARY: 0,
+  CO_APPLICANT: 1,
+  GUARANTOR: 2,
+};
 const readable = (code: string) => code.charAt(0) + code.slice(1).toLowerCase().replace(/_/g, ' ');
+
+function PartyRow({
+  party,
+  canEdit,
+  removing,
+  onRemove,
+}: {
+  party: Party;
+  canEdit: boolean;
+  removing: boolean;
+  onRemove: () => void;
+}) {
+  const profile = useResource<CustomerProfileView>(`/v1/customers/${party.customerId}/profile`);
+  const p = profile.data;
+  const missing = p ? missingProfileFields(p, party.partyType) : [];
+  const requiredRole = party.role !== 'GUARANTOR';
+
+  return (
+    <TableRow
+      hover
+      data-testid={`application.party.${party.id}`}
+      sx={{ '&:last-child td': { borderBottom: 0 } }}
+    >
+      <TableCell sx={{ fontWeight: 600 }}>
+        <CustomerName id={party.customerId} linkToProfile />
+      </TableCell>
+      <TableCell>
+        <Chip
+          size="small"
+          label={ROLE_LABELS[party.role]}
+          color={party.role === 'PRIMARY' ? 'primary' : party.role === 'CO_APPLICANT' ? 'info' : 'default'}
+          variant={party.role === 'PRIMARY' ? 'filled' : 'outlined'}
+          sx={{ fontWeight: 600 }}
+        />
+      </TableCell>
+      <TableCell>
+        <Typography variant="body2" color="text.secondary">
+          {party.partyType === 'ENTITY' ? 'Company or firm' : 'Individual'}
+        </Typography>
+      </TableCell>
+      <TableCell>
+        {party.role === 'PRIMARY' ? (
+          <Typography variant="body2" color="text.secondary">
+            —
+          </Typography>
+        ) : party.relationshipToPrimary ? (
+          <Typography variant="body2">{readable(party.relationshipToPrimary)}</Typography>
+        ) : (
+          <Typography variant="body2" color="text.disabled" sx={{ fontStyle: 'italic' }}>
+            Not recorded
+          </Typography>
+        )}
+      </TableCell>
+      <TableCell align="right">
+        <Typography variant="body2" sx={{ fontWeight: p?.monthlyIncome ? 600 : 400 }}>
+          {p?.monthlyIncome ? formatInr(p.monthlyIncome.amount) : '—'}
+        </Typography>
+      </TableCell>
+      <TableCell>
+        {profile.error ? (
+          <Typography variant="caption" color="text.secondary">
+            —
+          </Typography>
+        ) : profile.isPending ? (
+          <Typography variant="caption" color="text.secondary">
+            Checking…
+          </Typography>
+        ) : missing.length === 0 ? (
+          <Chip size="small" label="Complete" color="success" variant="outlined" />
+        ) : !requiredRole ? (
+          <Chip size="small" label="Optional" variant="outlined" />
+        ) : (
+          <Box>
+            <Tooltip title={`Missing: ${missing.join(', ')}`} arrow>
+              <Chip size="small" label="Incomplete" color="warning" variant="outlined" />
+            </Tooltip>
+            <Typography variant="caption" color="text.secondary" component="div" sx={{ mt: 0.25 }}>
+              Missing: {missing.join(', ')}
+            </Typography>
+          </Box>
+        )}
+      </TableCell>
+      <TableCell align="right">
+        <Stack direction="row" spacing={1} justifyContent="flex-end" alignItems="center">
+          <Link
+            component={RouterLink}
+            to={`/customers/${party.customerId}`}
+            variant="body2"
+            underline="hover"
+            sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}
+          >
+            {requiredRole && missing.length > 0 ? 'Fill profile' : 'View profile'}
+          </Link>
+          {canEdit && canRemoveParty(party) && (
+            <AppButton
+              size="small"
+              variant="ghost"
+              loading={removing}
+              dataTestId={`application.party-remove.${party.id}`}
+              onClick={onRemove}
+            >
+              Remove
+            </AppButton>
+          )}
+        </Stack>
+      </TableCell>
+    </TableRow>
+  );
+}
 
 /** Co-applicants and guarantors. Adding one asks for their documents too while the file is collecting documents. */
 export function PartiesCard({ app }: { app: Application }) {
@@ -83,7 +215,9 @@ export function PartiesCard({ app }: { app: Application }) {
     ],
   );
 
-  const current = (parties.data ?? []).filter((p) => p.removedAt === null);
+  const current = (parties.data ?? [])
+    .filter((p) => p.removedAt === null)
+    .sort((a, b) => ROLE_ORDER[a.role] - ROLE_ORDER[b.role]);
   const primaryType = current.find((p) => p.role === 'PRIMARY')?.partyType ?? 'INDIVIDUAL';
   // With the person chosen, offer only what fits both party types (a company cannot be a spouse).
   const relationships = relationshipsForPrimary(primaryType).filter(
@@ -101,48 +235,116 @@ export function PartiesCard({ app }: { app: Application }) {
   return (
     <Card sx={{ mb: 3 }} data-testid="application.parties">
       <CardContent>
-        <Typography variant="h6" gutterBottom>
-          Applicants and guarantors
-        </Typography>
+        <Stack
+          direction="row"
+          justifyContent="space-between"
+          alignItems="flex-start"
+          flexWrap="wrap"
+          gap={1}
+          sx={{ mb: 2 }}
+        >
+          <Box>
+            <Typography variant="h6">Applicants and guarantors</Typography>
+            <Typography variant="body2" color="text.secondary">
+              Every applicant and co-applicant profile must be filled before going to the next step.
+            </Typography>
+          </Box>
+          {current.length > 0 && (
+            <Chip
+              size="small"
+              variant="outlined"
+              label={`${current.length} ${current.length === 1 ? 'party' : 'parties'}`}
+            />
+          )}
+        </Stack>
         <ErrorAlert error={parties.error ?? change.error} />
-        <Stack spacing={1} sx={{ mb: canEdit ? 2 : 0 }}>
-          {current.map((p) => (
+        <TableContainer
+          sx={{
+            border: 1,
+            borderColor: 'divider',
+            borderRadius: '10px',
+            overflowX: 'auto',
+          }}
+        >
+          <Table size="small">
+            <TableHead>
+              <TableRow>
+                <TableCell>Applicant</TableCell>
+                <TableCell>Role</TableCell>
+                <TableCell>Type</TableCell>
+                <TableCell>Relationship</TableCell>
+                <TableCell align="right">Monthly income</TableCell>
+                <TableCell>Profile</TableCell>
+                <TableCell align="right">Actions</TableCell>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {current.map((p) => (
+                <PartyRow
+                  key={p.id}
+                  party={p}
+                  canEdit={canEdit}
+                  removing={change.isPending}
+                  onRemove={() => change.mutate({ action: 'REMOVE', partyId: p.id })}
+                />
+              ))}
+              {!parties.isPending && current.length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={7} align="center" sx={{ py: 3, borderBottom: 0 }}>
+                    <Typography variant="body2" color="text.secondary">
+                      No parties recorded.
+                    </Typography>
+                  </TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
+        </TableContainer>
+        {canEdit && (
+          <Box
+            sx={{
+              mt: 2.5,
+              p: 2.5,
+              borderRadius: '10px',
+              bgcolor: 'grey.50',
+              border: 1,
+              borderColor: 'divider',
+            }}
+          >
             <Stack
-              key={p.id}
               direction="row"
-              spacing={2}
+              justifyContent="space-between"
               alignItems="center"
-              data-testid={`application.party.${p.id}`}
+              flexWrap="wrap"
+              gap={1}
+              sx={{ mb: 2 }}
             >
-              <Typography variant="body2" sx={{ minWidth: 150 }}>
-                {ROLE_LABELS[p.role]}
+              <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+                Add co-applicant or guarantor
               </Typography>
-              <Typography variant="body2" component="span" sx={{ flex: 1 }}>
-                <CustomerName id={p.customerId} linkToProfile />
-                {p.relationshipToPrimary ? ` · ${readable(p.relationshipToPrimary)}` : ''}
-              </Typography>
-              {canEdit && canRemoveParty(p) && (
+              {canCreateCustomer && (
                 <AppButton
                   size="small"
-                  variant="ghost"
-                  loading={change.isPending}
-                  dataTestId={`application.party-remove.${p.id}`}
-                  onClick={() => change.mutate({ action: 'REMOVE', partyId: p.id })}
+                  variant="outlined"
+                  dataTestId="application.party-new-customer"
+                  onClick={() => setCreating('')}
+                  sx={{ whiteSpace: 'nowrap' }}
                 >
-                  Remove
+                  New customer
                 </AppButton>
               )}
             </Stack>
-          ))}
-          {!parties.isPending && current.length === 0 && (
-            <Typography variant="body2" color="text.secondary">
-              No parties recorded.
-            </Typography>
-          )}
-        </Stack>
-        {canEdit && (
-          <FieldGrid minColumnWidth={220} spanNonFields>
-            <Stack direction="row" spacing={1} alignItems="flex-start">
+            <Box
+              sx={{
+                display: 'grid',
+                gap: 2,
+                alignItems: 'start',
+                gridTemplateColumns: {
+                  xs: '1fr',
+                  md: 'minmax(240px, 1.6fr) minmax(160px, 1fr) minmax(240px, 1.4fr) auto',
+                },
+              }}
+            >
               <CustomerSearchField
                 value={customer}
                 onChange={(c) => {
@@ -153,76 +355,68 @@ export function PartiesCard({ app }: { app: Application }) {
                 onCreateNew={canCreateCustomer ? (typed) => setCreating(typed) : undefined}
                 dataTestId="application.party-customer"
               />
-              {canCreateCustomer && (
-                <AppButton
-                  size="small"
-                  variant="ghost"
-                  dataTestId="application.party-new-customer"
-                  onClick={() => setCreating('')}
-                  sx={{ whiteSpace: 'nowrap' }}
-                >
-                  New customer
-                </AppButton>
-              )}
-            </Stack>
-            <TextField
-              select
-              size="small"
-              label="Role"
-              value={role}
-              onChange={(e) => setRole(e.target.value as 'CO_APPLICANT' | 'GUARANTOR')}
-            >
-              <MenuItem value="CO_APPLICANT">Co-applicant</MenuItem>
-              <MenuItem value="GUARANTOR">Guarantor</MenuItem>
-            </TextField>
-            <TextField
-              select
-              size="small"
-              label="Relationship to the primary applicant"
-              value={relationship}
-              onChange={(e) => setRelationship(e.target.value as PartyRelationship | '')}
-              required={role === 'CO_APPLICANT'}
-              helperText={relationshipMissing ? 'Required for a co-applicant.' : ' '}
-              inputProps={{ 'data-testid': 'application.party-relationship' }}
-            >
-              {role === 'GUARANTOR' && <MenuItem value="">Not recorded</MenuItem>}
-              {relationships.map((r) => (
-                <MenuItem key={r} value={r}>
-                  {readable(r)}
-                </MenuItem>
-              ))}
-            </TextField>
-            <Stack direction="row" justifyContent="flex-end">
-              <AppButton
-                variant="primary"
-                loading={change.isPending}
-                disabled={!customerId || relationshipMissing}
-                dataTestId="application.party-add"
-                onClick={() =>
-                  customerId &&
-                  change.mutate(
-                    {
-                      action: 'ADD',
-                      customerId,
-                      role,
-                      ...(relationship ? { relationshipToPrimary: relationship } : {}),
-                    },
-                    {
-                      onSuccess: () => {
-                        setCustomer(null);
-                        setRelationship('');
-                      },
-                    },
-                  )
-                }
+              <TextField
+                select
+                fullWidth
+                size="small"
+                label="Role"
+                value={role}
+                onChange={(e) => setRole(e.target.value as 'CO_APPLICANT' | 'GUARANTOR')}
               >
-                Add party
-              </AppButton>
-            </Stack>
-          </FieldGrid>
+                <MenuItem value="CO_APPLICANT">Co-applicant</MenuItem>
+                <MenuItem value="GUARANTOR">Guarantor</MenuItem>
+              </TextField>
+              <TextField
+                select
+                fullWidth
+                size="small"
+                label="Relationship to primary"
+                value={relationship}
+                onChange={(e) => setRelationship(e.target.value as PartyRelationship | '')}
+                required={role === 'CO_APPLICANT'}
+                helperText={relationshipMissing ? 'Required for a co-applicant.' : ' '}
+                inputProps={{ 'data-testid': 'application.party-relationship' }}
+              >
+                {role === 'GUARANTOR' && <MenuItem value="">Not recorded</MenuItem>}
+                {relationships.map((r) => (
+                  <MenuItem key={r} value={r}>
+                    {readable(r)}
+                  </MenuItem>
+                ))}
+              </TextField>
+              <Box sx={{ display: 'flex', justifyContent: { xs: 'stretch', md: 'flex-end' } }}>
+                <AppButton
+                  variant="primary"
+                  loading={change.isPending}
+                  disabled={!customerId || relationshipMissing}
+                  dataTestId="application.party-add"
+                  sx={{ whiteSpace: 'nowrap', height: 40, width: { xs: '100%', md: 'auto' } }}
+                  onClick={() =>
+                    customerId &&
+                    change.mutate(
+                      {
+                        action: 'ADD',
+                        customerId,
+                        role,
+                        ...(relationship ? { relationshipToPrimary: relationship } : {}),
+                      },
+                      {
+                        onSuccess: () => {
+                          setCustomer(null);
+                          setRelationship('');
+                        },
+                      },
+                    )
+                  }
+                >
+                  Add party
+                </AppButton>
+              </Box>
+            </Box>
+          </Box>
         )}
         {!canChangeParties(app.status) && (
-          <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+          <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5 }}>
             Parties can change while the application is Draft, Documents pending or Under review.
           </Typography>
         )}

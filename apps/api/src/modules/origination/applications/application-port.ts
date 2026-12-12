@@ -31,6 +31,7 @@ export interface ApplicationPortDeps {
 }
 
 const SECURED_CATEGORIES = new Set(['LAP', 'HL', 'VL', 'GL']);
+export const CO_APPLICANT_DOCUMENT_CODES = new Set(['AADHAAR_MASKED', 'PAN_CARD', 'BANK_STATEMENT']);
 
 export function createApplicationPort(deps: ApplicationPortDeps): ApplicationPort {
   return {
@@ -362,7 +363,16 @@ export async function generateChecklist(
         { issue: 'DECISION_FAILED_CLOSED', meta: { decisionRecordId: decision.decisionRecordId } },
       ]);
     }
-    for (const doc of decision.outputs.documents) {
+    const docsForParty =
+      party.role === 'CO_APPLICANT'
+        ? (() => {
+            const allowed = decision.outputs.documents.filter((d) =>
+              CO_APPLICANT_DOCUMENT_CODES.has(d.typeCode),
+            );
+            return allowed.length > 0 ? allowed : decision.outputs.documents;
+          })()
+        : decision.outputs.documents;
+    for (const doc of docsForParty) {
       for (let ordinal = 1; ordinal <= Math.max(1, doc.count); ordinal++) {
         const r = await sql`
           insert into checklist_item (id, tenant_id, application_id, party_id, document_type_code, ordinal, mandatory,

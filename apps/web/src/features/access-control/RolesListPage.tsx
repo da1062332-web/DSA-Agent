@@ -26,6 +26,7 @@ import {
   DataTable,
   FilterToolbar,
   PageHeader,
+  SearchInput,
   StatCard,
   StatCardGrid,
   type ColumnDef,
@@ -46,6 +47,7 @@ export function RolesListPage() {
   const [createCode, setCreateCode] = useState<string>('');
   const [createName, setCreateName] = useState<string>('');
   const [selectedPermissions, setSelectedPermissions] = useState<string[]>([]);
+  const [createPermSearch, setCreatePermSearch] = useState<string>('');
   const [createError, setCreateError] = useState<string | null>(null);
   const [creating, setCreating] = useState<boolean>(false);
 
@@ -81,6 +83,7 @@ export function RolesListPage() {
     setCreateCode('ROLE-');
     setCreateName('');
     setSelectedPermissions([]);
+    setCreatePermSearch('');
     setCreateError(null);
     setCreateOpen(true);
   }
@@ -296,34 +299,51 @@ export function RolesListPage() {
               <Typography variant="subtitle2" fontWeight={700} gutterBottom>
                 Assign Permissions ({selectedPermissions.length} selected)
               </Typography>
-              <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 1 }}>
+              <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 1.5 }}>
                 Select the permissions that users assigned to this role will inherit.
               </Typography>
+              <SearchInput
+                value={createPermSearch}
+                onSearchChange={setCreatePermSearch}
+                placeholder="Search permissions by code or description..."
+                dataTestId="access-control.create-permission-search"
+                fullWidth
+                sx={{ mb: 1.5 }}
+              />
               <Card variant="outlined" sx={{ maxHeight: 280, overflowY: 'auto', p: 1.5 }}>
                 <Grid container spacing={1}>
-                  {permissions.map((p) => (
-                    <Grid item xs={12} sm={6} key={p.code}>
-                      <FormControlLabel
-                        control={
-                          <Checkbox
-                            checked={selectedPermissions.includes(p.code)}
-                            onChange={() => handleTogglePermission(p.code)}
-                            size="small"
-                          />
-                        }
-                        label={
-                          <Box>
-                            <Typography variant="body2" fontWeight={600} sx={{ fontFamily: 'monospace' }}>
-                              {p.code}
-                            </Typography>
-                            <Typography variant="caption" color="text.secondary">
-                              {p.description}
-                            </Typography>
-                          </Box>
-                        }
-                      />
-                    </Grid>
-                  ))}
+                  {permissions
+                    .filter((p) => {
+                      const q = createPermSearch.trim().toLowerCase();
+                      return (
+                        !q ||
+                        p.code.toLowerCase().includes(q) ||
+                        p.description.toLowerCase().includes(q)
+                      );
+                    })
+                    .map((p) => (
+                      <Grid item xs={12} sm={6} key={p.code}>
+                        <FormControlLabel
+                          control={
+                            <Checkbox
+                              checked={selectedPermissions.includes(p.code)}
+                              onChange={() => handleTogglePermission(p.code)}
+                              size="small"
+                            />
+                          }
+                          label={
+                            <Box>
+                              <Typography variant="body2" fontWeight={600} sx={{ fontFamily: 'monospace' }}>
+                                {p.code}
+                              </Typography>
+                              <Typography variant="caption" color="text.secondary">
+                                {p.description}
+                              </Typography>
+                            </Box>
+                          }
+                        />
+                      </Grid>
+                    ))}
                 </Grid>
               </Card>
             </Box>

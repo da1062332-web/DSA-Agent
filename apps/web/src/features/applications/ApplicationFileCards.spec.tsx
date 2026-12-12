@@ -68,7 +68,11 @@ describe('application file cards (TEST-UI-APP-01 to 07)', () => {
 
   it('TEST-UI-APP-01 the add-party form needs application.update and an editable status', () => {
     grant(['application.read', 'application.update']);
-    expect(render(<PartiesCard app={APP} />)).toContain('data-testid="application.party-add"');
+    const html = render(<PartiesCard app={APP} />);
+    expect(html).toContain('data-testid="application.party-add"');
+    expect(html).toContain('Applicants and guarantors');
+    expect(html).toContain('Monthly income');
+    expect(html).toContain('Relationship');
     const closed = render(<PartiesCard app={{ ...APP, status: 'SUBMITTED' }} />);
     expect(closed).not.toContain('data-testid="application.party-add"');
     expect(closed).toContain('Parties can change while the application is Draft');

@@ -55,6 +55,50 @@ describe('TEST-WEB-STEPV step validation', () => {
     ).toEqual([]);
   });
 
+  it('TEST-WEB-STEPV-02b draft requires all profile fields for both primary applicant and co-applicants', () => {
+    const base = { stage: 'draft' as const, status: 'DRAFT' as const, canMatch: false };
+    expect(
+      fields(
+        stepProblems({
+          ...base,
+          facts: facts({
+            applicantProfileComplete: false,
+            applicantProfileMissing: ['Monthly EMIs'],
+            coApplicants: 1,
+            coApplicantProfilesComplete: false,
+            coApplicantProfileMissing: ['Missing on co-applicant profile: Years in work'],
+          }),
+          form: form(),
+          productVersionId: 'pv_1',
+        }),
+      ),
+    ).toEqual(['income', 'coApplicantProfile']);
+    expect(
+      stepProblems({
+        ...base,
+        facts: facts({
+          applicantProfileComplete: true,
+          coApplicants: 1,
+          coApplicantProfilesComplete: true,
+        }),
+        form: form(),
+        productVersionId: 'pv_1',
+      }),
+    ).toEqual([]);
+    expect(
+      stepProblems({
+        ...base,
+        facts: facts({
+          applicantProfileComplete: null,
+          coApplicants: 1,
+          coApplicantProfilesComplete: null,
+        }),
+        form: form(),
+        productVersionId: 'pv_1',
+      }),
+    ).toEqual([]);
+  });
+
   it('TEST-WEB-STEPV-03 documents need every mandatory document; review needs an eligible lender when matching is allowed', () => {
     const docs = (complete: boolean) =>
       stepProblems({

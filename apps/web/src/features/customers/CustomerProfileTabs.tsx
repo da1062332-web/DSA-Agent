@@ -133,6 +133,7 @@ export function ProfileTab({ customerId, readOnly }: { customerId: string; readO
     onSuccess: () => {
       setMessage({ ok: true, text: 'Profile saved.' });
       qc.invalidateQueries({ queryKey: ['customer-profile', customerId] });
+      qc.invalidateQueries({ queryKey: [`/v1/customers/${customerId}/profile`] });
     },
     onError: (err) =>
       setMessage({

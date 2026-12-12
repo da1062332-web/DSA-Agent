@@ -9,6 +9,7 @@ import { useLookup, useResource } from '../../admin/api';
 import { PartiesCard } from '../ApplicationFileCards';
 import type { Application } from '../ApplicationsPage';
 import { formatInr, humanize } from '../loan-file';
+import { missingProfileFields } from '../stage-checks';
 import { Row } from './parts';
 
 interface Party {
@@ -26,9 +27,19 @@ const ROLE_LABELS: Record<Party['role'], string> = {
   GUARANTOR: 'Guarantor',
 };
 
+const ROLE_ORDER: Record<Party['role'], number> = {
+  PRIMARY: 0,
+  CO_APPLICANT: 1,
+  GUARANTOR: 2,
+};
+
+const NON_WORKING_EMPLOYMENT = new Set(['RETIRED', 'HOMEMAKER', 'STUDENT']);
+
 function ProfileCard({ party }: { party: Party }) {
   const profile = useResource<CustomerProfileView>(`/v1/customers/${party.customerId}/profile`);
   const p = profile.data;
+  const missing = p ? missingProfileFields(p, party.partyType) : [];
+  const nonWorking = Boolean(p?.employmentType && NON_WORKING_EMPLOYMENT.has(p.employmentType));
   const net =
     p?.monthlyIncome && p.monthlyObligations
       ? (Number(p.monthlyIncome.amount) - Number(p.monthlyObligations.amount)).toFixed(2)
@@ -57,12 +68,17 @@ function ProfileCard({ party }: { party: Party }) {
               : ''}
           </Typography>
         </Box>
-        <Chip
-          size="small"
-          label={ROLE_LABELS[party.role]}
-          color={party.role === 'PRIMARY' ? 'primary' : 'default'}
-          variant={party.role === 'PRIMARY' ? 'filled' : 'outlined'}
-        />
+        <Stack direction="row" spacing={0.75} alignItems="center" flexShrink={0}>
+          {p && party.role !== 'GUARANTOR' && missing.length > 0 && (
+            <Chip size="small" label="Incomplete" color="warning" variant="outlined" />
+          )}
+          <Chip
+            size="small"
+            label={ROLE_LABELS[party.role]}
+            color={party.role === 'PRIMARY' ? 'primary' : 'default'}
+            variant={party.role === 'PRIMARY' ? 'filled' : 'outlined'}
+          />
+        </Stack>
       </Stack>
       <Box sx={{ mt: 1.5 }}>
         {profile.error ? (
@@ -76,12 +92,14 @@ function ProfileCard({ party }: { party: Party }) {
             )}
             <Row label="Employment">{p?.employmentType ? humanize(p.employmentType) : 'Not recorded'}</Row>
             <Row label={p?.businessName ? 'Business' : 'Employer'}>
-              {p?.employerName ?? p?.businessName ?? 'Not recorded'}
+              {p?.employerName ?? p?.businessName ?? (nonWorking ? 'Not applicable' : 'Not recorded')}
             </Row>
             <Row label="Years in work">
               {p?.vintageMonths != null
                 ? `${Math.floor(p.vintageMonths / 12)} y ${p.vintageMonths % 12} m`
-                : 'Not recorded'}
+                : nonWorking
+                  ? 'Not applicable'
+                  : 'Not recorded'}
             </Row>
             <Row label="Monthly income">
               {p?.monthlyIncome ? formatInr(p.monthlyIncome.amount) : 'Not recorded'}
@@ -101,7 +119,11 @@ function ProfileCard({ party }: { party: Party }) {
         sx={{ display: 'inline-block', mt: 1.5 }}
       >
         {/* TC-WF3-004: when income is missing, the link says where to enter it. */}
-        {p?.monthlyIncome ? 'Open customer profile' : 'Enter income and EMIs on the customer profile'}
+        {!p?.monthlyIncome
+          ? 'Enter income and EMIs on the customer profile'
+          : party.role !== 'GUARANTOR' && missing.length > 0
+            ? 'Complete missing profile fields on the customer profile'
+            : 'Open customer profile'}
       </Link>
     </Box>
   );
@@ -110,7 +132,7 @@ function ProfileCard({ party }: { party: Party }) {
 export function ApplicantsTab({ app }: { app: Application }) {
   const parties = useLookup<Party>(`/v1/applications/${app.id}/parties`);
   const live = (parties.data ?? []).filter((p) => p.removedAt === null);
-  const ordered = [...live].sort((a, b) => (a.role === 'PRIMARY' ? -1 : b.role === 'PRIMARY' ? 1 : 0));
+  const ordered = [...live].sort((a, b) => ROLE_ORDER[a.role] - ROLE_ORDER[b.role]);
   return (
     <Box data-testid="application.applicants">
       <Box

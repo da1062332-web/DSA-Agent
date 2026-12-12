@@ -1,6 +1,6 @@
 import { PERMISSION_CODES } from '@dsa/contracts';
 import { describe, expect, it } from 'vitest';
-import { groupPermissionsForEditor } from './permission-grouping';
+import { filterPermissionGroups, groupPermissionsForEditor } from './permission-grouping';
 import type { Permission } from './types';
 
 const perm = (code: string): Permission => ({
@@ -52,5 +52,20 @@ describe('role editor grouping', () => {
     const groups = groupPermissionsForEditor([perm('lead.read'), perm('lead.create')]);
     expect(groups).toHaveLength(1);
     expect(groups[0]!.permissions.map((p) => p.code)).toEqual(['lead.read', 'lead.create']);
+  });
+
+  it('filterPermissionGroups matches permission codes, descriptions, and group names', () => {
+    const groups = groupPermissionsForEditor(everything);
+    expect(filterPermissionGroups(groups, '')).toEqual(groups);
+
+    const byCode = filterPermissionGroups(groups, 'lender_case.submit');
+    expect(byCode).toHaveLength(1);
+    expect(byCode[0]!.permissions.map((p) => p.code)).toEqual(['lender_case.submit']);
+
+    const byModule = filterPermissionGroups(groups, 'Finance');
+    expect(byModule.length).toBeGreaterThanOrEqual(1);
+    expect(byModule.every((g) => g.moduleLabel.toLowerCase().includes('finance'))).toBe(true);
+
+    expect(filterPermissionGroups(groups, 'nonexistent_xyz_perm')).toEqual([]);
   });
 });

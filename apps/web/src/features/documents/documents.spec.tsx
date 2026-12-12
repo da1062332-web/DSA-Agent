@@ -20,6 +20,7 @@ vi.mock('../../config', () => ({
 }));
 
 import { getChecklist } from './api';
+import { ChecklistCard } from './ChecklistCard';
 import { DocumentsPage } from './DocumentsPage';
 import { DocumentTypesPage } from './DocumentTypesPage';
 import {
@@ -228,5 +229,41 @@ describe('document types (TEST-UI-DOC-15 and 16)', () => {
     };
     expect(page('config.manage')).toContain('documents.types.new');
     expect(page('application.read')).not.toContain('documents.types.new');
+  });
+});
+
+describe('ChecklistCard party labels', () => {
+  it('shows Primary applicant and Co-applicant headers according to each party role', () => {
+    me.grants = [{ code: 'application.read', scope: 'TENANT', branchIds: [] }];
+    const qc = new QueryClient();
+    qc.setQueryData(['application-checklist', 'app_1'], {
+      data: [
+        item({ id: 'chk_co_1', partyId: 'pty_co_1', documentTypeCode: 'PAN_CARD' }),
+        item({ id: 'chk_pri_1', partyId: 'pty_pri_1', documentTypeCode: 'PAN_CARD' }),
+      ],
+      summary: {
+        total: 2,
+        mandatory: 2,
+        outstandingMandatory: 2,
+        accepted: 0,
+        rejected: 0,
+        expired: 0,
+        complete: false,
+      },
+    });
+    qc.setQueryData(['/v1/applications/app_1/parties', 'lookup', {}], [
+      { id: 'pty_co_1', customerId: 'cust_co', role: 'CO_APPLICANT', removedAt: null },
+      { id: 'pty_pri_1', customerId: 'cust_pri', role: 'PRIMARY', removedAt: null },
+    ]);
+    const html = renderToString(
+      <QueryClientProvider client={qc}>
+        <MemoryRouter>
+          <ChecklistCard applicationId="app_1" />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    expect(html).toContain('Primary applicant');
+    expect(html).toContain('Co-applicant');
+    expect(html.indexOf('Primary applicant')).toBeLessThan(html.indexOf('Co-applicant'));
   });
 });

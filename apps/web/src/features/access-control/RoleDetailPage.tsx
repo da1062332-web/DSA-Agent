@@ -19,8 +19,8 @@ import {
 import { Link as RouterLink, useNavigate, useParams } from 'react-router-dom';
 import { deleteRole, fetchPermissions, fetchRoleById, updateRole } from './api';
 import { Can } from '../../shell/Can';
-import { ConfirmDialog, PageHeader, PageContainer } from '../../ui';
-import { groupPermissionsForEditor } from './permission-grouping';
+import { ConfirmDialog, PageHeader, PageContainer, SearchInput } from '../../ui';
+import { filterPermissionGroups, groupPermissionsForEditor } from './permission-grouping';
 import type { Permission, Role } from './types';
 
 export function RoleDetailPage() {
@@ -39,6 +39,8 @@ export function RoleDetailPage() {
   // Form State
   const [name, setName] = useState<string>('');
   const [selectedPermissions, setSelectedPermissions] = useState<string[]>([]);
+  const [permSearchInput, setPermSearchInput] = useState<string>('');
+  const [permSearchQuery, setPermSearchQuery] = useState<string>('');
 
   useEffect(() => {
     if (id) {
@@ -128,6 +130,9 @@ export function RoleDetailPage() {
 
   // Group permissions by module and feature (PERMISSION_GROUPS), so a sub-permission sits with the ones it was split from.
   const groups = groupPermissionsForEditor(permissions);
+  const activeQuery = permSearchInput.trim() || permSearchQuery.trim();
+  const visibleGroups = filterPermissionGroups(groups, activeQuery);
+  const visiblePermissionCount = visibleGroups.reduce((sum, g) => sum + g.permissions.length, 0);
 
   if (loading) {
     return (
@@ -245,85 +250,155 @@ export function RoleDetailPage() {
               title="Permissions Matrix"
               subheader="Toggle platform capabilities granted by this role"
               action={
-                <Button size="small" onClick={() => setSelectedPermissions(permissions.map((p) => p.code))}>
-                  Select All
+                <Button
+                  size="small"
+                  onClick={() =>
+                    setSelectedPermissions(
+                      selectedPermissions.length === permissions.length
+                        ? []
+                        : permissions.map((p) => p.code),
+                    )
+                  }
+                >
+                  {selectedPermissions.length === permissions.length ? 'Deselect All' : 'Select All'}
                 </Button>
               }
             />
             <Divider />
+            <Box
+              component="form"
+              onSubmit={(e) => {
+                e.preventDefault();
+                setPermSearchQuery(permSearchInput);
+              }}
+              sx={{
+                px: 2.5,
+                py: 1.5,
+                bgcolor: 'grey.50',
+                borderBottom: '1px solid',
+                borderColor: 'divider',
+                display: 'flex',
+                flexWrap: 'wrap',
+                alignItems: 'center',
+                gap: 1.5,
+              }}
+            >
+              <SearchInput
+                value={permSearchInput}
+                onSearchChange={(val) => {
+                  setPermSearchInput(val);
+                  if (!val.trim()) setPermSearchQuery('');
+                }}
+                placeholder="Search permissions by code, description, or module..."
+                dataTestId="access-control.permission-search"
+                sx={{ flex: 1, minWidth: { xs: '100%', sm: 260 } }}
+              />
+              <Button
+                type="submit"
+                variant="outlined"
+                size="small"
+                data-testid="access-control.permission-search-btn"
+                sx={{ height: 40, px: 2.5, whiteSpace: 'nowrap' }}
+              >
+                Search
+              </Button>
+              {activeQuery && (
+                <Typography variant="caption" color="text.secondary" sx={{ ml: 'auto' }}>
+                  Showing {visiblePermissionCount} of {permissions.length} permissions
+                </Typography>
+              )}
+            </Box>
             <CardContent>
               <Stack spacing={3}>
-                {groups.map((group) => {
-                  const domPerms = group.permissions;
-                  const countSelected = domPerms.filter((p) => selectedPermissions.includes(p.code)).length;
-                  return (
-                    <Box
-                      key={group.key}
-                      data-testid={`access-control.group.${group.key}`}
-                      sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 2, p: 2 }}
+                {visibleGroups.length === 0 ? (
+                  <Box sx={{ textAlign: 'center', py: 5 }}>
+                    <Typography variant="body2" color="text.secondary" gutterBottom>
+                      No permissions match &ldquo;{activeQuery}&rdquo;.
+                    </Typography>
+                    <Button
+                      size="small"
+                      variant="outlined"
+                      onClick={() => {
+                        setPermSearchInput('');
+                        setPermSearchQuery('');
+                      }}
                     >
-                      <Stack
-                        direction="row"
-                        justifyContent="space-between"
-                        alignItems="center"
-                        sx={{ mb: 1.5 }}
+                      Clear search
+                    </Button>
+                  </Box>
+                ) : (
+                  visibleGroups.map((group) => {
+                    const domPerms = group.permissions;
+                    const countSelected = domPerms.filter((p) => selectedPermissions.includes(p.code)).length;
+                    return (
+                      <Box
+                        key={group.key}
+                        data-testid={`access-control.group.${group.key}`}
+                        sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 2, p: 2 }}
                       >
-                        <Stack direction="row" spacing={1} alignItems="center">
-                          <Box>
-                            <Typography variant="caption" color="text.secondary">
-                              {group.moduleLabel}
-                            </Typography>
-                            <Typography variant="subtitle1" fontWeight={700}>
-                              {group.featureLabel}
-                            </Typography>
-                          </Box>
-                          <Chip
-                            label={`${countSelected}/${domPerms.length}`}
-                            size="small"
-                            color={countSelected > 0 ? 'primary' : 'default'}
-                            variant="outlined"
-                          />
-                        </Stack>
-                        <Button
-                          size="small"
-                          variant="text"
-                          onClick={() => handleSelectAllGroup(domPerms.map((p) => p.code))}
+                        <Stack
+                          direction="row"
+                          justifyContent="space-between"
+                          alignItems="center"
+                          sx={{ mb: 1.5 }}
                         >
-                          {countSelected === domPerms.length ? 'Deselect feature' : 'Select all'}
-                        </Button>
-                      </Stack>
-                      <Grid container spacing={1}>
-                        {domPerms.map((p) => (
-                          <Grid item xs={12} sm={6} key={p.code}>
-                            <FormControlLabel
-                              control={
-                                <Checkbox
-                                  checked={selectedPermissions.includes(p.code)}
-                                  onChange={() => handleTogglePermission(p.code)}
-                                  size="small"
-                                />
-                              }
-                              label={
-                                <Box>
-                                  <Typography
-                                    variant="body2"
-                                    fontWeight={600}
-                                    sx={{ fontFamily: 'monospace' }}
-                                  >
-                                    {p.code}
-                                  </Typography>
-                                  <Typography variant="caption" color="text.secondary">
-                                    {p.description}
-                                  </Typography>
-                                </Box>
-                              }
+                          <Stack direction="row" spacing={1} alignItems="center">
+                            <Box>
+                              <Typography variant="caption" color="text.secondary">
+                                {group.moduleLabel}
+                              </Typography>
+                              <Typography variant="subtitle1" fontWeight={700}>
+                                {group.featureLabel}
+                              </Typography>
+                            </Box>
+                            <Chip
+                              label={`${countSelected}/${domPerms.length}`}
+                              size="small"
+                              color={countSelected > 0 ? 'primary' : 'default'}
+                              variant="outlined"
                             />
-                          </Grid>
-                        ))}
-                      </Grid>
-                    </Box>
-                  );
-                })}
+                          </Stack>
+                          <Button
+                            size="small"
+                            variant="text"
+                            onClick={() => handleSelectAllGroup(domPerms.map((p) => p.code))}
+                          >
+                            {countSelected === domPerms.length ? 'Deselect feature' : 'Select all'}
+                          </Button>
+                        </Stack>
+                        <Grid container spacing={1}>
+                          {domPerms.map((p) => (
+                            <Grid item xs={12} sm={6} key={p.code}>
+                              <FormControlLabel
+                                control={
+                                  <Checkbox
+                                    checked={selectedPermissions.includes(p.code)}
+                                    onChange={() => handleTogglePermission(p.code)}
+                                    size="small"
+                                  />
+                                }
+                                label={
+                                  <Box>
+                                    <Typography
+                                      variant="body2"
+                                      fontWeight={600}
+                                      sx={{ fontFamily: 'monospace' }}
+                                    >
+                                      {p.code}
+                                    </Typography>
+                                    <Typography variant="caption" color="text.secondary">
+                                      {p.description}
+                                    </Typography>
+                                  </Box>
+                                }
+                              />
+                            </Grid>
+                          ))}
+                        </Grid>
+                      </Box>
+                    );
+                  })
+                )}
               </Stack>
             </CardContent>
           </Card>

@@ -39,3 +39,23 @@ export function groupPermissionsForEditor(permissions: readonly Permission[]): P
     groups.push({ key: 'other', moduleLabel: 'Other', featureLabel: 'Not yet grouped', permissions: other });
   return groups;
 }
+
+/** Filters grouped permissions by code, description, module label, or feature label. */
+export function filterPermissionGroups(
+  groups: readonly PermissionFeatureGroup[],
+  query: string,
+): PermissionFeatureGroup[] {
+  const q = query.trim().toLowerCase();
+  if (!q) return [...groups];
+  return groups
+    .map((group) => {
+      const groupMatches =
+        group.moduleLabel.toLowerCase().includes(q) || group.featureLabel.toLowerCase().includes(q);
+      if (groupMatches) return group;
+      const matching = group.permissions.filter(
+        (p) => p.code.toLowerCase().includes(q) || p.description.toLowerCase().includes(q),
+      );
+      return matching.length > 0 ? { ...group, permissions: matching } : null;
+    })
+    .filter((g): g is PermissionFeatureGroup => g !== null);
+}

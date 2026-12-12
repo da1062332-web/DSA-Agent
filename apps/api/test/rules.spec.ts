@@ -1,7 +1,9 @@
 // apps/api/test/rules.spec.ts — owner: Developer 2 & 6 (Module 23: Business Rule Engine)
+import { compileRuleSet, evaluateRuleSet } from '@dsa/bre-core';
 import type { TxRunner } from '@dsa/contracts';
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
+import { getApprovedDefaultRuleSet } from '../src/modules/rules/db';
 import { createTestApp, fakeAuth, testPrincipal } from './support/fake-auth';
 import { createMockRulesStore } from './support/mock-rules-db';
 
@@ -1181,5 +1183,31 @@ describe('Module 23: Business Rule Engine (BRE) API & Integration Tests', () => 
     expect(incompleteRes.status).toBe(200);
     expect(incompleteRes.body.decisionKey).toBe('DK-application.completeness');
     expect(incompleteRes.body.outputs.result).toBe('INCOMPLETE');
+  });
+
+  it('DK-document.requirements gives primary salaried all docs and co-applicant only Aadhaar, PAN and Bank statement', () => {
+    const def = getApprovedDefaultRuleSet('DK-document.requirements');
+    const compiled = compileRuleSet(def);
+    const primary = evaluateRuleSet(compiled, {
+      product: { category: 'PL' },
+      party: { role: 'PRIMARY', type: 'INDIVIDUAL', applicant_type: 'SALARIED' },
+      application: { requested_amount: { amount: '500000.00', currency: 'INR' }, secured: false },
+    });
+    const coApp = evaluateRuleSet(compiled, {
+      product: { category: 'PL' },
+      party: { role: 'CO_APPLICANT', type: 'INDIVIDUAL', applicant_type: 'SALARIED' },
+      application: { requested_amount: { amount: '500000.00', currency: 'INR' }, secured: false },
+    });
+    expect((primary.outputs as any).documents.map((d: any) => d.typeCode)).toEqual([
+      'AADHAAR_MASKED',
+      'PAN_CARD',
+      'SALARY_SLIP',
+      'BANK_STATEMENT',
+    ]);
+    expect((coApp.outputs as any).documents.map((d: any) => d.typeCode)).toEqual([
+      'AADHAAR_MASKED',
+      'PAN_CARD',
+      'BANK_STATEMENT',
+    ]);
   });
 });

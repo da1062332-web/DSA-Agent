@@ -1,7 +1,7 @@
 // TEST-WEB-STAGE stage checklists and stage selection on the loan file (2026-11-28). Synthetic values only.
 import { describe, expect, it } from 'vitest';
 import { JOURNEY, journeyState, selectedStageIndex, stagePosition } from './loan-file';
-import { openChecks, stageChecks, type FileFacts } from './stage-checks';
+import { missingProfileFields, openChecks, stageChecks, type FileFacts } from './stage-checks';
 
 const facts = (over: Partial<FileFacts> = {}): FileFacts => ({
   productCategory: 'PL',
@@ -32,6 +32,74 @@ describe('TEST-WEB-STAGE stage checklists', () => {
       'todo',
     ]);
     expect(openChecks(stageChecks('draft', facts({ productChosen: true })))).toBe(0);
+    expect(
+      states(
+        'draft',
+        facts({
+          coApplicants: 1,
+          applicantProfileComplete: true,
+          coApplicantProfilesComplete: false,
+          productChosen: true,
+        }),
+      ),
+    ).toEqual(['done', 'done', 'done', 'todo', 'optional', 'done']);
+    expect(
+      states(
+        'draft',
+        facts({
+          coApplicants: 1,
+          applicantProfileComplete: true,
+          coApplicantProfilesComplete: true,
+          productChosen: true,
+        }),
+      ),
+    ).toEqual(['done', 'done', 'done', 'done', 'optional', 'done']);
+  });
+
+  it('missingProfileFields checks all required fields for individual, entity, and non-working profiles', () => {
+    expect(missingProfileFields(null, 'INDIVIDUAL')).toEqual([
+      'Employment type',
+      'Employer or business name',
+      'Years in work',
+      'Monthly income',
+      'Monthly EMIs',
+    ]);
+    expect(missingProfileFields(null, 'ENTITY')).toEqual([
+      'Constitution',
+      'Employment type',
+      'Employer or business name',
+      'Years in work',
+      'Monthly income',
+      'Monthly EMIs',
+    ]);
+    expect(
+      missingProfileFields(
+        {
+          constitution: null,
+          employmentType: 'SALARIED',
+          employerName: 'Acme Corp',
+          businessName: null,
+          vintageMonths: 0,
+          monthlyIncome: { amount: '50000.00', currency: 'INR' },
+          monthlyObligations: { amount: '0.00', currency: 'INR' },
+        },
+        'INDIVIDUAL',
+      ),
+    ).toEqual([]);
+    expect(
+      missingProfileFields(
+        {
+          constitution: null,
+          employmentType: 'HOMEMAKER',
+          employerName: null,
+          businessName: null,
+          vintageMonths: null,
+          monthlyIncome: { amount: '0.00', currency: 'INR' },
+          monthlyObligations: { amount: '0.00', currency: 'INR' },
+        },
+        'INDIVIDUAL',
+      ),
+    ).toEqual([]);
   });
 
   it('TEST-WEB-STAGE-02 documents: the checklist exists and every mandatory document is accepted', () => {

@@ -5,17 +5,47 @@ import { Alert, Box, Button, Card, CardContent, Chip, Stack, Typography } from '
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link as RouterLink } from 'react-router-dom';
 import { hasPermission, useMe } from '../../api/useMe';
-import { ErrorAlert, Loading } from '../admin/components';
+import { CustomerName } from '../../shell/display';
 import { DataTable } from '../../ui';
+import { NotSet } from '../../ui/NotSet';
+import { useLookup } from '../admin/api';
+import { ErrorAlert, Loading } from '../admin/components';
 import { checkCompleteness, generateChecklist, useChecklist } from './api';
 import { ChecklistItemActions } from './ChecklistItemActions';
 import { groupByParty, nextAction, progressText, readable, STATUS_LABELS, statusTone } from './model';
-import { NotSet } from '../../ui/NotSet';
+
+interface PartySummary {
+  id: string;
+  customerId: string;
+  role: 'PRIMARY' | 'CO_APPLICANT' | 'GUARANTOR';
+  removedAt: string | null;
+}
+
+const ROLE_ORDER: Record<PartySummary['role'], number> = {
+  PRIMARY: 0,
+  CO_APPLICANT: 1,
+  GUARANTOR: 2,
+};
+
+const ROLE_LABELS: Record<PartySummary['role'], string> = {
+  PRIMARY: 'Primary applicant',
+  CO_APPLICANT: 'Co-applicant',
+  GUARANTOR: 'Guarantor',
+};
 
 export function ChecklistCard({ applicationId }: { applicationId: string }) {
   const qc = useQueryClient();
   const me = useMe();
   const q = useChecklist(applicationId);
+  const parties = useLookup<PartySummary>(`/v1/applications/${applicationId}/parties`);
+  const partyById = new Map((parties.data ?? []).map((p) => [p.id, p]));
+  const groups = q.data
+    ? [...groupByParty(q.data.data)].sort((a, b) => {
+        const ra = partyById.get(a.partyId)?.role;
+        const rb = partyById.get(b.partyId)?.role;
+        return (ra ? ROLE_ORDER[ra] : 99) - (rb ? ROLE_ORDER[rb] : 99);
+      })
+    : [];
   const check = useMutation({ meta: { silent: true }, mutationFn: () => checkCompleteness(applicationId) });
   const generate = useMutation({
     mutationFn: () => generateChecklist(applicationId),
@@ -53,12 +83,36 @@ export function ChecklistCard({ applicationId }: { applicationId: string }) {
                 </Button>
               </Box>
             )}
-            {groupByParty(q.data.data).map((g) => (
-              <Box key={g.partyId} sx={{ mb: 2 }}>
-                <Typography variant="subtitle2" color="text.secondary" sx={{ mb: 0.5 }}>
-                  {g.partyId.startsWith('pty_') ? 'Primary Applicant' : `Applicant ${g.partyId}`}
-                </Typography>
-                <DataTable<(typeof g.items)[number]>
+            {groups.map((g) => {
+              const party = partyById.get(g.partyId);
+              const roleLabel = party
+                ? ROLE_LABELS[party.role]
+                : g.partyId.startsWith('pty_')
+                  ? 'Applicant'
+                  : `Applicant ${g.partyId}`;
+              return (
+                <Box key={g.partyId} sx={{ mb: 2.5 }}>
+                  <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 1 }}>
+                    <Chip
+                      size="small"
+                      label={roleLabel}
+                      color={
+                        party?.role === 'PRIMARY'
+                          ? 'primary'
+                          : party?.role === 'CO_APPLICANT'
+                            ? 'info'
+                            : 'default'
+                      }
+                      variant={party?.role === 'PRIMARY' ? 'filled' : 'outlined'}
+                      sx={{ fontWeight: 600 }}
+                    />
+                    {party && (
+                      <Typography variant="subtitle2" component="span" sx={{ fontWeight: 600 }}>
+                        <CustomerName id={party.customerId} linkToProfile />
+                      </Typography>
+                    )}
+                  </Stack>
+                  <DataTable<(typeof g.items)[number]>
                   dataTestId={`documents.checklist.${g.partyId}`}
                   data={g.items}
                   keyExtractor={(i) => i.id}
@@ -107,8 +161,9 @@ export function ChecklistCard({ applicationId }: { applicationId: string }) {
                     { id: 'actions', header: 'Actions', render: (i) => <ChecklistItemActions item={i} /> },
                   ]}
                 />
-              </Box>
-            ))}
+                </Box>
+              );
+            })}
             {check.data && (
               <Alert
                 severity={check.data.result === 'COMPLETE' ? 'success' : 'warning'}

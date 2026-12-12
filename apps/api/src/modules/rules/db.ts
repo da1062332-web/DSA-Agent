@@ -335,15 +335,32 @@ export function getApprovedDefaultRuleSet(decisionKey: string): RuleSetDefinitio
         rules: [
           {
             uid: 'RUL-DOC-001',
-            name: 'Salaried Income Verification Documents',
+            name: 'Salaried Primary Applicant Documents',
             orderNo: 0,
             enabled: true,
-            conditions: [{ field: 'party.applicant_type', operator: '==', value: 'SALARIED' }],
+            conditions: [
+              { field: 'party.role', operator: '==', value: 'PRIMARY' },
+              { field: 'party.applicant_type', operator: '==', value: 'SALARIED' },
+            ],
             output: {
               documents: [
                 { typeCode: 'AADHAAR_MASKED', mandatory: true, count: 1, periodMonths: 0 },
                 { typeCode: 'PAN_CARD', mandatory: true, count: 1, periodMonths: 0 },
                 { typeCode: 'SALARY_SLIP', mandatory: true, count: 3, periodMonths: 3 },
+                { typeCode: 'BANK_STATEMENT', mandatory: true, count: 1, periodMonths: 3 },
+              ],
+            },
+          },
+          {
+            uid: 'RUL-DOC-002',
+            name: 'Co-applicant KYC and Bank Statement Documents',
+            orderNo: 1,
+            enabled: true,
+            conditions: [{ field: 'party.role', operator: '==', value: 'CO_APPLICANT' }],
+            output: {
+              documents: [
+                { typeCode: 'AADHAAR_MASKED', mandatory: true, count: 1, periodMonths: 0 },
+                { typeCode: 'PAN_CARD', mandatory: true, count: 1, periodMonths: 0 },
                 { typeCode: 'BANK_STATEMENT', mandatory: true, count: 1, periodMonths: 3 },
               ],
             },

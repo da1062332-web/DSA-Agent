@@ -10,8 +10,50 @@ import { requireCtx } from '../../../http/request';
 import type { ApiDeps } from '../../types';
 import { applicationScope } from './applications';
 import { iso, type Row } from './db';
-import { generateChecklist } from './application-port';
+import { CO_APPLICANT_DOCUMENT_CODES, generateChecklist } from './application-port';
 import { CHECKLIST_DONE_STATUSES, type ChecklistItem, type ChecklistResponse } from './checklist-schemas';
+
+const CO_APPLICANT_PRUNE_STATUSES = new Set(['DRAFT', 'DOCUMENTS_PENDING', 'UNDER_REVIEW']);
+
+async function pruneCoApplicantExtraItems(
+  tx: Tx,
+  ctx: RequestContext,
+  applicationId: string,
+  appStatus: unknown,
+): Promise<Set<string>> {
+  if (CO_APPLICANT_PRUNE_STATUSES.has(String(appStatus))) {
+    // Mark any un-uploaded PENDING non-KYC/bank-statement items on co-applicants as NOT_APPLICABLE (dsa_app has UPDATE, not DELETE).
+    await sql`
+      update checklist_item ci
+         set status = 'NOT_APPLICABLE', updated_by = ${ctx.principal.id}
+        from application_party p
+       where ci.application_id = ${applicationId}
+         and ci.party_id = p.id
+         and p.role = 'CO_APPLICANT'
+         and ci.status = 'PENDING'
+         and ci.document_id is null
+         and ci.document_type_code not in ('AADHAAR_MASKED', 'PAN_CARD', 'BANK_STATEMENT')
+         and not exists (select 1 from document d where d.checklist_item_id = ci.id)`.execute(tx);
+  }
+  const coParties = await sql<{ id: string }>`
+    select id from application_party where application_id = ${applicationId} and role = 'CO_APPLICANT'`.execute(
+    tx,
+  );
+  return new Set(coParties.rows.map((r) => String(r.id)));
+}
+
+function visibleChecklistRows(rows: Row[], coApplicantPartyIds: Set<string>): ChecklistItem[] {
+  return rows
+    .map(toChecklistItem)
+    .filter(
+      (item) =>
+        !(
+          coApplicantPartyIds.has(item.partyId) &&
+          item.status === 'NOT_APPLICABLE' &&
+          !CO_APPLICANT_DOCUMENT_CODES.has(item.documentTypeCode)
+        ),
+    );
+}
 
 export function toChecklistItem(r: Row): ChecklistItem {
   return {
@@ -63,6 +105,7 @@ export function registerChecklistRoutes(router: Router, deps: ApiDeps): void {
     deps.authz.requirePermission(ctx, 'application.read');
     const items = await deps.txRunner.withTenantTx(ctx, async (tx) => {
       const app = await loadApplication(tx, ctx, 'application.read', req.params.id);
+      const coApplicantPartyIds = await pruneCoApplicantExtraItems(tx, ctx, req.params.id, app.status);
       let rows = await sql<Row>`
         select * from checklist_item
          where application_id = ${req.params.id}
@@ -88,7 +131,7 @@ export function registerChecklistRoutes(router: Router, deps: ApiDeps): void {
         }
       }
 
-      return rows.rows.map(toChecklistItem);
+      return visibleChecklistRows(rows.rows, coApplicantPartyIds);
     });
     const body: ChecklistResponse = { data: items, summary: summarise(items) };
     res.json(body);
@@ -102,11 +145,12 @@ export function registerChecklistRoutes(router: Router, deps: ApiDeps): void {
       if (deps.decisionPort) {
         await generateChecklist(tx, ctx, deps as any, app);
       }
+      const coApplicantPartyIds = await pruneCoApplicantExtraItems(tx, ctx, req.params.id, app.status);
       const rows = await sql<Row>`
         select * from checklist_item
          where application_id = ${req.params.id}
          order by party_id, document_type_code, ordinal`.execute(tx);
-      return rows.rows.map(toChecklistItem);
+      return visibleChecklistRows(rows.rows, coApplicantPartyIds);
     });
     const body: ChecklistResponse = { data: items, summary: summarise(items) };
     res.json(body);
