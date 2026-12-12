@@ -926,7 +926,7 @@ export class ConnectorService {
           }
 
           if (current.status === 'TERMINATED') {
-            throw AppError.of('VALIDATION_ERROR', 'Terminated connectors cannot be activated.');
+            throw AppError.of('VALIDATION_ERROR', 'Ended connectors cannot be activated.');
           }
 
           // Reactivating a suspended connector is a sensitive change: it needs a stated reason, as a suspension does.
@@ -1514,7 +1514,7 @@ export class ConnectorService {
         async () => {
           const connector = await this.readConnector(tx, ctx, connectorId);
           if (connector.status === 'TERMINATED') {
-            throw AppError.of('INVALID_STATE', 'A terminated connector cannot give a KYC consent.', [
+            throw AppError.of('INVALID_STATE', 'An ended connector cannot give a KYC consent.', [
               { field: 'status', issue: 'CONNECTOR_TERMINATED' },
             ]);
           }
@@ -1636,7 +1636,7 @@ export class ConnectorService {
           if (connector.status === 'TERMINATED') {
             throw AppError.of(
               'INVALID_STATE',
-              'Compliance records cannot be added to a terminated connector.',
+              'Compliance records cannot be added to an ended connector.',
               [{ field: 'status', issue: 'CONNECTOR_TERMINATED' }],
             );
           }
@@ -2281,7 +2281,7 @@ export class ConnectorService {
       `.execute(tx);
 
       if (res.rows.length === 0) {
-        throw AppError.of('NOT_FOUND', `Attribution change request ${requestId} not found.`);
+        throw AppError.of('NOT_FOUND', `Referral change request ${requestId} not found.`);
       }
 
       const reqRow = res.rows[0]!;
@@ -2300,7 +2300,7 @@ export class ConnectorService {
       if (reqRow.requester_id === ctx.principal.id) {
         throw AppError.of(
           'SOD_VIOLATION',
-          'Separation of Duties (SOD-09): Requester cannot approve their own attribution change request.',
+          'Separation of Duties (SOD-09): Requester cannot approve their own referral change request.',
           [{ field: 'approvedBy', issue: 'SOD_09_SELF_APPROVAL_PROHIBITED' }],
         );
       }
@@ -2453,7 +2453,7 @@ export class ConnectorService {
       `.execute(tx);
 
       if (res.rows.length === 0) {
-        throw AppError.of('NOT_FOUND', `Attribution dispute ${disputeId} not found.`);
+        throw AppError.of('NOT_FOUND', `Referral dispute ${disputeId} not found.`);
       }
 
       const dispute = res.rows[0]!;

@@ -54,7 +54,7 @@ describe('Module 19 — VerificationListPage Component Rendering', () => {
     expect(html).not.toContain('+ New Verification');
     expect(html).toContain('Workbench View');
     expect(html).toContain(
-      'Manage document attestation, identity KYC and bank statement verification workflows',
+      'Check documents, identity (KYC) and bank statements',
     );
     expect(html).not.toContain('field investigation');
   });

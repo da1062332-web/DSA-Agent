@@ -27,8 +27,8 @@ export const daysText = (v: number | null) => (v === null ? '—' : `${v.toFixed
 
 export const STAGE_LABELS: Record<TurnaroundStage, string> = {
   LEAD_TO_LOGIN: 'Lead → login',
-  LOGIN_TO_SANCTION: 'Login → sanction',
-  SANCTION_TO_DISBURSAL: 'Sanction → disbursal',
+  LOGIN_TO_SANCTION: 'Login → approval',
+  SANCTION_TO_DISBURSAL: 'Approval → payout',
 };
 
 /** True when a money value is zero ("0.00"). */

@@ -89,7 +89,7 @@ export function ConnectorReferralsTab({ connectorId }: { connectorId: string }) 
         data={referrals.data?.items ?? []}
         columns={columns}
         keyExtractor={(r) => r.id}
-        emptyMessage="No referrals are attributed to this connector yet."
+        emptyMessage="No referrals are credited to this connector yet."
       />
     </Box>
   );

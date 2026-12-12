@@ -35,9 +35,9 @@ describe('P4-08 template preview', () => {
   it('TEST-MSG-UI-001 the preview fills the sample value of a known variable and shows an unknown one in brackets, never leaving a placeholder', () => {
     expect(
       previewBody(
-        'Dear {{customerName}}, your loan {{applicationId}} of {{loanAmount}} is sanctioned by {{lenderName}}.',
+        'Dear {{customerName}}, your loan {{applicationId}} of {{loanAmount}} is approved by {{lenderName}}.',
       ),
-    ).toBe('Dear Asha Rao, your loan APP-0001 of Rs 5,00,000 is sanctioned by Example Bank.');
+    ).toBe('Dear Asha Rao, your loan APP-0001 of Rs 5,00,000 is approved by Example Bank.');
     expect(previewBody('Hello {{ customerName }} and {{somethingNew}}')).toBe(
       'Hello Asha Rao and [somethingNew]',
     );
@@ -50,8 +50,8 @@ describe('P4-08 template preview', () => {
   });
 
   it('TEST-MSG-UI-002 an email subject is previewed with the sample data, and with none written the default subject is shown', () => {
-    expect(previewSubject('Your loan {{applicationId}} is sanctioned')).toBe(
-      'Your loan APP-0001 is sanctioned',
+    expect(previewSubject('Your loan {{applicationId}} is approved')).toBe(
+      'Your loan APP-0001 is approved',
     );
     expect(previewSubject('   ')).toBe(DEFAULT_EMAIL_SUBJECT);
     expect(previewSubject('')).toBe(DEFAULT_EMAIL_SUBJECT);
@@ -162,7 +162,7 @@ describe('P4-08 stage messages', () => {
         'companyName',
       ]),
     ).toEqual({
-      moment: 'the loan is sanctioned',
+      moment: 'the loan is approved',
       unfillable: [],
     });
     expect(stageHint('stage.rejected', ['customerName', 'dueDate', 'agentName'])?.unfillable).toEqual([

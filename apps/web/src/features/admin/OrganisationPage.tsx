@@ -91,7 +91,7 @@ function OrganisationForm({ org, canEdit }: { org: Organisation; canEdit: boolea
           />
           <TextField
             select
-            label="Constitution"
+            label="Business type"
             value={constitution}
             onChange={(e) => setConstitution(e.target.value)}
             disabled={!canEdit || save.isPending}

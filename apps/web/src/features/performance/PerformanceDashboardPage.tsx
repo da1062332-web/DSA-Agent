@@ -87,10 +87,10 @@ export function PerformanceDashboardPage() {
       render: (row) => <Typography sx={{ fontWeight: 500 }}>{row.dimensionName}</Typography>,
     },
     { id: 'leads', header: 'Leads', align: 'right', render: (row) => row.leadCount },
-    { id: 'sanctions', header: 'Sanctions', align: 'right', render: (row) => row.sanctionCount },
+    { id: 'sanctions', header: 'Loan approvals', align: 'right', render: (row) => row.sanctionCount },
     {
       id: 'disbursed',
-      header: 'Disbursed Amount',
+      header: 'Amount Paid Out',
       align: 'right',
       render: (row) => (
         <Typography sx={{ fontWeight: 600 }}>{formatCurrency(row.disbursementAmount)}</Typography>
@@ -218,7 +218,7 @@ export function PerformanceDashboardPage() {
               }
             />
             <StatCard
-              title="SANCTIONS ISSUED"
+              title="APPROVALS ISSUED"
               value={dashboard.summary.sanctions.count}
               format="number"
               subtext={`Value: ${formatCurrency(dashboard.summary.sanctions.amount)} · Target: ${
@@ -236,7 +236,7 @@ export function PerformanceDashboardPage() {
               title="DISBURSEMENTS"
               value={formatCurrency(dashboard.summary.disbursements.amount)}
               format="raw"
-              subtext={`Tranches: ${dashboard.summary.disbursements.count} · Target: ${
+              subtext={`Payouts: ${dashboard.summary.disbursements.count} · Target: ${
                 dashboard.summary.disbursements.targetAmount !== null
                   ? formatCurrency(dashboard.summary.disbursements.targetAmount)
                   : 'None'
@@ -258,7 +258,7 @@ export function PerformanceDashboardPage() {
 
           <DetailCard
             title="Activity-versus-Outcome Conversion Funnel"
-            subtitle="Stage-by-stage progression from initial lead intake to disbursement release."
+            subtitle="Stage-by-stage progression from initial lead intake to loan payout release."
             dataTestId="performance-funnel"
           >
             <StatCardGrid columns={{ xs: 12, sm: 6, md: 2.4 }} sx={{ mb: 0 }}>

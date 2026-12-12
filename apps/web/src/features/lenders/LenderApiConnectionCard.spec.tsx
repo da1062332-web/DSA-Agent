@@ -89,7 +89,7 @@ describe('P4-11 banking partner API connection card', () => {
       'https://api.dsa.example.test/public/v1/lender-api/webhooks/lw_abcdefghijklmnopqrstuvwxyz',
     );
     expect(html).toContain('Approved');
-    expect(html).toContain('→ Sanctioned');
+    expect(html).toContain('→ Approved');
     expect(html).toContain('→ Under processing');
     expect(html).toContain('Last synced');
     // A credential is never drawn, only a reference exists and it is not shown either.

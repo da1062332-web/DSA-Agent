@@ -92,7 +92,7 @@ async function requireActiveOwner(tx: Tx, userId: string): Promise<void> {
     id: string;
   }>`select id from app_user where id = ${userId} and status = 'ACTIVE'`.execute(tx);
   if (!u.rows[0]) {
-    throw AppError.of('VALIDATION_ERROR', 'The owner must be an active user of this tenant.', [
+    throw AppError.of('VALIDATION_ERROR', 'The owner must be an active user of your company.', [
       { field: 'ownerUserId', issue: 'USER_NOT_ACTIVE' },
     ]);
   }
@@ -103,7 +103,7 @@ async function requireLenderOpen(tx: Tx, lenderId: string): Promise<void> {
   const status = r.rows[0]?.status;
   if (!status) throw AppError.of('NOT_FOUND', 'Banking partner not found.');
   if (status === 'TERMINATED') {
-    throw AppError.of('INVALID_STATE', 'Products cannot be added to a terminated banking partner.', [
+    throw AppError.of('INVALID_STATE', 'Products cannot be added to an ended banking partner.', [
       { field: 'lenderId', issue: 'LENDER_TERMINATED' },
     ]);
   }

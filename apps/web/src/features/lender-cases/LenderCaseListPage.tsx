@@ -172,7 +172,7 @@ export function LenderCaseListPage(): React.ReactElement {
               endIcon={<OpenInNewIcon fontSize="small" />}
               sx={{ borderRadius: 1.5, textTransform: 'none', fontWeight: 600, fontSize: 12 }}
             >
-              Sanctions
+              Loan approvals
             </Button>
           </Can>
         </Stack>
@@ -184,7 +184,7 @@ export function LenderCaseListPage(): React.ReactElement {
     <Container maxWidth={false} disableGutters>
       <PageHeader
         title="Banking Partner Cases"
-        subtitle="Track and manage banking partner submission cases, underwriting progress, and sanction milestones across applications."
+        subtitle="Track and manage banking partner submission cases, credit check progress, and approval milestones across applications."
         actions={
           <Stack direction="row" spacing={1}>
             <Can action="lender_case.submit">
@@ -228,7 +228,7 @@ export function LenderCaseListPage(): React.ReactElement {
           status="info"
         />
         <StatCard
-          title="Sanctioned & Disbursed"
+          title="Approved & Paid out"
           value={sanctionedCount}
           subtitle="Successful outcomes"
           icon={<AccountBalanceIcon />}

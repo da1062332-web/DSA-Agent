@@ -439,11 +439,11 @@ export function CustomerDetailPage() {
             <Card sx={{ borderRadius: 2, border: 1, borderColor: 'warning.light' }}>
               <CardContent>
                 <Typography variant="h6" fontWeight="bold" sx={{ mb: 1 }}>
-                  Grievances & Complaints
+                  Complaints
                 </Typography>
                 <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-                  Track service tickets, fee disputes, and escalate borrower grievances directly to the
-                  Grievances module.
+                  Track service tickets, fee disputes, and escalate borrower complaints directly to the
+                  Complaints module.
                 </Typography>
                 <Button
                   variant="outlined"
@@ -451,7 +451,7 @@ export function CustomerDetailPage() {
                   component={RouterLink}
                   to={`/complaints?complainantType=CUSTOMER&complainantId=${customer.id}`}
                 >
-                  View Customer Grievances →
+                  View Customer Complaints →
                 </Button>
               </CardContent>
             </Card>

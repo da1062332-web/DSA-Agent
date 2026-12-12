@@ -202,7 +202,7 @@ export function RoleDetailPage() {
         {/* Role Metadata Form */}
         <Grid item xs={12} md={4}>
           <Card sx={{ borderRadius: 2, boxShadow: 1, height: '100%' }}>
-            <CardHeader title="Role Profile" subheader="Configure basic attributes" />
+            <CardHeader title="Role Profile" subheader="Enter the basic details" />
             <Divider />
             <CardContent>
               <Stack spacing={2.5}>
@@ -211,7 +211,7 @@ export function RoleDetailPage() {
                   value={role.code}
                   disabled
                   fullWidth
-                  helperText="Unique role code (system generated and immutable)"
+                  helperText="Unique role code (made by the system, cannot be changed)"
                 />
                 <TextField
                   label="Role Display Name"

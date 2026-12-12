@@ -317,7 +317,7 @@ describe('integration guard sweep: nothing is echoed', () => {
     const foreign = await vault
       .resolveSecret('ten_a', 'vault://tenants/ten_b/sandbox/twilio/credentials')
       .catch((e: Error) => e.message);
-    expect(foreign).toBe('The credential reference does not belong to this tenant.');
+    expect(foreign).toBe('The credential reference does not belong to your company.');
     const malformed = await vault
       .resolveSecret('ten_a', 'sk_live_plaintext_key_123')
       .catch((e: Error) => e.message);

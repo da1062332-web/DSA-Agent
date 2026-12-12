@@ -249,7 +249,7 @@ export function activationBlocker(
   if (policy.status !== 'DRAFT') return 'Only a draft can be activated.';
   if (!canApprove) return 'Activating needs the rule approval permission.';
   if (me && policy.editors.includes(me.id))
-    return 'You drafted or edited this version, so someone else must approve it (maker-checker).';
+    return 'You drafted or edited this version, so someone else must approve it.';
   return null;
 }
 

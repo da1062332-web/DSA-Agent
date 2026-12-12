@@ -289,7 +289,7 @@ function LeadForm({
         ))}
       </TextField>
 
-      <Section>Attribution and routing</Section>
+      <Section>Referral and assignment</Section>
       <TextField
         select
         label="Branch"
@@ -353,8 +353,8 @@ function LeadForm({
           onChange={set('connectorId')}
           helperText={
             f.source === 'REFERRAL'
-              ? 'The registered partner earning referral attribution'
-              : 'Optional partner referral attribution'
+              ? 'The partner who gets credit for this referral'
+              : 'Partner who referred (optional)'
           }
           inputProps={{ 'data-testid': 'field.lead.connector' }}
         >

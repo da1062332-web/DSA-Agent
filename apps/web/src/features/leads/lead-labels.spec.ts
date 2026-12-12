@@ -31,7 +31,7 @@ describe('lead-labels: amounts and duplicate flags', () => {
   it('TEST-LEAD-UI-LBL-04 a duplicate flag reads as words, and NONE as nothing', () => {
     expect(duplicateFlagLabel('POSSIBLE')).toBe('Possible duplicate');
     expect(duplicateFlagLabel('EXACT')).toBe('Exact duplicate');
-    expect(duplicateFlagLabel('ATTRIBUTION_CONFLICT')).toBe('Attribution conflict');
+    expect(duplicateFlagLabel('ATTRIBUTION_CONFLICT')).toBe('Referral conflict');
     expect(duplicateFlagLabel('NONE')).toBe('');
   });
 });

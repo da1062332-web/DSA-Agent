@@ -254,7 +254,7 @@ export function ReportingPage() {
           variant="scrollable"
           scrollButtons="auto"
         >
-          <Tab label="Report Catalogue & Runner" />
+          <Tab label="Run reports" />
           <Tab label="Multi-Category Dashboards" />
           <Tab label="Metric Registry (ENT-094)" />
           <Tab label="Exports & Schedules (ENT-111)" />
@@ -270,7 +270,7 @@ export function ReportingPage() {
         <Box>
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
             <Typography variant="h6" fontWeight={600}>
-              Standard Report Catalogue
+              Standard reports
             </Typography>
             <Typography variant="body2" color="text.secondary">
               Canonical asynchronous report runner with CSV, XLSX, and JSON generation.
@@ -453,7 +453,7 @@ export function ReportingPage() {
                       <Card variant="outlined">
                         <CardContent>
                           <Typography variant="caption" color="text.secondary">
-                            Sanctioned Amount
+                            Approved Amount
                           </Typography>
                           <Typography variant="h5" fontWeight={700}>
                             ₹{execData.portfolioSummary.sanctionedAmount.toLocaleString('en-IN')}
@@ -465,7 +465,7 @@ export function ReportingPage() {
                       <Card variant="outlined">
                         <CardContent>
                           <Typography variant="caption" color="text.secondary">
-                            Disbursed Volume
+                            Amount paid out
                           </Typography>
                           <Typography variant="h5" fontWeight={700} color="primary.main">
                             ₹{execData.portfolioSummary.disbursedAmount.toLocaleString('en-IN')}
@@ -486,7 +486,7 @@ export function ReportingPage() {
                       { id: 'branch', header: 'Branch', render: (b) => b.branchName },
                       {
                         id: 'disbursed',
-                        header: 'Disbursed Volume',
+                        header: 'Amount paid out',
                         render: (b) => `₹${b.disbursedAmount.toLocaleString('en-IN')}`,
                       },
                       {
@@ -550,7 +550,7 @@ export function ReportingPage() {
                         </Grid>
                         <Grid item xs={6} sm={3}>
                           <Typography variant="caption" color="text.secondary">
-                            Sanction Amount
+                            Approval Amount
                           </Typography>
                           <Typography variant="h6">
                             ₹{branchData.summary.sanctionAmount.toLocaleString('en-IN')}
@@ -558,7 +558,7 @@ export function ReportingPage() {
                         </Grid>
                         <Grid item xs={6} sm={3}>
                           <Typography variant="caption" color="text.secondary">
-                            Disbursement Amount
+                            Loan payout amount
                           </Typography>
                           <Typography variant="h6" color="primary.main">
                             ₹{branchData.summary.disbursementAmount.toLocaleString('en-IN')}
@@ -578,10 +578,10 @@ export function ReportingPage() {
                     columns={[
                       { id: 'name', header: 'Officer Name', render: (officer) => officer.userName },
                       { id: 'leads', header: 'Leads Sourced', render: (officer) => officer.leadCount },
-                      { id: 'sanctions', header: 'Sanctions', render: (officer) => officer.sanctionCount },
+                      { id: 'sanctions', header: 'Loan approvals', render: (officer) => officer.sanctionCount },
                       {
                         id: 'disbursed',
-                        header: 'Disbursed Volume',
+                        header: 'Amount paid out',
                         render: (officer) => `₹${officer.disbursementAmount.toLocaleString('en-IN')}`,
                       },
                       {
@@ -617,10 +617,10 @@ export function ReportingPage() {
                           Pending Verifications: <strong>{opsData.throughput.pendingVerifications}</strong>
                         </Typography>
                         <Typography variant="body2" gutterBottom>
-                          Underwriting Stage: <strong>{opsData.throughput.casesInUnderwriting}</strong>
+                          In credit check: <strong>{opsData.throughput.casesInUnderwriting}</strong>
                         </Typography>
                         <Typography variant="body2">
-                          Sanctions Awaiting Tranche:{' '}
+                          Approvals waiting for payout:{' '}
                           <strong>{opsData.throughput.sanctionsAwaitingDisbursement}</strong>
                         </Typography>
                       </CardContent>
@@ -628,7 +628,7 @@ export function ReportingPage() {
                   </Grid>
                   <Grid item xs={12} md={6}>
                     <Card variant="outlined">
-                      <CardHeader title="SLA & Velocity Metrics" />
+                      <CardHeader title="Speed and time limits" />
                       <CardContent>
                         <Typography variant="body2" gutterBottom>
                           Total Tasks: <strong>{opsData.slaPerformance.totalTasks}</strong>
@@ -637,10 +637,10 @@ export function ReportingPage() {
                           Completed On-Time: <strong>{opsData.slaPerformance.completedOnTime}</strong>
                         </Typography>
                         <Typography variant="body2" gutterBottom>
-                          SLA Breached Tasks: <strong>{opsData.slaPerformance.breachedTasks}</strong>
+                          Overdue tasks: <strong>{opsData.slaPerformance.breachedTasks}</strong>
                         </Typography>
                         <Typography variant="h6" color="success.main" sx={{ mt: 2 }}>
-                          On-Time SLA Delivery: {opsData.slaPerformance.onTimeRate}%
+                          Done on time: {opsData.slaPerformance.onTimeRate}%
                         </Typography>
                       </CardContent>
                     </Card>
@@ -662,7 +662,7 @@ export function ReportingPage() {
                       <Card variant="outlined">
                         <CardContent>
                           <Typography variant="caption" color="text.secondary">
-                            Gross Sanctioned
+                            Total approved
                           </Typography>
                           <Typography variant="h5">
                             ₹{finData.disbursements.grossSanctionedAmount.toLocaleString('en-IN')}
@@ -674,7 +674,7 @@ export function ReportingPage() {
                       <Card variant="outlined">
                         <CardContent>
                           <Typography variant="caption" color="text.secondary">
-                            Net Disbursed
+                            Net paid out
                           </Typography>
                           <Typography variant="h5" color="primary.main">
                             ₹{finData.disbursements.netDisbursedAmount.toLocaleString('en-IN')}
@@ -705,10 +705,10 @@ export function ReportingPage() {
                     keyExtractor={(p) => p.productId}
                     columns={[
                       { id: 'product', header: 'Product', render: (p) => p.productName },
-                      { id: 'sanctions', header: 'Sanction Count', render: (p) => p.sanctionCount },
+                      { id: 'sanctions', header: 'Approvals', render: (p) => p.sanctionCount },
                       {
                         id: 'disbursed',
-                        header: 'Disbursed Volume',
+                        header: 'Amount paid out',
                         render: (p) => `₹${p.disbursedAmount.toLocaleString('en-IN')}`,
                       },
                       { id: 'share', header: 'Portfolio Share', render: (p) => `${p.sharePercentage}%` },
@@ -765,7 +765,7 @@ export function ReportingPage() {
                       <Card variant="outlined">
                         <CardContent>
                           <Typography variant="caption" color="text.secondary">
-                            Disbursed Volume
+                            Amount paid out
                           </Typography>
                           <Typography variant="h5">
                             ₹{conData.channelSummary.disbursedVolume.toLocaleString('en-IN')}
@@ -787,7 +787,7 @@ export function ReportingPage() {
                       { id: 'leads', header: 'Leads Sourced', render: (p) => p.leadsCount },
                       {
                         id: 'disbursed',
-                        header: 'Disbursed Volume',
+                        header: 'Amount paid out',
                         render: (p) => `₹${p.disbursedAmount.toLocaleString('en-IN')}`,
                       },
                     ]}
@@ -1006,11 +1006,10 @@ export function ReportingPage() {
           >
             <Box>
               <Typography variant="h6" fontWeight={600}>
-                Daily Control Totals & Ledger Reconciliation (FR-RPT-008)
+                Daily totals check (FR-RPT-008)
               </Typography>
               <Typography variant="body2" color="text.secondary">
-                Mathematical reconciliation between OLTP primary tables and daily operational summary
-                projections (`app.rpt_daily_operational_summary`).
+                Checks that the daily summary matches the main records.
               </Typography>
             </Box>
             <Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }}>
@@ -1046,16 +1045,16 @@ export function ReportingPage() {
                   title={
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
                       <Typography variant="h6">
-                        Reconciliation Status for {controlTotalsData.summaryDate}
+                        Payment matching Status for {controlTotalsData.summaryDate}
                       </Typography>
                       <Chip
-                        label={controlTotalsData.reconciled ? 'RECONCILED (0 VARIANCE)' : 'VARIANCE DETECTED'}
+                        label={controlTotalsData.reconciled ? 'MATCHED (no difference)' : 'DIFFERENCE FOUND'}
                         color={controlTotalsData.reconciled ? 'success' : 'error'}
                         sx={{ fontWeight: 700 }}
                       />
                     </Box>
                   }
-                  subheader={`Reconciled As Of: ${new Date(controlTotalsData.asOf).toLocaleString()}`}
+                  subheader={`Checked at: ${new Date(controlTotalsData.asOf).toLocaleString()}`}
                 />
                 <CardContent>
                   <DataTable<{
@@ -1076,28 +1075,28 @@ export function ReportingPage() {
                         matched: controlTotalsData.variance.leadsDiff === 0,
                       },
                       {
-                        domain: 'Sanction Count',
+                        domain: 'Approvals',
                         oltp: String(controlTotalsData.oltpTotals.sanctions),
                         projection: String(controlTotalsData.projectionTotals.sanctions),
                         diff: String(controlTotalsData.variance.sanctionsDiff),
                         matched: controlTotalsData.variance.sanctionsDiff === 0,
                       },
                       {
-                        domain: 'Sanction Amount',
+                        domain: 'Approval Amount',
                         oltp: `₹${controlTotalsData.oltpTotals.sanctionAmount.toLocaleString('en-IN')}`,
                         projection: `₹${controlTotalsData.projectionTotals.sanctionAmount.toLocaleString('en-IN')}`,
                         diff: `₹${controlTotalsData.variance.sanctionAmountDiff.toLocaleString('en-IN')}`,
                         matched: controlTotalsData.variance.sanctionAmountDiff === 0,
                       },
                       {
-                        domain: 'Disbursement Count',
+                        domain: 'Loan payout count',
                         oltp: String(controlTotalsData.oltpTotals.disbursements),
                         projection: String(controlTotalsData.projectionTotals.disbursements),
                         diff: String(controlTotalsData.variance.disbursementsDiff),
                         matched: controlTotalsData.variance.disbursementsDiff === 0,
                       },
                       {
-                        domain: 'Disbursement Volume',
+                        domain: 'Amount paid out',
                         oltp: `₹${controlTotalsData.oltpTotals.disbursementAmount.toLocaleString('en-IN')}`,
                         projection: `₹${controlTotalsData.projectionTotals.disbursementAmount.toLocaleString('en-IN')}`,
                         diff: `₹${controlTotalsData.variance.disbursementAmountDiff.toLocaleString('en-IN')}`,
@@ -1206,7 +1205,7 @@ export function ReportingPage() {
               <MenuItem value="METRICS">Performance Metrics</MenuItem>
               <MenuItem value="OPERATIONAL_SUMMARY">Daily Operational Summary</MenuItem>
               <MenuItem value="LEADS">Lead Pipeline Dump</MenuItem>
-              <MenuItem value="DISBURSEMENTS">Disbursement Register</MenuItem>
+              <MenuItem value="DISBURSEMENTS">Loan payout list</MenuItem>
             </TextField>
             <TextField
               select

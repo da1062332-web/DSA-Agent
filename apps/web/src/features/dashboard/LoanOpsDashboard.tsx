@@ -71,7 +71,7 @@ export function LoanOpsDashboard() {
     },
     {
       key: 'sanctioned',
-      label: 'Sanctioned / Disbursed',
+      label: 'Approved / Paid out',
       count: sanctionedCount,
       color: '#16A34A',
       to: '/sanctions',
@@ -121,7 +121,7 @@ export function LoanOpsDashboard() {
             </Typography>
             <Chip label="Loan Ops" color="primary" size="small" sx={{ fontWeight: 700, fontSize: 11 }} />
             <Chip
-              label="● Underwriting Engine"
+              label="● Rules engine"
               color="success"
               size="small"
               variant="outlined"
@@ -129,7 +129,7 @@ export function LoanOpsDashboard() {
             />
           </Stack>
           <Typography variant="body2" color="text.secondary">
-            Process origination queues, verify borrower documents, and coordinate banking partner submissions.
+            Work through loan queues, check borrower documents and send files to banking partners.
           </Typography>
         </Box>
         <Stack direction="row" spacing={1.5} alignItems="center" flexWrap="wrap">
@@ -141,13 +141,13 @@ export function LoanOpsDashboard() {
             to="/applications"
             sx={{ fontWeight: 700 }}
           >
-            Origination Queue
+            Loan queue
           </Button>
           <Button variant="outlined" component={RouterLink} to="/verifications">
             Verification Queue
           </Button>
           <Button variant="outlined" component={RouterLink} to="/sanctions">
-            Sanctions &amp; Disbursals
+            Loan approvals and payouts
           </Button>
         </Stack>
       </Paper>
@@ -159,7 +159,7 @@ export function LoanOpsDashboard() {
             title="Applications In Review"
             value={inReviewCount}
             format="number"
-            subtitle="Underwriting & ops queues"
+            subtitle="Credit check & ops queues"
             status="primary"
             isLoading={isLoading}
             isError={isError}
@@ -182,10 +182,10 @@ export function LoanOpsDashboard() {
         </Grid>
         <Grid item xs={12} sm={6} md={3}>
           <KpiMetricCard
-            title="Sanctioned / Approved"
+            title="Approved"
             value={sanctionedCount}
             format="number"
-            subtitle="Ready for tranche disbursal"
+            subtitle="Ready for payout"
             status="success"
             isLoading={isLoading}
             isError={isError}
@@ -195,10 +195,10 @@ export function LoanOpsDashboard() {
         </Grid>
         <Grid item xs={12} sm={6} md={3}>
           <KpiMetricCard
-            title="Sanction Volume"
+            title="Approved amount"
             value={totalSanctionedAmount}
             format="currency"
-            subtitle="Disbursed & approved value"
+            subtitle="Paid out & approved value"
             status="info"
             isLoading={isLoading}
             isError={isError}
@@ -246,10 +246,10 @@ export function LoanOpsDashboard() {
         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
           <Box>
             <Typography variant="h6" fontWeight={700}>
-              Active Origination Pipeline
+              Loans in progress
             </Typography>
             <Typography variant="caption" color="text.secondary">
-              Borrower files actively undergoing underwriting and banking partner review
+              Borrower files actively undergoing credit check and banking partner review
             </Typography>
           </Box>
           <Button size="small" component={RouterLink} to="/applications" sx={{ fontWeight: 600 }}>

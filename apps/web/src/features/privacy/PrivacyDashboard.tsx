@@ -359,11 +359,10 @@ export function PrivacyDashboard(): React.ReactElement {
           <Box sx={{ p: 3 }}>
             <Box sx={{ mb: 3 }}>
               <Typography variant="h6" fontWeight={700} sx={{ mb: 0.5 }}>
-                External Data Sharing Audit Ledger (ENT-100)
+                External Data Sharing Audit Record (ENT-100)
               </Typography>
               <Typography variant="body2" color="text.secondary">
-                Immutable, trigger-enforced record of personal data, documents, and credit fields transmitted
-                to external banking partners and partners.
+                Permanent record of personal data, documents and credit details sent to banking partners and partners.
               </Typography>
             </Box>
 
@@ -506,7 +505,7 @@ export function PrivacyDashboard(): React.ReactElement {
                         onClick={() => setSelectedRecord(r)}
                         sx={{ fontSize: 12, textTransform: 'none', p: 0.5 }}
                       >
-                        Inspect Manifest
+                        See file list
                       </Button>
                     ),
                   },
@@ -668,7 +667,7 @@ export function PrivacyDashboard(): React.ReactElement {
                         {verifyResult.hasConsent
                           ? 'Active Valid Consent Verified'
                           : verifyResult.status === 'WITHDRAWN'
-                            ? 'Consent Has Been Revoked / Withdrawn'
+                            ? 'Consent has been withdrawn'
                             : 'No Consent Record Found'}
                       </Typography>
                     </Stack>
@@ -935,7 +934,7 @@ export function PrivacyDashboard(): React.ReactElement {
                     Mandatory retention under Prevention of Money Laundering Act (PMLA Rule 9) from the date
                     of cessation of customer relationship.
                   </Typography>
-                  <Chip label="PMLA Mandated" size="small" variant="outlined" />
+                  <Chip label="Required by PMLA" size="small" variant="outlined" />
                 </Card>
               </Grid>
 
@@ -1009,9 +1008,9 @@ export function PrivacyDashboard(): React.ReactElement {
 
             <Alert severity="info" sx={{ mb: 3, borderRadius: 2 }}>
               <Typography variant="subtitle2" fontWeight={700}>
-                Data-principal requests are handled through Grievances
+                Customers’ requests about their data are handled under Complaints
               </Typography>
-              Data-principal request tickets are managed in the Grievances module.
+              Customers’ requests about their data are handled under Complaints.
             </Alert>
 
             <Grid container spacing={3}>
@@ -1066,11 +1065,10 @@ export function PrivacyDashboard(): React.ReactElement {
                   sx={{ p: 2.5, border: '1px solid', borderColor: 'divider', borderRadius: 2 }}
                 >
                   <Typography variant="subtitle2" fontWeight={700} sx={{ mb: 1 }}>
-                    4. Grievance Redressal
+                    4. Complaint handling
                   </Typography>
                   <Typography variant="body2" color="text.secondary">
-                    SLA-bound complaint resolution workflow integrated into the Data Protection Officer (DPO)
-                    ticketing queue.
+                    Complaints are tracked with time limits by the Data Protection Officer (DPO).
                   </Typography>
                 </Paper>
               </Grid>

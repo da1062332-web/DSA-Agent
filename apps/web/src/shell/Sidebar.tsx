@@ -1077,7 +1077,7 @@ export function SidebarContent({
               </ListItemIcon>
               <ListItemText
                 primary="Settings"
-                secondary="Admin, RBAC & Configuration"
+                secondary="Admin, roles and settings"
                 primaryTypographyProps={{
                   fontWeight: isSettingsActive ? 700 : 600,
                   fontSize: 13,

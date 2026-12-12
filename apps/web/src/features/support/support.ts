@@ -68,12 +68,12 @@ export function slaBadge(
 } {
   if (t.status === 'RESOLVED' || t.status === 'CLOSED') {
     return {
-      label: t.breachedAt ? 'Done · SLA missed' : 'Done in SLA',
+      label: t.breachedAt ? 'Done late' : 'Done on time',
       color: t.breachedAt ? 'warning' : 'success',
     };
   }
   const left = new Date(t.dueAt).getTime() - now.getTime();
-  if (t.breachedAt || left <= 0) return { label: 'SLA breached', color: 'error' };
+  if (t.breachedAt || left <= 0) return { label: 'Overdue', color: 'error' };
   const mins = Math.floor(left / 60_000);
   if (mins < 60) return { label: `Due in ${mins} min`, color: 'warning' };
   const hours = Math.floor(mins / 60);

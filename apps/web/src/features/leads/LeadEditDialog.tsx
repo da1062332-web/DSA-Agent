@@ -193,7 +193,7 @@ export function LeadEditPanel({ lead, etag, onClose, onSaved, onReload }: LeadEd
             data-testid="lead.edit.pincode"
           />
           <TextField
-            label={`Indicative amount (${base.lead.indicativeAmount?.currency ?? 'INR'})`}
+            label={`Estimated amount (${base.lead.indicativeAmount?.currency ?? 'INR'})`}
             value={form.amount}
             onChange={(e) => set('amount')(e.target.value.replace(/[^0-9.]/g, ''))}
             error={!!errors.amount}

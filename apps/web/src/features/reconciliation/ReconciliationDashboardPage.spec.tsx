@@ -52,21 +52,21 @@ describe('Module 24 — ReconciliationDashboardPage Permission Guarding', () => 
     } as any);
   }
 
-  it('renders reconciliation header but hides mutating actions for view-only users', () => {
+  it('renders payment matching header but hides mutating actions for view-only users', () => {
     mockGrants(['finance.view']);
     const html = renderReconciliationPage();
 
-    expect(html).toContain('Reconciliation Management');
+    expect(html).toContain('Payment matching');
     expect(html).not.toContain('rec.btn.import-modal');
     expect(html).not.toContain('rec.btn.propose-adj-modal');
     expect(html).not.toContain('rec.btn.raise-dispute-modal');
   });
 
-  it('renders ingest, propose, and dispute buttons when user possesses finance.reconcile', () => {
+  it('renders import, propose, and dispute buttons when user possesses finance.reconcile', () => {
     mockGrants(['finance.view', 'finance.reconcile']);
     const html = renderReconciliationPage();
 
-    expect(html).toContain('Reconciliation Management');
+    expect(html).toContain('Payment matching');
     expect(html).toContain('rec.btn.import-modal');
     expect(html).toContain('rec.btn.propose-adj-modal');
     expect(html).toContain('rec.btn.raise-dispute-modal');

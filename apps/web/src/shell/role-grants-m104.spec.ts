@@ -49,7 +49,7 @@ describe('TEST-ACC-P0-07 migration 104 removes the screens each role does not us
         'Lead sources',
         // F-05: reviewing lender emails moves cases (lender_case.update_status), which M-104 takes from the branch manager.
         'Banking partner emails',
-        'Reconciliation',
+        'Payment matching',
         'Verification workbench',
       ].sort(),
     );
@@ -67,7 +67,7 @@ describe('TEST-ACC-P0-07 migration 104 removes the screens each role does not us
         'Customers',
         'Leads',
         'Banking partner cases',
-        'Sanction and disbursement',
+        'Loan approvals and payouts',
         'Verification',
         'Verification workbench',
       ].sort(),

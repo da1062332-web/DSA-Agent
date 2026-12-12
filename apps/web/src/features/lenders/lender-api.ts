@@ -19,13 +19,13 @@ export const STATUS_LABELS: Record<LenderApiReportableStatus, string> = {
   UNDER_PROCESSING: 'Under processing',
   QUERY_RAISED: 'Query raised',
   QUERY_RESPONDED: 'Query responded',
-  SANCTIONED: 'Sanctioned',
+  SANCTIONED: 'Approved',
   REJECTED: 'Rejected',
   WITHDRAWN: 'Withdrawn',
-  SANCTION_EXPIRED: 'Sanction expired',
-  SANCTION_CANCELLED: 'Sanction cancelled',
-  PARTIALLY_DISBURSED: 'Partially disbursed',
-  DISBURSED: 'Disbursed',
+  SANCTION_EXPIRED: 'Approval expired',
+  SANCTION_CANCELLED: 'Approval cancelled',
+  PARTIALLY_DISBURSED: 'Partly paid out',
+  DISBURSED: 'Paid out',
   CLOSED: 'Closed',
 };
 export const STATUS_OPTIONS = LENDER_API_REPORTABLE_STATUSES.map((value) => ({

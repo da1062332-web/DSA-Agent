@@ -108,11 +108,11 @@ export function SanctionsListPage(): React.ReactElement {
   const sanctionColumns: ColumnDef<Sanction>[] = [
     {
       id: 'id',
-      header: 'Sanction',
+      header: 'Approval',
       accessor: (s) => (
         <Box>
           <Typography variant="body2" fontWeight={600} color="primary.main">
-            Sanction
+            Approval
           </Typography>
           <Typography variant="caption" color="text.secondary" display="block">
             v{s.version} • {s.source}
@@ -143,7 +143,7 @@ export function SanctionsListPage(): React.ReactElement {
     },
     {
       id: 'amount',
-      header: 'Sanctioned Amount',
+      header: 'Approved Amount',
       accessor: (s) => (
         <Typography variant="body2" fontWeight={700}>
           {formatCurrency(Number(s.amount))}
@@ -167,7 +167,7 @@ export function SanctionsListPage(): React.ReactElement {
     },
     {
       id: 'sanctionDate',
-      header: 'Sanction Date',
+      header: 'Approval Date',
       accessor: (s) => (
         <Box>
           <Typography variant="body2" color="text.secondary">
@@ -203,11 +203,11 @@ export function SanctionsListPage(): React.ReactElement {
   const trancheColumns: ColumnDef<DisbursementTranche>[] = [
     {
       id: 'trancheNo',
-      header: 'Tranche',
+      header: 'Payout',
       accessor: (t) => (
         <Box>
           <Typography variant="body2" fontWeight={600}>
-            Tranche #{t.trancheNo}
+            Payout #{t.trancheNo}
           </Typography>
         </Box>
       ),
@@ -223,7 +223,7 @@ export function SanctionsListPage(): React.ReactElement {
     },
     {
       id: 'disbursedOn',
-      header: 'Disbursed On',
+      header: 'Paid out on',
       accessor: (t) => t.disbursedOn || <NotSet />,
     },
     {
@@ -257,7 +257,7 @@ export function SanctionsListPage(): React.ReactElement {
           )}
           {t.voidReason && (
             <Typography variant="caption" color="text.secondary" display="block">
-              Void: {t.voidReason}
+              Cancelled: {t.voidReason}
             </Typography>
           )}
         </Box>
@@ -285,7 +285,7 @@ export function SanctionsListPage(): React.ReactElement {
             onClick={() => setCurrentTab('sanctions')}
             sx={{ textTransform: 'none', borderRadius: 1.5 }}
           >
-            View Sanction
+            View Approval
           </Button>
         );
       },
@@ -295,15 +295,15 @@ export function SanctionsListPage(): React.ReactElement {
   return (
     <Container maxWidth={false} disableGutters>
       <PageHeader
-        title="Sanctions & Disbursements"
-        subtitle="Manage banking partner credit sanctions, conditional letters, and recorded disbursement tranches across all banking partner cases"
+        title="Loan approvals and payouts"
+        subtitle="Loan approvals, approval letters and loan payouts for all banking partner cases"
       />
 
       {/* Metrics Row */}
       <StatCardGrid columns={{ xs: 12, sm: 6, md: 3 }} sx={{ mb: 3 }}>
-        <StatCard title="Total Sanctions" value={totalSanctions} subtext="Recorded credit facilities" />
+        <StatCard title="Total Loan approvals" value={totalSanctions} subtext="Recorded credit facilities" />
         <StatCard
-          title="Active Sanctions"
+          title="Active Loan approvals"
           value={activeSanctions}
           subtext="Currently serviceable"
           colorVariant="success"
@@ -311,13 +311,13 @@ export function SanctionsListPage(): React.ReactElement {
         <StatCard
           title="Active Limit"
           value={formatCurrency(totalSanctionedAmount)}
-          subtext="Total sanctioned capital"
+          subtext="Total approved amount"
           colorVariant="info"
         />
         <StatCard
-          title="Total Disbursed"
+          title="Total paid out"
           value={formatCurrency(totalDisbursedAmount)}
-          subtext="Net disbursed to borrowers"
+          subtext="Net paid out to borrowers"
           colorVariant="warning"
         />
       </StatCardGrid>
@@ -332,12 +332,12 @@ export function SanctionsListPage(): React.ReactElement {
         >
           <Tab
             value="sanctions"
-            label={`Sanctions (${sanctions.length})`}
+            label={`Loan approvals (${sanctions.length})`}
             sx={{ fontWeight: 600, textTransform: 'none' }}
           />
           <Tab
             value="tranches"
-            label={`Disbursement Tranches (${tranches.length})`}
+            label={`Loan Payouts (${tranches.length})`}
             sx={{ fontWeight: 600, textTransform: 'none' }}
           />
         </Tabs>
@@ -347,8 +347,8 @@ export function SanctionsListPage(): React.ReactElement {
       <FilterToolbar
         searchPlaceholder={
           currentTab === 'sanctions'
-            ? 'Search by sanction ID or banking partner case ID...'
-            : 'Search by tranche ID, sanction ID, or UTR...'
+            ? 'Search by approval ID or banking partner case ID...'
+            : 'Search by payout ID, approval ID, or UTR...'
         }
         searchValue={searchTerm}
         onSearchChange={setSearchTerm}
@@ -385,7 +385,7 @@ export function SanctionsListPage(): React.ReactElement {
                 <MenuItem value="RECORDED">Recorded</MenuItem>
                 <MenuItem value="VERIFIED">Verified</MenuItem>
                 <MenuItem value="RETURNED">Returned</MenuItem>
-                <MenuItem value="VOIDED">Voided</MenuItem>
+                <MenuItem value="VOIDED">Cancelled</MenuItem>
               </Select>
             </FormControl>
           )
@@ -394,7 +394,7 @@ export function SanctionsListPage(): React.ReactElement {
 
       {(sanctionsError || tranchesError) && (
         <Alert severity="error" sx={{ mb: 3 }}>
-          Failed to load sanction and disbursement records. Please verify your permissions.
+          Could not load approvals and payouts. Please verify your permissions.
         </Alert>
       )}
 
@@ -404,14 +404,14 @@ export function SanctionsListPage(): React.ReactElement {
           columns={sanctionColumns}
           data={filteredSanctions}
           loading={isLoading}
-          emptyTitle="No sanction records found."
+          emptyTitle="No approval records found."
         />
       ) : (
         <DataTable<DisbursementTranche>
           columns={trancheColumns}
           data={filteredTranches}
           loading={isLoading}
-          emptyTitle="No disbursement tranches found."
+          emptyTitle="No loan payouts found."
         />
       )}
     </Container>

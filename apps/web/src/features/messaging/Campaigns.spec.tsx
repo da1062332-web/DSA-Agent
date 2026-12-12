@@ -317,11 +317,11 @@ describe('P4-08 the template editor fields, preview and list cell', () => {
         channel="SMS"
         code="follow-up"
         subject=""
-        body="Dear {{customerName}}, your loan {{applicationId}} is sanctioned."
+        body="Dear {{customerName}}, your loan {{applicationId}} is approved."
       />,
     );
     expect(sms).toContain('data-testid="messaging.template.preview"');
-    expect(sms).toContain('Dear Asha Rao, your loan APP-0001 is sanctioned.');
+    expect(sms).toContain('Dear Asha Rao, your loan APP-0001 is approved.');
     expect(sms).toContain('data-testid="messaging.template.sms-size"');
     expect(sms).toContain('Sample values are made up');
     expect(sms).not.toContain('messaging.template.stage-hint');
@@ -346,11 +346,11 @@ describe('P4-08 the template editor fields, preview and list cell', () => {
         channel="SMS"
         code="stage.sanctioned"
         subject=""
-        body="Dear {{customerName}}, {{loanAmount}} is sanctioned."
+        body="Dear {{customerName}}, {{loanAmount}} is approved."
       />,
     );
     expect(fine).toContain('data-testid="messaging.template.stage-hint"');
-    expect(fine).toContain('the loan is sanctioned');
+    expect(fine).toContain('the loan is approved');
     expect(fine).not.toContain('cannot fill');
     const warned = renderToString(
       <TemplatePreview
@@ -371,8 +371,8 @@ describe('P4-08 the template editor fields, preview and list cell', () => {
     const missing = cell(template());
     expect(missing).toContain('No DLT id');
     expect(missing).toContain('Cannot be sent in production');
-    expect(cell(template({ channel: 'EMAIL', subject: 'Your loan is sanctioned' }))).toContain(
-      'Your loan is sanctioned',
+    expect(cell(template({ channel: 'EMAIL', subject: 'Your loan is approved' }))).toContain(
+      'Your loan is approved',
     );
     expect(cell(template({ channel: 'EMAIL' }))).toContain('Default subject');
     expect(cell(template({ channel: 'WHATSAPP' }))).toContain('Not applicable');

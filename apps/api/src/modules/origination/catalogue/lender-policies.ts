@@ -118,7 +118,7 @@ async function lockOpenLender(tx: Tx, lenderId: string): Promise<void> {
   const status = r.rows[0]?.status;
   if (!status) throw AppError.of('NOT_FOUND', 'Banking partner not found.');
   if (status === 'TERMINATED') {
-    throw AppError.of('INVALID_STATE', 'A policy cannot be added to a terminated banking partner.', [
+    throw AppError.of('INVALID_STATE', 'A policy cannot be added to an ended banking partner.', [
       { field: 'lenderId', issue: 'LENDER_TERMINATED' },
     ]);
   }

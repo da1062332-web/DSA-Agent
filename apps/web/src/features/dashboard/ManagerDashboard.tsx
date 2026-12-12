@@ -176,7 +176,7 @@ export function ManagerDashboard() {
         </Grid>
         <Grid item xs={12} sm={6} md={3}>
           <KpiMetricCard
-            title="Branch Originations"
+            title="Branch loans"
             value={applications.length}
             subtitle="Files actively progressing in pipeline"
             isLoading={appsLoading}
@@ -186,10 +186,10 @@ export function ManagerDashboard() {
         </Grid>
         <Grid item xs={12} sm={6} md={3}>
           <KpiMetricCard
-            title="Sanctioned Volume"
+            title="Approved Volume"
             value={disbursedTotal > 0 ? disbursedTotal : null}
             format={disbursedTotal > 0 ? 'currency' : 'raw'}
-            subtitle={disbursedTotal > 0 ? 'Sanctioned & disbursed total' : 'No sanctions recorded'}
+            subtitle={disbursedTotal > 0 ? 'Approved & paid out total' : 'No loan approvals recorded'}
             isLoading={appsLoading}
             isError={appsError}
             to="/sanctions"
@@ -205,13 +205,13 @@ export function ManagerDashboard() {
         <Grid item xs={12} lg={7}>
           <PipelineFunnelChart
             variant="columns"
-            title="Branch Origination Pipeline"
+            title="Branch loans in progress"
             stages={[
               { key: 'leads', label: 'Unassigned Leads', count: unassignedLeads.length, color: '#f59e0b' },
               { key: 'new', label: 'New Applications', count: newAppsCount, color: '#215988' },
               { key: 'review', label: 'Under Review', count: underReviewCount, color: '#3876BE' },
-              { key: 'sanctioned', label: 'Sanctioned', count: sanctionedCount, color: '#16A34A' },
-              { key: 'disbursed', label: 'Disbursed', count: disbursedCount, color: '#15803D' },
+              { key: 'sanctioned', label: 'Approved', count: sanctionedCount, color: '#16A34A' },
+              { key: 'disbursed', label: 'Paid out', count: disbursedCount, color: '#15803D' },
             ]}
           />
         </Grid>

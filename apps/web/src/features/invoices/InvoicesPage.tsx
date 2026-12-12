@@ -458,7 +458,7 @@ export function InvoicesPage() {
               }
               sx={{ textTransform: 'none', py: 0.25 }}
             >
-              Void
+              Cancel payout
             </Button>
           </RowAction>
 
@@ -621,7 +621,7 @@ export function InvoicesPage() {
                   <MenuItem value="DRAFT">Draft</MenuItem>
                   <MenuItem value="ISSUED">Issued</MenuItem>
                   <MenuItem value="PAID">Paid</MenuItem>
-                  <MenuItem value="VOID">Void</MenuItem>
+                  <MenuItem value="VOID">Cancel payout</MenuItem>
                 </TextField>
               </>
             }
@@ -655,8 +655,7 @@ export function InvoicesPage() {
               Generate Connector Periodic Statement
             </Typography>
             <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-              Reconciles opening balance, earned commissions from ledger/payables, payouts disbursed, and net
-              closing balance.
+              Shows the opening balance, commission earned, payouts made and closing balance.
             </Typography>
 
             <Grid container spacing={2} alignItems="center">
@@ -725,7 +724,7 @@ export function InvoicesPage() {
                 Enter a Connector ID to generate statement
               </Typography>
               <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-                Select a connector and date period to view ledger entries and running balance.
+                Select a connector and date period to view entries and running balance.
               </Typography>
             </Card>
           ) : (
@@ -746,7 +745,7 @@ export function InvoicesPage() {
                 <StatCard
                   title="Total Debits (-)"
                   value={`-${formatCurrency(statementData.totalDebits, statementData.currency)}`}
-                  subtext="Disbursed Payouts"
+                  subtext="Paid commission"
                   colorVariant="error"
                 />
                 <StatCard
@@ -830,7 +829,7 @@ export function InvoicesPage() {
                     },
                   ]}
                   data={statementData.entries}
-                  emptyMessage="No ledger entries found during this period."
+                  emptyMessage="No entries found during this period."
                 />
               </Card>
             </Box>
@@ -1022,7 +1021,7 @@ export function InvoicesPage() {
                 multiline
                 rows={2}
                 label="Notes"
-                placeholder="Disbursement commission payout notes..."
+                placeholder="Payment notes..."
                 value={formNotes}
                 onChange={(e) => setFormNotes(e.target.value)}
               />

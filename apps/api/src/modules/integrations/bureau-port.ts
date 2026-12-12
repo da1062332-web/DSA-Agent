@@ -50,7 +50,7 @@ export function createBureauPullPort(options: BureauPullPortOptions): BureauPull
       if (!row) {
         throw AppError.of(
           'VALIDATION_ERROR',
-          'No active credit bureau provider is configured for this tenant.',
+          'No active credit bureau provider is configured for your company.',
           [{ field: 'bureau', issue: 'NO_ACTIVE_CONNECTION' }],
         );
       }

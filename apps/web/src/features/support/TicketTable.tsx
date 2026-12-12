@@ -65,7 +65,7 @@ export function TicketTable({
             <TableCell>About</TableCell>
             <TableCell>Priority</TableCell>
             <TableCell>Status</TableCell>
-            <TableCell>SLA</TableCell>
+            <TableCell>Time limit</TableCell>
             {manage && <TableCell>Reported by</TableCell>}
             <TableCell>Assignee</TableCell>
             {manage && <TableCell align="right">Actions</TableCell>}

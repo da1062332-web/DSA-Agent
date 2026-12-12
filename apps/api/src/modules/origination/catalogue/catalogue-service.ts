@@ -470,7 +470,7 @@ export class CatalogueService {
       );
     }
     if (lender.status === 'TERMINATED') {
-      throw AppError.of('INVALID_STATE', `[INVALID_STATE] Banking partner ${lender.name} is terminated.`);
+      throw AppError.of('INVALID_STATE', `[INVALID_STATE] Banking partner ${lender.name} is ended.`);
     }
 
     const empanelment = await this.deps.repository.findActiveEmpanelmentForLender(

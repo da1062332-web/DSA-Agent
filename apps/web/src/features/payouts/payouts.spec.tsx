@@ -42,8 +42,8 @@ function renderWithProviders(ui: React.ReactElement, initialPath = '/') {
 describe('Payouts Management Frontend Components & API Compatibility', () => {
   it('PayoutsDashboardPage renders header, 3 tabs, and create payout request controls', () => {
     const html = renderWithProviders(<PayoutsDashboardPage />);
-    expect(html).toContain('Payouts &amp; Settlement Hub');
-    expect(html).toContain('Connector payouts with maker-checker');
+    expect(html).toContain('Payouts');
+    expect(html).toContain('Connector payouts: two-person approval');
     expect(html).toContain('1. Payout Requests');
     expect(html).toContain('2. Approval Queue');
     expect(html).toContain('3. Payment Recording &amp; Batches');
@@ -78,10 +78,10 @@ describe('Payouts Management Frontend Components & API Compatibility', () => {
     const { apiFetch } = await import('../../api/client');
     const mockApiFetch = vi.mocked(apiFetch);
 
-    await recordPayoutFailure('prq_001', { failureReason: 'Beneficiary account frozen' });
+    await recordPayoutFailure('prq_001', { failureReason: 'Beneficiary account locked' });
     expect(mockApiFetch).toHaveBeenCalledWith('/v1/payout-requests/prq_001/payment-failure', {
       method: 'POST',
-      body: { failureReason: 'Beneficiary account frozen' },
+      body: { failureReason: 'Beneficiary account locked' },
     });
   });
 

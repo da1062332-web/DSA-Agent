@@ -355,7 +355,7 @@ export function CommissionSlabEditor({ plan, canEdit }: { plan: CommissionPlan; 
               />
               <TextField
                 size="small"
-                label="This tranche (₹)"
+                label="This payout (₹)"
                 value={previewBasis}
                 onChange={(e) => setPreviewBasis(e.target.value)}
                 helperText="The amount the rate applies to"

@@ -162,7 +162,7 @@ export function createPartnerAuthMiddleware(apiKeyStore: ApiKeyStore): RequestHa
       }
 
       if (record.status === 'REVOKED') {
-        throw AppError.of('UNAUTHENTICATED', 'API Key has been revoked.');
+        throw AppError.of('UNAUTHENTICATED', 'API Key has been cancelled.');
       }
 
       if (record.status === 'EXPIRED' || (record.expiresAt && new Date(record.expiresAt) < new Date())) {

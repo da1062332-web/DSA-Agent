@@ -52,7 +52,7 @@ export async function activeConnectionFor(
        LIMIT 1`.execute(tx)
   ).rows[0];
   if (!row) {
-    throw AppError.of('VALIDATION_ERROR', `No active ${capability} provider is configured for this tenant.`, [
+    throw AppError.of('VALIDATION_ERROR', `No active ${capability} provider is configured for your company.`, [
       { field: 'provider', issue: 'NO_ACTIVE_CONNECTION' },
     ]);
   }

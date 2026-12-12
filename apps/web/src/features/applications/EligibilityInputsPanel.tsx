@@ -30,7 +30,7 @@ function summarise(d: ApplicantInputs) {
     ? `${d.credit.score}, report dated ${d.credit.reportDate}${d.credit.usable ? '' : ' (out of date, not used)'}`
     : d.creditEntryEnabled
       ? 'not recorded'
-      : 'not recorded (manual entry is off for this tenant)';
+      : 'not recorded (manual entry is off for your company)';
   return {
     declared: d.declaredMonthlyIncome,
     declaredSourceLabel: d.declaredIncomeSource ? SOURCE_LABELS[d.declaredIncomeSource] : null,
@@ -267,8 +267,7 @@ export function EligibilityInputsPanel({ applicationId, status }: { applicationI
         </FieldGrid>
       ) : (
         <Alert severity="info">
-          Recording a credit score by hand is not switched on for this tenant. Until it is, credit data stays
-          pending and no decision uses it. A credit bureau connection is not set up.
+          Recording a credit score by hand is not switched on for your company. Until it is, credit data stays pending and no decision uses it. A credit bureau connection is not set up.
         </Alert>
       )}
     </Stack>

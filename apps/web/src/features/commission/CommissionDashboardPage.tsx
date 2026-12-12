@@ -177,7 +177,7 @@ export function CommissionDashboardPage() {
         ruleSetId: planRuleSetId.trim() || undefined,
       };
       await createCommissionPlan(input);
-      setSuccessMsg('Commission plan created in DRAFT. Pending maker-checker approval (SOD-02).');
+      setSuccessMsg('Commission plan created in DRAFT. Pending two-person approval (SOD-02).');
       setCreatePlanOpen(false);
       await loadData();
     } catch (err) {
@@ -205,7 +205,7 @@ export function CommissionDashboardPage() {
   const handleCalculateCommission = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!calcLenderId || !calcTrancheId.trim()) {
-      setCalcError('Banking partner and Tranche ID are required.');
+      setCalcError('Banking partner and Payout ID are required.');
       return;
     }
     try {
@@ -255,7 +255,7 @@ export function CommissionDashboardPage() {
         evidenceRef: clawbackEvidence.trim() || undefined,
       };
       await createClawback(input);
-      setSuccessMsg(`Clawback registered for payable ${selectedPayable.id}. Payable placed ON_HOLD.`);
+      setSuccessMsg(`Take-back registered for payable ${selectedPayable.id}. Payable placed ON_HOLD.`);
       setClawbackDialogOpen(false);
       await loadData();
     } catch (err) {
@@ -344,7 +344,7 @@ export function CommissionDashboardPage() {
     },
     {
       id: 'clawback',
-      header: 'Clawback Window',
+      header: 'Take-back period',
       accessor: (p) => `${p.clawbackWindowDays} Days`,
     },
     {
@@ -451,7 +451,7 @@ export function CommissionDashboardPage() {
       accessor: (p) => (
         <RowAction allowed={canCreateClawback && p.state === 'ELIGIBLE'}>
           <Button size="small" color="warning" onClick={() => handleOpenClawback(p)}>
-            Clawback
+            Commission take-back
           </Button>
         </RowAction>
       ),
@@ -494,7 +494,7 @@ export function CommissionDashboardPage() {
     <Container maxWidth={false} disableGutters>
       <PageHeader
         title="Commission Management Hub"
-        subtitle="Banking partner plans, disbursement tranche calculations, splits, and clawbacks"
+        subtitle="Banking partner plans, calculations for each payout, sharing and take-backs"
         actions={
           <Stack direction="row" spacing={1}>
             {canEditPlan && activeTab === 0 && (
@@ -542,7 +542,7 @@ export function CommissionDashboardPage() {
         <StatCard
           title="Calculations"
           value={calculations.length}
-          subtext="Tranche disbursement calculations"
+          subtext="Payout calculations"
           colorVariant="primary"
         />
         <StatCard
@@ -591,13 +591,13 @@ export function CommissionDashboardPage() {
             <Card>
               <CardHeader
                 title="Banking Partner Commission Plans"
-                subheader="One ACTIVE plan per banking partner with maker-checker governance (SOD-02)"
+                subheader="One ACTIVE plan per banking partner with two-person approval (SOD-02)"
               />
               <Divider />
               <DataTable<CommissionPlan>
                 columns={planColumns}
                 data={plans}
-                emptyTitle="No commission plans configured. Add a plan to enable disbursement commission calculations."
+                emptyTitle="No commission plans configured. Add a plan to enable loan payout commission calculations."
               />
             </Card>
           )}
@@ -608,7 +608,7 @@ export function CommissionDashboardPage() {
               <Card>
                 <CardHeader
                   title="Earned Commission Calculations"
-                  subheader="Immutable calculation snapshots per disbursement tranche"
+                  subheader="Saved calculation for each loan payout"
                 />
                 <Divider />
                 <DataTable<CommissionCalculation>
@@ -621,7 +621,7 @@ export function CommissionDashboardPage() {
               <Card>
                 <CardHeader
                   title="Connector Payables Register"
-                  subheader="Commission shares attributable to connectors with clawback controls"
+                  subheader="Connector commission shares, with take-back rules"
                 />
                 <Divider />
                 <DataTable<CommissionPayable>
@@ -638,7 +638,7 @@ export function CommissionDashboardPage() {
             <Card>
               <CardHeader
                 title="Commission Recalculation Proposals"
-                subheader="Maker-checker approval for superseding historical calculations (SOD-07)"
+                subheader="Two-person approval for replacing old calculations (SOD-07)"
               />
               <Divider />
               <DataTable<RecalculationProposal>
@@ -718,8 +718,8 @@ export function CommissionDashboardPage() {
                   label="Qualifying Event"
                   onChange={(e) => setPlanQualifyingEvent(e.target.value as QualifyingEvent)}
                 >
-                  <MenuItem value="DISBURSEMENT">Disbursement (Standard)</MenuItem>
-                  <MenuItem value="SANCTION">Loan Sanction</MenuItem>
+                  <MenuItem value="DISBURSEMENT">Loan payout (Standard)</MenuItem>
+                  <MenuItem value="SANCTION">Loan Approval</MenuItem>
                   <MenuItem value="FIRST_EMI">First EMI Paid</MenuItem>
                 </Select>
               </FormControl>
@@ -730,8 +730,8 @@ export function CommissionDashboardPage() {
                   label="Calculation Basis"
                   onChange={(e) => setPlanBasis(e.target.value as CommissionBasis)}
                 >
-                  <MenuItem value="DISBURSED_AMOUNT">Disbursed Amount (Standard)</MenuItem>
-                  <MenuItem value="SANCTION_AMOUNT">Sanctioned Loan Amount</MenuItem>
+                  <MenuItem value="DISBURSED_AMOUNT">Amount Paid Out (Standard)</MenuItem>
+                  <MenuItem value="SANCTION_AMOUNT">Approved Loan Amount</MenuItem>
                   <MenuItem value="NET_LOAN">Net Loan Amount</MenuItem>
                 </Select>
               </FormControl>
@@ -750,7 +750,7 @@ export function CommissionDashboardPage() {
               <TextField
                 fullWidth
                 type="number"
-                label="Clawback Window (Days)"
+                label="Take-back period (days)"
                 value={planClawbackDays}
                 onChange={(e) => setPlanClawbackDays(Math.max(0, Number(e.target.value)))}
                 inputProps={{ min: 0 }}
@@ -779,7 +779,7 @@ export function CommissionDashboardPage() {
       {/* Calculate Commission Modal */}
       <Dialog open={calcDialogOpen} onClose={() => setCalcDialogOpen(false)} maxWidth="sm" fullWidth>
         <form onSubmit={handleCalculateCommission}>
-          <DialogTitle>Calculate Disbursement Commission</DialogTitle>
+          <DialogTitle>Calculate commission for a loan payout</DialogTitle>
           <DialogContent>
             {calcError && (
               <Alert severity="error" sx={{ mb: 2 }}>
@@ -800,7 +800,7 @@ export function CommissionDashboardPage() {
               <TextField
                 required
                 fullWidth
-                label="Disbursement Tranche ID"
+                label="Loan payout ID"
                 placeholder="tranche_disb_001"
                 value={calcTrancheId}
                 onChange={(e) => setCalcTrancheId(e.target.value)}
@@ -808,7 +808,7 @@ export function CommissionDashboardPage() {
               <TextField
                 required
                 fullWidth
-                label="Disbursement Basis Amount (₹)"
+                label="Amount the commission is worked out on (₹)"
                 value={calcBasisAmount}
                 onChange={(e) => setCalcBasisAmount(e.target.value)}
               />
@@ -856,7 +856,7 @@ export function CommissionDashboardPage() {
                 />
               )}
               <ConnectorSelect
-                label="Attributed Connector"
+                label="Referred by connector"
                 placeholder="Optional: select sourcing partner..."
                 value={calcConnectorId || null}
                 onChange={(id) => setCalcConnectorId(id ?? '')}
@@ -889,7 +889,7 @@ export function CommissionDashboardPage() {
       {/* Record Clawback Modal */}
       <Dialog open={clawbackDialogOpen} onClose={() => setClawbackDialogOpen(false)} maxWidth="sm" fullWidth>
         <form onSubmit={handleSaveClawback}>
-          <DialogTitle>Record Banking Partner Clawback</DialogTitle>
+          <DialogTitle>Record commission taken back</DialogTitle>
           <DialogContent>
             {clawbackError && (
               <Alert severity="error" sx={{ mb: 2 }}>
@@ -900,7 +900,7 @@ export function CommissionDashboardPage() {
               <TextField
                 required
                 fullWidth
-                label="Clawback Amount (₹)"
+                label="Amount taken back (₹)"
                 value={clawbackAmount}
                 onChange={(e) => setClawbackAmount(e.target.value)}
               />
@@ -922,7 +922,7 @@ export function CommissionDashboardPage() {
           <DialogActions>
             <Button onClick={() => setClawbackDialogOpen(false)}>Cancel</Button>
             <Button type="submit" variant="contained" color="warning" disabled={savingClawback}>
-              {savingClawback ? <CircularProgress size={24} /> : 'Confirm Clawback'}
+              {savingClawback ? <CircularProgress size={24} /> : 'Confirm Take-back'}
             </Button>
           </DialogActions>
         </form>

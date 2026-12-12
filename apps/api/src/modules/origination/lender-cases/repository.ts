@@ -624,7 +624,7 @@ export class InMemoryLenderCaseRepository implements LenderCaseRepository {
   async insertPackage(_tx: Tx, row: SubmissionPackageRow): Promise<void> {
     const existing = this.packages.get(row.id);
     if (existing && existing.frozen_at !== null) {
-      throw AppError.of('FORBIDDEN', `submission_package ${row.id} is immutable`);
+      throw AppError.of('FORBIDDEN', `submission_package ${row.id} cannot be changed`);
     }
     this.packages.set(row.id, { ...row, consent_ids: [...row.consent_ids] });
   }

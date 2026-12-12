@@ -472,7 +472,7 @@ export class ReconciliationService {
 
     const exception = await this.deps.repository.findExceptionById(tx, tenantId, id);
     if (!exception) {
-      throw AppError.of('NOT_FOUND', `Reconciliation exception ${id} not found.`);
+      throw AppError.of('NOT_FOUND', `Payment matching exception ${id} not found.`);
     }
     if (exception.status === 'RESOLVED' || exception.status === 'WRITTEN_OFF') {
       throw AppError.of('VALIDATION_ERROR', `Exception is already closed with status ${exception.status}.`);
@@ -739,7 +739,7 @@ export class ReconciliationService {
     if (payout.status !== 'PAYMENT_RECORDED') {
       throw AppError.of(
         'VALIDATION_ERROR',
-        `Cannot reconcile payout in status '${payout.status}'. Payout must be in 'PAYMENT_RECORDED' status.`,
+        `Cannot match payout in status '${payout.status}'. Payout must be in 'PAYMENT_RECORDED' status.`,
       );
     }
 

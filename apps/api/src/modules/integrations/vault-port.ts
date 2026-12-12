@@ -58,7 +58,7 @@ export class DevelopmentVaultAdapter implements IVaultPort {
 
     const refTenant = match[1];
     if (refTenant !== tenantId) {
-      throw AppError.of('FORBIDDEN', 'The credential reference does not belong to this tenant.');
+      throw AppError.of('FORBIDDEN', 'The credential reference does not belong to your company.');
     }
 
     const found = this.inMemorySecrets.get(credentialRef);

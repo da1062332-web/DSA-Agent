@@ -209,7 +209,7 @@ export class TargetService {
     if (target.created_by === ctx.principal.id) {
       throw AppError.of(
         'SOD_VIOLATION',
-        'Target creator cannot approve or reject their own target (SOD-04 dual-control violation).',
+        'Target creator cannot approve or reject their own target (SOD-04 two-person rule).',
       );
     }
 

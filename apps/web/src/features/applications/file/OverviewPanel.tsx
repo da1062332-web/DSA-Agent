@@ -306,7 +306,7 @@ export function OverviewPanel({
           sub={
             values.length > 0 ? (
               <>
-                {values.length} {values.length === 1 ? 'property' : 'properties'} · LTV{' '}
+                {values.length} {values.length === 1 ? 'property' : 'properties'} · loan-to-value{' '}
                 <Box
                   component="span"
                   data-testid="application.ltv"
@@ -316,12 +316,12 @@ export function OverviewPanel({
                 </Box>
               </>
             ) : collateral.error ? (
-              'Collateral cannot be read.'
+              'Pledged asset cannot be read.'
             ) : (
               'No property pledged.'
             )
           }
-          action={<OpenStep stage="draft" label="Open collateral" onOpen={onOpen} />}
+          action={<OpenStep stage="draft" label="Open pledged assets" onOpen={onOpen} />}
         >
           {values.length > 0 && (
             <Typography variant="caption" color="text.secondary" sx={{ mt: 0.5 }} noWrap>

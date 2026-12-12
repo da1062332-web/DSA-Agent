@@ -99,7 +99,7 @@ export function PayoutsDashboardPage() {
   const [approvalDialogOpen, setApprovalDialogOpen] = useState<boolean>(false);
   const [selectedRequest, setSelectedRequest] = useState<PayoutRequest | null>(null);
   const [decision, setDecision] = useState<'APPROVED' | 'REJECTED'>('APPROVED');
-  const [comment, setComment] = useState<string>('Reviewed and approved for disbursement');
+  const [comment, setComment] = useState<string>('Reviewed and approved for payment');
   const [approving, setApproving] = useState<boolean>(false);
   const [approvalError, setApprovalError] = useState<string | null>(null);
 
@@ -336,7 +336,7 @@ export function PayoutsDashboardPage() {
       setError(null);
       const res = await disbursePayoutGateway(req.id, 'IMPS');
       setSuccessMsg(
-        `Instant Net-Banking API Disbursed! Total ₹${Number(req.total).toLocaleString(
+        `Net-banking payment sent! Total ₹${Number(req.total).toLocaleString(
           'en-IN',
         )} settled via IMPS. Bank UTR: ${res.utrNumber}`,
       );
@@ -354,7 +354,7 @@ export function PayoutsDashboardPage() {
       setError(null);
       const res = await dispatchPayoutBatchGateway(batchId, 'IMPS');
       setSuccessMsg(
-        `Automated Net-Banking Gateway Batch Disbursed! Total ₹${Number(res.totalDisbursed).toLocaleString(
+        `Net-banking batch paid! Total ₹${Number(res.totalDisbursed).toLocaleString(
           'en-IN',
         )} paid across ${res.results?.length ?? 0} payout(s).`,
       );
@@ -538,7 +538,7 @@ export function PayoutsDashboardPage() {
     },
     {
       id: 'actions',
-      header: 'Disbursement Actions',
+      header: 'Payment actions',
       align: 'right',
       accessor: (b) => (
         <Stack direction="row" spacing={1} justifyContent="flex-end">
@@ -574,8 +574,8 @@ export function PayoutsDashboardPage() {
   return (
     <Container maxWidth={false} disableGutters>
       <PageHeader
-        title="Payouts & Settlement Hub"
-        subtitle="Connector payouts with maker-checker controls, bank batching, and payment recording"
+        title="Payouts"
+        subtitle="Connector payouts: two-person approval, bank batches and payment records"
         actions={
           canRequestPayout && (
             <Button variant="contained" onClick={handleOpenCreateDialog}>
@@ -591,13 +591,13 @@ export function PayoutsDashboardPage() {
         <StatCard
           title="Pending Approvals"
           value={pendingApprovals.length}
-          subtext="Awaiting maker-checker review"
+          subtext="Waiting for a second person"
           colorVariant="warning"
         />
         <StatCard
           title="Ready for Payment"
           value={readyForPayment.length}
-          subtext="Approved for bank disbursement"
+          subtext="Approved for bank payment"
           colorVariant="info"
         />
         <StatCard

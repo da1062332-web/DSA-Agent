@@ -81,7 +81,7 @@ export function LenderStatementMappingCard({ lenderId }: { lenderId: string }) {
       <CardHeader
         title={
           <Typography variant="h6" fontWeight={700}>
-            Remittance statement format
+            Payment statement format
           </Typography>
         }
         subheader="How this banking partner's monthly payout statement is read: which column holds what, its date format, and how it writes a reversal."
@@ -257,7 +257,7 @@ function StatementMappingDialog({
             label="Reversals written as"
             value={notation}
             onChange={(e) => setNotation(e.target.value as NegativeNotation)}
-            helperText="A clawback arrives as a negative line. Read the wrong way, money taken back looks like money received."
+            helperText="A take-back arrives as a negative line. Read the wrong way, money taken back looks like money received."
             inputProps={{ 'data-testid': 'lenderStatementMapping.notationInput' }}
           >
             {NEGATIVE_NOTATIONS.map((n) => (

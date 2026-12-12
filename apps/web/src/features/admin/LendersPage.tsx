@@ -81,7 +81,7 @@ export function LendersPage() {
           <MenuItem value="">All</MenuItem>
           <MenuItem value="ACTIVE">Active</MenuItem>
           <MenuItem value="PAUSED">Paused</MenuItem>
-          <MenuItem value="TERMINATED">Terminated</MenuItem>
+          <MenuItem value="TERMINATED">Ended</MenuItem>
         </TextField>
       </Stack>
       <ErrorAlert error={list.error} />

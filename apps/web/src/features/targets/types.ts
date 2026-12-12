@@ -24,9 +24,9 @@ export type {
 };
 
 export const METRIC_LABELS: Record<MetricCode, string> = {
-  DISBURSEMENT_AMOUNT: 'Disbursement Amount (₹)',
+  DISBURSEMENT_AMOUNT: 'Loan payout amount (₹)',
   LEAD_COUNT: 'Lead Generation Count',
-  SANCTION_COUNT: 'Sanction Approval Count',
+  SANCTION_COUNT: 'Approvals',
 };
 
 export const DIMENSION_LABELS: Record<DimensionType, string> = {

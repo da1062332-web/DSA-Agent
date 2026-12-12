@@ -673,7 +673,7 @@ function PlanDialog({ onClose, onDone }: { onClose: () => void; onDone: (p: Ince
               inputProps={{ 'data-testid': 'incentives.plan-kind' }}
             >
               <MenuItem value="FIXED">A fixed amount</MenuItem>
-              <MenuItem value="RATE">A percentage of the amount disbursed</MenuItem>
+              <MenuItem value="RATE">A percentage of the amount paid out</MenuItem>
             </TextField>
           )}
           <Typography variant="subtitle2">Slabs (achievement against the approved monthly target)</Typography>
@@ -687,7 +687,7 @@ function PlanDialog({ onClose, onDone }: { onClose: () => void; onDone: (p: Ince
                 inputProps={{ inputMode: 'numeric', 'data-testid': `incentives.slab-min-${i}` }}
               />
               <TextField
-                label={effectiveKind === 'FIXED' ? 'Pays (₹)' : 'Pays (% of disbursed)'}
+                label={effectiveKind === 'FIXED' ? 'Pays (₹)' : 'Pays (% of paid out)'}
                 size="small"
                 value={r.value}
                 onChange={(e) => setRow(i, { value: e.target.value })}

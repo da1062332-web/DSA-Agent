@@ -253,7 +253,7 @@ export function registerAutoReviewRoutes(router: Router, deps: ApiDeps): void {
           if (!(await autoReviewEnabled(tx, ctx.principal.tenantId))) {
             throw AppError.of(
               'MODULE_NOT_ENABLED',
-              'Automatic credit review is not switched on for this tenant.',
+              'Automatic credit review is not switched on for your company.',
               [{ issue: 'FEATURE_DISABLED', meta: { flag: AUTO_REVIEW_FLAG } }],
             );
           }

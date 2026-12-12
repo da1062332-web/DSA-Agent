@@ -142,7 +142,7 @@ export function LenderDetailPage() {
     e.preventDefault();
     if (!lender) return;
     if ((editStatus === 'PAUSED' || editStatus === 'TERMINATED') && !editStatusReason.trim()) {
-      setEditError('A reason is required to pause or terminate a banking partner.');
+      setEditError('A reason is required to pause or end a banking partner.');
       return;
     }
     try {
@@ -637,7 +637,7 @@ export function LenderDetailPage() {
                 >
                   <MenuItem value="ACTIVE">Active</MenuItem>
                   <MenuItem value="PAUSED">Paused</MenuItem>
-                  <MenuItem value="TERMINATED">Terminated</MenuItem>
+                  <MenuItem value="TERMINATED">Ended</MenuItem>
                 </Select>
               </FormControl>
               {(editStatus === 'PAUSED' || editStatus === 'TERMINATED') && (
@@ -647,8 +647,8 @@ export function LenderDetailPage() {
                   label="Status Change Reason"
                   value={editStatusReason}
                   onChange={(e) => setEditStatusReason(e.target.value)}
-                  placeholder="Explain why this banking partner is paused or terminated"
-                  helperText="Required when setting status to Paused or Terminated"
+                  placeholder="Explain why this banking partner is paused or ended"
+                  helperText="Required when setting status to Paused or Ended"
                 />
               )}
             </Stack>

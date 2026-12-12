@@ -109,7 +109,7 @@ export async function approveClawback(id: string): Promise<{ id: string; status:
 export async function rejectClawback(id: string, reason?: string): Promise<{ id: string; status: string }> {
   return apiFetch(`/v1/clawbacks/${id}/rejection`, {
     method: 'POST',
-    body: { reason: reason ?? 'Clawback rejected by approver' },
+    body: { reason: reason ?? 'Take-back rejected by approver' },
   });
 }
 

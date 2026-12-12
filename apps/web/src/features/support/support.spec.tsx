@@ -64,7 +64,7 @@ const render = (node: React.ReactNode) =>
 describe('P4-12 support desk web', () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it('TEST-SUP-WEB-001 the SLA badge: time left, amber in the last hour, red once breached, and how a finished ticket ended', () => {
+  it('TEST-SUP-WEB-001 the time limit badge: time left, amber in the last hour, red once breached, and how a finished ticket ended', () => {
     expect(slaBadge(ticket(), NOW)).toEqual({ label: 'Due in 4 h', color: 'info' });
     expect(slaBadge(ticket({ dueAt: '2026-12-02T10:30:00Z' }), NOW)).toEqual({
       label: 'Due in 30 min',
@@ -73,10 +73,10 @@ describe('P4-12 support desk web', () => {
     expect(slaBadge(ticket({ dueAt: '2026-12-02T09:00:00Z' }), NOW).color).toBe('error');
     expect(
       slaBadge(ticket({ breachedAt: '2026-12-02T09:00:00Z', dueAt: '2026-12-03T00:00:00Z' }), NOW).label,
-    ).toBe('SLA breached');
-    expect(slaBadge(ticket({ status: 'RESOLVED' }), NOW)).toEqual({ label: 'Done in SLA', color: 'success' });
+    ).toBe('Overdue');
+    expect(slaBadge(ticket({ status: 'RESOLVED' }), NOW)).toEqual({ label: 'Done on time', color: 'success' });
     expect(slaBadge(ticket({ status: 'CLOSED', breachedAt: '2026-12-02T09:00:00Z' }), NOW).label).toBe(
-      'Done · SLA missed',
+      'Done late',
     );
     expect(slaBadge(ticket({ dueAt: '2026-12-05T10:00:00Z' }), NOW).label).toBe('Due in 3 days');
   });

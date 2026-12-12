@@ -296,7 +296,7 @@ export class IntegrationService {
     // 2. Validate credentialRef belongs to context tenant
     const credMatch = input.credentialRef.match(/^vault:\/\/tenants\/([a-zA-Z0-9_-]+)\//);
     if (credMatch && credMatch[1] !== tenantId) {
-      throw AppError.of('FORBIDDEN', 'The credential reference does not belong to this tenant.');
+      throw AppError.of('FORBIDDEN', 'The credential reference does not belong to your company.');
     }
 
     // 3. Validate provider against adapter implementation if present

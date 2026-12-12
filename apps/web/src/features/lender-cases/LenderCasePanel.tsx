@@ -1,3 +1,4 @@
+import { statusTag } from '../../ui/status-words';
 import React, { useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -197,7 +198,7 @@ export function LenderCasePanel({ applicationId: propAppId }: LenderCasePanelPro
     mutationFn: (caseItem: LenderCaseResource) => buildPackage(caseItem.id, {}, `"${caseItem.lockVersion}"`),
     onSuccess: () => {
       refreshCaseViews();
-      setSuccessMessage('Submission package built and frozen.');
+      setSuccessMessage('Documents bundled and locked.');
       setErrorMessage(null);
     },
     onError: (err: any) => {
@@ -306,7 +307,7 @@ export function LenderCasePanel({ applicationId: propAppId }: LenderCasePanelPro
               Banking Partner Attempts
             </Typography>
             <Typography variant="body2" color="text.secondary">
-              Sequential and parallel banking partner submissions, frozen package manifests, and status roll-up.
+              Send to one or several banking partners, with locked document sets and overall status.
             </Typography>
           </Box>
           <Can action="lender_case.submit">
@@ -368,7 +369,8 @@ export function LenderCasePanel({ applicationId: propAppId }: LenderCasePanelPro
         ) : cases.length === 0 ? (
           <Paper variant="outlined" sx={{ p: 4, textAlign: 'center', bgcolor: 'grey.50' }}>
             <Typography color="text.secondary">
-              No banking partner attempts recorded yet for this application. Click "+ New Banking Partner Attempt" to start.
+              No banking partner attempts recorded yet for this application. Click "+ New Banking Partner
+              Attempt" to start.
             </Typography>
           </Paper>
         ) : (
@@ -392,7 +394,11 @@ export function LenderCasePanel({ applicationId: propAppId }: LenderCasePanelPro
                 header: 'Status',
                 render: (c) => (
                   <>
-                    <Chip label={c.status} size="small" color={statusColors[c.status] || 'default'} />
+                    <Chip
+                      label={statusTag(c.status)}
+                      size="small"
+                      color={statusColors[c.status] || 'default'}
+                    />
                     {c.declineReasonCode && (
                       <Typography variant="caption" display="block" color="error">
                         {c.declineReasonCode}
@@ -493,7 +499,7 @@ export function LenderCasePanel({ applicationId: propAppId }: LenderCasePanelPro
                           setStatusDialogOpen(true);
                         }}
                       >
-                        Disbursement
+                        Loan payout
                       </Button>
                     </RowAction>
                     <RowAction
@@ -530,7 +536,7 @@ export function LenderCasePanel({ applicationId: propAppId }: LenderCasePanelPro
                         onClick={() => navigate(`/sanctions/${c.id}`)}
                         data-testid="lender-case.open-sanction"
                       >
-                        Sanction
+                        Approval
                       </Button>
                     </RowAction>
                   </Stack>
@@ -627,7 +633,7 @@ export function LenderCasePanel({ applicationId: propAppId }: LenderCasePanelPro
                   <MenuItem value="SANCTIONED">SANCTIONED</MenuItem>
                   <MenuItem value="REJECTED">REJECTED</MenuItem>
                   <MenuItem value="PARTIALLY_DISBURSED">PARTIALLY_DISBURSED</MenuItem>
-                  <MenuItem value="DISBURSED">DISBURSED</MenuItem>
+                  <MenuItem value="DISBURSED">PAID OUT</MenuItem>
                   <MenuItem value="WITHDRAWN">WITHDRAWN</MenuItem>
                 </Select>
               </FormControl>
@@ -641,7 +647,7 @@ export function LenderCasePanel({ applicationId: propAppId }: LenderCasePanelPro
                     onChange={(e) => setDeclineReason(e.target.value as DeclineReasonCode)}
                   >
                     <MenuItem value="POLICY">Policy Out of Bounds</MenuItem>
-                    <MenuItem value="INCOME">Income / FOIR Inadequate</MenuItem>
+                    <MenuItem value="INCOME">Income too low for the EMI</MenuItem>
                     <MenuItem value="CREDIT_HISTORY">Credit Score / Bureau Derogatory</MenuItem>
                     <MenuItem value="DOCUMENTATION">Documentation Incomplete</MenuItem>
                     <MenuItem value="LOCATION">Geo-Location Unserviceable</MenuItem>
@@ -717,7 +723,8 @@ export function LenderCasePanel({ applicationId: propAppId }: LenderCasePanelPro
               ) : openQuery ? (
                 <Paper variant="outlined" sx={{ p: 2, bgcolor: 'grey.50' }}>
                   <Typography variant="caption" color="text.secondary">
-                    The banking partner asks ({openQueriesQuery.data?.filter((q) => !q.respondedAt).length ?? 0} open)
+                    The banking partner asks (
+                    {openQueriesQuery.data?.filter((q) => !q.respondedAt).length ?? 0} open)
                   </Typography>
                   <Typography variant="body2" sx={{ mt: 0.5, whiteSpace: 'pre-wrap' }}>
                     {openQuery.text}

@@ -33,7 +33,7 @@ import { hasPermission, useMe } from '../../api/useMe';
 
 const NAMES: Record<(typeof OVERRIDABLE_MASTER_DATASETS)[number], string> = {
   industries: 'Industries',
-  constitutions: 'Constitutions',
+  constitutions: 'Business types',
   end_uses: 'End uses',
   property_types: 'Property types',
   occupations: 'Occupations',
@@ -237,7 +237,7 @@ export function MastersPanel() {
 
       {canManage && (CLOSED_MASTER_DATASETS as readonly string[]).includes(dataset) && (
         <Typography variant="body2" color="text.secondary" sx={{ mt: 2 }}>
-          This list follows fixed codes used by the customer and collateral screens: values can be hidden, not
+          This list follows fixed codes used by the customer and pledged asset screens: values can be hidden, not
           added.
         </Typography>
       )}

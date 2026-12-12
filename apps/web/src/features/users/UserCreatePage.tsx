@@ -157,7 +157,7 @@ export function UserCreatePage() {
 
       <PageHeader
         title="Create New Staff User"
-        subtitle="Provision a new user account with branch association, contact details, and role assignments."
+        subtitle="Create a new user account with branch association, contact details, and role assignments."
       />
 
       <Card sx={{ borderRadius: 3, boxShadow: 2 }}>
@@ -261,12 +261,12 @@ export function UserCreatePage() {
                     Role Assignments
                   </Typography>
                   <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-                    Assign tenant roles to grant permissions for lead routing, underwriting, and origination.
+                    Assign roles to grant permissions for lead assignment, credit checks and loans.
                   </Typography>
 
                   {roles.length === 0 ? (
                     <Typography variant="body2" color="text.secondary">
-                      No roles configured in this tenant yet.
+                      No roles configured in your company yet.
                     </Typography>
                   ) : (
                     <FormGroup row>

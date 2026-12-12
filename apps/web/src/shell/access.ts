@@ -124,11 +124,11 @@ export const NAV_GROUPS: NavGroup[] = [
       },
       { label: 'Customers', to: '/customers', anyOf: ['customer.read'] },
       { label: 'Messaging', to: '/messaging', anyOf: ['message.send', ...opens('message_template.manage')] },
-      { label: 'Grievances', to: '/complaints', anyOf: opens('complaint.read') },
+      { label: 'Complaints', to: '/complaints', anyOf: opens('complaint.read') },
     ],
   },
   {
-    title: 'Loan Origination',
+    title: 'Loans',
     items: [
       { label: 'Applications', to: '/applications', anyOf: ['application.read'] },
       // The document workbench is for people who hold a document permission (view, download, review, waive): application.read opens
@@ -178,7 +178,7 @@ export const NAV_GROUPS: NavGroup[] = [
         anyOf: ['lender_case.update_status', 'integration.manage'],
       },
       {
-        label: 'Sanction and disbursement',
+        label: 'Loan approvals and payouts',
         to: '/sanctions',
         anyOf: opens('sanction.read', 'disbursement.read'),
       },
@@ -194,7 +194,7 @@ export const NAV_GROUPS: NavGroup[] = [
     ],
   },
   {
-    title: 'Finance & Settlement',
+    title: 'Finance and payments',
     items: [
       { label: 'Commission', to: '/commission', anyOf: opens('commission.view'), module: 'MOD-COM' },
       { label: 'Payouts', to: '/payouts', anyOf: opens('payout.view'), module: 'MOD-PAY' },
@@ -211,7 +211,7 @@ export const NAV_GROUPS: NavGroup[] = [
         anyOf: ['incentive.read', 'incentive.manage', 'incentive.approve'],
       },
       {
-        label: 'Reconciliation',
+        label: 'Payment matching',
         to: '/reconciliation',
         anyOf: opens('reconciliation.view'),
         module: 'MOD-REC',
@@ -260,7 +260,7 @@ export const NAV_GROUPS: NavGroup[] = [
         anyOf: ['report.read', 'report.manage', 'config.manage'],
       },
       {
-        label: 'Reports & Catalogue',
+        label: 'Reports',
         to: '/reports',
         anyOf: ['report.read', 'report.manage'],
         module: 'MOD-RPT',
@@ -516,7 +516,7 @@ export const ALL_SEARCHABLE_ITEMS: SearchableItem[] = [
     category: 'Workspace',
     to: '/support-desk',
     anyOf: ['support_ticket.manage'],
-    description: 'Internal support ticket queue, root-cause resolution, and SLA hours',
+    description: 'Support tickets, their causes and time limits',
     keywords: ['support desk', 'support queue', 'tickets', 'sla', 'root cause'],
   },
 
@@ -557,7 +557,7 @@ export const ALL_SEARCHABLE_ITEMS: SearchableItem[] = [
     submodule: 'Leads',
     to: '/leads/duplicates',
     anyOf: ['lead.merge'],
-    description: 'Deduplication queue and record merging',
+    description: 'Possible duplicates and record merging',
     keywords: ['dedupe', 'merge leads', 'duplicate checks', 'conflict review'],
   },
   {
@@ -590,7 +590,7 @@ export const ALL_SEARCHABLE_ITEMS: SearchableItem[] = [
   },
   {
     id: 'complaints',
-    label: 'Grievances',
+    label: 'Complaints',
     category: 'Sales & CRM',
     to: '/complaints',
     anyOf: ['complaint.create', 'complaint.manage'],
@@ -602,7 +602,7 @@ export const ALL_SEARCHABLE_ITEMS: SearchableItem[] = [
   {
     id: 'applications',
     label: 'Applications',
-    category: 'Loan Origination',
+    category: 'Loans',
     to: '/applications',
     anyOf: ['application.read'],
     description: 'End-to-end loan application processing pipeline',
@@ -611,7 +611,7 @@ export const ALL_SEARCHABLE_ITEMS: SearchableItem[] = [
   {
     id: 'documents',
     label: 'Documents',
-    category: 'Loan Origination',
+    category: 'Loans',
     to: '/documents',
     anyOf: ['application.read'],
     description: 'Customer document repository and checklist review',
@@ -620,7 +620,7 @@ export const ALL_SEARCHABLE_ITEMS: SearchableItem[] = [
   {
     id: 'document-sharing',
     label: 'Document Sharing',
-    category: 'Loan Origination',
+    category: 'Loans',
     to: '/document-sharing',
     anyOf: ['document.upload', 'share.create'],
     description: 'Generate secure customer document upload links',
@@ -629,7 +629,7 @@ export const ALL_SEARCHABLE_ITEMS: SearchableItem[] = [
   {
     id: 'verifications',
     label: 'Verification',
-    category: 'Loan Origination',
+    category: 'Loans',
     to: '/verifications',
     anyOf: ['verification.read', 'verification.perform'],
     description: 'Field inspection, residence, and employment checks',
@@ -638,17 +638,17 @@ export const ALL_SEARCHABLE_ITEMS: SearchableItem[] = [
   {
     id: 'verification-workbench',
     label: 'Verification Workbench',
-    category: 'Loan Origination',
+    category: 'Loans',
     submodule: 'Verification',
     to: '/verifications/workbench',
     anyOf: ['verification.read', 'verification.perform'],
-    description: 'Underwriter queue for verifying applicant documents and data',
+    description: 'Credit officer queue for verifying applicant documents and data',
     keywords: ['workbench', 'underwriting', 'document review', 'verification queue'],
   },
   {
     id: 'lender-cases',
     label: 'Banking Partner Cases',
-    category: 'Loan Origination',
+    category: 'Loans',
     to: '/lender-cases',
     anyOf: ['application.read', 'lender_case.submit'],
     description: 'Loan submissions to several banking partners, offers, and decisions',
@@ -656,17 +656,17 @@ export const ALL_SEARCHABLE_ITEMS: SearchableItem[] = [
   },
   {
     id: 'sanctions',
-    label: 'Sanction and Disbursement',
-    category: 'Loan Origination',
+    label: 'Loan approvals and payouts',
+    category: 'Loans',
     to: '/sanctions',
     anyOf: ['sanction.record', 'disbursement.record', 'disbursement.verify'],
-    description: 'Sanction letter issuance and disbursement tracking',
-    keywords: ['sanction letter', 'disbursement', 'payout', 'loan sanction'],
+    description: 'Approval letter issuance and loan payout tracking',
+    keywords: ['sanction', 'disbursement', 'payout', 'loan approval'],
   },
   {
     id: 'lenders',
     label: 'Banking partners',
-    category: 'Loan Origination',
+    category: 'Loans',
     to: '/lenders',
     description: 'Banks and NBFCs you work with, their contacts and connections',
     keywords: ['banks', 'nbfcs', 'lenders', 'lending partners', 'directory'],
@@ -674,7 +674,7 @@ export const ALL_SEARCHABLE_ITEMS: SearchableItem[] = [
   {
     id: 'products',
     label: 'Products',
-    category: 'Loan Origination',
+    category: 'Loans',
     to: '/products',
     description: 'Loan product schemes, interest rates, and criteria',
     keywords: ['schemes', 'interest rates', 'criteria', 'home loan', 'personal loan'],
@@ -684,7 +684,7 @@ export const ALL_SEARCHABLE_ITEMS: SearchableItem[] = [
   {
     id: 'commission',
     label: 'Commission',
-    category: 'Finance & Settlement',
+    category: 'Finance and payments',
     to: '/commission',
     anyOf: ['finance.view', 'commission.plan.edit', 'commission.plan.approve'],
     description: 'Commission calculation rules, slabs, and earnings',
@@ -693,16 +693,16 @@ export const ALL_SEARCHABLE_ITEMS: SearchableItem[] = [
   {
     id: 'payouts',
     label: 'Payouts',
-    category: 'Finance & Settlement',
+    category: 'Finance and payments',
     to: '/payouts',
     anyOf: ['finance.view', 'payout.request', 'payout.approve', 'payout.record_payment'],
-    description: 'Partner payouts, disbursements, and payment batches',
+    description: 'Partner payouts and payment batches',
     keywords: ['payout batches', 'transfers', 'agent payout', 'settlement'],
   },
   {
     id: 'invoices',
     label: 'Invoices',
-    category: 'Finance & Settlement',
+    category: 'Finance and payments',
     to: '/invoices',
     anyOf: ['finance.view', 'invoice.manage'],
     description: 'Tax invoices, billing, and GST compliance records',
@@ -710,12 +710,12 @@ export const ALL_SEARCHABLE_ITEMS: SearchableItem[] = [
   },
   {
     id: 'reconciliation',
-    label: 'Reconciliation',
-    category: 'Finance & Settlement',
+    label: 'Payment matching',
+    category: 'Finance and payments',
     to: '/reconciliation',
     anyOf: ['finance.view', 'finance.reconcile'],
-    description: 'Bank statement matching and payout reconciliation',
-    keywords: ['bank matching', 'discrepancy', 'statement match', 'reconcile'],
+    description: 'Match bank statements with payouts',
+    keywords: ['bank matching', 'discrepancy', 'statement match', 'reconcile', 'reconciliation'],
   },
 
   // Partners & Operations
@@ -777,12 +777,12 @@ export const ALL_SEARCHABLE_ITEMS: SearchableItem[] = [
   },
   {
     id: 'reports',
-    label: 'Reports & Catalogue',
+    label: 'Reports',
     category: 'Analytics & Performance',
     to: '/reports',
     anyOf: ['report.read', 'report.manage'],
-    description: 'MIS exports, standard reports, and reporting catalogue',
-    keywords: ['mis', 'csv export', 'reporting', 'data catalogue'],
+    description: 'MIS exports and standard reports',
+    keywords: ['mis', 'csv export', 'reporting', 'data list', 'catalogue', 'catalogue'],
   },
 
   // Governance & Administration
@@ -793,7 +793,7 @@ export const ALL_SEARCHABLE_ITEMS: SearchableItem[] = [
     to: '/rules',
     anyOf: RULE_AUTHORING,
     description: 'Business rules engine, policy sets, and eligibility criteria',
-    keywords: ['bre', 'decision rules', 'policy sets', 'underwriting rules'],
+    keywords: ['bre', 'decision rules', 'policy sets', 'loan rules'],
   },
   {
     id: 'decisions',
@@ -835,7 +835,7 @@ export const ALL_SEARCHABLE_ITEMS: SearchableItem[] = [
     submodule: 'Users',
     to: '/users/new',
     anyOf: ['user.manage'],
-    description: 'Invite or provision a new staff user account',
+    description: 'Invite or create a new staff user account',
     keywords: ['new user', 'add user', 'invite user', 'create account'],
   },
   {
@@ -844,7 +844,7 @@ export const ALL_SEARCHABLE_ITEMS: SearchableItem[] = [
     category: 'Governance & Administration',
     to: '/roles',
     anyOf: ['user.manage', 'role.manage'],
-    description: 'RBAC role assignments, permissions, and security policies',
+    description: 'Who has which role, their permissions and security rules',
     keywords: ['roles', 'rbac', 'permissions', 'grants', 'access control'],
   },
   {
@@ -865,7 +865,7 @@ export const ALL_SEARCHABLE_ITEMS: SearchableItem[] = [
     to: '/admin/organisation',
     // The same rule as the route and the API (org.manage, or config.manage until the split is trimmed).
     anyOf: opens('org.manage'),
-    description: 'Legal name, constitution and tenant facts',
+    description: 'Legal name, business type and company details',
     keywords: ['company profile', 'tenant settings', 'business details'],
   },
   {
@@ -1309,7 +1309,7 @@ export const SETTINGS_CATEGORIES: SettingsCategory[] = [
         label: 'Organisation profile',
         category: 'Organization',
         to: '/admin/organisation',
-        description: 'Legal name, constitution, data region and time zone',
+        description: 'Legal name, business type, data region and time zone',
         iconName: 'BusinessIcon',
         anyOf: opens('org.manage'),
       },
@@ -1359,7 +1359,7 @@ export const SETTINGS_CATEGORIES: SettingsCategory[] = [
       },
       {
         id: 'roles',
-        label: 'Roles & RBAC',
+        label: 'Roles and permissions',
         category: 'Users & Access',
         to: '/roles',
         description: 'Predefined and custom role definitions, permission scopes & access policies',
@@ -1385,10 +1385,10 @@ export const SETTINGS_CATEGORIES: SettingsCategory[] = [
     items: [
       {
         id: 'config',
-        label: 'Configuration & SLA',
+        label: 'Settings and time limits',
         category: 'System & Integration',
         to: '/config',
-        description: 'Global system configuration, operational thresholds, SLA policies & feature flags',
+        description: 'Global system configuration, operational thresholds, time limit policies & feature flags',
         iconName: 'SettingsIcon',
         anyOf: ['config.manage'],
       },
@@ -1397,7 +1397,7 @@ export const SETTINGS_CATEGORIES: SettingsCategory[] = [
         label: 'Support desk',
         category: 'System & Integration',
         to: '/support-desk',
-        description: 'Staff support ticket queue, root-cause tracking & support SLA hours',
+        description: 'Staff support tickets, their causes and time limits',
         iconName: 'AdminPanelSettingsIcon',
         anyOf: ['support_ticket.manage'],
       },
@@ -1424,7 +1424,7 @@ export const SETTINGS_CATEGORIES: SettingsCategory[] = [
   {
     id: 'compliance',
     title: 'Compliance & Security',
-    description: 'Inspect immutable audit trails and data consent records',
+    description: 'See activity history and consent records',
     iconName: 'ShieldIcon',
     items: [
       {
@@ -1432,7 +1432,7 @@ export const SETTINGS_CATEGORIES: SettingsCategory[] = [
         label: 'Audit Trail',
         category: 'Compliance & Security',
         to: '/audit',
-        description: 'Immutable regulatory audit event logs, actor tracking & compliance evidence export',
+        description: 'Permanent history of who did what, and evidence export',
         iconName: 'DescriptionIcon',
         anyOf: ['audit.read', 'audit.export_evidence', 'config.manage'],
       },

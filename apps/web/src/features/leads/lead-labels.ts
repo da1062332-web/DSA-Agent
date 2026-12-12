@@ -34,6 +34,6 @@ export function moneyLabel(value: { amount: string; currency: string } | null | 
 /** The lead's duplicate flag as words: "POSSIBLE" → "Possible duplicate", "ATTRIBUTION_CONFLICT" → "Attribution conflict". */
 export function duplicateFlagLabel(flag: string | null | undefined): string {
   if (!flag || flag === 'NONE') return '';
-  if (flag === 'ATTRIBUTION_CONFLICT') return 'Attribution conflict';
+  if (flag === 'ATTRIBUTION_CONFLICT') return 'Referral conflict';
   return `${sentenceCase(flag)} duplicate`;
 }

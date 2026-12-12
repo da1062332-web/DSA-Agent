@@ -60,7 +60,7 @@ describe('eligibility review: a check that no longer reflects the figures (TEST-
 
 describe('eligibility review: the messages for the new gaps (TEST-ELG-WEB-008)', () => {
   it('a credit switched off and a co-applicant document each say what is missing', () => {
-    expect(MISSING_DATA_TEXT.CREDIT_ENTRY_NOT_ENABLED).toMatch(/not switched on for this tenant/);
+    expect(MISSING_DATA_TEXT.CREDIT_ENTRY_NOT_ENABLED).toMatch(/not switched on for your company/);
     expect(MISSING_DATA_TEXT.INCOME_EVIDENCE_NOT_PRIMARY).toMatch(/primary applicant/);
   });
 });

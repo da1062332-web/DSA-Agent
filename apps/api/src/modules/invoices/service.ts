@@ -138,7 +138,7 @@ export class InvoiceService {
     if (existing) {
       throw AppError.of(
         'INVALID_STATE',
-        `Banking partner ${lenderId} is already invoiced for ${month} (${existing.number}). Void that invoice to reissue the month.`,
+        `Banking partner ${lenderId} is already invoiced for ${month} (${existing.number}). Cancel that invoice to reissue the month.`,
       );
     }
 
@@ -236,7 +236,7 @@ export class InvoiceService {
     if (existing) {
       throw AppError.of(
         'VERSION_CONFLICT',
-        `Invoice with number "${input.number}" and direction "${input.direction}" already exists in this tenant.`,
+        `Invoice with number "${input.number}" and direction "${input.direction}" already exists in your company.`,
       );
     }
 
@@ -332,7 +332,7 @@ export class InvoiceService {
     }
     // FIN-04: separation of duties. The user who raised an invoice cannot void it.
     if (newStatus === 'VOID' && existing.createdBy === userId) {
-      throw AppError.of('SOD_VIOLATION', 'The user who raised this invoice cannot void it.', [
+      throw AppError.of('SOD_VIOLATION', 'The user who raised this invoice cannot cancel it.', [
         { issue: 'CREATOR_CANNOT_VOID' },
       ]);
     }

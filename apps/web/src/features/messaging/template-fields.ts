@@ -148,9 +148,9 @@ export const STAGE_MOMENTS: Record<StageTemplateCode, string> = {
   'stage.lead-created': 'a new lead is created',
   'stage.application-login': 'an application is sent to a banking partner',
   'stage.query-raised': 'a banking partner raises a query on the case',
-  'stage.sanctioned': 'the loan is sanctioned',
+  'stage.sanctioned': 'the loan is approved',
   'stage.rejected': 'the application is rejected',
-  'stage.disbursed': 'the loan is fully disbursed',
+  'stage.disbursed': 'the loan is fully paid out',
 };
 
 export const isStageCode = (code: string): code is StageTemplateCode =>

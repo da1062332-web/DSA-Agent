@@ -458,7 +458,7 @@ export function AutomationDetailPage() {
                       </Button>
                       {!!me.data && selectedVersion.authorId === me.data.id && (
                         <Typography variant="caption" color="text.secondary">
-                          You wrote this version, so another person must approve it (maker-checker).
+                          You wrote this version, so another person must approve it.
                         </Typography>
                       )}
                     </Stack>

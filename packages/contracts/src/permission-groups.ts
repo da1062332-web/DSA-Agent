@@ -175,7 +175,7 @@ export const PERMISSION_GROUPS: readonly PermissionModuleGroup[] = [
       { id: 'telephony', label: 'Telephony', codes: ['telephony.call', 'call_recording.read'] },
       {
         id: 'grievances',
-        label: 'Grievances',
+        label: 'Complaints',
         codes: ['complaint.read', 'complaint.create', 'complaint.manage'],
       },
       { id: 'messaging', label: 'Messaging', codes: ['message.send', 'message_template.manage'] },
@@ -257,7 +257,7 @@ export const PERMISSION_GROUPS: readonly PermissionModuleGroup[] = [
       },
       {
         id: 'sanctions',
-        label: 'Sanctions and disbursements',
+        label: 'Loan approvals and payouts',
         codes: [
           'sanction.read',
           'sanction.record',
@@ -296,7 +296,7 @@ export const PERMISSION_GROUPS: readonly PermissionModuleGroup[] = [
       },
       {
         id: 'reconciliation',
-        label: 'Reconciliation',
+        label: 'Payment matching',
         codes: ['reconciliation.view', 'finance.reconcile', 'finance.dispute'],
       },
       { id: 'invoices', label: 'Invoices', codes: ['invoice.view', 'invoice.manage'] },

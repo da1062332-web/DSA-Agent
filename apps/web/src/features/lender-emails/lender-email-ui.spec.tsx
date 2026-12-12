@@ -79,7 +79,7 @@ describe('F-05 banking partner email screens', () => {
       qc.setQueryData(['lender-email-rule', 'lnd_1'], rule),
     );
     expect(html).toContain('lenderx.example.com');
-    expect(html).toContain('Sanctioned');
+    expect(html).toContain('Approved');
     expect(html).toContain('Applied automatically when confident');
     expect(html).not.toContain('data-testid="lender.emailRule.edit"');
 

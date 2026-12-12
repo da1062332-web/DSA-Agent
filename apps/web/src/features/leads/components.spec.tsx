@@ -75,7 +75,7 @@ describe('Leads Frontend Components Rendering', () => {
     expect(html).toContain('Full Name');
     expect(html).toContain('Mobile Number');
     expect(html).toContain('Product Category');
-    expect(html).toContain('Indicative Amount');
+    expect(html).toContain('Estimated Amount');
     expect(html).toContain('Consent Details (DPDP Mandatory)');
     expect(html).toContain('Notice Version');
   });

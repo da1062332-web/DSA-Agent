@@ -64,7 +64,7 @@ const SOURCE_TEXT: Record<LenderMatchInputSource, string> = {
   // 2026-11-28: the borrower's profile, the borrower plus earning co-applicants (clubbed), and the property on the file.
   CUSTOMER_PROFILE: "from the borrower's profile",
   CO_APPLICANTS: 'borrower and co-applicants together',
-  COLLATERAL: 'from the property collateral',
+  COLLATERAL: 'from the pledged property',
   // P4-04: the profile's obligations less the EMI of the loan being transferred.
   BALANCE_TRANSFER: 'less the EMI of the loan being transferred',
 };
@@ -165,7 +165,7 @@ export function LenderMatchesCard({
     <Card sx={{ mb: 3 }} data-testid="lenderMatches.card">
       <CardHeader
         title={<Typography variant="h6">Banking partner matches</Typography>}
-        subheader="Indicative only, against each banking partner's ACTIVE credit policy. Not an offer or a sanction."
+        subheader="An estimate only, based on each banking partner’s active rules. It is not an offer or an approval."
       />
       <Divider />
       <CardContent>
@@ -365,7 +365,7 @@ function MatchResults({
                   : null,
               ),
           },
-          { id: 'foir', header: 'FOIR', align: 'right', render: (r) => figure(r, bpsText(r.foirBps)) },
+          { id: 'foir', header: 'EMI % of income', align: 'right', render: (r) => figure(r, bpsText(r.foirBps)) },
           {
             id: 'fee',
             header: 'Processing fee',

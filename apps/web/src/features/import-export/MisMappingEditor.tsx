@@ -38,8 +38,8 @@ const MIS_FIELDS = [
   { value: 'lenderReference', label: 'Banking partner reference (required)' },
   { value: 'status', label: 'Stage (required)' },
   { value: 'reasonText', label: 'Remarks' },
-  { value: 'disbursedAmount', label: 'Disbursed amount' },
-  { value: 'disbursedOn', label: 'Disbursed on' },
+  { value: 'disbursedAmount', label: 'Amount paid out' },
+  { value: 'disbursedOn', label: 'Paid out on' },
 ] as const;
 
 interface Pair {

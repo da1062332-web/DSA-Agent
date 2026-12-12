@@ -70,7 +70,7 @@ export class PostSanctionService implements PostSanctionPort {
    */
   private async requireSanction(tx: Tx, ctx: RequestContext, sanctionId: string): Promise<SanctionStateRow> {
     const state = await this.deps.repository.findState(tx, ctx.principal.tenantId, sanctionId);
-    if (!state) throw AppError.of('NOT_FOUND', `Sanction ${sanctionId} not found`);
+    if (!state) throw AppError.of('NOT_FOUND', `Approval ${sanctionId} not found`);
     return state;
   }
 
@@ -350,7 +350,7 @@ export class PostSanctionService implements PostSanctionPort {
       const tenantId = ctx.principal.tenantId;
       await this.requireSanction(tx, ctx, sanctionId);
       if (await this.deps.repository.findOffer(tx, tenantId, sanctionId)) {
-        throw AppError.of('INVALID_STATE', `Sanction ${sanctionId} already has an offer; update it instead.`);
+        throw AppError.of('INVALID_STATE', `Approval ${sanctionId} already has an offer; update it instead.`);
       }
       const columns = this.offerColumns(ctx, input);
       const saved = await this.deps.repository.insertOffer(tx, {
@@ -379,7 +379,7 @@ export class PostSanctionService implements PostSanctionPort {
       const tenantId = ctx.principal.tenantId;
       await this.requireSanction(tx, ctx, sanctionId);
       const current = await this.deps.repository.findOffer(tx, tenantId, sanctionId);
-      if (!current) throw AppError.of('NOT_FOUND', `Sanction ${sanctionId} has no offer recorded`);
+      if (!current) throw AppError.of('NOT_FOUND', `Approval ${sanctionId} has no offer recorded`);
 
       const saved = await this.deps.repository.updateOffer(
         tx,
@@ -388,7 +388,7 @@ export class PostSanctionService implements PostSanctionPort {
         ifMatch,
         this.offerColumns(ctx, input),
       );
-      if (!saved) throw AppError.of('VERSION_CONFLICT', `Offer for sanction ${sanctionId} has changed.`);
+      if (!saved) throw AppError.of('VERSION_CONFLICT', `Offer for approval ${sanctionId} has changed.`);
       await this.audit(tx, ctx, 'sanction_offer.updated', 'SANCTION_OFFER', saved.id, { sanctionId });
       return toOfferResponse(saved);
     });
@@ -448,7 +448,7 @@ export class PostSanctionService implements PostSanctionPort {
       esign_completed_at: signed ? (current.esign_completed_at ?? ctx.now) : null,
       updated_by: ctx.principal.id,
     });
-    if (!saved) throw AppError.of('VERSION_CONFLICT', `Sanction ${sanctionId} has changed.`);
+    if (!saved) throw AppError.of('VERSION_CONFLICT', `Approval ${sanctionId} has changed.`);
 
     await this.audit(
       tx,

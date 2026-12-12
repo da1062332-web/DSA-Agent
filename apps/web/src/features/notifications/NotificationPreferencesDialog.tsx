@@ -40,7 +40,7 @@ const CATEGORY_LABELS: Record<NotificationCategory, string> = {
   LEAD: 'Lead Status & Communications',
   APPLICATION: 'Loan Application Updates',
   SYSTEM: 'System Notices & Operations',
-  ALERT: 'Alerts & SLA Warnings',
+  ALERT: 'Alerts and overdue warnings',
 };
 
 const DEFAULT_PREFERENCES: NotificationPreferences = {

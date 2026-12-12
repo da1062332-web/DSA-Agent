@@ -116,7 +116,7 @@ export function ChecklistCard({ applicationId }: { applicationId: string }) {
                 data-testid="documents.completeness-result"
               >
                 {check.data.result === 'COMPLETE'
-                  ? 'Complete: every mandatory document is accepted, waived or not applicable.'
+                  ? 'Complete: every required document is accepted or not needed.'
                   : `Incomplete: ${check.data.reasons.map((r) => readable(r.text)).join('; ')}.`}
               </Alert>
             )}

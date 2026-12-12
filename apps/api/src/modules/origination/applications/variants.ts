@@ -86,7 +86,7 @@ export async function validateVariant(
     if (!r.rows[0]) {
       throw AppError.of(
         'VALIDATION_ERROR',
-        'A top-up must point to a disbursed application of the same customer.',
+        'A top-up must point to a paid out application of the same customer.',
         [{ field: 'topUpOfApplicationId', issue: 'NOT_A_DISBURSED_APPLICATION_OF_THIS_CUSTOMER' }],
       );
     }

@@ -71,7 +71,7 @@ export async function readPortalSwitch(tx: Tx, tenantId: string): Promise<Portal
 /** The refusal for a request to a route in `section` (null: the portal only), or null when it may go ahead. */
 export function portalRefusal(sw: PortalSwitch, section: PartnerPortalSection | null): AppError | null {
   if (!sw.platformEnabled) {
-    return AppError.of('MODULE_NOT_ENABLED', 'MOD-CPT is not enabled for this tenant.', [
+    return AppError.of('MODULE_NOT_ENABLED', 'MOD-CPT is not enabled for your company.', [
       { issue: 'MODULE_NOT_ENABLED', meta: { module: 'MOD-CPT' } },
     ]);
   }

@@ -139,17 +139,17 @@ describe('P1-04 Banking partner matches card', () => {
     expect(html).not.toContain('0 of 0');
   });
 
-  it('P1-04 shows the ranked results: amount, EMI band, FOIR, what limited it, and why the others were not matched', () => {
+  it('P1-04 shows the ranked results: amount, EMI band, EMI-to-income, what limited it, and why the others were not matched', () => {
     const html = render();
     expect(html).toContain('data-testid="lenderMatches.card"');
     expect(html).toContain('1 of 3 banking partner policies eligible');
     expect(html).toContain('₹8,99,100.00');
     expect(html).toContain('₹19,325.10 – ₹20,000.00');
     expect(html).toContain('50.00%');
-    expect(html).toContain('Limited by the FOIR cap');
-    expect(html).toContain('Needs: Collateral value');
-    expect(html).toContain('Bureau score below the minimum');
-    expect(html).toContain('Not an offer or a sanction');
+    expect(html).toContain('Limited by the EMI limit');
+    expect(html).toContain('Needs: Pledged asset value');
+    expect(html).toContain('Credit score below the minimum');
+    expect(html).toContain('not an offer or an approval');
   });
 
   it('P1-04 figures that do not apply to a row are left blank, not shown as "Not set"; a policy with no fee says None', () => {

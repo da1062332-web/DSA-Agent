@@ -194,11 +194,11 @@ export function DocumentSharingPage() {
   });
 
   const revokeLinkMutation = useMutation({
-    meta: { successMessage: 'Upload link revoked.' },
+    meta: { successMessage: 'Upload link cancelled.' },
     mutationFn: (id: string) => apiFetch(`/v1/upload-links/${id}/revocation`, { method: 'POST' }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['upload-links'] });
-      setFeedback({ message: 'Upload link revoked successfully.', severity: 'success' });
+      setFeedback({ message: 'Upload link cancelled successfully.', severity: 'success' });
     },
     onError: (err: any) => {
       setFeedback({ message: errorText(err), severity: 'error' });
@@ -228,11 +228,11 @@ export function DocumentSharingPage() {
   });
 
   const revokeShareMutation = useMutation({
-    meta: { successMessage: 'Share revoked.' },
+    meta: { successMessage: 'Sharing stopped.' },
     mutationFn: (id: string) => apiFetch(`/v1/shares/${id}/revocation`, { method: 'POST' }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['shares'] });
-      setFeedback({ message: 'Case share package revoked.', severity: 'success' });
+      setFeedback({ message: 'Case sharing stopped.', severity: 'success' });
     },
     onError: (err: any) => {
       setFeedback({ message: errorText(err), severity: 'error' });
@@ -484,7 +484,7 @@ export function DocumentSharingPage() {
                             onClick={() => revokeLinkMutation.mutate(link.id)}
                             data-testid="sharing.link.revoke"
                           >
-                            Revoke
+                            Remove access
                           </Button>
                         </RowAction>
                       );
@@ -578,7 +578,7 @@ export function DocumentSharingPage() {
                             color="error"
                             onClick={() => revokeShareMutation.mutate(share.id)}
                           >
-                            Revoke
+                            Remove access
                           </Button>
                         </RowAction>
                       );

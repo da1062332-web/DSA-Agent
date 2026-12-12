@@ -56,7 +56,7 @@ describe('P4-09 banking partner fees card', () => {
     expect(feeWhenLabel(fee({ overdue: true }))).toBe('Unpaid since 2026-12-06');
     expect(feeWhenLabel(fee())).toBe('Recorded 2026-12-06');
     expect(feeWhenLabel(fee({ status: 'PAID', paidOn: '2026-12-08' }))).toBe('Paid 2026-12-08');
-    expect(feeWhenLabel(fee({ status: 'WAIVED' }))).toBe('Waived by the banking partner');
+    expect(feeWhenLabel(fee({ status: 'WAIVED' }))).toBe('Not needed by the banking partner');
   });
 
   it('TEST-WEB-LFEE-05 the screen agrees with the API about which statuses need a date', () => {

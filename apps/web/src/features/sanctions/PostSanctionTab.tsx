@@ -50,7 +50,7 @@ export const PostSanctionTab: React.FC<Props> = ({ sanctionId, canEdit }) => {
     try {
       setData(await postSanctionApi.get(sanctionId));
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not load the post-sanction items.');
+      setError(err instanceof Error ? err.message : 'Could not load the after-approval items.');
     } finally {
       setLoading(false);
     }
@@ -78,7 +78,7 @@ export const PostSanctionTab: React.FC<Props> = ({ sanctionId, canEdit }) => {
   if (!data) {
     return (
       <Alert severity="error" data-testid="sanctions.post-error">
-        {error ?? 'Could not load the post-sanction items.'}
+        {error ?? 'Could not load the after-approval items.'}
       </Alert>
     );
   }
@@ -121,7 +121,7 @@ export const PostSanctionTab: React.FC<Props> = ({ sanctionId, canEdit }) => {
       <CardContent>
         <Box display="flex" justifyContent="space-between" alignItems="center" mb={2}>
           <Typography variant="h6" fontWeight="bold">
-            Post-sanction
+            After approval
           </Typography>
           {overdue > 0 && (
             <Chip
@@ -144,7 +144,7 @@ export const PostSanctionTab: React.FC<Props> = ({ sanctionId, canEdit }) => {
           <TextField
             select
             size="small"
-            label="eNACH mandate"
+            label="Auto-debit (e-NACH)"
             value={data.state.mandateStatus}
             disabled={!canEdit || busy}
             onChange={(e) =>
@@ -168,7 +168,7 @@ export const PostSanctionTab: React.FC<Props> = ({ sanctionId, canEdit }) => {
           <TextField
             select
             size="small"
-            label="Agreement e-sign"
+            label="Agreement signed online"
             value={data.state.esignStatus}
             disabled={!canEdit || busy}
             onChange={(e) =>
@@ -226,7 +226,7 @@ export const PostSanctionTab: React.FC<Props> = ({ sanctionId, canEdit }) => {
                     }
                     data-testid="sanctions.post-condition-waive"
                   >
-                    Waive
+                    Mark not needed
                   </Button>
                 </>
               ) : null,
@@ -314,8 +314,8 @@ export const PostSanctionTab: React.FC<Props> = ({ sanctionId, canEdit }) => {
               sx={{ minWidth: 110 }}
               data-testid="sanctions.post-item-kind"
             >
-              <MenuItem value="OTC">OTC</MenuItem>
-              <MenuItem value="PDD">PDD</MenuItem>
+              <MenuItem value="OTC">Before payout (OTC)</MenuItem>
+              <MenuItem value="PDD">After payout (PDD)</MenuItem>
             </TextField>
             <TextField
               size="small"

@@ -43,7 +43,7 @@ export function moduleGate(txRunner: TxRunner, now: () => number = Date.now): Re
     const check = (modules: Record<string, boolean>) =>
       modules[module] === false
         ? next(
-            AppError.of('MODULE_NOT_ENABLED', `${module} is not enabled for this tenant.`, [
+            AppError.of('MODULE_NOT_ENABLED', `${module} is not enabled for your company.`, [
               { issue: 'MODULE_NOT_ENABLED', meta: { module } },
             ]),
           )

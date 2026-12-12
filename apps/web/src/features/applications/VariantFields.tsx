@@ -56,7 +56,7 @@ export function VariantFields({
       {value.productVariant === 'BALANCE_TRANSFER' && (
         <>
           <Typography variant="body2" color="text.secondary">
-            The loan being moved here. Its EMI stops counting as an obligation when banking partners are matched.
+            The loan being moved here. Its EMI stops counting as an existing EMI when banking partners are matched.
           </Typography>
           <TextField
             size="small"
@@ -122,17 +122,17 @@ export function VariantFields({
               ? 'Choose the customer first.'
               : err('topUpOfApplicationId')
                 ? candidates.isSuccess && parents.length === 0
-                  ? 'This customer has no disbursed loan to top up. Choose Fresh loan or Balance transfer.'
+                  ? 'This customer has no paid-out loan to top up. Choose Fresh loan or Balance transfer.'
                   : err('topUpOfApplicationId')
                 : candidates.isSuccess && parents.length === 0
-                  ? 'This customer has no disbursed loan to top up.'
+                  ? 'This customer has no paid-out loan to top up.'
                   : undefined
           }
           SelectProps={{ SelectDisplayProps: { 'data-testid': 'applications.variant.parent' } as never }}
         >
           {parents.map((p) => (
             <MenuItem key={p.id} value={p.id} data-testid={`applications.variant.parent.${p.id}`}>
-              {`${p.productCategory} · ${inr(p.requestedAmount.amount)} · ${p.status === 'DISBURSED' ? 'Disbursed' : 'Partly disbursed'} · ${p.id}`}
+              {`${p.productCategory} · ${inr(p.requestedAmount.amount)} · ${p.status === 'DISBURSED' ? 'Paid out' : 'Partly paid out'} · ${p.id}`}
             </MenuItem>
           ))}
         </TextField>

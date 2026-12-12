@@ -446,8 +446,8 @@ export function VerificationDetailPage() {
 
       {/* Linked Document Checklist Review Section */}
       <AppCard
-        title="Document Checklist & Attestation Items"
-        subtitle="Review and attest uploaded borrower documents against verification checklist"
+        title="Document checklist"
+        subtitle="Check uploaded borrower documents against the checklist"
         divider
       >
         {checklistQuery.isLoading ? (
@@ -535,7 +535,7 @@ export function VerificationDetailPage() {
                       }}
                       data-testid={`verification.attest.${item.id}`}
                     >
-                      Attest / Review
+                      Check / Review
                     </AppButton>
                   </Can>
                 </Stack>
@@ -566,8 +566,8 @@ export function VerificationDetailPage() {
               >
                 <MenuItem value="POSITIVE">Positive (Verified & Approved)</MenuItem>
                 <MenuItem value="NEGATIVE">Negative (Verification Failed)</MenuItem>
-                <MenuItem value="REFER_TO_CREDIT">Refer to Credit Underwriting</MenuItem>
-                <MenuItem value="WAIVED">Waived (Discretionary Waiver)</MenuItem>
+                <MenuItem value="REFER_TO_CREDIT">Refer to credit officer</MenuItem>
+                <MenuItem value="WAIVED">Not needed (manager’s choice)</MenuItem>
               </Select>
             </FormControl>
 
@@ -681,7 +681,7 @@ export function VerificationDetailPage() {
 
       {/* Attest Checklist Item Dialog */}
       <Dialog open={attestOpen} onClose={() => setAttestOpen(false)} maxWidth="sm" fullWidth>
-        <DialogTitle>Attest Checklist Document</DialogTitle>
+        <DialogTitle>Confirm checklist document</DialogTitle>
         <DialogContent dividers>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: 1 }}>
             <Typography variant="body2">
@@ -698,7 +698,7 @@ export function VerificationDetailPage() {
               >
                 <MenuItem value="ACCEPTED">ACCEPTED (Document Clear & Valid)</MenuItem>
                 <MenuItem value="REJECTED">REJECTED (Defect / Discrepancy)</MenuItem>
-                <MenuItem value="WAIVED">WAIVED (Waived under Approval)</MenuItem>
+                <MenuItem value="WAIVED">NOT NEEDED (approved)</MenuItem>
               </Select>
             </FormControl>
 
@@ -732,7 +732,7 @@ export function VerificationDetailPage() {
             )}
 
             <TextField
-              label="Attestation Note"
+              label="Checker’s note"
               placeholder="Optional notes or remarks regarding document validity..."
               value={attestationNote}
               onChange={(e) => setAttestationNote(e.target.value)}
@@ -748,7 +748,7 @@ export function VerificationDetailPage() {
             Cancel
           </Button>
           <Button variant="contained" onClick={handleAttestSubmit} disabled={submitting}>
-            Submit Attestation
+            Submit check
           </Button>
         </DialogActions>
       </Dialog>
@@ -863,7 +863,7 @@ export function VerificationDetailPage() {
             disabled={isFinalized}
             data-testid="verification.view.proceed-to-attest"
           >
-            Proceed to Attest
+            Continue to confirm
           </Button>
         </DialogActions>
       </Dialog>

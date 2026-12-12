@@ -130,7 +130,7 @@ export function LenderListPage() {
     if (!selectedLender) return;
     const needsReason = targetStatus !== 'ACTIVE';
     if (needsReason && statusReason.trim().length < 3) {
-      setStatusError('Give a reason of at least 3 characters to pause or terminate a banking partner.');
+      setStatusError('Give a reason of at least 3 characters to pause or end a banking partner.');
       return;
     }
     try {
@@ -224,7 +224,7 @@ export function LenderListPage() {
                   <MenuItem value="">All Statuses</MenuItem>
                   <MenuItem value="ACTIVE">Active</MenuItem>
                   <MenuItem value="PAUSED">Paused</MenuItem>
-                  <MenuItem value="TERMINATED">Terminated</MenuItem>
+                  <MenuItem value="TERMINATED">Ended</MenuItem>
                 </Select>
               </FormControl>
             </Grid>
@@ -380,8 +380,7 @@ export function LenderListPage() {
             <strong>{targetStatus}</strong>?
             {targetStatus === 'PAUSED' && (
               <Typography variant="body2" color="warning.main" sx={{ mt: 1 }}>
-                Warning: When a banking partner is PAUSED, loan origination gates block case creation with 422
-                LENDER_PAUSED.
+                Warning: when a banking partner is paused, no new cases can be sent to it.
               </Typography>
             )}
           </DialogContentText>
@@ -393,7 +392,7 @@ export function LenderListPage() {
               multiline
               minRows={2}
               label="Reason"
-              placeholder="Why is this banking partner being paused or terminated?"
+              placeholder="Why is this banking partner being paused or ended?"
               value={statusReason}
               onChange={(e) => setStatusReason(e.target.value)}
               inputProps={{ maxLength: 200, 'data-testid': 'lenders.status.reason' }}

@@ -53,7 +53,7 @@ export function VerifierDashboard() {
     { key: 'pending', label: 'Pending Review', count: pendingCount, color: '#f59e0b', to: '/verifications' },
     {
       key: 'verified',
-      label: 'Verified & Attested',
+      label: 'Verified',
       count: verifiedCount,
       color: '#16A34A',
       to: '/verifications',
@@ -123,7 +123,7 @@ export function VerifierDashboard() {
             />
           </Stack>
           <Typography variant="body2" color="text.secondary">
-            Perform KYC checks, document attestations, field verification, and fraud assessment.
+            Do KYC, document checks, field visits and fraud checks.
           </Typography>
         </Box>
         <Stack direction="row" spacing={1.5} alignItems="center" flexWrap="wrap">
@@ -150,7 +150,7 @@ export function VerifierDashboard() {
             title="Pending Verification"
             value={pendingCount}
             format="number"
-            subtitle="Awaiting review & attestation"
+            subtitle="Waiting for review"
             status="warning"
             isLoading={isLoading}
             isError={isError}
@@ -163,7 +163,7 @@ export function VerifierDashboard() {
             title="Verified & Completed"
             value={verifiedCount}
             format="number"
-            subtitle="Successfully attested"
+            subtitle="Confirmed"
             status="success"
             isLoading={isLoading}
             isError={isError}
@@ -186,7 +186,7 @@ export function VerifierDashboard() {
         </Grid>
         <Grid item xs={12} sm={6} md={3}>
           <KpiMetricCard
-            title="Attestation Pass Rate"
+            title="Documents passed"
             value={passRate}
             format="percent"
             subtitle="Verified / Total Completed"
@@ -213,7 +213,7 @@ export function VerifierDashboard() {
         <Grid item xs={12} lg={5}>
           <TaskWorkQueue
             title="Priority Verification Queue"
-            subtitle="Cases pending immediate underwriter attestation"
+            subtitle="Cases waiting for the credit officer to confirm"
             items={queueItems}
             isLoading={isLoading}
             viewAllTo="/verifications"

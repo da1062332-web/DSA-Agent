@@ -392,7 +392,7 @@ export function ReconciliationDashboardPage() {
     if (!bankPayoutId) {
       setFeedback({
         type: 'error',
-        message: 'Payout Request ID required for bank settlement reconciliation.',
+        message: 'Payout request ID is required to match it with the bank payment.',
       });
       return;
     }
@@ -406,7 +406,7 @@ export function ReconciliationDashboardPage() {
       });
       setFeedback({
         type: 'success',
-        message: `Payout ${res.payoutId} settled and transitioned to RECONCILED! Bank Ref: ${res.bankReference}.`,
+        message: `Payout ${res.payoutId} settled and transitioned to MATCHED! Bank Ref: ${res.bankReference}.`,
       });
       loadData();
     } catch (err) {
@@ -425,8 +425,8 @@ export function ReconciliationDashboardPage() {
   return (
     <Container maxWidth={false} disableGutters data-testid="rec.dashboard">
       <PageHeader
-        title="Reconciliation Management"
-        subtitle="Statement Ingestion, Commission Matching, Variance Resolution & Settlement"
+        title="Payment matching"
+        subtitle="Import statements, match commission, fix differences and pay"
         actions={
           <Stack direction="row" spacing={2}>
             <Can action="finance.reconcile">
@@ -437,7 +437,7 @@ export function ReconciliationDashboardPage() {
                 data-testid="rec.btn.import-modal"
                 sx={{ px: 3, fontWeight: 600, borderRadius: 2 }}
               >
-                + Ingest Banking Partner Statement
+                + Import Banking Partner Statement
               </Button>
             </Can>
             <Can action="finance.reconcile">
@@ -485,7 +485,7 @@ export function ReconciliationDashboardPage() {
           value={totalStatements}
           format="number"
           status="primary"
-          subtext="Ingested with SHA-256 integrity"
+          subtext="Imported and checked"
         />
         <StatCard
           title="Open Exceptions"
@@ -526,7 +526,7 @@ export function ReconciliationDashboardPage() {
           <Tab label="Exceptions Workbench" data-testid="rec.tab.exceptions" />
           <Tab label="Adjustments & SOD-07" data-testid="rec.tab.adjustments" />
           <Tab label="Disputes & Holds" data-testid="rec.tab.disputes" />
-          <Tab label="Bank Settlement" data-testid="rec.tab.settlement" />
+          <Tab label="Bank payment" data-testid="rec.tab.settlement" />
         </Tabs>
 
         {/* Tab 0: Lender Statements */}
@@ -549,7 +549,7 @@ export function ReconciliationDashboardPage() {
               dataTestId="rec.table.statements"
               data={statements}
               keyExtractor={(stmt) => stmt.id}
-              emptyMessage='No banking partner commission statements imported yet. Click "+ Ingest Banking Partner Statement" to import.'
+              emptyMessage='No banking partner commission statements imported yet. Click "+ Import Banking Partner Statement" to import.'
               columns={[
                 {
                   id: 'lender',
@@ -571,7 +571,7 @@ export function ReconciliationDashboardPage() {
                 { id: 'lines', header: 'Lines', render: (stmt) => stmt.totals?.lineCount ?? 0 },
                 {
                   id: 'disbursed',
-                  header: 'Disbursed Total (₹)',
+                  header: 'Total paid out (₹)',
                   render: (stmt) => `₹${stmt.totals?.totalDisbursed?.toLocaleString() ?? 0}`,
                 },
                 {
@@ -640,10 +640,10 @@ export function ReconciliationDashboardPage() {
           <Box sx={{ p: 3 }}>
             <Alert severity="info" sx={{ mb: 3 }}>
               <strong>Active Match Protection:</strong> Only one active match is permitted per statement line.
-              Deterministic reconciliation matching runs through rules evaluation with audit trails.
+              Payments are matched by fixed rules, and each match is recorded.
             </Alert>
             <Typography variant="h6" fontWeight={600} sx={{ mb: 2 }}>
-              Reconciliation Matches ({matches.length})
+              Matched payments ({matches.length})
             </Typography>
             <DataTable<ReconciliationMatch>
               dataTestId="rec.table.matches"
@@ -680,12 +680,12 @@ export function ReconciliationDashboardPage() {
         {activeTab === 2 && (
           <Box sx={{ p: 3 }}>
             <Typography variant="h6" fontWeight={600} sx={{ mb: 2 }}>
-              Reconciliation Exceptions ({exceptions.length})
+              Unmatched items ({exceptions.length})
             </Typography>
             <DataTable<ReconciliationException>
               dataTestId="rec.table.exceptions"
               data={exceptions}
-              emptyMessage="No reconciliation exceptions found. All processed lines match within 0 variance."
+              emptyMessage="No unmatched items. All lines match."
               columns={[
                 {
                   id: 'classification',
@@ -993,12 +993,10 @@ export function ReconciliationDashboardPage() {
               <Grid item xs={12} md={8}>
                 <Card sx={{ borderRadius: 3, p: 3, boxShadow: '0 4px 20px rgba(0,0,0,0.06)' }}>
                   <Typography variant="h6" fontWeight={700} sx={{ mb: 1, color: 'primary.main' }}>
-                    Payout Bank Settlement Reconciliation
+                    Match payouts with bank payments
                   </Typography>
                   <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-                    Reconciles recorded connector payout requests against imported bank settlement records.
-                    Verifies bank UTR references and settlement amounts, transitioning payout status to
-                    RECONCILED.
+                    Checks connector payout requests against the bank’s payment records, then marks them as matched.
                   </Typography>
                   <Stack spacing={3}>
                     <TextField
@@ -1039,7 +1037,7 @@ export function ReconciliationDashboardPage() {
                       </Grid>
                       <Grid item xs={6}>
                         <TextField
-                          label="Settlement Date"
+                          label="Payment date"
                           type="date"
                           value={bankDate}
                           onChange={(e) => setBankDate(e.target.value)}
@@ -1059,7 +1057,7 @@ export function ReconciliationDashboardPage() {
                       data-testid="rec.btn.settle-payout"
                       sx={{ py: 1.5, fontWeight: 700, borderRadius: 2 }}
                     >
-                      {loading ? <CircularProgress size={24} /> : 'Reconcile Payout with Bank Statement'}
+                      {loading ? <CircularProgress size={24} /> : 'Match Payout with Bank Statement'}
                     </Button>
                   </Stack>
                 </Card>
@@ -1071,7 +1069,7 @@ export function ReconciliationDashboardPage() {
 
       {/* MODAL 1: Ingest Lender Statement */}
       <Dialog open={importDialogOpen} onClose={() => setImportDialogOpen(false)} maxWidth="md" fullWidth>
-        <DialogTitle fontWeight={700}>Automated Bank Statement Ingestion Engine</DialogTitle>
+        <DialogTitle fontWeight={700}>Bank statement import</DialogTitle>
         <DialogContent dividers>
           <Stack spacing={2.5}>
             <Alert severity="info">
@@ -1177,14 +1175,14 @@ export function ReconciliationDashboardPage() {
             disabled={loading || !canReconcile}
             data-testid="rec.btn.auto-ingest"
           >
-            {loading ? <CircularProgress size={24} /> : `Run Automated ${importFormat} Ingestion`}
+            {loading ? <CircularProgress size={24} /> : `Run Automated ${importFormat} Import`}
           </Button>
         </DialogActions>
       </Dialog>
 
       {/* MODAL 2: Resolve Exception */}
       <Dialog open={resolveDialogOpen} onClose={() => setResolveDialogOpen(false)} maxWidth="sm" fullWidth>
-        <DialogTitle fontWeight={700}>Resolve Reconciliation Exception</DialogTitle>
+        <DialogTitle fontWeight={700}>Resolve unmatched item</DialogTitle>
         <DialogContent dividers>
           <Stack spacing={2.5}>
             <Typography variant="body2" color="text.secondary">
@@ -1253,9 +1251,9 @@ export function ReconciliationDashboardPage() {
                 onChange={(e) => setAdjType(e.target.value as any)}
               >
                 <MenuItem value="CORRECTION">CORRECTION (Calculation Rectification)</MenuItem>
-                <MenuItem value="CLAWBACK">CLAWBACK (Pre-settlement Cancellation)</MenuItem>
-                <MenuItem value="WRITE_OFF">WRITE_OFF (Unrecoverable Remittance)</MenuItem>
-                <MenuItem value="TAX">TAX (TDS Reconciliation Difference)</MenuItem>
+                <MenuItem value="CLAWBACK">TAKE-BACK (cancelled before payment)</MenuItem>
+                <MenuItem value="WRITE_OFF">WRITE_OFF (money that cannot be recovered)</MenuItem>
+                <MenuItem value="TAX">TAX (TDS difference)</MenuItem>
               </Select>
             </FormControl>
             <TextField

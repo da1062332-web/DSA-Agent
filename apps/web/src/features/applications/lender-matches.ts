@@ -10,17 +10,17 @@ import type {
 
 export const REASON_TEXT: Record<LenderMatchReason, string> = {
   POLICY_NOT_EFFECTIVE: 'Policy not in force today',
-  BUREAU_SCORE_BELOW_MIN: 'Bureau score below the minimum',
+  BUREAU_SCORE_BELOW_MIN: 'Credit score below the minimum',
   AGE_BELOW_MIN: 'Below the minimum age',
   AGE_AT_MATURITY_ABOVE_MAX: 'Over the age limit at maturity',
   INCOME_BELOW_MIN: 'Income below the minimum',
   PINCODE_NOT_SERVICEABLE: 'Pincode not serviced',
-  CONSTITUTION_NOT_ALLOWED: 'Constitution not accepted',
+  CONSTITUTION_NOT_ALLOWED: 'Business type not accepted',
   EMPLOYMENT_NOT_ALLOWED: 'Applicant type not accepted',
-  VINTAGE_BELOW_MIN: 'Vintage below the minimum',
+  VINTAGE_BELOW_MIN: 'Too few months in business or job',
   AMOUNT_BELOW_PRODUCT_MIN: 'Amount below the product minimum',
   TENURE_OUT_OF_RANGE: 'Tenure outside the product range',
-  FOIR_EXCEEDED: 'Existing EMIs already use the FOIR limit',
+  FOIR_EXCEEDED: 'Existing EMIs already use up the EMI limit',
   ELIGIBLE_AMOUNT_BELOW_PRODUCT_MIN: 'Eligible amount below the product minimum',
 };
 
@@ -31,18 +31,18 @@ export const FIELD_TEXT: Record<LenderMatchField, string> = {
   monthlyObligations: 'Existing EMIs',
   ageYears: 'Age',
   pincode: 'Pincode',
-  bureauScore: 'Bureau score',
-  collateralValue: 'Collateral value',
+  bureauScore: 'Credit score',
+  collateralValue: 'Pledged asset value',
   employmentType: 'Applicant type',
-  constitution: 'Constitution',
-  vintageMonths: 'Vintage',
+  constitution: 'Business type',
+  vintageMonths: 'Months in business or job',
 };
 
 export const LIMIT_TEXT = {
   REQUESTED: 'the amount asked for',
   PRODUCT_MAX: 'the product maximum',
-  FOIR: 'the FOIR cap',
-  LTV: 'the LTV cap',
+  FOIR: 'the EMI limit',
+  LTV: 'the property value limit',
 } as const;
 
 /** The inputs form: every value as typed text. */

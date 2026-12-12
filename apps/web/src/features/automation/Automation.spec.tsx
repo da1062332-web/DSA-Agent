@@ -23,7 +23,7 @@ describe('Module 24 — Workflow Automation (MOD-WFA) UI Component Suite', () =>
     expect(html).toContain('Workflow Automation Engine');
     expect(html).toContain('Automation Rules');
     expect(html).toContain('Execution Logs');
-    expect(html).toContain('Dead Letter Queue');
+    expect(html).toContain('Failed messages');
     expect(html).toContain('New Automation Rule');
   });
 

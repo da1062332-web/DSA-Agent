@@ -77,7 +77,7 @@ function assertEditable(app: Row): void {
   if (!COLLATERAL_EDITABLE_STATUSES.includes(app.status as ApplicationStatus)) {
     throw AppError.of(
       'INVALID_STATE',
-      `Collateral cannot change when the application is ${String(app.status)}.`,
+      `Pledged asset cannot change when the application is ${String(app.status)}.`,
     );
   }
 }
@@ -97,7 +97,7 @@ async function loadCollateralForUpdate(tx: Tx, applicationId: string, collateral
      where application_id = ${applicationId} and id = ${collateralId} and removed_at is null
      for update`.execute(tx);
   const row = r.rows[0];
-  if (!row) throw AppError.of('NOT_FOUND', 'Collateral not found.');
+  if (!row) throw AppError.of('NOT_FOUND', 'Pledged asset not found.');
   return row;
 }
 
@@ -165,7 +165,7 @@ export function registerCollateralRoutes(router: Router, deps: ApiDeps): void {
           if ((live.rows[0]?.n ?? 0) >= MAX_COLLATERAL_PER_APPLICATION) {
             throw AppError.of(
               'VALIDATION_ERROR',
-              `An application can hold at most ${MAX_COLLATERAL_PER_APPLICATION} collateral items.`,
+              `An application can hold at most ${MAX_COLLATERAL_PER_APPLICATION} pledged assets.`,
               [{ field: 'propertyType', issue: 'LIMIT_REACHED' }],
             );
           }

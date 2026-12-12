@@ -82,8 +82,8 @@ export const OUTCOME_TEXT: Record<InboundLenderEmail['outcome'], string> = {
   AMBIGUOUS_STATUS: 'Words for more than one status found',
   NO_CASE: 'No case of this banking partner carries the reference',
   NOT_AUTOMATIC: "The banking partner's rule asks for review",
-  SENDER_NOT_VERIFIED: "The sender could not be verified (no DKIM pass for the banking partner's domain)",
-  STATUS_NEEDS_REVIEW: 'A sanction or rejection is always reviewed by a person',
+  SENDER_NOT_VERIFIED: "We could not confirm this e-mail really came from the banking partner",
+  STATUS_NEEDS_REVIEW: 'An approval or rejection is always reviewed by a person',
   ALREADY_IN_STATUS: 'The case is already in this status',
   TRANSITION_REFUSED: 'The case cannot move to this status from where it is',
   APPLY_FAILED: 'The case could not be moved',
@@ -102,6 +102,6 @@ export const DECLINE_REASON_TEXT: Record<DeclineReasonCode, string> = {
 export const STATUS_TEXT: Record<LenderEmailStatus, string> = {
   UNDER_PROCESSING: 'Under processing (logged in)',
   QUERY_RAISED: 'Query raised',
-  SANCTIONED: 'Sanctioned',
+  SANCTIONED: 'Approved',
   REJECTED: 'Rejected',
 };

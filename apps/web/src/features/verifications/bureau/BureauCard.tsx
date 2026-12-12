@@ -262,7 +262,7 @@ function BureauCardBody({
           <TextField
             select
             size="small"
-            label="Bureau"
+            label="Credit bureau"
             value={bureau}
             onChange={(e) => setBureau(e.target.value as CreditBureau)}
             sx={{ minWidth: 160 }}

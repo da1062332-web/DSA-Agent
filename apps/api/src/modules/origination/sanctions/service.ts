@@ -149,7 +149,7 @@ export class SanctionService {
       if (!eligibleStatuses.includes(lenderCase.status)) {
         throw AppError.of(
           'INVALID_CASE_STATUS',
-          `Banking partner case in status ${lenderCase.status} is not eligible for sanction recording`,
+          `Banking partner case in status ${lenderCase.status} is not eligible for approval recording`,
         );
       }
 
@@ -248,7 +248,7 @@ export class SanctionService {
     return this.txRunner.withTenantTx(ctx, async (tx: Tx) => {
       const sanction = await this.repo.findSanctionById(tx, tenantId, id);
       if (!sanction) {
-        throw AppError.of('NOT_FOUND', `Sanction ${id} not found`);
+        throw AppError.of('NOT_FOUND', `Approval ${id} not found`);
       }
       return toSanctionDto(sanction);
     });
@@ -302,13 +302,13 @@ export class SanctionService {
     return this.txRunner.withTenantTx(ctx, async (tx: Tx) => {
       const sanction = await this.repo.findSanctionById(tx, tenantId, sanctionId);
       if (!sanction) {
-        throw AppError.of('NOT_FOUND', `Sanction ${sanctionId} not found`);
+        throw AppError.of('NOT_FOUND', `Approval ${sanctionId} not found`);
       }
 
       if (sanction.status !== 'ACTIVE') {
         throw AppError.of(
           'INVALID_STATE',
-          `Cannot cancel sanction in status ${sanction.status}; only ACTIVE sanctions can be cancelled`,
+          `Cannot cancel approval in status ${sanction.status}; only ACTIVE loan approvals can be cancelled`,
         );
       }
 
@@ -376,7 +376,7 @@ export class SanctionService {
         if (stored.requestHash !== requestHash) {
           throw AppError.of(
             'IDEMPOTENCY_KEY_REUSED',
-            'This Idempotency-Key was already used for a different tranche request.',
+            'This Idempotency-Key was already used for a different payout request.',
           );
         }
         const body = stored.responseBody as {
@@ -424,19 +424,19 @@ export class SanctionService {
     {
       const sanction = await this.repo.findSanctionById(tx, tenantId, sanctionId);
       if (!sanction) {
-        throw AppError.of('NOT_FOUND', `Sanction ${sanctionId} not found`);
+        throw AppError.of('NOT_FOUND', `Approval ${sanctionId} not found`);
       }
 
       if (sanction.status !== 'ACTIVE') {
         throw AppError.of(
           'INACTIVE_SANCTION',
-          `Cannot disburse against sanction in status ${sanction.status}; only ACTIVE sanctions are eligible`,
+          `Cannot pay out against approval in status ${sanction.status}; only ACTIVE loan approvals are eligible`,
         );
       }
 
       const todayStr = new Date().toISOString().slice(0, 10);
       if (sanction.valid_until < todayStr) {
-        throw AppError.of('SANCTION_EXPIRED', 'Sanction validity has expired');
+        throw AppError.of('SANCTION_EXPIRED', 'Approval validity has expired');
       }
 
       // Remaining sanction limit calculation
@@ -451,7 +451,7 @@ export class SanctionService {
       if (req.amount > remainingBefore) {
         throw AppError.of(
           'EXCEEDS_SANCTION',
-          `Tranche amount (${req.amount}) exceeds remaining sanction limit (${remainingBefore.toFixed(2)})`,
+          `Payout amount (${req.amount}) exceeds remaining approval limit (${remainingBefore.toFixed(2)})`,
         );
       }
 
@@ -576,7 +576,7 @@ export class SanctionService {
     return this.txRunner.withTenantTx(ctx, async (tx: Tx) => {
       const tranche = await this.repo.findTrancheById(tx, tenantId, id);
       if (!tranche) {
-        throw AppError.of('NOT_FOUND', `Tranche ${id} not found`);
+        throw AppError.of('NOT_FOUND', `Payout ${id} not found`);
       }
       return toTrancheDto(tranche);
     });
@@ -588,7 +588,7 @@ export class SanctionService {
     return this.txRunner.withTenantTx(ctx, async (tx: Tx) => {
       const sanction = await this.repo.findSanctionById(tx, tenantId, sanctionId);
       if (!sanction) {
-        throw AppError.of('NOT_FOUND', `Sanction ${sanctionId} not found`);
+        throw AppError.of('NOT_FOUND', `Approval ${sanctionId} not found`);
       }
       const list = await this.repo.listTranchesBySanction(tx, tenantId, sanctionId);
       return list.map(toTrancheDto);
@@ -606,13 +606,13 @@ export class SanctionService {
     return this.txRunner.withTenantTx(ctx, async (tx: Tx) => {
       const tranche = await this.repo.findTrancheById(tx, tenantId, trancheId);
       if (!tranche) {
-        throw AppError.of('NOT_FOUND', `Tranche ${trancheId} not found`);
+        throw AppError.of('NOT_FOUND', `Payout ${trancheId} not found`);
       }
 
       if (tranche.status !== 'RECORDED') {
         throw AppError.of(
           'INVALID_STATE',
-          `Cannot verify tranche in status ${tranche.status}; only RECORDED tranches can be verified or returned`,
+          `Cannot verify payout in status ${tranche.status}; only RECORDED payouts can be verified or returned`,
         );
       }
 
@@ -620,7 +620,7 @@ export class SanctionService {
       if (tranche.recorded_by === ctx.principal.id) {
         throw AppError.of(
           'SOD_VIOLATION',
-          'Segregation of duties violation: The user who recorded this tranche cannot verify it',
+          'Segregation of duties violation: The user who recorded this payout cannot verify it',
         );
       }
 
@@ -711,13 +711,13 @@ export class SanctionService {
     return this.txRunner.withTenantTx(ctx, async (tx: Tx) => {
       const tranche = await this.repo.findTrancheById(tx, tenantId, trancheId);
       if (!tranche) {
-        throw AppError.of('NOT_FOUND', `Tranche ${trancheId} not found`);
+        throw AppError.of('NOT_FOUND', `Payout ${trancheId} not found`);
       }
 
       if (tranche.status !== 'RECORDED') {
         throw AppError.of(
           'INVALID_STATE',
-          `Cannot approve exception for tranche in status ${tranche.status}; must be RECORDED`,
+          `Cannot approve exception for payout in status ${tranche.status}; must be RECORDED`,
         );
       }
 
@@ -754,13 +754,13 @@ export class SanctionService {
     return this.txRunner.withTenantTx(ctx, async (tx: Tx) => {
       const tranche = await this.repo.findTrancheById(tx, tenantId, trancheId);
       if (!tranche) {
-        throw AppError.of('NOT_FOUND', `Tranche ${trancheId} not found`);
+        throw AppError.of('NOT_FOUND', `Payout ${trancheId} not found`);
       }
 
       if (tranche.status !== 'RECORDED' && tranche.status !== 'VERIFIED') {
         throw AppError.of(
           'INVALID_STATE',
-          `Cannot void tranche in status ${tranche.status}; only RECORDED or VERIFIED tranches can be voided`,
+          `Cannot cancel payout in status ${tranche.status}; only RECORDED or VERIFIED payouts can be cancelled`,
         );
       }
 

@@ -62,7 +62,7 @@ export function CollateralCard({ app }: { app: Application }) {
   const add = useCommand<ReturnType<typeof toCollateralBody>, CollateralView>(
     () => ({ path: `/v1/applications/${app.id}/collateral`, method: 'POST' }),
     [listKey],
-    'Collateral added.',
+    'Pledged asset added.',
   );
   const edit = useCommand<ReturnType<typeof toCollateralBody>, CollateralView>(
     () => ({
@@ -71,7 +71,7 @@ export function CollateralCard({ app }: { app: Application }) {
       version: editing?.lockVersion ?? 0,
     }),
     [listKey],
-    'Collateral saved.',
+    'Pledged asset saved.',
   );
   const [removing, setRemoving] = useState<CollateralView | null>(null);
   const remove = useCommand<undefined, unknown>(
@@ -81,7 +81,7 @@ export function CollateralCard({ app }: { app: Application }) {
       version: removing?.lockVersion ?? 0,
     }),
     [listKey],
-    'Collateral removed.',
+    'Pledged asset removed.',
   );
 
   const pinCheck = usePincodeStatus(form.pincode);
@@ -117,7 +117,7 @@ export function CollateralCard({ app }: { app: Application }) {
     <Card sx={{ mb: 3 }} data-testid="application.collateral">
       <CardContent>
         <Typography variant="h6" gutterBottom>
-          Property collateral
+          Pledged property
         </Typography>
         <ErrorAlert error={items.error ?? add.error ?? edit.error ?? remove.error} />
         <Stack spacing={1} sx={{ mb: canEdit ? 2 : 0 }}>

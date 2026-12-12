@@ -16,7 +16,7 @@ export function HomePage() {
     },
     {
       title: 'Tasks Management',
-      desc: 'Track underwriting checklist items and follow-ups.',
+      desc: 'Track credit check checklist items and follow-ups.',
       to: '/tasks',
       badge: 'Tasks',
     },
@@ -24,7 +24,7 @@ export function HomePage() {
       title: 'Loan Applications',
       desc: 'Originate, review and submit NBFC loan files.',
       to: '/applications',
-      badge: 'Origination',
+      badge: 'Loans',
     },
     {
       title: 'Decision Rules',
@@ -46,7 +46,7 @@ export function HomePage() {
     },
     {
       title: 'Access Control',
-      desc: 'Configure tenant roles, permission policies, and RBAC matrix.',
+      desc: 'Set up roles and permissions.',
       to: '/roles',
       badge: 'Access Control',
     },
@@ -64,7 +64,7 @@ export function HomePage() {
     },
     {
       title: 'Connector Management',
-      desc: 'Onboarding, bank dual-control SOD, agreements, reattribution, and disputes.',
+      desc: 'Onboarding, bank approval, agreements, referral changes and disputes.',
       to: '/connectors',
       badge: 'Connectors',
     },
@@ -76,19 +76,19 @@ export function HomePage() {
     },
     {
       title: 'Payouts & Invoices',
-      desc: 'Partner payout runs, approvals, bank disbursement batches, and reconciliation.',
+      desc: 'Partner payout batches, approvals, bank payments and payment matching.',
       to: '/payouts',
       badge: 'Payouts',
     },
     {
-      title: 'Sanctions & Disbursals',
-      desc: 'Banking partner sanction letter parsing, condition tracking, and multi-tranche disbursals.',
+      title: 'Loan approvals and payouts',
+      desc: 'Banking partner approval letters, conditions and payouts in parts.',
       to: '/sanctions',
-      badge: 'Sanctions',
+      badge: 'Loan approvals',
     },
     {
       title: 'Reporting & Analytics',
-      desc: 'Standard report catalogue, operational KPIs, export jobs, and pipeline projections.',
+      desc: 'Standard reports, key numbers, exports and forecasts.',
       to: '/reports',
       badge: 'Reports',
     },
@@ -112,7 +112,7 @@ export function HomePage() {
     },
     {
       title: 'Tenant Configuration',
-      desc: 'Manage organization details, operational SLAs, and branch network.',
+      desc: 'Manage organization details, operational time limits, and branch network.',
       to: '/config',
       badge: 'Configuration',
     },

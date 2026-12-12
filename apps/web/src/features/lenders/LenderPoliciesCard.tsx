@@ -130,7 +130,7 @@ export function LenderPoliciesCard({ lenderId, lenderOpen }: { lenderId: string;
           { id: 'rate', header: 'Rate', render: (p) => rateBand(p.rateMinBps, p.rateMaxBps) },
           {
             id: 'foir',
-            header: 'FOIR cap',
+            header: 'EMI limit',
             render: (p) => (p.foirCapBps === null ? '—' : `${bpsToPercent(p.foirCapBps)}%`),
           },
           { id: 'score', header: 'Min score', render: (p) => p.minBureauScore ?? '—' },
@@ -392,10 +392,10 @@ function PolicyDialog({
             <FormLabel>Limits</FormLabel>
             <Grid container spacing={2} sx={{ mt: 0 }}>
               <Grid item xs={12} sm={4}>
-                {field('foirCap', 'FOIR cap (%)', 'EMIs as a share of income', 'text', { kind: 'percent' })}
+                {field('foirCap', 'Max EMI as % of income', 'EMIs as a share of income', 'text', { kind: 'percent' })}
               </Grid>
               <Grid item xs={12} sm={4}>
-                {field('ltvCap', 'LTV cap (%)', 'Secured loans: loan to collateral value', 'text', {
+                {field('ltvCap', 'Max loan as % of property value', 'Secured loans: loan as % of pledged asset value', 'text', {
                   kind: 'percent',
                 })}
               </Grid>
@@ -409,7 +409,7 @@ function PolicyDialog({
             <FormLabel>Applicant</FormLabel>
             <Grid container spacing={2} sx={{ mt: 0 }}>
               <Grid item xs={12} sm={3}>
-                {field('minBureauScore', 'Minimum bureau score', '300 to 900', 'text', {
+                {field('minBureauScore', 'Minimum credit score', '300 to 900', 'text', {
                   kind: 'integer',
                   limits: { max: 900 },
                 })}
@@ -424,7 +424,7 @@ function PolicyDialog({
                 })}
               </Grid>
               <Grid item xs={12} sm={3}>
-                {field('minVintageMonths', 'Minimum vintage (months)', 'Business or job vintage', 'text', {
+                {field('minVintageMonths', 'Minimum months in business or job', 'Time in business or job', 'text', {
                   kind: 'integer',
                   limits: { max: 1200 },
                 })}
@@ -441,7 +441,7 @@ function PolicyDialog({
               <Grid item xs={12} sm={6}>
                 {field(
                   'allowedConstitutions',
-                  'Allowed constitutions',
+                  'Allowed business types',
                   'Such as PROPRIETORSHIP, PVT_LTD. Empty allows all.',
                   'text',
                   { kind: 'codeList' },

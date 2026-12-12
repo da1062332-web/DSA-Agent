@@ -18,5 +18,5 @@ export const GRANT_STATUS_LABELS: Record<SupportAccessGrant['status'], string> =
   APPROVED: 'Approved',
   DENIED: 'Denied',
   EXPIRED: 'Window ended',
-  REVOKED: 'Revoked',
+  REVOKED: 'Cancelled',
 };

@@ -1,3 +1,4 @@
+import { statusTag } from '../status-words';
 import React from 'react';
 import { Box, Chip } from '@mui/material';
 
@@ -135,7 +136,7 @@ export function StatusBadge({
       : resolveStatusCategory(status || label)
   ) as CanonicalStatusCategory;
 
-  const displayLabel = label ?? (status ? status.replace(/_/g, ' ') : '');
+  const displayLabel = label ?? (status ? statusTag(status).replace(/_/g, ' ') : '');
   const colors = PALETTE[category] ?? PALETTE.neutral;
 
   let sxProps: any = {

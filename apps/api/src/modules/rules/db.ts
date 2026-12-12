@@ -643,7 +643,7 @@ export async function updateRuleSetVersion(
   if (current.status !== 'DRAFT') {
     throw AppError.of(
       'INVALID_STATE',
-      `Rule set version '${versionId}' is in status '${current.status}' and is immutable. Only DRAFT versions can be edited.`,
+      `Rule set version '${versionId}' is in status '${current.status}' and can no longer be changed. Only DRAFT versions can be edited.`,
     );
   }
 
@@ -1133,7 +1133,7 @@ export async function reviewVersion(
   if (input.action === 'APPROVE' && version.editors.includes(actor)) {
     throw AppError.of(
       'SOD_VIOLATION',
-      'SOD-01 Maker-checker violation: Authors and editors are prohibited from approving their own rule version.',
+      'SOD-01 two-person rule: Authors and editors are prohibited from approving their own rule version.',
     );
   }
 
