@@ -168,7 +168,7 @@ export function TaskCreateDialog({
     if (!title.trim()) return setError('Enter a title.');
     if (!linkedId.trim()) return setError('Enter the record the task is about.');
     if (!branch) return setError('Choose a branch.');
-    if (!dueLocal && !slaClass) return setError('Choose when the task is due, or an SLA class.');
+    if (!dueLocal && !slaClass) return setError('Choose when the task is due, or a time limit type.');
     setError(null);
     create.mutate({
       type,
@@ -269,10 +269,10 @@ export function TaskCreateDialog({
               <TextField
                 select
                 fullWidth
-                label="SLA class"
+                label="Time limit type"
                 value={slaClass}
                 onChange={(e) => setSlaClass(e.target.value)}
-                helperText="Optional. Clear the due time to let the SLA set it."
+                helperText="Optional. Clear the due time to let the time limit set it."
                 inputProps={{ 'data-testid': 'tasks.create.slaClass' }}
               >
                 <MenuItem value="">None</MenuItem>

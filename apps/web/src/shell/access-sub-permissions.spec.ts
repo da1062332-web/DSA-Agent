@@ -31,8 +31,8 @@ describe('a sub-permission opens exactly its own screen', () => {
   // [sub-permission, the screen it opens, a coarse code that opened it before the split]
   const CASES: [string, string, string | null][] = [
     ['lender_case.read', 'Banking partner cases', 'lender_case.submit'],
-    ['sanction.read', 'Sanction and disbursement', 'sanction.record'],
-    ['disbursement.read', 'Sanction and disbursement', 'disbursement.verify'],
+    ['sanction.read', 'Loan approvals and payouts', 'sanction.record'],
+    ['disbursement.read', 'Loan approvals and payouts', 'disbursement.verify'],
     ['org.manage', 'Organisation', 'config.manage'],
     ['team.manage', 'Teams', 'user.manage'],
     ['settings.manage', 'Configuration', 'config.manage'],
@@ -40,11 +40,11 @@ describe('a sub-permission opens exactly its own screen', () => {
     ['user.read', 'Users', 'user.manage'],
     ['role.read', 'Access control', 'role.manage'],
     ['activity.read', 'Activity', 'activity.create'],
-    ['complaint.read', 'Grievances', 'complaint.manage'],
+    ['complaint.read', 'Complaints', 'complaint.manage'],
     ['attendance.read', 'Workforce', 'attendance.manage'],
     ['commission.view', 'Commission', 'finance.view'],
     ['payout.view', 'Payouts', 'finance.view'],
-    ['reconciliation.view', 'Reconciliation', 'finance.view'],
+    ['reconciliation.view', 'Payment matching', 'finance.view'],
     ['invoice.view', 'Invoices', 'finance.view'],
     ['performance.read', 'Performance Dashboard', null],
     ['target.read', 'Targets', 'target.manage'],
@@ -76,7 +76,7 @@ describe('a sub-permission opens exactly its own screen', () => {
     expect(leads).not.toContain('Activity');
 
     const reports = labelsFor(['report.read']);
-    expect(reports).toContain('Reports & Catalogue');
+    expect(reports).toContain('Reports');
     for (const gone of ['Performance Dashboard', 'Leaderboard', 'Targets'])
       expect(reports, gone).not.toContain(gone);
 
@@ -87,12 +87,12 @@ describe('a sub-permission opens exactly its own screen', () => {
 
   it('TEST-SUBPERM-01 a sub-permission opens its screen and not a sibling screen that used to share its parent', () => {
     // finance.view opened all four finance screens; each sub-permission opens one.
-    const finance = ['Commission', 'Payouts', 'Invoices', 'Reconciliation'];
+    const finance = ['Commission', 'Payouts', 'Invoices', 'Payment matching'];
     for (const [sub, screen] of [
       ['commission.view', 'Commission'],
       ['payout.view', 'Payouts'],
       ['invoice.view', 'Invoices'],
-      ['reconciliation.view', 'Reconciliation'],
+      ['reconciliation.view', 'Payment matching'],
     ] as const) {
       const shown = labelsFor([sub]);
       expect(shown, sub).toContain(screen);
@@ -103,12 +103,12 @@ describe('a sub-permission opens exactly its own screen', () => {
     const performance = labelsFor(['performance.read']);
     expect(performance).toEqual(expect.arrayContaining(['Performance Dashboard', 'Leaderboard']));
     expect(performance).not.toContain('Targets');
-    expect(performance).not.toContain('Reports & Catalogue');
+    expect(performance).not.toContain('Reports');
   });
 });
 
 describe('roles after the role matrix is applied (Notion Roles §6)', () => {
-  it('TEST-SUBPERM-02 a Commission Approver sees Commission, Payouts and Approvals, not Ledger, Invoices or Reconciliation', () => {
+  it('TEST-SUBPERM-02 a Commission Approver sees Commission, Payouts and Approvals, not Record, Invoices or Payment matching', () => {
     const shown = labelsFor([
       'commission.view',
       'payout.view',
@@ -118,7 +118,7 @@ describe('roles after the role matrix is applied (Notion Roles §6)', () => {
       'adjustment.approve',
     ]);
     expect(shown).toEqual(expect.arrayContaining(['Commission', 'Payouts', 'Approvals']));
-    for (const hidden of ['Invoices', 'Reconciliation', 'Leads', 'Applications', 'Banking partner cases'])
+    for (const hidden of ['Invoices', 'Payment matching', 'Leads', 'Applications', 'Banking partner cases'])
       expect(shown, hidden).not.toContain(hidden);
   });
 
@@ -132,7 +132,7 @@ describe('roles after the role matrix is applied (Notion Roles §6)', () => {
       'finance.reconcile',
       'invoice.manage',
     ]);
-    expect(shown).toEqual(expect.arrayContaining(['Commission', 'Payouts', 'Reconciliation', 'Invoices']));
+    expect(shown).toEqual(expect.arrayContaining(['Commission', 'Payouts', 'Payment matching', 'Invoices']));
     for (const hidden of [
       'Leads',
       'Applications',
@@ -203,7 +203,7 @@ describe('roles after the role matrix is applied (Notion Roles §6)', () => {
       expect(shown, hidden).not.toContain(hidden);
   });
 
-  it('TEST-SUBPERM-02 a Loan Operations user sees banking partner cases, sanctions and documents, and no finance screen', () => {
+  it('TEST-SUBPERM-02 a Loan Operations user sees banking partner cases, loan approvals and documents, and no finance screen', () => {
     const shown = labelsFor([
       'application.read',
       'application.review',
@@ -218,9 +218,9 @@ describe('roles after the role matrix is applied (Notion Roles §6)', () => {
       'document.waive',
     ]);
     expect(shown).toEqual(
-      expect.arrayContaining(['Applications', 'Banking partner cases', 'Sanction and disbursement', 'Documents']),
+      expect.arrayContaining(['Applications', 'Banking partner cases', 'Loan approvals and payouts', 'Documents']),
     );
-    for (const hidden of ['Commission', 'Payouts', 'Invoices', 'Reconciliation', 'Privacy and consent'])
+    for (const hidden of ['Commission', 'Payouts', 'Invoices', 'Payment matching', 'Privacy and consent'])
       expect(shown, hidden).not.toContain(hidden);
   });
 
@@ -232,7 +232,7 @@ describe('roles after the role matrix is applied (Notion Roles §6)', () => {
       'customer.read',
       'complaint.read',
     ]);
-    expect(shown).toEqual(expect.arrayContaining(['Audit', 'Privacy and consent', 'Grievances']));
+    expect(shown).toEqual(expect.arrayContaining(['Audit', 'Privacy and consent', 'Complaints']));
     for (const hidden of ['Banking partner cases', 'Commission', 'Documents', 'Applications'])
       expect(shown, hidden).not.toContain(hidden);
   });
@@ -309,7 +309,7 @@ describe('the rules use only real permission codes', () => {
     ...(rule.allOf ?? []),
   ];
 
-  it('TEST-SUBPERM-06 every code in the sidebar and route rules is in the permission catalogue', () => {
+  it('TEST-SUBPERM-06 every code in the sidebar and route rules is in the permission list', () => {
     const unknown = [
       ...NAV_GROUPS.flatMap((g) => g.items).flatMap(named),
       ...EXTRA_ROUTE_RULES.flatMap(named),
@@ -317,7 +317,7 @@ describe('the rules use only real permission codes', () => {
     expect([...new Set(unknown)]).toEqual([]);
   });
 
-  it('TEST-SUBPERM-06 every code an action rule names is in the permission catalogue (lead.convert and user.read were not)', () => {
+  it('TEST-SUBPERM-06 every code an action rule names is in the permission list (lead.convert and user.read were not)', () => {
     const unknown = Object.values(ACTION_RULES)
       .flat()
       .filter((c) => !catalogue.has(c));

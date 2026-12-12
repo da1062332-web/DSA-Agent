@@ -1220,7 +1220,7 @@ describe('Module 30 Part B: Payouts (MOD-PAY)', () => {
         currency: 'INR',
         customRate: 0.015,
       }),
-    ).rejects.toThrowError(/already exists for tranche/i);
+    ).rejects.toThrowError(/already exists for payout/i);
   });
 
   it('TC-PAY-013 Concurrent race conditions: Promise.all parallel payout requests for same payable', async () => {

@@ -621,7 +621,7 @@ export function ConnectorPortalPage() {
                 required
                 fullWidth
                 type="number"
-                label="Indicative Loan Amount (INR)"
+                label="Estimated Loan Amount (INR)"
                 value={refAmount}
                 onChange={(e) => setRefAmount(e.target.value)}
                 inputProps={{ min: 10000 }}
@@ -645,7 +645,7 @@ export function ConnectorPortalPage() {
         <DialogTitle sx={{ fontWeight: 700 }}>Request Commission Payout</DialogTitle>
         <DialogContent>
           <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-            Choose the eligible statement lines to include. The request undergoes dual-control verification
+            Choose the eligible statement lines to include. The request undergoes two-person verification
             (SOD-03).
           </Typography>
           {eligibleLines.length === 0 ? (

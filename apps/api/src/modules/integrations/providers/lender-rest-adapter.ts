@@ -170,9 +170,9 @@ export class LenderRestAdapter implements BaseAdapter<LenderRestConfig> {
       statusCode,
     });
     if (endpointProblem(config?.apiEndpoint) !== null)
-      return result(false, 'The lender API endpoint is not configured.', 422);
+      return result(false, 'The banking partner API endpoint is not configured.', 422);
     if (!credentials.apiKey)
-      return result(false, 'The lender API key could not be read from the vault.', 401);
+      return result(false, 'The banking partner API key could not be read from the vault.', 401);
     try {
       const res = await this.fetchImpl(`${String(config.apiEndpoint).replace(/\/+$/, '')}/v1/health`, {
         method: 'GET',
@@ -181,8 +181,8 @@ export class LenderRestAdapter implements BaseAdapter<LenderRestConfig> {
         redirect: 'error',
       });
       return res.status >= 200 && res.status < 300
-        ? result(true, 'The lender API answers.', res.status)
-        : result(false, `The lender API answered HTTP ${res.status}.`, res.status);
+        ? result(true, 'The banking partner API answers.', res.status)
+        : result(false, `The banking partner API answered HTTP ${res.status}.`, res.status);
     } catch (err) {
       return result(false, networkFailure(err).message, 504);
     }
@@ -362,27 +362,27 @@ export class LenderRestAdapter implements BaseAdapter<LenderRestConfig> {
     fail: (f: Failure, data: LenderFailureData) => AdapterResult<TOutput>,
   ): AdapterResult<TOutput> {
     if (status === 401 || status === 403) {
-      return fail(httpFailure(status, 'The lender API'), {
+      return fail(httpFailure(status, 'The banking partner API'), {
         outcome: 'REFUSED',
         reason: 'AUTHORISATION_REJECTED',
       });
     }
     if (status === 429)
-      return fail(httpFailure(status, 'The lender API'), { outcome: 'REFUSED', reason: 'RATE_LIMITED' });
+      return fail(httpFailure(status, 'The banking partner API'), { outcome: 'REFUSED', reason: 'RATE_LIMITED' });
     if (status === 413) {
-      return fail(failure('VALIDATION_ERROR', 'The lender API says the package is too large.', status), {
+      return fail(failure('VALIDATION_ERROR', 'The banking partner API says the package is too large.', status), {
         outcome: 'REFUSED',
         reason: 'TOO_LARGE',
       });
     }
     if (status === 404) {
       return call === 'status'
-        ? fail(httpFailure(status, 'The lender API'), { outcome: 'NOT_FOUND', reason: null })
-        : fail(httpFailure(status, 'The lender API'), { outcome: 'REFUSED', reason: 'CONNECTION_UNUSABLE' });
+        ? fail(httpFailure(status, 'The banking partner API'), { outcome: 'NOT_FOUND', reason: null })
+        : fail(httpFailure(status, 'The banking partner API'), { outcome: 'REFUSED', reason: 'CONNECTION_UNUSABLE' });
     }
     if (status === 408 || status >= 500) {
-      return fail(httpFailure(status, 'The lender API'), { outcome: 'UNKNOWN', reason: null });
+      return fail(httpFailure(status, 'The banking partner API'), { outcome: 'UNKNOWN', reason: null });
     }
-    return fail(httpFailure(status, 'The lender API'), { outcome: 'REFUSED', reason: 'REJECTED_BY_LENDER' });
+    return fail(httpFailure(status, 'The banking partner API'), { outcome: 'REFUSED', reason: 'REJECTED_BY_LENDER' });
   }
 }

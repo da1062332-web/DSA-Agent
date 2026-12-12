@@ -81,7 +81,7 @@ export const INPUT_EDITABLE_STATUSES = ['DRAFT', 'DOCUMENTS_PENDING', 'UNDER_REV
 
 /** Shown with every result. A check never promises approval. */
 export const NO_PROMISE =
-  'This is a preliminary check against the approved rules. It does not approve a loan or promise a sanction; final approval rests with the banking partner.';
+  'This is a first check against the approved rules. It does not approve a loan or promise an approval; final approval rests with the banking partner.';
 
 /** What each missing or unusable item means for the user, and what would resolve it. */
 export const MISSING_DATA_TEXT: Record<string, string> = {
@@ -95,7 +95,7 @@ export const MISSING_DATA_TEXT: Record<string, string> = {
   INCOME_EVIDENCE_NOT_PRIMARY:
     "The income document is not the primary applicant's. Verify income from the applicant's own accepted income document.",
   CREDIT_ENTRY_NOT_ENABLED:
-    'Manual credit data is not switched on for this tenant, so credit data is not used.',
+    'Manual credit data is not switched on for your company, so credit data is not used.',
   FACT_MISSING: 'Some information the rules need is missing.',
 };
 
@@ -121,7 +121,7 @@ export function outcomeOf(result: ProductResult): Outcome {
   if (result.result === 'PASS') {
     return {
       tone: 'success',
-      title: 'Preliminary eligibility passed.',
+      title: 'First eligibility check passed.',
       detail: 'Final approval remains with the banking partner.',
     };
   }
@@ -158,7 +158,7 @@ export function outcomeOf(result: ProductResult): Outcome {
   return {
     tone: 'warning',
     title: 'Manual review required: the available information is insufficient.',
-    detail: 'The rules refer this application to an underwriter.',
+    detail: 'The rules refer this application to a credit officer.',
   };
 }
 

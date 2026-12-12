@@ -522,7 +522,7 @@ export function RuleVersionDetailPage() {
                 helperText={
                   isDraft
                     ? 'JSON AST Definition containing rules array, condition trees, and actions.'
-                    : 'Immutable after leaving DRAFT state.'
+                    : 'Cannot be changed after draft.'
                 }
               />
             </CardContent>
@@ -702,8 +702,7 @@ export function RuleVersionDetailPage() {
         <DialogContent dividers>
           <Stack spacing={2} pt={1}>
             <Typography variant="body2" color="text.secondary">
-              Submitting freezes the rule draft into IN_REVIEW state for compliance and maker-checker
-              approval.
+              Submitting locks the rule draft and sends it for review and approval.
             </Typography>
             <TextField
               label="Submission Notes"
@@ -821,7 +820,7 @@ export function RuleVersionDetailPage() {
               required
               value={publishReason}
               onChange={(e) => setPublishReason(e.target.value)}
-              placeholder="e.g. Production launch of Q4 underwriting policies"
+              placeholder="e.g. Production launch of Q4 loan policies"
             />
             <TextField
               label="Effective From (optional, ISO Timestamp)"

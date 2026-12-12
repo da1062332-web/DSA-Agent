@@ -109,7 +109,7 @@ export function LeadList() {
     },
     {
       id: 'indicativeAmount',
-      header: 'Indicative Amount',
+      header: 'Estimated Amount',
       accessor: (lead) => moneyLabel(lead.indicativeAmount) ?? <NotSet />,
     },
     {

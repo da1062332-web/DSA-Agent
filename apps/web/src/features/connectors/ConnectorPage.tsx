@@ -504,7 +504,7 @@ export function ConnectorPage() {
   });
 
   const createAttributionMutation = useMutation({
-    meta: { successMessage: 'Attribution change requested.' },
+    meta: { successMessage: 'Referral change requested.' },
     mutationFn: async (data: CreateAttributionChangeRequestInput) => {
       return apiFetch<AttributionChangeRequestResource>('/v1/attribution-change-requests', {
         method: 'POST',
@@ -521,7 +521,7 @@ export function ConnectorPage() {
   });
 
   const approveAttributionMutation = useMutation({
-    meta: { successMessage: 'Attribution change approved.' },
+    meta: { successMessage: 'Referral change approved.' },
     mutationFn: async ({ id, lockVersion }: { id: string; lockVersion: number }) => {
       return apiFetch<AttributionChangeRequestResource>(`/v1/attribution-change-requests/${id}/approval`, {
         method: 'POST',
@@ -1003,8 +1003,7 @@ export function ConnectorPage() {
                 />
               ) : (
                 <Alert severity="info">
-                  No bank accounts registered for this connector yet. Add an account to enable automated
-                  payout disbursements.
+                  No bank account for this connector yet. Add one so payouts can be sent.
                 </Alert>
               )}
             </CardContent>
@@ -1119,10 +1118,10 @@ export function ConnectorPage() {
               <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 2 }}>
                 <Box>
                   <Typography variant="h6" fontWeight={700}>
-                    Attribution History & Lead Referral Conflicts
+                    Referral history and conflicts
                   </Typography>
                   <Typography variant="caption" color="text.secondary">
-                    View attribution requests and duplicate referral disputes concerning{' '}
+                    View referral requests and duplicate referral disputes concerning{' '}
                     {selectedConnector.legalName}.
                   </Typography>
                 </Box>
@@ -1141,14 +1140,13 @@ export function ConnectorPage() {
                       setReassignModalOpen(true);
                     }}
                   >
-                    + Request Lead Attribution
+                    + Request referral credit
                   </Button>
                 </Can>
               </Stack>
 
               <Alert severity="info" sx={{ mb: 2 }}>
-                Referrals originating from this connector are protected under first-touch attribution policies
-                unless an attribution change request is reviewed under SOD-09.
+                The first person to refer a customer keeps the credit, unless a referral change request is approved.
               </Alert>
             </CardContent>
           </Card>
@@ -1228,8 +1226,8 @@ export function ConnectorPage() {
                   label="Target Status"
                   onChange={(e) => setTargetStatus(e.target.value as any)}
                 >
-                  <MenuItem value="SUSPENDED">SUSPENDED (Hold Payouts & Revoke Portal)</MenuItem>
-                  <MenuItem value="TERMINATED">TERMINATED (Permanent Debarment)</MenuItem>
+                  <MenuItem value="SUSPENDED">SUSPENDED (hold payouts and block portal)</MenuItem>
+                  <MenuItem value="TERMINATED">ENDED (permanently blocked)</MenuItem>
                 </Select>
               </FormControl>
               <TextField
@@ -1357,7 +1355,7 @@ export function ConnectorPage() {
 
         {/* Dialog: Request Reattribution */}
         <Dialog open={reassignModalOpen} onClose={() => setReassignModalOpen(false)} maxWidth="sm" fullWidth>
-          <DialogTitle>Request Lead Reattribution</DialogTitle>
+          <DialogTitle>Request referral change</DialogTitle>
           <DialogContent>
             <Stack spacing={2} sx={{ mt: 1 }}>
               <LeadSelect
@@ -1411,7 +1409,7 @@ export function ConnectorPage() {
     <Box>
       <PageHeader
         title="Connectors"
-        subtitle="Direct Selling Agents (DSA), Broker Onboarding, Dual-Control Bank Accounts & Attribution Dispute Workbench"
+        subtitle="Connector onboarding, bank accounts and referral disputes"
         actions={
           <Stack direction="row" spacing={1}>
             <Can action="connector.manage">
@@ -1449,7 +1447,7 @@ export function ConnectorPage() {
           <Tab value={0} label="Directory" />
           {/* The API lists these only for connector.attribution_change and connector.dispute_resolve, so the others do not see the tab. */}
           {canReadAttributionChanges && (
-            <Tab value={1} label={`Attribution Requests (${attributionRequestsQuery.data?.length || 0})`} />
+            <Tab value={1} label={`Referral requests (${attributionRequestsQuery.data?.length || 0})`} />
           )}
           {canReadDisputes && (
             <Tab value={2} label={`Disputes & Duplicate Referrals (${disputesQuery.data?.length || 0})`} />
@@ -1658,7 +1656,7 @@ export function ConnectorPage() {
             <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 2 }}>
               <Box>
                 <Typography variant="h6" fontWeight={700}>
-                  Attribution Change Requests
+                  Referral Change Requests
                 </Typography>
                 <Typography variant="caption" color="text.secondary">
                   Enforces SOD-09: Requester cannot approve their own change request. Reassignment executes
@@ -1672,7 +1670,7 @@ export function ConnectorPage() {
                   size="small"
                   onClick={() => setReassignModalOpen(true)}
                 >
-                  + Request Reattribution
+                  + Request referral change
                 </Button>
               </Can>
             </Stack>
@@ -1748,7 +1746,7 @@ export function ConnectorPage() {
                 ]}
               />
             ) : (
-              <Alert severity="info">No attribution change requests pending.</Alert>
+              <Alert severity="info">No referral change requests pending.</Alert>
             )}
           </CardContent>
         </Card>
@@ -1770,7 +1768,7 @@ export function ConnectorPage() {
           <CardContent sx={{ p: 3 }}>
             <Box sx={{ mb: 2 }}>
               <Typography variant="h6" fontWeight={700}>
-                Attribution Disputes (BRE Conflict Handling)
+                Referral disputes
               </Typography>
               <Typography variant="caption" color="text.secondary">
                 Triggered automatically by DecisionPort `DK-lead.duplicate` returning `ATTRIBUTION_CONFLICT`.
@@ -1808,7 +1806,7 @@ export function ConnectorPage() {
                   {
                     id: 'resolution',
                     header: 'Resolution',
-                    render: (disp) => disp.resolution || 'Pending Adjudication',
+                    render: (disp) => disp.resolution || 'Waiting for decision',
                   },
                   {
                     id: 'winner',
@@ -1852,7 +1850,7 @@ export function ConnectorPage() {
                             setDisputeModalOpen(true);
                           }}
                         >
-                          Adjudicate
+                          Decide
                         </Button>
                       </RowAction>
                     ),
@@ -1860,7 +1858,7 @@ export function ConnectorPage() {
                 ]}
               />
             ) : (
-              <Alert severity="info">No active attribution disputes found.</Alert>
+              <Alert severity="info">No active referral disputes found.</Alert>
             )}
           </CardContent>
         </Card>
@@ -2019,7 +2017,7 @@ export function ConnectorPage() {
 
       {/* Dialog: Request Reattribution */}
       <Dialog open={reassignModalOpen} onClose={() => setReassignModalOpen(false)} maxWidth="sm" fullWidth>
-        <DialogTitle>Request Lead Reattribution</DialogTitle>
+        <DialogTitle>Request referral change</DialogTitle>
         <DialogContent>
           <Stack spacing={2} sx={{ mt: 1 }}>
             <LeadSelect
@@ -2065,7 +2063,7 @@ export function ConnectorPage() {
 
       {/* Dialog: Adjudicate Dispute */}
       <Dialog open={disputeModalOpen} onClose={() => setDisputeModalOpen(false)} maxWidth="sm" fullWidth>
-        <DialogTitle>Adjudicate Attribution Dispute</DialogTitle>
+        <DialogTitle>Decide referral dispute</DialogTitle>
         <DialogContent>
           {selectedDispute && (
             <Stack spacing={2} sx={{ mt: 1 }}>
@@ -2087,10 +2085,10 @@ export function ConnectorPage() {
                     })
                   }
                 >
-                  <MenuItem value="ATTRIBUTED_TO_CLAIMANT">Award Attribution to Claimant</MenuItem>
+                  <MenuItem value="ATTRIBUTED_TO_CLAIMANT">Give referral credit to this partner</MenuItem>
                   <MenuItem value="ATTRIBUTED_TO_FIRST">Retain First Direct Connector</MenuItem>
                   <MenuItem value="SPLIT_COMMISSION">Split Commission Split Model</MenuItem>
-                  <MenuItem value="DISMISSED_ORGANIC">Dismiss as Organic Ingestion</MenuItem>
+                  <MenuItem value="DISMISSED_ORGANIC">Dismiss: the customer came directly</MenuItem>
                 </Select>
               </FormControl>
               <ConnectorSelect
@@ -2106,7 +2104,7 @@ export function ConnectorPage() {
               />
               <TextField
                 size="small"
-                label="Adjudication Findings & Notes"
+                label="Decision notes"
                 multiline
                 rows={3}
                 required

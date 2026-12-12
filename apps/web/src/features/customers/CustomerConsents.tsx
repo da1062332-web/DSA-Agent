@@ -304,7 +304,7 @@ export function CustomerConsents({ inline = false }: { inline?: boolean } = {}):
                   Consent Registry Records (ENT-028)
                 </Typography>
                 <Typography variant="caption" color="text.secondary">
-                  Immutable DPDP consent trail with purpose, versioning, channel, and withdrawal status
+                  Permanent consent history: purpose, version, channel and withdrawals
                 </Typography>
               </Box>
               <Chip
@@ -395,7 +395,7 @@ export function CustomerConsents({ inline = false }: { inline?: boolean } = {}):
                   render: (c) =>
                     c.status === 'WITHDRAWN' ? (
                       <Typography variant="caption" color="text.secondary">
-                        Revoked
+                        Cancelled
                       </Typography>
                     ) : (
                       <RowAction allowed={c.status === 'ACTIVE'} action="consent.record">

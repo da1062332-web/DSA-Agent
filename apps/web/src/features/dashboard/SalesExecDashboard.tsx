@@ -205,7 +205,7 @@ export function SalesExecDashboard() {
             title="Qualified Leads"
             value={qualifiedCount}
             format="number"
-            subtitle="Ready for origination"
+            subtitle="Ready to start a loan"
             status="success"
             isLoading={leadsLoading}
             isError={leadsError}

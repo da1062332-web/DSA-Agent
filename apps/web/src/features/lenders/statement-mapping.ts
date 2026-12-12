@@ -20,7 +20,7 @@ export type FieldMap = Record<StatementTargetField, string>;
 export const FIELD_LABELS: Record<StatementTargetField, string> = {
   loanAccount: 'Loan account number',
   customerName: 'Customer name',
-  disbursedAmount: 'Disbursed amount',
+  disbursedAmount: 'Amount paid out',
   commissionAmount: 'Commission paid',
   taxDeducted: 'Tax deducted (TDS)',
   paidOn: 'Payment date',

@@ -141,7 +141,7 @@ export function createWhatsAppProviderPort(options: WhatsAppProviderPortOptions)
         WHATSAPP_CAPABILITY,
       );
       if (!connection) {
-        throw AppError.of('VALIDATION_ERROR', 'No active WhatsApp provider is configured for this tenant.', [
+        throw AppError.of('VALIDATION_ERROR', 'No active WhatsApp provider is configured for your company.', [
           { field: 'connection', issue: 'NO_ACTIVE_CONNECTION' },
         ]);
       }

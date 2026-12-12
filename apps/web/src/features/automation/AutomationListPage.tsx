@@ -182,7 +182,7 @@ export function AutomationListPage() {
       await resolveDeadLetter(id, action, 'Resolved via Automation Console');
       await loadData();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to resolve dead letter');
+      setError(err instanceof Error ? err.message : 'Failed to resolve failed message');
     } finally {
       setLoading(false);
     }
@@ -273,7 +273,7 @@ export function AutomationListPage() {
           <Card elevation={2}>
             <CardContent>
               <Typography variant="caption" color="text.secondary" textTransform="uppercase">
-                Dead-Letter Failures
+                Failed messages
               </Typography>
               <Typography
                 variant="h4"
@@ -298,7 +298,7 @@ export function AutomationListPage() {
         >
           <Tab label={`Automation Rules (${definitions.length})`} />
           <Tab label={`Execution Logs (${executions.length})`} />
-          <Tab label={`Dead Letter Queue (${deadLetters.length})`} />
+          <Tab label={`Failed messages (${deadLetters.length})`} />
         </Tabs>
 
         {/* Tab 0: Automation Rules */}
@@ -530,7 +530,7 @@ export function AutomationListPage() {
               <Box sx={{ p: 4, textAlign: 'center' }}>
                 <CheckCircleOutlineIcon color="success" sx={{ fontSize: 48, mb: 1 }} />
                 <Typography variant="h6" color="success.main">
-                  Dead Letter Queue is Clean
+                  No failed messages
                 </Typography>
                 <Typography variant="body2" color="text.secondary">
                   All automation workflow steps are operating normally without unhandled exceptions.

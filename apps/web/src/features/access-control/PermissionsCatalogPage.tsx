@@ -60,7 +60,7 @@ export function PermissionsCatalogPage() {
     <Container maxWidth={false} disableGutters>
       <PageHeader
         title="Permissions Catalog"
-        subtitle="Global catalog of platform permissions governed by Role-Based Access Control (RBAC)."
+        subtitle="List of all permissions. People get them through their roles."
         actions={
           <Stack direction="row" spacing={1}>
             <Button variant="outlined" component={RouterLink} to="/roles">

@@ -408,7 +408,7 @@ export class SqlInvoiceRepository implements InvoiceRepository {
 
     const row = res.rows[0];
     if (!row) {
-      throw AppError.of('INTERNAL_ERROR', 'Failed to insert ledger entry');
+      throw AppError.of('INTERNAL_ERROR', 'Failed to insert record entry');
     }
     return mapLedgerEntryRow(row);
   }

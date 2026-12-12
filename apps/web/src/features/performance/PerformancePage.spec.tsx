@@ -36,8 +36,8 @@ vi.mock('./api', () => ({
         { stage: 'Leads Created', count: 120, rate: 100 },
         { stage: 'Qualified', count: 96, rate: 80 },
         { stage: 'Applied', count: 72, rate: 75 },
-        { stage: 'Sanctioned', count: 45, rate: 62.5 },
-        { stage: 'Disbursed', count: 38, rate: 84.4 },
+        { stage: 'Approved', count: 45, rate: 62.5 },
+        { stage: 'Paid out', count: 38, rate: 84.4 },
       ],
       breakdown: [
         {
@@ -135,7 +135,7 @@ describe('CMP-PERF.02.1 — Team Performance Dashboard (SUB-PERF.02)', () => {
     expect(html).toContain('120');
     expect(html).toContain('80');
 
-    expect(html).toContain('SANCTIONS ISSUED');
+    expect(html).toContain('APPROVALS ISSUED');
     expect(html).toContain('45');
     expect(html).toContain('90');
 
@@ -153,8 +153,8 @@ describe('CMP-PERF.02.1 — Team Performance Dashboard (SUB-PERF.02)', () => {
     expect(html).toContain('STAGE');
     expect(html).toContain('Leads Created');
     expect(html).toContain('Qualified');
-    expect(html).toContain('Sanctioned');
-    expect(html).toContain('Disbursed');
+    expect(html).toContain('Approved');
+    expect(html).toContain('Paid out');
   });
 
   it('renders branch performance breakdown with target comparison and drill-down', () => {

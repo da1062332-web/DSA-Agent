@@ -96,7 +96,7 @@ export function KfsReceiptCard({ sanctionId, canEdit }: { sanctionId: string; ca
   const [key, setKey] = useState('');
   const [touched, setTouched] = useState(false);
   const record = useMutation({
-    meta: { successMessage: 'KFS receipt recorded.' },
+    meta: { successMessage: 'Key facts sheet recorded.' },
     mutationFn: () =>
       apiFetch<KfsReceipt>(base, { method: 'POST', idempotencyKey: key, body: kfsBody(form) }),
     onSuccess: () => {
@@ -120,7 +120,7 @@ export function KfsReceiptCard({ sanctionId, canEdit }: { sanctionId: string; ca
               Key Facts Statement
             </Typography>
             <Typography variant="body2" color="text.secondary">
-              Record that the customer received the banking partner's KFS before signing.
+              Record that the customer received the banking partner's key facts sheet before signing.
             </Typography>
           </Box>
           <Stack direction="row" spacing={1} alignItems="center">
@@ -153,14 +153,14 @@ export function KfsReceiptCard({ sanctionId, canEdit }: { sanctionId: string; ca
           <Typography key={r.id} variant="body2" sx={{ mt: 0.5 }}>
             Received {dayText(r.receivedOn)} by{' '}
             {KFS_CHANNEL_OPTIONS.find((o) => o.value === r.channel)?.label ?? r.channel}
-            {r.kfsReference ? ` · KFS ${r.kfsReference}` : ''} · proof: {r.evidenceRef} · recorded by{' '}
+            {r.kfsReference ? ` · key facts sheet ${r.kfsReference}` : ''} · proof: {r.evidenceRef} · recorded by{' '}
             <UserName id={r.recordedBy} fallback="Name not available" />
           </Typography>
         ))}
       </CardContent>
 
       <Dialog open={open} onClose={() => setOpen(false)} fullWidth maxWidth="sm">
-        <DialogTitle>Record KFS receipt</DialogTitle>
+        <DialogTitle>Record key facts sheet given</DialogTitle>
         <DialogContent>
           <Stack spacing={2} sx={{ mt: 1 }}>
             <TextField
@@ -187,11 +187,11 @@ export function KfsReceiptCard({ sanctionId, canEdit }: { sanctionId: string; ca
               ))}
             </TextField>
             <TextField
-              label="Banking partner's KFS reference (optional)"
+              label="Key facts sheet number (optional)"
               value={form.kfsReference}
               onChange={(e) => edit({ kfsReference: e.target.value })}
               error={touched && !!errors.kfsReference}
-              helperText={(touched && errors.kfsReference) || 'The KFS number or version printed on it.'}
+              helperText={(touched && errors.kfsReference) || 'The number or version printed on the sheet.'}
               inputProps={{ 'data-testid': 'sanction.kfs-reference' }}
             />
             <TextField

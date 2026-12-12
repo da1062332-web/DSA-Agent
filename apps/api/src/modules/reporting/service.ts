@@ -870,7 +870,7 @@ export class ReportingService {
     const reportCode = code.toUpperCase();
     const catalogueItem = CANONICAL_REPORT_CATALOGUE.find((r) => r.code === reportCode);
     if (!catalogueItem) {
-      throw AppError.of('NOT_FOUND', `Report code ${code} is not in the catalogue.`);
+      throw AppError.of('NOT_FOUND', `Report code ${code} is not in the list.`);
     }
     if (isMisReportCode(reportCode)) return this.startMisRun(tx, ctx, reportCode, dto);
 

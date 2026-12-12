@@ -150,7 +150,7 @@ export class DocumentSharingService {
           `.execute(tx);
           const appRow = appRes.rows[0];
           if (!appRow) {
-            throw AppError.of('NOT_FOUND', 'Loan application not found in this tenant.');
+            throw AppError.of('NOT_FOUND', 'Loan application not found in your company.');
           }
 
           // 2. Resolve recipient contact hint
@@ -363,7 +363,7 @@ export class DocumentSharingService {
 
     const now = new Date();
     if (link.revoked_at) {
-      throw AppError.of('LINK_EXPIRED', 'This upload link has been revoked.');
+      throw AppError.of('LINK_EXPIRED', 'This upload link has been cancelled.');
     }
     if (link.locked_at) {
       throw AppError.of(
@@ -533,7 +533,7 @@ export class DocumentSharingService {
     }
 
     const now = new Date();
-    if (link.revoked_at) throw AppError.of('LINK_EXPIRED', 'This link has been revoked.');
+    if (link.revoked_at) throw AppError.of('LINK_EXPIRED', 'This link has been cancelled.');
     if (link.locked_at)
       throw AppError.of('LINK_LOCKED', 'Upload link is permanently locked due to 5 failed attempts.');
     if (new Date(link.expires_at) < now) throw AppError.of('LINK_EXPIRED', 'This link has expired.');
@@ -639,7 +639,7 @@ export class DocumentSharingService {
       case 'NOT_FOUND':
         throw AppError.of('NOT_FOUND', 'Invalid upload link.');
       case 'REVOKED':
-        throw AppError.of('LINK_EXPIRED', 'This link has been revoked.');
+        throw AppError.of('LINK_EXPIRED', 'This link has been cancelled.');
       case 'LINK_EXPIRED':
         throw AppError.of('LINK_EXPIRED', 'This link has expired.');
       case 'CODE_EXPIRED':

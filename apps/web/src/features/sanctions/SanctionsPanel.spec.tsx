@@ -35,7 +35,7 @@ describe('Module 19 — SanctionsPanel Frontend Component', () => {
   it('renders input prompt when lenderCaseId is not provided', () => {
     const html = renderPanel('');
     expect(html).toContain('sanctions-panel');
-    expect(html).toContain('Sanctions and Disbursements');
+    expect(html).toContain('Loan approvals and payouts');
     expect(html).toContain('Please select a banking partner case');
   });
 });

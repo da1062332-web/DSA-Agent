@@ -231,7 +231,7 @@ function SupportAccessTab({ canSupport = true }: { canSupport?: boolean }) {
     <>
       <Alert severity="info" sx={{ mb: 2 }}>
         A platform operator asked to look at your organisation's configuration for a limited time (at most 4
-        hours). Approve only a request you recognise. You can revoke an approved access at any time.
+        hours). Approve only a request you recognise. You can remove an approved access at any time.
       </Alert>
       <ErrorAlert error={list.error} />
       {list.isPending ? (
@@ -282,7 +282,7 @@ function GrantRow({ grant }: { grant: SupportAccessGrant }) {
   const revoke = useCommand<Record<string, never>, SupportAccessGrant>(
     () => ({ path: `${GRANTS}/${grant.id}/revocation`, method: 'POST' }),
     [[GRANTS]],
-    'Access revoked.',
+    'Access removed.',
   );
   const busy = decide.isPending || revoke.isPending;
   return (
@@ -363,7 +363,7 @@ function GrantRow({ grant }: { grant: SupportAccessGrant }) {
             disabled={busy}
             onClick={() => revoke.mutate({})}
           >
-            Revoke
+            Remove access
           </Button>
         )}
       </TableCell>

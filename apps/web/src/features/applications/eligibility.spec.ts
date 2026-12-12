@@ -52,21 +52,21 @@ const assessment = (
 });
 
 describe('eligibility outcome wording (TEST-ELG-WEB-001)', () => {
-  it('a pass says it is preliminary and that the banking partner decides', () => {
+  it('a pass says it is first and that the banking partner decides', () => {
     const o = outcomeOf(
       result('PASS', { criteria: [{ code: 'STANDARD_ELIGIBLE', result: 'PASS', reason: 'x' }] }),
     );
-    expect(o).toMatchObject({ tone: 'success', title: 'Preliminary eligibility passed.' });
+    expect(o).toMatchObject({ tone: 'success', title: 'First eligibility check passed.' });
     expect(o.detail).toMatch(/banking partner/);
   });
 
   it('a failed result repeats the rule reason', () => {
     const o = outcomeOf(
       result('FAIL', {
-        criteria: [{ code: 'CREDIT_SCORE_LOW', result: 'FAIL', reason: 'Credit bureau score below 600' }],
+        criteria: [{ code: 'CREDIT_SCORE_LOW', result: 'FAIL', reason: 'Credit credit score below 600' }],
       }),
     );
-    expect(o).toMatchObject({ tone: 'error', detail: 'Credit bureau score below 600' });
+    expect(o).toMatchObject({ tone: 'error', detail: 'Credit credit score below 600' });
   });
 
   it('pending information is named in plain words, and is never presented as a pass', () => {

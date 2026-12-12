@@ -145,7 +145,7 @@ export function createKycCheckPort(options: KycCheckPortOptions): KycCheckPort {
       if (!row) {
         throw AppError.of(
           'VALIDATION_ERROR',
-          `No active ${request.check} verification provider is configured for this tenant.`,
+          `No active ${request.check} verification provider is configured for your company.`,
           [{ field: 'check', issue: 'NO_ACTIVE_CONNECTION' }],
         );
       }

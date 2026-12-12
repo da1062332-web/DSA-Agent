@@ -388,7 +388,7 @@ export function createRouter(deps: ApiDeps): Router {
     const id = paramStr(req.params.id);
     const parseResult = ResolveDeadLetterBodySchema.safeParse(req.body);
     if (!parseResult.success) {
-      throw AppError.of('VALIDATION_ERROR', 'Invalid dead letter resolution body.', [
+      throw AppError.of('VALIDATION_ERROR', 'Invalid failed message resolution body.', [
         ...parseResult.error.issues.map((i) => ({ field: i.path.join('.'), issue: i.message })),
       ]);
     }
@@ -753,7 +753,7 @@ export async function reviewAutomationVersion(
   if (action === 'APPROVE' && ver.authorId === ctx.principal.id) {
     throw AppError.of(
       'SOD_VIOLATION',
-      'Maker-checker violation: automation version author cannot approve their own automation.',
+      'Two-person rule: automation version author cannot approve their own automation.',
     );
   }
 

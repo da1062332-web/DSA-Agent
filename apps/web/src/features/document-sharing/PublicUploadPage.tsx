@@ -303,10 +303,10 @@ export function PublicUploadPage() {
           <CardContent sx={{ textAlign: 'center', py: 4 }}>
             <Box sx={{ fontSize: 48, mb: 1 }}>⛔</Box>
             <Typography variant="h5" color="error.main" fontWeight={700} gutterBottom>
-              Upload Link Revoked
+              Upload Link Cancelled
             </Typography>
             <Typography variant="body1" color="text.secondary" sx={{ mb: 3 }}>
-              This upload link has been revoked by the loan operations team.
+              This upload link has been cancelled by the loan operations team.
             </Typography>
             <Typography variant="body2" color="text.secondary">
               Please contact your loan advisor if you still need to submit documents.

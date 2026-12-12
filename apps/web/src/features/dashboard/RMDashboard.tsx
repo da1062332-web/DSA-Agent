@@ -100,7 +100,7 @@ export function RMDashboard() {
     },
     {
       key: 'sanctioned',
-      label: 'Sanctioned / Approved',
+      label: 'Approved',
       count: sanctionedCount,
       color: '#16A34A',
       to: '/applications?status=SANCTIONED',
@@ -148,7 +148,7 @@ export function RMDashboard() {
             </Typography>
             <Chip label="RM Portfolio" color="primary" size="small" sx={{ fontWeight: 700, fontSize: 11 }} />
             <Chip
-              label="● Origination Sync"
+              label="● Loan sync"
               color="success"
               size="small"
               variant="outlined"
@@ -197,10 +197,10 @@ export function RMDashboard() {
         </Grid>
         <Grid item xs={12} sm={6} md={3}>
           <KpiMetricCard
-            title="Active Origination Files"
+            title="Active loan files"
             value={activeAppsCount}
             format="number"
-            subtitle="In underwriting pipeline"
+            subtitle="In credit check"
             status="info"
             isLoading={appsLoading}
             isError={appsError}
@@ -240,8 +240,8 @@ export function RMDashboard() {
         <Grid item xs={12} lg={7}>
           <PipelineFunnelChart
             variant="columns"
-            title="Origination Stage Progression"
-            subtitle="Borrower application files by underwriting status"
+            title="Loan stages"
+            subtitle="Borrower application files by credit check status"
             stages={appFunnelStages}
             isLoading={appsLoading}
             dataTestId="rm-origination-funnel"

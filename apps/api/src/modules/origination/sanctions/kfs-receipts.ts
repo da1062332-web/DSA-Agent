@@ -37,7 +37,7 @@ function toKfsReceipt(r: Row): KfsReceipt {
 
 async function findSanction(tx: Tx, id: string) {
   const r = await sql<Row>`select id, status from sanction where id = ${id}`.execute(tx);
-  if (!r.rows[0]) throw AppError.of('NOT_FOUND', `Sanction ${id} not found`);
+  if (!r.rows[0]) throw AppError.of('NOT_FOUND', `Approval ${id} not found`);
   return r.rows[0];
 }
 
@@ -61,7 +61,7 @@ export function registerKfsReceiptRoutes(router: Router, deps: ApiDeps): void {
         async () => {
           const sanction = await findSanction(tx, sanctionId);
           if (sanction.status === 'CANCELLED') {
-            throw AppError.of('INVALID_STATE', 'A KFS receipt cannot be recorded for a cancelled sanction.', [
+            throw AppError.of('INVALID_STATE', 'A key facts sheet receipt cannot be recorded for a cancelled approval.', [
               { field: 'status', issue: 'SANCTION_CANCELLED' },
             ]);
           }

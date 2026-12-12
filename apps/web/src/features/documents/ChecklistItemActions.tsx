@@ -170,7 +170,7 @@ export function ChecklistItemActions({ item }: { item: ChecklistItem }) {
           onClick={() => setWaiveOpen(true)}
           data-testid={`documents.waive.${item.id}`}
         >
-          Waive
+          Mark not needed
         </Button>
       )}
       {view.isError && (
@@ -341,7 +341,7 @@ function WaiveDialog({
   const [reason, setReason] = useState('');
   const key = useRef(newIdempotencyKey());
   const waive = useMutation({
-    meta: { successMessage: status === 'WAIVED' ? 'Item waived.' : 'Item marked not applicable.' },
+    meta: { successMessage: status === 'WAIVED' ? 'Marked not needed.' : 'Item marked not applicable.' },
     mutationFn: () =>
       waiveChecklistItem(
         item.applicationId,
@@ -356,7 +356,7 @@ function WaiveDialog({
   const tooShort = reason.trim().length < 5;
   return (
     <Dialog open onClose={onClose} maxWidth="xs" fullWidth>
-      <DialogTitle>Waive {readable(item.documentTypeCode)}</DialogTitle>
+      <DialogTitle>Mark not needed {readable(item.documentTypeCode)}</DialogTitle>
       <DialogContent>
         <Stack spacing={2} sx={{ mt: 1 }}>
           <TextField
@@ -365,7 +365,7 @@ function WaiveDialog({
             value={status}
             onChange={(e) => setStatus(e.target.value as typeof status)}
           >
-            <MenuItem value="WAIVED">Waived</MenuItem>
+            <MenuItem value="WAIVED">Not needed</MenuItem>
             <MenuItem value="NOT_APPLICABLE">Not applicable</MenuItem>
           </TextField>
           <TextField

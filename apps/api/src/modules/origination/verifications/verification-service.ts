@@ -190,7 +190,7 @@ export class VerificationService {
 
     const consent = consentRes.rows[0];
     if (!consent) {
-      throw AppError.of('NOT_FOUND', 'Referenced consent record does not exist in this tenant.');
+      throw AppError.of('NOT_FOUND', 'Referenced consent record does not exist in your company.');
     }
     if (consent.status !== 'ACTIVE') {
       throw AppError.of(

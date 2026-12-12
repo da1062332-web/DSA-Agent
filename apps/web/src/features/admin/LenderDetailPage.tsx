@@ -87,7 +87,7 @@ export function LenderDetailPage() {
       />
       {l.status !== 'ACTIVE' && (
         <Alert severity="warning" sx={{ mb: 2 }}>
-          {l.status === 'PAUSED' ? 'Paused' : 'Terminated'}: {l.statusReason ?? 'no reason recorded'}. New
+          {l.status === 'PAUSED' ? 'Paused' : 'Ended'}: {l.statusReason ?? 'no reason recorded'}. New
           banking partner cases are refused.
         </Alert>
       )}
@@ -221,7 +221,7 @@ function StatusCard({ lender, canEdit }: { lender: Lender; canEdit: boolean }) {
           >
             <MenuItem value="ACTIVE">Active</MenuItem>
             <MenuItem value="PAUSED">Paused</MenuItem>
-            <MenuItem value="TERMINATED">Terminated</MenuItem>
+            <MenuItem value="TERMINATED">Ended</MenuItem>
           </TextField>
           {needsReason && (
             <TextField
@@ -271,9 +271,9 @@ const ACTION_TEXT: Record<EmpAction, { title: string; text: string; button: stri
       needsReason: false,
     },
     terminate: {
-      title: 'Terminate DSA code',
+      title: 'End DSA code',
       text: 'This ends the DSA code today. It cannot be reactivated afterwards. The record is kept for history.',
-      button: 'Terminate',
+      button: 'End',
       needsReason: true,
     },
   };
@@ -368,7 +368,7 @@ function EmpanelmentsCard({
                               color="error"
                               onClick={() => setActing({ empanelment: e, action: 'terminate' })}
                             >
-                              Terminate
+                              End
                             </Button>
                           </RowAction>
                         </Box>

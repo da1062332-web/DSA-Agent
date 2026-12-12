@@ -128,7 +128,7 @@ export function SupportDeskPage() {
                     inputProps={{ 'data-testid': 'support.filter.breached' } as never}
                   />
                 }
-                label="SLA breached only"
+                label="Overdue only"
               />
             </Stack>
             {tickets.isError && <Alert severity="error">{errorText(tickets.error)}</Alert>}
@@ -168,7 +168,7 @@ function SlaSettingsCard() {
     <Card variant="outlined" data-testid="support.sla">
       <CardContent>
         <Typography variant="subtitle1" fontWeight={600}>
-          SLA hours
+          Time limit (hours)
         </Typography>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
           How long a ticket of each priority has before it breaches. New tickets, and tickets you

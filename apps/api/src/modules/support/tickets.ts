@@ -230,7 +230,7 @@ export function registerSupportTicketRoutes(router: Router, deps: ApiDeps): void
       if (before.version !== version) {
         throw AppError.of(
           'VERSION_CONFLICT',
-          'The SLA hours were changed by someone else. Reload and try again.',
+          'The time limit hours were changed by someone else. Reload and try again.',
           [{ field: 'If-Match', issue: 'STALE', meta: { currentVersion: before.version } }],
         );
       }

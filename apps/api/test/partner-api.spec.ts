@@ -138,7 +138,7 @@ describe('Module 37 — API Development (MOD-DEV) Test Suite', () => {
 
       expect(res.status).toBe(401);
       expect(res.body.error.code).toBe('UNAUTHENTICATED');
-      expect(res.body.error.message).toContain('revoked');
+      expect(res.body.error.message).toContain('cancelled');
     });
 
     it('TEST-API-DEV-004 rejects expired API key with 401 UNAUTHENTICATED', async () => {

@@ -426,7 +426,7 @@ describe('Module 27 — Connector Management (MOD-CON)', () => {
           1,
           'idem_act_01',
         ),
-      ).rejects.toThrow('Terminated connectors cannot be activated');
+      ).rejects.toThrow('Ended connectors cannot be activated');
 
       await expect(
         service.updateConnectorStatus(

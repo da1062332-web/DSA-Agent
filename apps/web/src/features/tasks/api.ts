@@ -41,7 +41,7 @@ const FIELD_LABELS: Record<string, string> = {
   'nextAction.followUpTitle': 'Follow-up title',
   'nextAction.followUpDueAt': 'Follow-up due',
   dueAt: 'Due',
-  slaClass: 'SLA class',
+  slaClass: 'Time limit type',
   linkedId: 'Record',
   ownerUserId: 'Owner',
   branchId: 'Branch',

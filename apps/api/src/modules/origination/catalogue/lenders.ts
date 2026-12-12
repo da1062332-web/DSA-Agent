@@ -199,7 +199,7 @@ export function registerLenderRoutes(router: Router, deps: ApiDeps): void {
         async () => {
           const lender = await loadForUpdate(tx, 'lender', req.params.id, 'Lender');
           if (lender.status === 'TERMINATED') {
-            throw AppError.of('INVALID_STATE', 'A terminated banking partner cannot take new empanelments.');
+            throw AppError.of('INVALID_STATE', 'An ended banking partner cannot take new empanelments.');
           }
           const organisationId = await activeOrganisationId(tx);
           const id = deps.ids.next('emp');
@@ -313,7 +313,7 @@ export function registerLenderRoutes(router: Router, deps: ApiDeps): void {
         input.status !== undefined &&
         input.status !== 'EXPIRED'
       ) {
-        throw AppError.of('INVALID_TRANSITION', 'A terminated DSA code cannot be reactivated.', [
+        throw AppError.of('INVALID_TRANSITION', 'An ended DSA code cannot be reactivated.', [
           { field: 'status', issue: 'TERMINATED_IS_FINAL' },
         ]);
       }

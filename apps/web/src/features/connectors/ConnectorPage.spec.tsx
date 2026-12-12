@@ -78,7 +78,7 @@ describe('Module 27 — ConnectorPage Component Rendering & Action Guarding', ()
     const html = renderConnectorPage();
 
     expect(html).toContain('>Directory<');
-    expect(html).toContain('Attribution Requests');
+    expect(html).toContain('Referral requests');
     expect(html).toContain('Disputes &amp; Duplicate Referrals');
     // Connector-specific tabs are NOT rendered on the top-level main screen
     expect(html).not.toContain('Bank Accounts &amp; SOD (');
@@ -90,7 +90,7 @@ describe('Module 27 — ConnectorPage Component Rendering & Action Guarding', ()
     const html = renderConnectorPage();
 
     expect(html).toContain('>Directory<');
-    expect(html).not.toContain('Attribution Requests');
+    expect(html).not.toContain('Referral requests');
     expect(html).not.toContain('Disputes &amp; Duplicate Referrals');
   });
 });

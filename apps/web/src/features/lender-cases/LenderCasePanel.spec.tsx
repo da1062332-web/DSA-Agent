@@ -60,7 +60,7 @@ describe('Module 18 — LenderCasePanel Frontend Component (UI-LCS-001)', () => 
 
     expect(html).toContain('Banking Partner Attempts');
     expect(html).not.toContain('+ New Banking Partner Attempt');
-    expect(html).toContain('Sequential and parallel banking partner submissions');
+    expect(html).toContain('Send to one or several banking partners');
   });
 
   it('renders + New Banking Partner Attempt when user has lender_case.submit', () => {

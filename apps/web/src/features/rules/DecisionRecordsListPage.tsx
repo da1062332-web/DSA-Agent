@@ -155,7 +155,7 @@ export function DecisionRecordsListPage() {
     <Container maxWidth={false} disableGutters>
       <PageHeader
         title="Decision Execution Audit Records"
-        subtitle="Immutable audit log of all live decisions evaluated by the rule engine"
+        subtitle="Permanent history of all rule decisions"
         backTo="/rules"
       />
 

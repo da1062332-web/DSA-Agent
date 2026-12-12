@@ -209,7 +209,7 @@ export function RolesListPage() {
     <Container maxWidth={false} disableGutters>
       <PageHeader
         title="Access Control & Roles"
-        subtitle="Manage tenant roles, system permissions, and role-based access security policies."
+        subtitle="Manage roles, system permissions, and role-based access security policies."
         actions={
           <Stack direction="row" spacing={1}>
             <Button variant="outlined" component={RouterLink} to="/permissions">

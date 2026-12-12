@@ -105,7 +105,7 @@ describe('P1-04 policy form', () => {
   it('P1-04 Activate explains itself: not a draft, no approval permission, or the user is an editor (maker-checker)', () => {
     const draft = { status: 'DRAFT' as const, editors: ['usr_maker'] };
     expect(activationBlocker(draft, { id: 'usr_checker' }, true)).toBeNull();
-    expect(activationBlocker(draft, { id: 'usr_maker' }, true)).toMatch(/maker-checker/);
+    expect(activationBlocker(draft, { id: 'usr_maker' }, true)).toMatch(/someone else must approve/);
     expect(activationBlocker(draft, { id: 'usr_checker' }, false)).toMatch(/permission/);
     expect(activationBlocker({ ...draft, status: 'ACTIVE' }, { id: 'usr_checker' }, true)).toMatch(/draft/);
     expect(rateBand(1050, 1200)).toBe('10.5 – 12%');

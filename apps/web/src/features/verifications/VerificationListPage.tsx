@@ -163,7 +163,7 @@ export function VerificationListPage() {
       {/* Header */}
       <PageHeader
         title="Verification Cases"
-        subtitle="Manage document attestation, identity KYC and bank statement verification workflows"
+        subtitle="Check documents, identity (KYC) and bank statements"
         actions={
           <Stack direction="row" spacing={1.5}>
             <Button
@@ -237,7 +237,7 @@ export function VerificationListPage() {
                 <MenuItem value="IN_PROGRESS">In Progress</MenuItem>
                 <MenuItem value="VERIFIED">Verified</MenuItem>
                 <MenuItem value="REJECTED">Rejected</MenuItem>
-                <MenuItem value="WAIVED">Waived</MenuItem>
+                <MenuItem value="WAIVED">Not needed</MenuItem>
               </Select>
             </FormControl>
 

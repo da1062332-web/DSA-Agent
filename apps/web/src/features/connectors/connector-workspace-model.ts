@@ -73,7 +73,7 @@ export function connectorTabLabel(
     case 'earnings':
       return 'Earnings';
     case 'attributions':
-      return 'Attributions & Disputes';
+      return 'Referrals and disputes';
     case 'portal':
       return 'Portal Access & Users';
     case 'activity':
@@ -95,9 +95,9 @@ export const ACTIVITY_LABEL: Record<string, string> = {
   'connector.portal_user_invited': 'Portal login invited',
   'connector.portal_invitation_resent': 'Portal invitation resent',
   'connector.portal_invitation_revoked': 'Portal invitation withdrawn',
-  'connector.attribution_change_requested': 'Attribution change requested',
-  'connector.attribution_change_approved': 'Attribution change approved',
-  'connector.dispute_resolved': 'Attribution dispute resolved',
+  'connector.attribution_change_requested': 'Referral change requested',
+  'connector.attribution_change_approved': 'Referral change approved',
+  'connector.dispute_resolved': 'Referral dispute resolved',
   'connector.split_changed': 'Commission share changed',
 };
 

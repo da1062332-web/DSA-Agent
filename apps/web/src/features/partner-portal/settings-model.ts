@@ -44,7 +44,7 @@ export function offConsequences(s: Pick<PartnerPortalSettings, 'activePartners' 
     ],
     keeps: [
       `${s.activePartners === 1 ? 'Your 1 active partner stays' : `All ${s.activePartners} active partners stay`} on record, with agreements and bank accounts.`,
-      'Leads already attributed to a partner stay attributed, and commission is still worked out and split.',
+      'Leads already credited to a partner stay credited, and commission is still worked out and split.',
       'Payouts and the bank file keep running, and your staff can still send a partner their statement.',
     ],
   };

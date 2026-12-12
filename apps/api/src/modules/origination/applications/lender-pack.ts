@@ -172,13 +172,13 @@ async function resolveFiles(
   if (altered.length)
     throw AppError.of(
       'CONTENT_HASH_MISMATCH',
-      'A stored file no longer matches the frozen package.',
+      'A stored file no longer matches the locked package.',
       altered,
     );
   if (gone.length)
     throw AppError.of(
       'INVALID_STATE',
-      'Some documents in the frozen package are no longer available. Rebuild the package.',
+      'Some documents in the locked package are no longer available. Rebuild the package.',
       gone,
     );
   return files;
@@ -204,7 +204,7 @@ export async function buildLenderPack(
   if (!view.packageId || !view.frozenAt || !view.manifestSha256) {
     throw AppError.of(
       'INVALID_STATE',
-      'The banking partner case has no frozen submission package yet. Build and freeze it first.',
+      'The banking partner case has no locked submission package yet. Build and freeze it first.',
       [{ field: 'package', issue: view.packageId ? 'PACKAGE_NOT_FROZEN' : 'NO_PACKAGE' }],
     );
   }
@@ -214,7 +214,7 @@ export async function buildLenderPack(
     ]);
   }
   if (view.documents.length === 0) {
-    throw AppError.of('INVALID_STATE', 'The frozen package lists no documents.', [
+    throw AppError.of('INVALID_STATE', 'The locked package lists no documents.', [
       { field: 'package', issue: 'NO_DOCUMENTS' },
     ]);
   }

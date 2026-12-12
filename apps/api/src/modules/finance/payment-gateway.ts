@@ -40,7 +40,7 @@ export class PaymentGatewayService {
   async disburse(req: GatewayDisbursementRequest): Promise<GatewayDisbursementResult> {
     const numAmount = Number(req.amount);
     if (isNaN(numAmount) || numAmount <= 0) {
-      throw AppError.of('VALIDATION_ERROR', `Invalid disbursement amount: ${req.amount}`);
+      throw AppError.of('VALIDATION_ERROR', `Invalid payment amount: ${req.amount}`);
     }
 
     // RTGS minimum threshold validation (standard RBI rule: minimum 2,00,000 INR for RTGS)
@@ -53,7 +53,7 @@ export class PaymentGatewayService {
 
     throw AppError.of(
       'DEPENDENCY_UNAVAILABLE',
-      'Gateway disbursement is not available: no payment-rail integration is configured. Pay the payout through a bank-file batch and record the bank reference.',
+      'Gateway payment is not available: no payment-rail integration is configured. Pay the payout through a bank-file batch and record the bank reference.',
       [{ issue: 'GATEWAY_NOT_CONFIGURED' }],
     );
   }

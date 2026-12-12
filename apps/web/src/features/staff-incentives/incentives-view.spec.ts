@@ -59,7 +59,7 @@ describe('TEST-INC-WEB-01 staff incentive view helpers', () => {
     expect(slabsFromDraft([{ minPct: '100', value: 'abc' }], 'FIXED').error).toMatch(/rupees/);
     expect(slabsFromDraft([{ minPct: '100', value: '0' }], 'RATE').error).toMatch(/rate/);
     expect(slabText({ minAchievementPct: 100, rateBps: 50 })).toBe(
-      'From 100%: 0.50% of the amount disbursed',
+      'From 100%: 0.50% of the amount paid out',
     );
   });
 

@@ -185,7 +185,7 @@ describe('P1-05 consents page: the Record dialog and BUREAU_PULL', () => {
     expect(html).toContain('CRIF');
     // The bureau is shown by its label (re-test 2026-12-02, CONS-01: targets are named, not shown as stored ids).
     expect(html).toContain('Equifax');
-    expect(html).toContain('Revoked');
+    expect(html).toContain('Cancelled');
     expect(html).toContain('1 Active Consents');
   });
 

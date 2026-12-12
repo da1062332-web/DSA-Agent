@@ -31,7 +31,7 @@ export function DownloadPackButton({ lenderCaseId, frozen }: { lenderCaseId: str
         size="small"
         disabled={!frozen || busy}
         onClick={download}
-        title={frozen ? undefined : 'Freeze the package first.'}
+        title={frozen ? undefined : 'Lock the documents first.'}
         data-testid="lenderPack.download"
       >
         {busy ? 'Preparing pack…' : 'Download pack'}

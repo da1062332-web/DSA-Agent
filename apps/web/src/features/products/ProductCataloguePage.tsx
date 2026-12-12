@@ -218,8 +218,8 @@ export function ProductCataloguePage() {
   return (
     <Container maxWidth={false} disableGutters>
       <PageHeader
-        title="Loan Product Catalogue"
-        subtitle="Banking partner product catalogue, parameter ranges, and immutable version governance"
+        title="Loan products"
+        subtitle="Banking partner loan products, their limits and versions"
         actions={
           canManage && (
             <Button

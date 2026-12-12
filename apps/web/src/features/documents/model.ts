@@ -1,4 +1,6 @@
 // Pure helpers for the document checklist screens (owner: Dev 3, MOD-DOC checklist slice). Kept apart so the rules can be tested.
+import { STATUS_WORDS } from '../../ui/status-words';
+
 export type ChecklistStatus =
   'PENDING' | 'SUBMITTED' | 'ACCEPTED' | 'REJECTED' | 'WAIVED' | 'NOT_APPLICABLE' | 'EXPIRED';
 
@@ -41,7 +43,7 @@ export const STATUS_LABELS: Record<ChecklistStatus, string> = {
   SUBMITTED: 'Received, waiting for review',
   ACCEPTED: 'Accepted',
   REJECTED: 'Rejected',
-  WAIVED: 'Waived',
+  WAIVED: 'Not needed',
   NOT_APPLICABLE: 'Not applicable',
   EXPIRED: 'Expired',
 };
@@ -83,6 +85,7 @@ const DOCUMENT_LABELS: Record<string, string> = {
 
 export const readable = (code: string) =>
   DOCUMENT_LABELS[code] ??
+  STATUS_WORDS[code] ??
   code
     .toLowerCase()
     .replace(/_/g, ' ')
@@ -129,7 +132,7 @@ export function itemActions(
 
 export function progressText(s: ChecklistSummary): string {
   if (s.total === 0) return 'No documents have been requested for this application yet.';
-  if (s.complete) return 'Every required document is accepted, waived or not applicable.';
+  if (s.complete) return 'Every required document is accepted or not needed.';
   return `${s.outstandingMandatory} of ${s.mandatory} required document${s.mandatory === 1 ? '' : 's'} still to be accepted.`;
 }
 

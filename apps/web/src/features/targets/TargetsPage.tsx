@@ -182,7 +182,7 @@ export function TargetsPage() {
     <Box sx={{ p: 3 }}>
       <PageHeader
         title="Performance Targets"
-        subtitle="Operational target setting, version revisions, and dual-control approvals (SOD-04)."
+        subtitle="Operational target setting, version revisions, and two-person approvals (SOD-04)."
         actions={
           hasManage && (
             <Button variant="contained" color="primary" onClick={() => setCreateOpen(true)}>
@@ -238,9 +238,9 @@ export function TargetsPage() {
             sx={{ minWidth: 220 }}
           >
             <MenuItem value="">All Metrics</MenuItem>
-            <MenuItem value="DISBURSEMENT_AMOUNT">Disbursement Amount</MenuItem>
+            <MenuItem value="DISBURSEMENT_AMOUNT">Loan payout amount</MenuItem>
             <MenuItem value="LEAD_COUNT">Lead Count</MenuItem>
-            <MenuItem value="SANCTION_COUNT">Sanction Count</MenuItem>
+            <MenuItem value="SANCTION_COUNT">Approvals</MenuItem>
           </TextField>
         </Stack>
       </Card>
@@ -444,16 +444,16 @@ export function TargetsPage() {
               fullWidth
               required
             >
-              <MenuItem value="DISBURSEMENT_AMOUNT">Disbursement Amount (₹)</MenuItem>
+              <MenuItem value="DISBURSEMENT_AMOUNT">Loan payout amount (₹)</MenuItem>
               <MenuItem value="LEAD_COUNT">Lead Count</MenuItem>
-              <MenuItem value="SANCTION_COUNT">Sanction Count</MenuItem>
+              <MenuItem value="SANCTION_COUNT">Approvals</MenuItem>
             </TextField>
 
             <TextField
               label="Unit"
               value={computedUnit}
               disabled
-              helperText="Automatically locked: INR for Disbursement, COUNT for Leads/Sanctions"
+              helperText="Automatically locked: INR for Loan payout, COUNT for Leads/Sanctions"
               fullWidth
             />
 
@@ -475,7 +475,7 @@ export function TargetsPage() {
 
             <Alert severity="info">
               Targets are created in <strong>PENDING_APPROVAL</strong> status with <strong>version 1</strong>{' '}
-              (or next version if revising an existing slice). Dual-control approval is required before it
+              (or next version if revising an existing slice). Two-person approval is required before it
               becomes active.
             </Alert>
           </Stack>

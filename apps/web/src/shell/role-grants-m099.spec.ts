@@ -49,15 +49,15 @@ describe('roles after migration M-099 (Notion Roles page)', () => {
       for (const code of held) expect(after(role).has(code), `${role} lost ${code}`).toBe(true);
   });
 
-  it('TEST-SUBPERM-08 Branch Manager now opens Performance, Targets, Leaderboard and the report catalogue', () => {
+  it('TEST-SUBPERM-08 Branch Manager now opens Performance, Targets, Leaderboard and the report list', () => {
     const seen = screens('ROLE-BRANCH-MGR');
-    for (const label of ['Performance Dashboard', 'Targets', 'Leaderboard', 'Reports & Catalogue'])
+    for (const label of ['Performance Dashboard', 'Targets', 'Leaderboard', 'Reports'])
       expect(seen, label).toContain(label);
   });
 
-  it('TEST-SUBPERM-08 Compliance opens the report catalogue but not team performance, the leaderboard or targets', () => {
+  it('TEST-SUBPERM-08 Compliance opens the report list but not team performance, the leaderboard or targets', () => {
     const seen = screens('ROLE-COMPLIANCE');
-    expect(seen).toContain('Reports & Catalogue');
+    expect(seen).toContain('Reports');
     for (const label of ['Performance Dashboard', 'Leaderboard', 'Targets'])
       expect(seen, label).not.toContain(label);
   });
@@ -80,13 +80,13 @@ describe('roles after migration M-099 (Notion Roles page)', () => {
     expect(may('ROLE-SALES-EXEC', 'activity.update')).toBe(true);
   });
 
-  it('TEST-SUBPERM-08 Finance Executive can raise payout requests and verify disbursements, and still cannot approve payouts', () => {
+  it('TEST-SUBPERM-08 Finance Executive can raise payout requests and verify loan payouts, and still cannot approve payouts', () => {
     expect(may('ROLE-FINANCE-EXEC', 'payout.request')).toBe(true);
     expect(may('ROLE-FINANCE-EXEC', 'disbursement.verify')).toBe(true);
     expect(may('ROLE-FINANCE-EXEC', 'payout.approve')).toBe(false);
   });
 
-  it('TEST-SUBPERM-08 the migration does not give a role both sides of a maker-checker pair it did not already hold', () => {
+  it('TEST-SUBPERM-08 the migration does not give a role both sides of a two-person pair it did not already hold', () => {
     const PAIRS = [['payout.request', 'payout.approve']] as const;
     for (const role of Object.keys(ADDED)) {
       const before = new Set(QLOAX_ROLE_GRANTS[role] ?? []);

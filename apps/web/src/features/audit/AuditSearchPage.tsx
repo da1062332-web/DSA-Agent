@@ -553,7 +553,7 @@ export function AuditSearchPage() {
       {/* Title Header */}
       <PageHeader
         title="Audit Trail & Cryptographic Verification"
-        subtitle="Tamper-evident immutable ledger with SHA-256 hash chaining, state diff tracking, and compliance evidence packs."
+        subtitle="History that shows any tampering, with what changed and evidence packs."
         actions={
           <Stack direction="row" spacing={1.5} flexWrap="wrap">
             <Can action="audit.seal">
@@ -1210,8 +1210,7 @@ export function AuditSearchPage() {
         <DialogTitle>Request Compliance Evidence Pack</DialogTitle>
         <DialogContent dividers sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: 2 }}>
           <Typography variant="body2" color="text.secondary">
-            Generate an immutable evidence archive sealed with SHA-256 manifest and digital chain verification
-            for external auditors.
+            Create a sealed evidence file for external auditors.
           </Typography>
           <TextField
             label="Audit Purpose / Regulation Reference"

@@ -244,7 +244,7 @@ export function ConfigurationPage() {
     <Container maxWidth={false} disableGutters>
       <PageHeader
         title="Tenant Configuration & Settings"
-        subtitle="Manage organization parameters, operational SLAs, lead routing, and branches."
+        subtitle="Manage organization parameters, operational time limits, lead routing, and branches."
       />
 
       {error && (
@@ -354,11 +354,11 @@ export function ConfigurationPage() {
                 />
 
                 <FormControl fullWidth>
-                  <InputLabel id="constitution-label">Legal Constitution</InputLabel>
+                  <InputLabel id="constitution-label">Business type</InputLabel>
                   <Select
                     labelId="constitution-label"
                     value={constitution}
-                    label="Legal Constitution"
+                    label="Business type"
                     onChange={(e) => setConstitution(e.target.value as OrganisationConstitution)}
                   >
                     <MenuItem value="PROPRIETORSHIP">Proprietorship</MenuItem>
@@ -386,7 +386,7 @@ export function ConfigurationPage() {
                 <Grid container spacing={2}>
                   <Grid item xs={12} sm={6}>
                     <TextField
-                      label="Default SLA (Minutes)"
+                      label="Default time limit (minutes)"
                       type="number"
                       fullWidth
                       value={defaultSla}
@@ -395,7 +395,7 @@ export function ConfigurationPage() {
                       onKeyDown={(e) => {
                         if (e.key === '-' || e.key === 'e' || e.key === 'E') e.preventDefault();
                       }}
-                      helperText="Response SLA for new leads (1-1440 min)"
+                      helperText="Time to respond to new leads (1-1440 min)"
                     />
                   </Grid>
                   <Grid item xs={12} sm={6}>
@@ -481,7 +481,7 @@ export function ConfigurationPage() {
             dataTestId="config.table.branches"
             data={branches}
             keyExtractor={(b) => b.id}
-            emptyMessage="No branches found for this tenant."
+            emptyMessage="No branches found for your company."
             columns={[
               {
                 id: 'code',
@@ -558,7 +558,7 @@ export function ConfigurationPage() {
                 </Typography>
                 <Typography variant="body2">
                   <strong>Audit Log:</strong> Every profile update records <code>updated_by</code> and{' '}
-                  <code>updated_at</code> timestamps in the immutable schema.
+                  <code>updated_at</code> timestamps in the permanent schema.
                 </Typography>
               </CardContent>
             </Card>

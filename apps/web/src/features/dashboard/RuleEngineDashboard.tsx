@@ -110,7 +110,7 @@ export function RuleEngineDashboard({ mode }: RuleEngineDashboardProps) {
       <Alert severity={isApprover ? 'warning' : 'info'} sx={{ mb: 2.5, borderRadius: 2.5, fontWeight: 500 }}>
         {isApprover
           ? 'Dual-Control Governance (SOD-09): Rule approvers cannot approve rule versions they authored. Production deployments require step-up MFA verification.'
-          : 'Authoring Policy: Versions must pass syntax validation and test simulations before submitting for dual-control approval.'}
+          : 'Authoring Policy: Versions must pass syntax validation and test simulations before submitting for two-person approval.'}
       </Alert>
 
       {/* Executive Command Header */}

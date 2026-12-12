@@ -168,7 +168,7 @@ export function DocumentsPage() {
     <Box>
       <PageHeader
         title="Documents"
-        subtitle="Choose an application to see the documents it needs and where each one stands. Upload, view, review (accept or reject with a reason) and waive from the checklist; customers can also upload through Document sharing."
+        subtitle="Choose an application to see the documents it needs and where each one stands. Upload, view, accept, reject with a reason, or mark not needed. Customers can also upload through Document sharing."
         actions={
           hasPermission(me.data, 'config.manage') ? (
             <AppButton variant="outlined" to="/documents/types" dataTestId="documents.types-link">

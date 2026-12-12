@@ -1,4 +1,8 @@
 // apps/web/src/features/sanctions/SanctionsPanel.tsx — owner: Dev 3 (MOD-SND UI)
+import { useQuery } from '@tanstack/react-query';
+import { statusTag } from '../../ui/status-words';
+import { getChecklist } from '../documents/api';
+import { readable } from '../documents/model';
 import {
   Alert,
   Box,
@@ -103,6 +107,18 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
     blankSanctionForm,
   );
 
+  // Payout proof is picked from the documents uploaded to this case's application; the server accepts nothing else.
+  const proofs = useQuery({
+    queryKey: ['payout-proofs', lenderCaseId],
+    enabled: trancheDialogOpen && !!lenderCaseId,
+    queryFn: async () => {
+      const lc = await apiFetch<{ applicationId: string }>(
+        `/v1/lender-cases/${encodeURIComponent(lenderCaseId)}`,
+      );
+      return (await getChecklist(lc.applicationId)).data.filter((item) => item.documentId);
+    },
+  });
+
   /** Fills amount and tenure from the lender case's application; leaves them blank if either read fails. */
   const prefillFromApplication = async (caseId: string) => {
     try {
@@ -190,7 +206,7 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
         setTranches([]);
       }
     } catch (err: any) {
-      setError(err.message ?? 'Failed to load sanctions');
+      setError(err.message ?? 'Failed to load loan approvals');
     } finally {
       setLoading(false);
     }
@@ -205,7 +221,7 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
     const errors: { amount?: string; tenureMonths?: string; rateValue?: string; validUntil?: string } = {};
 
     if (!sanctionForm.amount || isNaN(sanctionForm.amount) || sanctionForm.amount <= 0) {
-      errors.amount = 'Sanction amount must be greater than zero.';
+      errors.amount = 'Approval amount must be greater than zero.';
     }
     if (!sanctionForm.tenureMonths || isNaN(sanctionForm.tenureMonths) || sanctionForm.tenureMonths <= 0) {
       errors.tenureMonths = 'Tenure must be at least 1 month.';
@@ -223,7 +239,7 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
       sanctionForm.sanctionDate &&
       sanctionForm.validUntil < sanctionForm.sanctionDate
     ) {
-      errors.validUntil = 'Valid until date cannot precede the sanction date.';
+      errors.validUntil = 'Valid until date cannot precede the approval date.';
     }
 
     setSanctionErrors(errors);
@@ -255,7 +271,7 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
       setSanctionErrors({});
       await fetchSanctions();
     } catch (err: any) {
-      setError(err.message ?? 'Failed to record sanction');
+      setError(err.message ?? 'Failed to record approval');
     }
   };
 
@@ -273,7 +289,7 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
       setCancelReason('');
       await fetchSanctions();
     } catch (err: any) {
-      setError(err.message ?? 'Failed to cancel sanction');
+      setError(err.message ?? 'Failed to cancel approval');
     }
   };
 
@@ -282,9 +298,9 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
     const errors: { amount?: string } = {};
 
     if (!trancheForm.amount || isNaN(trancheForm.amount) || trancheForm.amount <= 0) {
-      errors.amount = 'Tranche amount must be greater than zero.';
+      errors.amount = 'Payout amount must be greater than zero.';
     } else if (trancheForm.amount > remainingSanctionLimit) {
-      errors.amount = `Tranche amount cannot exceed remaining limit of ₹${remainingSanctionLimit.toLocaleString('en-IN')}.`;
+      errors.amount = `Payout amount cannot exceed remaining limit of ₹${remainingSanctionLimit.toLocaleString('en-IN')}.`;
     }
     // DEF-R11-01 / ADR-4D-10: UTR and loan account number are not collected or stored in the MVP.
 
@@ -302,7 +318,7 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
       setTrancheErrors({});
       await fetchSanctions();
     } catch (err: any) {
-      setError(err.message ?? 'Failed to record tranche');
+      setError(err.message ?? 'Failed to record payout');
     }
   };
 
@@ -315,7 +331,7 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
       setVerifyDialogOpen(false);
       await fetchSanctions();
     } catch (err: any) {
-      setVerifyError(err.message ?? 'Failed to verify tranche');
+      setVerifyError(err.message ?? 'Failed to verify payout');
     }
   };
 
@@ -340,7 +356,7 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
   const handleVoidTranche = async () => {
     if (!selectedTranche) return;
     if (!voidReason || voidReason.trim().length < 5) {
-      setVoidError('Void reason must be at least 5 characters.');
+      setVoidError('The reason must be at least 5 characters.');
       return;
     }
     try {
@@ -363,7 +379,7 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
       setCreateReplacement(false);
       await fetchSanctions();
     } catch (err: any) {
-      setError(err.message ?? 'Failed to void tranche');
+      setError(err.message ?? 'Could not cancel payout');
     }
   };
 
@@ -378,10 +394,11 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
       <Box data-testid="sanctions-panel" sx={{ mt: 2, p: 2 }}>
         <Card variant="outlined" sx={{ p: 4, textAlign: 'center', bgcolor: 'grey.50' }}>
           <Typography variant="h6" fontWeight="bold" mb={1}>
-            Sanctions and Disbursements
+            Loan approvals and payouts
           </Typography>
           <Typography color="text.secondary" mb={3}>
-            Please select a banking partner case or enter a Banking Partner Case ID to manage sanctions and disbursements:
+            Please select a banking partner case or enter a Banking Partner Case ID to manage loan approvals
+            and payouts:
           </Typography>
           <Stack direction="row" spacing={2} justifyContent="center" maxWidth={400} mx="auto">
             <TextField
@@ -414,7 +431,7 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
       )}
 
       <PageHeader
-        title="Sanctions & Disbursements"
+        title="Loan approvals and payouts"
         subtitle={
           <Box component="span">
             Banking Partner Case:{' '}
@@ -432,7 +449,7 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
             >
               {lenderCaseId}
             </Typography>
-            {' · '}Credit sanctions, multi-tranche disbursals and dual-control verification
+            {' · '}Loan approvals, payouts in parts and two-person checks
           </Box>
         }
       />
@@ -443,19 +460,19 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
           <Box display="flex" justifyContent="space-between" alignItems="center" mb={2}>
             <Box>
               <Typography variant="h6" fontWeight="bold">
-                Banking Partner Sanction Details
+                Banking Partner Approval Details
               </Typography>
               {activeSanction && (
                 <Typography variant="body2" color="text.secondary">
-                  Version {activeSanction.version} • Sanctioned on{' '}
-                  {formatDateOnly(activeSanction.sanctionDate)} • Source: {activeSanction.source}
+                  Version {activeSanction.version} • Approved on {formatDateOnly(activeSanction.sanctionDate)}{' '}
+                  • Source: {activeSanction.source}
                 </Typography>
               )}
             </Box>
             <Box display="flex" alignItems="center" gap={1}>
               {activeSanction && (
                 <Chip
-                  label={activeSanction.status}
+                  label={statusTag(activeSanction.status)}
                   color={
                     activeSanction.status === 'ACTIVE'
                       ? 'success'
@@ -500,7 +517,7 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
                     }}
                     data-testid="record-sanction-btn"
                   >
-                    {activeSanction ? 'Revise Sanction Terms' : 'Record Sanction'}
+                    {activeSanction ? 'Revise Approval Terms' : 'Record Approval'}
                   </Button>
                   {activeSanction && activeSanction.status === 'ACTIVE' && (
                     <Button
@@ -510,7 +527,7 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
                       onClick={() => setCancelDialogOpen(true)}
                       data-testid="cancel-sanction-btn"
                     >
-                      Cancel Sanction
+                      Cancel Approval
                     </Button>
                   )}
                 </Stack>
@@ -523,7 +540,7 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
               <Grid container spacing={2}>
                 <Grid item xs={12} sm={3}>
                   <Typography variant="caption" color="text.secondary">
-                    Sanction Amount
+                    Approval Amount
                   </Typography>
                   <Typography variant="subtitle1" fontWeight="bold">
                     ₹{activeSanction.amount.toLocaleString('en-IN')}
@@ -581,7 +598,7 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
                   {activeSanction.letterDocumentId && (
                     <Grid item xs={12} sm={4}>
                       <Typography variant="caption" color="text.secondary">
-                        Sanction Letter Document
+                        Approval Letter Document
                       </Typography>
                       <Typography variant="body2" sx={{ fontFamily: 'monospace' }}>
                         {activeSanction.letterDocumentId}
@@ -617,7 +634,7 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
             </>
           ) : (
             <Typography variant="body2" color="text.secondary">
-              No sanction has been recorded yet for this banking partner case.
+              No approval has been recorded yet for this banking partner case.
             </Typography>
           )}
         </CardContent>
@@ -655,7 +672,7 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
           <CardContent>
             <Box display="flex" justifyContent="space-between" alignItems="center" mb={2}>
               <Typography variant="h6" fontWeight="bold">
-                Disbursement Tranches
+                Loan Payouts
               </Typography>
               <Can action="disbursement.record">
                 <Button
@@ -672,14 +689,14 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
                   }}
                   data-testid="record-tranche-btn"
                 >
-                  Record Tranche
+                  Record Payout
                 </Button>
               </Can>
             </Box>
 
             {tranches.length === 0 ? (
               <Typography variant="body2" color="text.secondary">
-                No disbursement tranches recorded yet.
+                No loan payouts recorded yet.
               </Typography>
             ) : (
               <DataTable<(typeof tranches)[number]>
@@ -687,20 +704,20 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
                 data={tranches}
                 keyExtractor={(t) => t.id}
                 columns={[
-                  { id: 'no', header: 'Tranche #', render: (t) => `#${t.trancheNo}` },
+                  { id: 'no', header: 'Payout #', render: (t) => `#${t.trancheNo}` },
                   {
                     id: 'amount',
                     header: 'Amount',
                     render: (t) => <Box sx={{ fontWeight: 'bold' }}>₹{t.amount.toLocaleString('en-IN')}</Box>,
                   },
-                  { id: 'on', header: 'Disbursed On', render: (t) => formatDateOnly(t.disbursedOn) },
+                  { id: 'on', header: 'Paid out on', render: (t) => formatDateOnly(t.disbursedOn) },
                   {
                     id: 'status',
                     header: 'Status',
                     render: (t) => (
                       <Box>
                         <Chip
-                          label={t.status}
+                          label={statusTag(t.status)}
                           size="small"
                           color={
                             t.status === 'VERIFIED'
@@ -727,7 +744,7 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
                         )}
                         {t.voidReason && (
                           <Typography variant="caption" color="text.secondary" display="block">
-                            Void: {t.voidReason}
+                            Cancelled: {t.voidReason}
                           </Typography>
                         )}
                         {t.replacedByTrancheId && (
@@ -748,7 +765,7 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
                         </Typography>
                       ) : (
                         <Typography variant="caption" color="warning.main">
-                          None (Exception required)
+                          {t.exceptionApprovalId ? 'None (exception approved)' : 'None (exception required)'}
                         </Typography>
                       ),
                   },
@@ -768,7 +785,7 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
                               color="primary"
                               disabled={Boolean(isRecorder)}
                               title={
-                                isRecorder ? 'Segregation of duties: Creator cannot verify' : 'Verify Tranche'
+                                isRecorder ? 'Segregation of duties: Creator cannot verify' : 'Verify Payout'
                               }
                               onClick={() => {
                                 setSelectedTranche(t);
@@ -786,6 +803,12 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
                             action="disbursement.exception_approve"
                           >
                             <Button
+                              disabled={Boolean(isRecorder)}
+                              title={
+                                isRecorder
+                                  ? 'Another person must approve the exception for your own payout'
+                                  : 'Allow this payout without a proof document'
+                              }
                               size="small"
                               variant="outlined"
                               color="warning"
@@ -821,7 +844,7 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
                               }}
                               data-testid={`void-tranche-btn-${t.id}`}
                             >
-                              Void
+                              Cancel payout
                             </Button>
                           </RowAction>
                         </Stack>
@@ -837,7 +860,9 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
 
       {/* Record/Revise Sanction Dialog */}
       <Dialog open={sanctionDialogOpen} onClose={() => setSanctionDialogOpen(false)} maxWidth="sm" fullWidth>
-        <DialogTitle>{activeSanction ? 'Revise Sanction Terms' : 'Record Banking Partner Sanction'}</DialogTitle>
+        <DialogTitle>
+          {activeSanction ? 'Revise Approval Terms' : 'Record Banking Partner Approval'}
+        </DialogTitle>
         <DialogContent dividers>
           {error && (
             <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError(null)}>
@@ -847,7 +872,7 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
           <Grid container spacing={2} sx={{ mt: 0.5 }}>
             <Grid item xs={12} sm={6}>
               <TextField
-                label="Sanction Amount (₹)"
+                label="Approval Amount (₹)"
                 type="number"
                 fullWidth
                 required
@@ -920,7 +945,7 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
             </Grid>
             <Grid item xs={12} sm={6}>
               <TextField
-                label="Sanction Date"
+                label="Approval Date"
                 type="date"
                 fullWidth
                 InputLabelProps={{ shrink: true }}
@@ -966,7 +991,7 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
             </Grid>
             <Grid item xs={12}>
               <TextField
-                label="Sanction Letter Document ID (from Document Hub)"
+                label="Approval Letter Document ID (from Document Hub)"
                 fullWidth
                 placeholder="e.g. doc_01JHDFC_SANCTION_LETTER"
                 value={sanctionForm.letterDocumentId ?? ''}
@@ -991,14 +1016,14 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
         <DialogActions>
           <Button onClick={() => setSanctionDialogOpen(false)}>Cancel</Button>
           <Button variant="contained" onClick={handleRecordSanction} data-testid="sanction.save-btn">
-            Save Sanction
+            Save Approval
           </Button>
         </DialogActions>
       </Dialog>
 
       {/* Cancel Sanction Dialog */}
       <Dialog open={cancelDialogOpen} onClose={() => setCancelDialogOpen(false)} maxWidth="xs" fullWidth>
-        <DialogTitle>Cancel Credit Sanction</DialogTitle>
+        <DialogTitle>Cancel loan approval</DialogTitle>
         <DialogContent dividers>
           {cancelError && (
             <Alert severity="error" sx={{ mb: 2 }}>
@@ -1006,7 +1031,7 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
             </Alert>
           )}
           <Typography variant="body2" color="text.secondary" mb={2}>
-            Cancelling this sanction will transition the banking partner case to <strong>SANCTION_CANCELLED</strong>.
+            Cancelling this approval marks the banking partner case as <strong>approval cancelled</strong>.
             This action cannot be reversed.
           </Typography>
           <TextField
@@ -1039,7 +1064,7 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
 
       {/* Record Tranche Dialog */}
       <Dialog open={trancheDialogOpen} onClose={() => setTrancheDialogOpen(false)} maxWidth="sm" fullWidth>
-        <DialogTitle>Record Disbursement Tranche</DialogTitle>
+        <DialogTitle>Record Loan Payout</DialogTitle>
         <DialogContent dividers>
           {error && (
             <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError(null)}>
@@ -1054,7 +1079,7 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
             </Grid>
             <Grid item xs={12} sm={6}>
               <TextField
-                label="Tranche Amount (₹)"
+                label="Payout Amount (₹)"
                 type="number"
                 fullWidth
                 required
@@ -1074,7 +1099,7 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
             </Grid>
             <Grid item xs={12} sm={6}>
               <TextField
-                label="Disbursed Date"
+                label="Payout date"
                 type="date"
                 fullWidth
                 InputLabelProps={{ shrink: true }}
@@ -1085,14 +1110,27 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
             </Grid>
             <Grid item xs={12}>
               <TextField
-                label="Evidence Document ID (Receipt / Bank Advice)"
+                select
                 fullWidth
-                placeholder="e.g. doc_disbursement_receipt_01"
-                helperText="Optional. If omitted, independent verification will require an approved evidence exception."
+                label="Proof document (bank receipt or payment advice)"
+                helperText={
+                  proofs.isError
+                    ? 'The documents could not be loaded.'
+                    : 'Only documents uploaded to this application. Without proof, another person must approve an exception before this payout can be verified.'
+                }
                 value={trancheForm.evidenceDocumentId ?? ''}
                 onChange={(e) => setTrancheForm({ ...trancheForm, evidenceDocumentId: e.target.value })}
                 inputProps={{ 'data-testid': 'tranche.evidenceDocumentId' }}
-              />
+                SelectProps={{ displayEmpty: true }}
+                InputLabelProps={{ shrink: true }}
+              >
+                <MenuItem value="">No proof document</MenuItem>
+                {(proofs.data ?? []).map((item) => (
+                  <MenuItem key={item.documentId} value={item.documentId ?? ''}>
+                    {readable(item.documentTypeCode)}
+                  </MenuItem>
+                ))}
+              </TextField>
             </Grid>
           </Grid>
         </DialogContent>
@@ -1104,7 +1142,7 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
             onClick={handleRecordTranche}
             data-testid="tranche.save-btn"
           >
-            Record Tranche
+            Record Payout
           </Button>
         </DialogActions>
       </Dialog>
@@ -1114,7 +1152,12 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
         <DialogTitle>Independent Verification (SOD-04)</DialogTitle>
         <DialogContent dividers>
           {verifyError && (
-            <Alert severity="error" sx={{ mb: 2 }} onClose={() => setVerifyError(null)} data-testid="sanctions.verify.error">
+            <Alert
+              severity="error"
+              sx={{ mb: 2 }}
+              onClose={() => setVerifyError(null)}
+              data-testid="sanctions.verify.error"
+            >
               {verifyError}
             </Alert>
           )}
@@ -1124,7 +1167,7 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
               value={verifyForm.decision}
               onChange={(e) => setVerifyForm({ ...verifyForm, decision: e.target.value as any })}
             >
-              <MenuItem value="VERIFY">VERIFY (Approve Disbursement)</MenuItem>
+              <MenuItem value="VERIFY">VERIFY (Approve payment)</MenuItem>
               <MenuItem value="RETURN">RETURN (Reject / Send Back)</MenuItem>
             </Select>
 
@@ -1176,8 +1219,8 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
             </Alert>
           )}
           <Typography variant="body2" color="text.secondary" mb={2}>
-            Tranche #{selectedTranche?.trancheNo} does not have an attached evidence document. As an
-            authorized supervisor, please provide justification to allow verification:
+            Payout #{selectedTranche?.trancheNo} does not have an attached evidence document. As an authorized
+            supervisor, please provide justification to allow verification:
           </Typography>
           <TextField
             label="Exception Reason / Justification"
@@ -1209,7 +1252,7 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
 
       {/* Void Tranche Dialog */}
       <Dialog open={voidDialogOpen} onClose={() => setVoidDialogOpen(false)} maxWidth="sm" fullWidth>
-        <DialogTitle>Void Disbursement Tranche #{selectedTranche?.trancheNo}</DialogTitle>
+        <DialogTitle>Cancel Loan Payout #{selectedTranche?.trancheNo}</DialogTitle>
         <DialogContent dividers>
           {voidError && (
             <Alert severity="error" sx={{ mb: 2 }}>
@@ -1217,10 +1260,10 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
             </Alert>
           )}
           <Typography variant="body2" color="text.secondary" mb={2}>
-            Voiding will invalidate this tranche and return its amount back to the remaining sanction limit.
+            Cancelling this payout adds its amount back to the approved amount still to be paid.
           </Typography>
           <TextField
-            label="Void Reason (mandatory)"
+            label="Reason for cancelling (required)"
             fullWidth
             required
             multiline
@@ -1243,7 +1286,7 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
                 data-testid="create-replacement-checkbox"
               />
             }
-            label="Create immediate replacement tranche with corrected details"
+            label="Create immediate replacement payout with corrected details"
           />
 
           {createReplacement && (
@@ -1259,7 +1302,7 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
               </Grid>
               <Grid item xs={12} sm={6}>
                 <TextField
-                  label="Disbursed Date"
+                  label="Payout date"
                   type="date"
                   fullWidth
                   InputLabelProps={{ shrink: true }}
@@ -1278,7 +1321,7 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
             onClick={handleVoidTranche}
             data-testid="confirm-void-btn"
           >
-            Void Tranche
+            Cancel Payout
           </Button>
         </DialogActions>
       </Dialog>

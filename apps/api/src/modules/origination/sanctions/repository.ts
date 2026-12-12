@@ -31,6 +31,8 @@ export interface StoredIdempotentResponse {
 
 export interface SanctionRepository {
   findLenderCase(tx: Tx, tenantId: string, caseId: string): Promise<LenderCaseSummary | null>;
+  /** A payout proof: an uploaded, scan-passed document of this application. */
+  isProofDocument(tx: Tx, tenantId: string, documentId: string, applicationId: string): Promise<boolean>;
   findSanctionById(tx: Tx, tenantId: string, id: string): Promise<SanctionRow | null>;
   listSanctionsByCase(tx: Tx, tenantId: string, lenderCaseId: string): Promise<SanctionRow[]>;
   listAllSanctions(
@@ -108,6 +110,22 @@ function withDateOnly(rows: any[]): any[] {
 }
 
 export class SqlSanctionRepository implements SanctionRepository {
+  async isProofDocument(
+    tx: Tx,
+    tenantId: string,
+    documentId: string,
+    applicationId: string,
+  ): Promise<boolean> {
+    const res = await (tx as any).query(
+      `SELECT 1 FROM app.document d
+         JOIN app.document_version v ON v.tenant_id = d.tenant_id AND v.id = d.current_version_id
+        WHERE d.tenant_id = $1 AND d.id = $2 AND d.application_id = $3
+          AND d.status = 'ACTIVE' AND v.scan_status = 'CLEAN'`,
+      [tenantId, documentId, applicationId],
+    );
+    return res.rows.length > 0;
+  }
+
   async findLenderCase(tx: Tx, tenantId: string, caseId: string): Promise<LenderCaseSummary | null> {
     const res = await (tx as any).query(
       `SELECT id, tenant_id, application_id, lender_id, product_version_id, status, lock_version
@@ -463,6 +481,8 @@ export class InMemorySanctionRepository implements SanctionRepository {
   readonly sanctions = new Map<string, SanctionRow>();
   readonly tranches = new Map<string, DisbursementTrancheRow>();
   readonly lenderCases = new Map<string, LenderCaseSummary>();
+  /** `tenantId:documentId` → the application the document was uploaded to. */
+  readonly proofDocuments = new Map<string, string>();
   readonly outboxEvents: OutboxEventRecord[] = [];
   readonly idempotency = new Map<string, StoredIdempotentResponse>();
 
@@ -492,6 +512,15 @@ export class InMemorySanctionRepository implements SanctionRepository {
       responseStatus: row.responseStatus,
       responseBody: row.responseBody,
     });
+  }
+
+  async isProofDocument(
+    _tx: Tx,
+    tenantId: string,
+    documentId: string,
+    applicationId: string,
+  ): Promise<boolean> {
+    return this.proofDocuments.get(`${tenantId}:${documentId}`) === applicationId;
   }
 
   async findLenderCase(_tx: Tx, tenantId: string, caseId: string): Promise<LenderCaseSummary | null> {

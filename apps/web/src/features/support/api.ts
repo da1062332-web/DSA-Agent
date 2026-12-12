@@ -108,7 +108,7 @@ export function useSlaSettings(enabled = true) {
 
 export function useSaveSla() {
   const qc = useQueryClient();
-  const form = inForm('SLA hours saved.');
+  const form = inForm('Time limit saved.');
   return useMutation({
     meta: form.meta,
     mutationFn: (v: { etag?: string; hours: SupportSlaSettings['hours'] }) =>

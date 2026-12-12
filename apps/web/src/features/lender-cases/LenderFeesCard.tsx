@@ -217,7 +217,7 @@ export const LenderFeesCard: React.FC<Props> = ({ caseId, canEdit }) => {
                       }
                       data-testid={`lenderCaseFees.waive.${fee.id}`}
                     >
-                      Waive
+                      Mark not needed
                     </Button>
                   </>
                 )}

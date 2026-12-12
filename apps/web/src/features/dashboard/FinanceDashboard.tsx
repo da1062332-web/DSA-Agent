@@ -120,9 +120,7 @@ export function FinanceDashboard() {
       {/* 4-Eye SOD Notice Banner for Checkers */}
       {isChecker && (
         <Alert severity="warning" sx={{ mb: 2.5, borderRadius: 2.5, fontWeight: 500 }}>
-          <strong>Segregation of Duties (SOD-09 Active):</strong> You are logged in with Checker authorization
-          privileges. Batches submitted by your own account are locked from self-approval. Dual-control
-          verification required before bank disbursement.
+          <strong>Segregation of Duties (SOD-09 Active):</strong> You can approve batches, but not your own. A second person must check before money is sent.
         </Alert>
       )}
 
@@ -157,8 +155,8 @@ export function FinanceDashboard() {
           </Stack>
           <Typography variant="body2" color="text.secondary">
             {isChecker
-              ? 'Dual-control verification required before partner disbursement.'
-              : 'Oversee partner payouts, commission accruals, and period close.'}
+              ? 'A second person must check before the partner is paid.'
+              : 'Partner payouts, commission owed and month closing.'}
           </Typography>
         </Box>
         <Stack direction="row" spacing={1.5} alignItems="center" flexWrap="wrap">
@@ -178,7 +176,7 @@ export function FinanceDashboard() {
             Payout Batches
           </Button>
           <Button variant="outlined" component={RouterLink} to="/reconciliation">
-            Reconciliation
+            Payment matching
           </Button>
         </Stack>
       </Paper>
@@ -190,7 +188,7 @@ export function FinanceDashboard() {
             title="Awaiting Approval"
             value={pendingPayoutsCount}
             format="number"
-            subtitle="Dual-control pending runs"
+            subtitle="Waiting for a second person"
             status="warning"
             isLoading={payoutsLoading}
             isError={payoutsError}
@@ -253,11 +251,11 @@ export function FinanceDashboard() {
         </Grid>
         <Grid item xs={12} lg={5}>
           <TaskWorkQueue
-            title={isChecker ? '4-Eye Payout Approval Queue' : 'Settlement Action Items'}
+            title={isChecker ? 'Payouts waiting for approval' : 'Payments to act on'}
             subtitle={
               isChecker
-                ? 'Dual-control payout runs awaiting checker verification'
-                : 'Pending partner calculations and reconciliation tasks'
+                ? 'Payouts waiting for a second person to check'
+                : 'Pending partner calculations and payment matching tasks'
             }
             items={queueItems}
             isLoading={payoutsLoading}
@@ -284,7 +282,7 @@ export function FinanceDashboard() {
               Recent Payout Requests
             </Typography>
             <Typography variant="caption" color="text.secondary">
-              Settlement runs generated for field connectors and partners
+              Payment batches made for connectors and partners
             </Typography>
           </Box>
           <Button size="small" component={RouterLink} to="/payouts" sx={{ fontWeight: 600 }}>

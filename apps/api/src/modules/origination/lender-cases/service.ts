@@ -799,7 +799,7 @@ export class LenderCaseService {
 
     const pkg = await this.deps.repository.findPackageById(tx, tenantId, row.package_id);
     if (!pkg || !pkg.frozen_at) {
-      throw AppError.of('VALIDATION_ERROR', 'Submission package must be frozen before submission.');
+      throw AppError.of('VALIDATION_ERROR', 'Submission package must be locked before submission.');
     }
 
     const app = await this.findApplication(tx, ctx, row.application_id);

@@ -157,7 +157,7 @@ export function ProductDetailPage() {
       <Container maxWidth={false} disableGutters>
         <Alert severity="error">Loan product not found.</Alert>
         <Button component={RouterLink} to="/products" sx={{ mt: 2 }}>
-          Back to Catalogue
+          Back to list
         </Button>
       </Container>
     );
@@ -168,7 +168,7 @@ export function ProductDetailPage() {
   return (
     <Container maxWidth={false} disableGutters>
       <Button component={RouterLink} to="/products" sx={{ mb: 2 }}>
-        ← Back to Product Catalogue
+        ← Back to products
       </Button>
 
       {successMsg && (
@@ -269,7 +269,7 @@ export function ProductDetailPage() {
               Product Version Governance
             </Typography>
           }
-          subheader="Effective-dated, immutable versions pinned by applications and banking partner cases"
+          subheader="Dated versions that do not change once applications and cases use them"
           action={
             canManage && (
               <Button
@@ -344,7 +344,7 @@ export function ProductDetailPage() {
       {/* Create Version Modal */}
       <Dialog open={addVersionOpen} onClose={() => setAddVersionOpen(false)} maxWidth="md" fullWidth>
         <form onSubmit={handleCreateVersion}>
-          <DialogTitle>Create Immutable Product Version</DialogTitle>
+          <DialogTitle>Create product version</DialogTitle>
           <DialogContent>
             {versionError && (
               <Alert severity="error" sx={{ mb: 2 }}>

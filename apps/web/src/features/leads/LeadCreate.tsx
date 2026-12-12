@@ -329,7 +329,7 @@ export function LeadCreate() {
               <Grid item xs={12} sm={4}>
                 <TextField
                   fullWidth
-                  label="Indicative Amount (INR)"
+                  label="Estimated Amount (INR)"
                   value={form.amount}
                   onChange={(e) => set('amount')(e.target.value.replace(/[^0-9.]/g, ''))}
                   onKeyDown={(e) => {
@@ -363,7 +363,7 @@ export function LeadCreate() {
             <Divider sx={{ my: 3 }} />
 
             <Typography variant="h6" gutterBottom fontWeight="semibold">
-              Attribution & Routing
+              Referral and assignment
             </Typography>
             <Grid container spacing={2}>
               <Grid item xs={12} sm={6}>
@@ -432,8 +432,8 @@ export function LeadCreate() {
                     }
                     helperText={
                       source === 'REFERRAL'
-                        ? 'Select the registered partner earning referral attribution'
-                        : 'Optional partner referral attribution'
+                        ? 'Select the partner who gets credit for this referral'
+                        : 'Partner who referred (optional)'
                     }
                   />
                 </Grid>

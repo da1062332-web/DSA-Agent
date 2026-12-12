@@ -73,7 +73,7 @@ function IncomeWorking({ app }: { app: Application }) {
   if (prefill.isPending) return null;
   if (!prefill.data) {
     return (
-      <Section title="Income and obligations" testId="application.eligibility-working">
+      <Section title="Income and existing EMIs" testId="application.eligibility-working">
         <Typography variant="body2" color="text.secondary">
           The figures cannot be read.
         </Typography>
@@ -88,7 +88,7 @@ function IncomeWorking({ app }: { app: Application }) {
   const age = runAge ?? prefill.data.inputs.ageYears;
 
   return (
-    <Section title="Income and obligations" testId="application.eligibility-working">
+    <Section title="Income and existing EMIs" testId="application.eligibility-working">
       <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
         Banking partners add the income of the borrower and the earning co-applicants and count everyone&apos;s
         existing EMIs. A guarantor&apos;s income is not counted. Update a figure on the person&apos;s customer
@@ -165,7 +165,7 @@ function IncomeWorking({ app }: { app: Application }) {
         }}
       >
         <Figure
-          label="Existing FOIR"
+          label="Existing EMI % of income"
           value={totals.existingFoirPercent === null ? '—' : `${totals.existingFoirPercent}%`}
           hint="EMIs already paid, as a share of income"
         />
@@ -175,7 +175,7 @@ function IncomeWorking({ app }: { app: Application }) {
           hint={value ? `${prefill.data.collateralItems ?? 1} on the file` : 'Unsecured loan'}
         />
         <Figure
-          label="LTV of the request"
+          label="Loan as % of property value"
           value={ltv === null ? '—' : `${ltv}%`}
           hint="Requested amount ÷ property value"
         />

@@ -107,10 +107,10 @@ export function LeaderboardPage() {
       render: (row) => <Typography color="text.secondary">{row.branchName || 'Unassigned'}</Typography>,
     },
     { id: 'volume', header: 'Lead Volume', align: 'right', render: (row) => row.volume },
-    { id: 'sanctions', header: 'Sanctions', align: 'right', render: (row) => row.sanctionCount },
+    { id: 'sanctions', header: 'Loan approvals', align: 'right', render: (row) => row.sanctionCount },
     {
       id: 'disbursed',
-      header: 'Disbursed Amount',
+      header: 'Amount Paid Out',
       align: 'right',
       render: (row) => (
         <Typography sx={{ fontWeight: 600 }}>{formatCurrency(row.disbursementAmount)}</Typography>

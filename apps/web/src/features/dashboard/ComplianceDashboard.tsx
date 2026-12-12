@@ -102,7 +102,7 @@ export function ComplianceDashboard() {
             title="Audit Events Logged"
             value={auditEvents.length}
             format="number"
-            subtitle="Recent immutable log entries"
+            subtitle="Recent history"
             status="primary"
             isLoading={auditLoading}
             isError={auditError}

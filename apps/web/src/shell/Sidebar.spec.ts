@@ -22,8 +22,8 @@ describe('sidebar visibility by permission', () => {
     // The RM reads verifications on the application page; the verification list is not its screen (task P0-07).
     expect(shown).not.toContain('Verification');
     expect(shown).not.toContain('Messaging');
-    expect(shown).not.toContain('Grievances');
-    expect(shown).not.toContain('Sanction and disbursement');
+    expect(shown).not.toContain('Complaints');
+    expect(shown).not.toContain('Loan approvals and payouts');
     expect(shown).not.toContain('Rule sets');
     // A role created after the migration with only application.read gets Applications and not Lender cases: reading an application is
     // not working lender cases.
@@ -60,7 +60,7 @@ describe('sidebar visibility by permission', () => {
   });
 
   it('shows a screen when any one of its permissions is held', () => {
-    expect(labels((c) => c === 'complaint.create')).toContain('Grievances');
+    expect(labels((c) => c === 'complaint.create')).toContain('Complaints');
     expect(labels((c) => c === 'config.manage')).toContain('Messaging');
     expect(labels((c) => c === 'rule.simulate')).toContain('Decisions');
   });
@@ -81,7 +81,7 @@ describe('sidebar visibility by permission', () => {
       'Activity',
       'Commission',
       'Payouts',
-      'Reconciliation',
+      'Payment matching',
       'Invoices',
       'Automation rules',
       'Verification workbench',
@@ -89,7 +89,7 @@ describe('sidebar visibility by permission', () => {
       expect(shown).not.toContain(hidden);
     }
     const groups = visibleGroups(false, () => false).map((g) => g.title);
-    expect(groups).not.toContain('Finance & Settlement');
+    expect(groups).not.toContain('Finance and payments');
     expect(groups).not.toContain('Sales & CRM');
     expect(groups).not.toContain('Analytics & Performance');
   });
@@ -131,7 +131,7 @@ describe('platform realm in the sidebar', () => {
       'Payouts',
       'Workforce',
       'Invoices',
-      'Reconciliation',
+      'Payment matching',
       'Approvals',
     ])
       expect(shown).not.toContain(tenantScreen);

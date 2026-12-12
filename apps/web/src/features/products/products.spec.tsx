@@ -37,10 +37,10 @@ function renderWithProviders(ui: React.ReactElement, initialPath = '/') {
 }
 
 describe('Loan Products Frontend Components & API Compatibility', () => {
-  it('ProductCataloguePage renders catalogue title, search, category filter, and Add Product dialog controls', () => {
+  it('ProductCataloguePage renders list title, search, category filter, and Add Product dialog controls', () => {
     const html = renderWithProviders(<ProductCataloguePage />);
-    expect(html).toContain('Loan Product Catalogue');
-    expect(html).toContain('Banking partner product catalogue');
+    expect(html).toContain('Loan products');
+    expect(html).toContain('Banking partner loan products');
     expect(html).toContain('Search Products');
     expect(html).toContain('Category');
     expect(html).toContain('Banking partner');

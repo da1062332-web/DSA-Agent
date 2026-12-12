@@ -122,7 +122,7 @@ function CallbackUrlNotice({
 const PROVIDER_LABELS: Record<string, string> = {
   TWILIO: 'Twilio (SMS / WhatsApp)',
   KARZA: 'Karza (Identity & PAN/GST Verification)',
-  SUREPASS: 'SurePass (Bureau / KYC)',
+  SUREPASS: 'SurePass (Credit report / KYC)',
   SETU: 'Setu (Penny-Drop Banking)',
   MOCK: 'Mock Test Provider (Sandbox Testing)',
   EXOTEL: 'Exotel (Click-to-call)',

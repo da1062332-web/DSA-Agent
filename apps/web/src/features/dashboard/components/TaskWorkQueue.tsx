@@ -202,7 +202,7 @@ export function TaskWorkQueue({
                   <TableCell sx={headSx}>Task / Action</TableCell>
                   <TableCell sx={{ ...headSx, width: 76 }}>Priority</TableCell>
                   <TableCell sx={{ ...headSx, width: 104 }}>Entity</TableCell>
-                  {showSla && <TableCell sx={{ ...headSx, width: 76 }}>SLA / Due</TableCell>}
+                  {showSla && <TableCell sx={{ ...headSx, width: 76 }}>Time limit / Due</TableCell>}
                   <TableCell align="right" sx={{ ...headSx, width: 92 }}>
                     Action
                   </TableCell>

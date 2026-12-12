@@ -87,7 +87,7 @@ export function variantProblems(f: VariantForm): VariantProblem[] {
       out.push({ field: 'monthsPaid', message: 'Enter the number of EMIs paid so far.' });
   }
   if (f.productVariant === 'TOP_UP' && !f.topUpOfApplicationId)
-    out.push({ field: 'topUpOfApplicationId', message: 'Choose the disbursed loan this tops up.' });
+    out.push({ field: 'topUpOfApplicationId', message: 'Choose the paid-out loan this tops up.' });
   return out;
 }
 

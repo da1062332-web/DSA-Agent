@@ -496,7 +496,7 @@ export class FinanceService {
     if (existingEarned) {
       throw AppError.of(
         'INVALID_STATE',
-        `Earned commission calculation already exists for tranche ${input.trancheId}.`,
+        `Earned commission calculation already exists for payout ${input.trancheId}.`,
       );
     }
 
@@ -672,7 +672,7 @@ export class FinanceService {
 
     // SOD-07: Adjuster cannot approve their own clawback
     if (adj.created_by === ctx.principal.id) {
-      throw AppError.of('SOD_VIOLATION', 'SOD-07: Clawback creator cannot approve the clawback.');
+      throw AppError.of('SOD_VIOLATION', 'SOD-07: Take-back creator cannot approve the take-back.');
     }
 
     const approved = await this.deps.repository.approveAdjustment(tx, tenantId, id, ctx.principal.id);
@@ -700,7 +700,7 @@ export class FinanceService {
 
     // SOD-07: Adjuster cannot review their own clawback
     if (adj.created_by === ctx.principal.id) {
-      throw AppError.of('SOD_VIOLATION', 'SOD-07: Clawback creator cannot review the clawback.');
+      throw AppError.of('SOD_VIOLATION', 'SOD-07: Take-back creator cannot review the take-back.');
     }
 
     const rejected = await this.deps.repository.rejectAdjustment(tx, tenantId, id, ctx.principal.id);
@@ -1404,7 +1404,7 @@ export class FinanceService {
     if (payout.status !== 'APPROVED') {
       throw AppError.of(
         'INVALID_STATE',
-        `Payout ${id} is not APPROVED for gateway disbursement (status: ${payout.status}).`,
+        `Payout ${id} is not APPROVED for gateway payment (status: ${payout.status}).`,
       );
     }
 

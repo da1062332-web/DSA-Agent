@@ -287,7 +287,7 @@ function BrandMark() {
       <Typography
         sx={{ mt: 1.25, color: 'rgba(255, 255, 255, 0.78)', fontSize: { xs: '0.8125rem', md: '0.9375rem' } }}
       >
-        Loan Origination &amp; Distribution Platform
+        Loan management platform
       </Typography>
     </Box>
   );

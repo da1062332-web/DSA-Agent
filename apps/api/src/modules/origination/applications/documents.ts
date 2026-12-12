@@ -777,7 +777,7 @@ export function registerDocumentRoutes(router: Router, deps: ApiDeps): void {
           ).rows[0];
           if (!item) throw AppError.of('NOT_FOUND', 'Checklist item not found.');
           if (item.status === 'ACCEPTED')
-            throw AppError.of('INVALID_STATE', 'An accepted document cannot be waived.');
+            throw AppError.of('INVALID_STATE', 'An accepted document cannot be marked not needed.');
           const updated = (
             await sql<Row>`
             update checklist_item set status = ${input.status}, attestation_note = ${input.reason},

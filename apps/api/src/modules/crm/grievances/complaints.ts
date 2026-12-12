@@ -64,7 +64,7 @@ async function requireActiveOwner(tx: Tx, userId: string): Promise<void> {
     id: string;
   }>`select id from app_user where id = ${userId} and status = 'ACTIVE'`.execute(tx);
   if (!u.rows[0]) {
-    throw AppError.of('VALIDATION_ERROR', 'The owner must be an active user of this tenant.', [
+    throw AppError.of('VALIDATION_ERROR', 'The owner must be an active user of your company.', [
       { field: 'ownerUserId', issue: 'USER_NOT_ACTIVE' },
     ]);
   }

@@ -33,10 +33,13 @@ import { DataTable, PageHeader } from '../../ui';
 import { Link as RouterLink } from 'react-router-dom';
 import { errorText } from '../../api/client';
 import { hasPermission, useMe } from '../../api/useMe';
+import { LenderEditDialog } from './LenderEditDialog';
 import { createLender, fetchLenders, updateLender } from './api';
 import type { CreateLenderInput, Lender, LenderStatus, LenderType } from './types';
 import { NotSet } from '../../ui/NotSet';
 import { RowAction } from '../../shell/RowAction';
+
+const NO_PERMISSION = "You don't have permission for this action";
 
 export function LenderListPage() {
   const me = useMe();
@@ -59,6 +62,9 @@ export function LenderListPage() {
   const [formRegulatorRef, setFormRegulatorRef] = useState<string>('');
   const [creating, setCreating] = useState<boolean>(false);
   const [createError, setCreateError] = useState<string | null>(null);
+
+  // Edit Lender Dialog
+  const [editing, setEditing] = useState<Lender | null>(null);
 
   // Status Change Dialog
   const [statusDialogOpen, setStatusDialogOpen] = useState<boolean>(false);
@@ -130,7 +136,7 @@ export function LenderListPage() {
     if (!selectedLender) return;
     const needsReason = targetStatus !== 'ACTIVE';
     if (needsReason && statusReason.trim().length < 3) {
-      setStatusError('Give a reason of at least 3 characters to pause or terminate a banking partner.');
+      setStatusError('Give a reason of at least 3 characters to pause or end a banking partner.');
       return;
     }
     try {
@@ -224,7 +230,7 @@ export function LenderListPage() {
                   <MenuItem value="">All Statuses</MenuItem>
                   <MenuItem value="ACTIVE">Active</MenuItem>
                   <MenuItem value="PAUSED">Paused</MenuItem>
-                  <MenuItem value="TERMINATED">Terminated</MenuItem>
+                  <MenuItem value="TERMINATED">Ended</MenuItem>
                 </Select>
               </FormControl>
             </Grid>
@@ -283,7 +289,7 @@ export function LenderListPage() {
             header: 'Actions',
             align: 'right',
             render: (lender) => (
-              <Stack direction="row" spacing={1} justifyContent="flex-end">
+              <Stack direction="row" spacing={1} justifyContent="flex-end" sx={{ whiteSpace: 'nowrap' }}>
                 <Button
                   size="small"
                   component={RouterLink}
@@ -293,20 +299,40 @@ export function LenderListPage() {
                 >
                   View
                 </Button>
-                <RowAction allowed={canManage && lender.status === 'ACTIVE'}>
+                <RowAction allowed={canManage} reason={NO_PERMISSION}>
                   <Button
                     size="small"
+                    variant="outlined"
+                    onClick={() => setEditing(lender)}
+                    data-testid={`lenders.edit.${lender.id}`}
+                  >
+                    Edit
+                  </Button>
+                </RowAction>
+                <RowAction
+                  allowed={canManage && lender.status === 'ACTIVE'}
+                  reason={canManage ? 'Only an active banking partner can be paused' : NO_PERMISSION}
+                >
+                  <Button
+                    size="small"
+                    variant="outlined"
                     color="warning"
                     onClick={() => handleOpenStatusDialog(lender, 'PAUSED')}
+                    data-testid={`lenders.pause.${lender.id}`}
                   >
                     Pause
                   </Button>
                 </RowAction>
-                <RowAction allowed={canManage && lender.status === 'PAUSED'}>
+                <RowAction
+                  allowed={canManage && lender.status === 'PAUSED'}
+                  reason={canManage ? 'Only a paused banking partner can be activated' : NO_PERMISSION}
+                >
                   <Button
                     size="small"
+                    variant="outlined"
                     color="success"
                     onClick={() => handleOpenStatusDialog(lender, 'ACTIVE')}
+                    data-testid={`lenders.activate.${lender.id}`}
                   >
                     Activate
                   </Button>
@@ -366,6 +392,19 @@ export function LenderListPage() {
         </form>
       </Dialog>
 
+      {editing && (
+        <LenderEditDialog
+          key={editing.id}
+          lender={editing}
+          onClose={() => setEditing(null)}
+          onSaved={(updated) => {
+            setEditing(null);
+            setSuccessMsg(`Banking partner "${updated.name}" updated.`);
+            void loadLenders();
+          }}
+        />
+      )}
+
       {/* Change Status Modal */}
       <Dialog open={statusDialogOpen} onClose={() => setStatusDialogOpen(false)}>
         <DialogTitle>Confirm Status Change</DialogTitle>
@@ -380,8 +419,7 @@ export function LenderListPage() {
             <strong>{targetStatus}</strong>?
             {targetStatus === 'PAUSED' && (
               <Typography variant="body2" color="warning.main" sx={{ mt: 1 }}>
-                Warning: When a banking partner is PAUSED, loan origination gates block case creation with 422
-                LENDER_PAUSED.
+                Warning: when a banking partner is paused, no new cases can be sent to it.
               </Typography>
             )}
           </DialogContentText>
@@ -393,7 +431,7 @@ export function LenderListPage() {
               multiline
               minRows={2}
               label="Reason"
-              placeholder="Why is this banking partner being paused or terminated?"
+              placeholder="Why is this banking partner being paused or ended?"
               value={statusReason}
               onChange={(e) => setStatusReason(e.target.value)}
               inputProps={{ maxLength: 200, 'data-testid': 'lenders.status.reason' }}

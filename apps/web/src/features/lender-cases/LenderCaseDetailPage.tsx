@@ -40,7 +40,7 @@ const TAB_LABELS: Record<TabKey, string> = {
   package: 'Package & Documents',
   queries: 'Queries',
   history: 'Status History',
-  dedupe: 'Dedupe', // P4-03: every match for the deal, and the lender's dedupe answers
+  dedupe: 'Duplicate check', // P4-03: every match for the deal, and the lender's dedupe answers
 };
 
 /** Shows an enum value readably, e.g. UNDER_PROCESSING → "under processing". */
@@ -213,7 +213,7 @@ export function LenderCaseDetailPage(): React.ReactElement {
                 onClick={() => navigate(`/sanctions/${c.id}`)}
                 data-testid="lender-case.manage-sanction"
               >
-                Sanctions & Disbursals
+                Loan approvals and payouts
               </Button>
             )}
           </Stack>
@@ -302,7 +302,7 @@ export function LenderCaseDetailPage(): React.ReactElement {
             <Alert severity="error">Failed to load the submission package.</Alert>
           ) : (
             <>
-              <AppCard title="Frozen package" divider sx={{ mb: 3 }}>
+              <AppCard title="Locked documents" divider sx={{ mb: 3 }}>
                 <Grid container spacing={2}>
                   <Grid item xs={12} md={4}>
                     <Field label="Kind">{readable(packageQuery.data.kind)}</Field>
@@ -311,20 +311,20 @@ export function LenderCaseDetailPage(): React.ReactElement {
                     <Field label="Built">{dateTime(packageQuery.data.builtAt)}</Field>
                   </Grid>
                   <Grid item xs={12} md={4}>
-                    <Field label="Frozen">{dateTime(packageQuery.data.frozenAt)}</Field>
+                    <Field label="Locked">{dateTime(packageQuery.data.frozenAt)}</Field>
                   </Grid>
                   <Grid item xs={12} md={4}>
                     <Field label="Consents relied on">{packageQuery.data.consentIds.length}</Field>
                   </Grid>
                   <Grid item xs={12} md={4}>
-                    <Field label="Waivers">{waiverCount}</Field>
+                    <Field label="Not needed">{waiverCount}</Field>
                   </Grid>
                   <Grid item xs={12}>
                     <DownloadPackButton lenderCaseId={id!} frozen={!!packageQuery.data.frozenAt} />
                   </Grid>
                   <Grid item xs={12}>
                     <Typography variant="body2" sx={{ wordBreak: 'break-all' }}>
-                      <strong>Manifest SHA-256:</strong>{' '}
+                      <strong>File list code:</strong>{' '}
                       <Box component="span" sx={{ fontFamily: 'monospace' }}>
                         {packageQuery.data.manifestSha256}
                       </Box>

@@ -46,7 +46,7 @@ export function createBankAnalysisPort(options: { registry: IntegrationRegistry 
     if (!row) {
       throw AppError.of(
         'VALIDATION_ERROR',
-        'No active bank-statement analysis provider is configured for this tenant.',
+        'No active bank-statement analysis provider is configured for your company.',
         [{ field: 'provider', issue: 'NO_ACTIVE_CONNECTION' }],
       );
     }

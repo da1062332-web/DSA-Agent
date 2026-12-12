@@ -498,7 +498,7 @@ export function VerificationPage() {
             Perform Verification Check (API-VER-001)
           </Typography>
           <Typography variant="caption" color="text.secondary" component="div">
-            Records an immutable audit verification check (ENT-064) under S3 Classification.
+            Saves a permanent record of this check.
           </Typography>
         </DialogTitle>
         <DialogContent dividers>
@@ -583,9 +583,9 @@ export function VerificationPage() {
                       onChange={(e) => setFormPurpose(e.target.value as VerificationPurpose)}
                     >
                       <MenuItem value="KYC">KYC</MenuItem>
-                      <MenuItem value="FINANCIAL_UNDERWRITING">Financial Underwriting</MenuItem>
+                      <MenuItem value="FINANCIAL_UNDERWRITING">Income and credit check</MenuItem>
                       <MenuItem value="EMPLOYMENT_CHECK">Employment Check</MenuItem>
-                      <MenuItem value="COLLATERAL_LEGAL">Collateral Legal</MenuItem>
+                      <MenuItem value="COLLATERAL_LEGAL">Property legal check</MenuItem>
                       <MenuItem value="FRAUD_PREVENTION">Fraud Prevention</MenuItem>
                     </Select>
                   </FormControl>

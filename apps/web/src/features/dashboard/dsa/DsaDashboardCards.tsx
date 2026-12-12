@@ -69,8 +69,8 @@ function FunnelCard({ data }: { data: LenderFunnelDto }) {
   const stages = [
     ['Leads', c.leads, p.leads],
     ['Logins', c.logins, p.logins],
-    ['Sanctioned', c.sanctioned, p.sanctioned],
-    ['Disbursed', c.disbursed, p.disbursed],
+    ['Approved', c.sanctioned, p.sanctioned],
+    ['Paid out', c.disbursed, p.disbursed],
   ] as const;
   return (
     <>
@@ -91,7 +91,7 @@ function FunnelCard({ data }: { data: LenderFunnelDto }) {
       </Stack>
       {data.lenders.length === 0 ? (
         <Typography variant="body2" color="text.secondary" data-testid="dsaDash.funnel.empty">
-          No banking partner cases were logged in, sanctioned or disbursed in {monthLabel(data.period)}.
+          No banking partner cases were logged in, approved or paid out in {monthLabel(data.period)}.
         </Typography>
       ) : (
         <Table size="small">
@@ -99,9 +99,9 @@ function FunnelCard({ data }: { data: LenderFunnelDto }) {
             <TableRow>
               <TableCell>Banking partner</TableCell>
               <TableCell align="right">Logins</TableCell>
-              <TableCell align="right">Sanctioned</TableCell>
-              <TableCell align="right">Disbursed</TableCell>
-              <TableCell align="right">Login → sanction</TableCell>
+              <TableCell align="right">Approved</TableCell>
+              <TableCell align="right">Paid out</TableCell>
+              <TableCell align="right">Login → approval</TableCell>
             </TableRow>
           </TableHead>
           <TableBody>
@@ -275,11 +275,11 @@ function Drilldown(props: {
               </TableCell>
               <TableCell align="right">Leads</TableCell>
               <TableCell align="right">Logins</TableCell>
-              <TableCell align="right">Sanctioned</TableCell>
-              <TableCell align="right">Disbursed</TableCell>
+              <TableCell align="right">Approved</TableCell>
+              <TableCell align="right">Paid out</TableCell>
               <TableCell align="right">Earned</TableCell>
               <TableCell align="right">Received</TableCell>
-              <TableCell align="right">Login → sanction</TableCell>
+              <TableCell align="right">Login → approval</TableCell>
             </TableRow>
           </TableHead>
           <TableBody>

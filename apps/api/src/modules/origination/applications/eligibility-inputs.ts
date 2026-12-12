@@ -202,7 +202,7 @@ export function registerApplicantInputRoutes(router: Router, deps: ApiDeps): voi
         if (!(await creditEntryEnabled(tx, tenantId))) {
           throw AppError.of(
             'INVALID_STATE',
-            'Recording a credit score by hand is not enabled for this tenant.',
+            'Recording a credit score by hand is not enabled for your company.',
           );
         }
         if (input.credit.reportDate > businessDate(ctx.now)) {

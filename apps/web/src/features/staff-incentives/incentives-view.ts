@@ -2,8 +2,8 @@
 import type { IncentiveMetricCode, IncentiveSlab } from '@dsa/contracts';
 
 export const METRIC_LABEL: Record<IncentiveMetricCode, string> = {
-  DISBURSEMENT_AMOUNT: 'Amount disbursed',
-  SANCTION_COUNT: 'Sanctions',
+  DISBURSEMENT_AMOUNT: 'Amount paid out',
+  SANCTION_COUNT: 'Loan approvals',
   LEAD_COUNT: 'Leads created',
 };
 
@@ -62,7 +62,7 @@ export function slabText(s: IncentiveSlab): string {
   const pays =
     s.fixedAmount !== undefined
       ? rupees(s.fixedAmount)
-      : `${((s.rateBps ?? 0) / 100).toFixed(2)}% of the amount disbursed`;
+      : `${((s.rateBps ?? 0) / 100).toFixed(2)}% of the amount paid out`;
   return `From ${s.minAchievementPct}%: ${pays}`;
 }
 

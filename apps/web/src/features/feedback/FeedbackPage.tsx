@@ -343,11 +343,11 @@ function SettingsTab() {
               inputProps={{ 'data-testid': 'feedback.enabled' } as object}
             />
           }
-          label="Ask every customer one question after the loan is disbursed"
+          label="Ask every customer one question after the loan is paid out"
         />
         <TextField
           type="number"
-          label="Days after disbursement"
+          label="Days after loan payout"
           value={delayDays}
           onChange={(e) => setDelayDays(Math.max(1, Math.min(30, Number(e.target.value) || 1)))}
           inputProps={{ min: 1, max: 30, 'data-testid': 'feedback.delay-days' }}
@@ -389,7 +389,7 @@ export function FeedbackPage() {
     <Box data-testid="feedback.page">
       <PageHeader
         title="Customer feedback"
-        subtitle="One question after disbursement: how likely the customer is to recommend you."
+        subtitle="One question after loan payout: how likely the customer is to recommend you."
       />
       <Tabs value={tab} onChange={(_e, v: number) => setTab(v)} sx={{ mb: 2 }}>
         {canRead && <Tab value={0} label="Report" data-testid="feedback.tab-report" />}

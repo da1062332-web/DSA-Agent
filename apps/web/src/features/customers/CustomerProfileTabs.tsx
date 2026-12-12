@@ -207,7 +207,7 @@ export function ProfileTab({ customerId, readOnly }: { customerId: string; readO
         <Grid item xs={12} md={6}>
           {select(
             'constitution',
-            'Constitution',
+            'Business type',
             constitutionChoices.map((c) => c.code),
             (o) => constitutionChoices.find((c) => c.code === o)?.label ?? null,
           )}
@@ -222,7 +222,7 @@ export function ProfileTab({ customerId, readOnly }: { customerId: string; readO
           {field('businessName', 'Business name')}
         </Grid>
         <Grid item xs={12} md={4}>
-          {field('vintageMonths', 'Job or business vintage (months)', { type: 'number' })}
+          {field('vintageMonths', 'Months in job or business', { type: 'number' })}
         </Grid>
         <Grid item xs={12} md={4}>
           {field('gstin', 'GSTIN', { placeholder: '27ABCDE1234F1Z5' })}
@@ -234,7 +234,7 @@ export function ProfileTab({ customerId, readOnly }: { customerId: string; readO
           {field('monthlyIncome', 'Monthly income (₹)', { type: 'number' })}
         </Grid>
         <Grid item xs={12} md={6}>
-          {field('monthlyObligations', 'Monthly EMIs and obligations (₹)', { type: 'number' })}
+          {field('monthlyObligations', 'Monthly EMIs and other payments (₹)', { type: 'number' })}
         </Grid>
       </Grid>
       {readOnly && (

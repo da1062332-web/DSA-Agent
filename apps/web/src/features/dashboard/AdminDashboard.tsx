@@ -113,7 +113,7 @@ export function AdminDashboard(_props: AdminDashboardProps) {
     },
     {
       title: 'Tasks Management',
-      desc: 'Track underwriting checklist items and follow-ups.',
+      desc: 'Track credit check checklist items and follow-ups.',
       to: '/tasks',
       badge: 'Tasks',
     },
@@ -121,7 +121,7 @@ export function AdminDashboard(_props: AdminDashboardProps) {
       title: 'Loan Applications',
       desc: 'Originate, review and submit NBFC loan files.',
       to: '/applications',
-      badge: 'Origination',
+      badge: 'Loans',
     },
     {
       title: 'Decision Rules',
@@ -137,7 +137,7 @@ export function AdminDashboard(_props: AdminDashboardProps) {
     },
     {
       title: 'Access Control',
-      desc: 'Configure tenant roles, permission policies, and RBAC matrix.',
+      desc: 'Set up roles and permissions.',
       to: '/roles',
       badge: 'Access Control',
     },
@@ -155,7 +155,7 @@ export function AdminDashboard(_props: AdminDashboardProps) {
     },
     {
       title: 'Connector Management',
-      desc: 'Onboarding, bank dual-control SOD, agreements, and disputes.',
+      desc: 'Onboarding, bank approval, agreements and disputes.',
       to: '/connectors',
       badge: 'Connectors',
     },
@@ -167,19 +167,19 @@ export function AdminDashboard(_props: AdminDashboardProps) {
     },
     {
       title: 'Payouts & Invoices',
-      desc: 'Partner payout runs, approvals, bank disbursement batches, and reconciliation.',
+      desc: 'Partner payout batches, approvals, bank payments and payment matching.',
       to: '/payouts',
       badge: 'Payouts',
     },
     {
-      title: 'Sanctions & Disbursals',
-      desc: 'Banking partner sanction letter parsing, condition tracking, and multi-tranche disbursals.',
+      title: 'Loan approvals and payouts',
+      desc: 'Banking partner approval letters, conditions and payouts in parts.',
       to: '/sanctions',
-      badge: 'Sanctions',
+      badge: 'Loan approvals',
     },
     {
       title: 'Reporting & Analytics',
-      desc: 'Standard report catalogue, operational KPIs, export jobs, and pipeline projections.',
+      desc: 'Standard reports, key numbers, exports and forecasts.',
       to: '/reports',
       badge: 'Reports',
     },
@@ -191,7 +191,7 @@ export function AdminDashboard(_props: AdminDashboardProps) {
     },
     {
       title: 'Audit & Governance',
-      desc: 'Immutable append-only audit trail with hash-chain integrity verification.',
+      desc: 'Activity history that cannot be changed.',
       to: '/audit',
       badge: 'Audit',
     },
@@ -298,7 +298,7 @@ export function AdminDashboard(_props: AdminDashboardProps) {
         </Grid>
         <Grid item xs={12} sm={6} md={3}>
           <KpiMetricCard
-            title="Total Originations"
+            title="Total loans"
             value={applications.length}
             subtitle="Active files across all branches"
             isLoading={appsLoading}
@@ -308,10 +308,10 @@ export function AdminDashboard(_props: AdminDashboardProps) {
         </Grid>
         <Grid item xs={12} sm={6} md={3}>
           <KpiMetricCard
-            title="Disbursed Volume"
+            title="Amount paid out"
             value={disbursedTotal > 0 ? disbursedTotal : null}
             format={disbursedTotal > 0 ? 'currency' : 'raw'}
-            subtitle={disbursedTotal > 0 ? 'Total portfolio volume' : 'No sanctions recorded'}
+            subtitle={disbursedTotal > 0 ? 'Total portfolio volume' : 'No loan approvals recorded'}
             isLoading={appsLoading}
             isError={appsError}
             to="/sanctions"
@@ -324,13 +324,13 @@ export function AdminDashboard(_props: AdminDashboardProps) {
         <Grid item xs={12} lg={7}>
           <PipelineFunnelChart
             variant="columns"
-            title="Organisation Origination Pipeline"
+            title="Company loans in progress"
             stages={[
               { key: 'leads', label: 'Inbound Leads', count: leads.length, color: '#f59e0b' },
               { key: 'files', label: 'New Files', count: newAppsCount, color: '#215988' },
               { key: 'review', label: 'Under Review', count: underReviewCount, color: '#3876BE' },
-              { key: 'sanctioned', label: 'Sanctioned', count: sanctionedCount, color: '#16A34A' },
-              { key: 'disbursed', label: 'Disbursed', count: disbursedCount, color: '#15803D' },
+              { key: 'sanctioned', label: 'Approved', count: sanctionedCount, color: '#16A34A' },
+              { key: 'disbursed', label: 'Paid out', count: disbursedCount, color: '#15803D' },
             ]}
           />
         </Grid>
@@ -354,7 +354,7 @@ export function AdminDashboard(_props: AdminDashboardProps) {
                     Governance &amp; Audit Trail
                   </Typography>
                   <Typography variant="caption" color="text.secondary">
-                    Immutable append-only cryptographic log
+                    History that cannot be changed
                   </Typography>
                 </Box>
                 <Button size="small" component={RouterLink} to="/audit" sx={{ fontWeight: 600 }}>

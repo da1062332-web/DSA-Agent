@@ -88,7 +88,7 @@ function ProfileCard({ party }: { party: Party }) {
         ) : (
           <>
             {party.partyType === 'ENTITY' && (
-              <Row label="Constitution">{p?.constitution ? humanize(p.constitution) : 'Not recorded'}</Row>
+              <Row label="Business type">{p?.constitution ? humanize(p.constitution) : 'Not recorded'}</Row>
             )}
             <Row label="Employment">{p?.employmentType ? humanize(p.employmentType) : 'Not recorded'}</Row>
             <Row label={p?.businessName ? 'Business' : 'Employer'}>

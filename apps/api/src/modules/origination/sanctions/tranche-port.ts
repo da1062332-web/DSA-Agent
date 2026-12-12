@@ -45,7 +45,7 @@ export function createSanctionTranchePort(service: SanctionService): SanctionTra
         disbursedOn: input.disbursedOn,
       });
       if (!tranche?.id) {
-        throw AppError.of('INTERNAL_ERROR', 'Tranche was recorded without an id.');
+        throw AppError.of('INTERNAL_ERROR', 'Payout was recorded without an id.');
       }
       return { trancheId: tranche.id };
     },

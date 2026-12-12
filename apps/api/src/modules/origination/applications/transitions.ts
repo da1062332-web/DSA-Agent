@@ -150,7 +150,7 @@ async function checkProductVersion(
   if (!deps.productVersionPort) {
     throw AppError.of(
       'DEPENDENCY_UNAVAILABLE',
-      'The product catalogue is not available to check the product version.',
+      'The product list is not available to check the product version.',
     );
   }
   const pv = await deps.productVersionPort.getVersion(tx, versionId, ctx.now);

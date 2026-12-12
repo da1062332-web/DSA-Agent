@@ -134,7 +134,7 @@ function RecordLenderDedupeForm({ caseId, lenderId }: { caseId: string; lenderId
   const referenceError = ref && !REFERENCE.test(ref) ? '3 to 64 letters, digits, / _ . or -' : undefined;
   const noteError = text && (text.length < 3 || text.length > 300) ? '3 to 300 characters' : undefined;
   const record = useMutation({
-    meta: { successMessage: 'Banking partner dedupe answer recorded.' },
+    meta: { successMessage: 'Banking partner duplicate check answer recorded.' },
     mutationFn: () =>
       recordLenderDedupe(
         caseId,
@@ -149,7 +149,7 @@ function RecordLenderDedupeForm({ caseId, lenderId }: { caseId: string; lenderId
     },
   });
   return (
-    <AppCard title="Record the banking partner's dedupe answer" divider sx={{ mb: 3 }}>
+    <AppCard title="Record the banking partner's duplicate check answer" divider sx={{ mb: 3 }}>
       <Grid container spacing={2}>
         <Grid item xs={12}>
           <Typography variant="body2" color="text.secondary" component="div">
@@ -242,8 +242,8 @@ export function DedupePanel({
         isError={!!results.error}
         error={results.error}
         onRetry={() => results.refetch()}
-        emptyTitle="No dedupe matches"
-        emptyDescription="The CRM's own matches for this customer and lead, and each banking partner's dedupe answer on this case, appear here."
+        emptyTitle="No duplicates found"
+        emptyDescription="The CRM's own matches for this customer and lead, and each banking partner's duplicate check answer on this case, appear here."
         columns={columns}
       />
     </>

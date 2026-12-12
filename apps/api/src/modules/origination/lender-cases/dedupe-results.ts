@@ -102,11 +102,11 @@ export function registerDedupeResultRoutes(router: Router, deps: ApiDeps): void 
         async () => {
           const { lc } = await caseInScope(deps, tx, ctx, id, codes);
           if (lc.status === 'WITHDRAWN') {
-            throw AppError.of('INVALID_STATE', 'A withdrawn banking partner case takes no dedupe answer.');
+            throw AppError.of('INVALID_STATE', 'A withdrawn banking partner case takes no duplicate check answer.');
           }
           const checkedAt = input.checkedAt ? new Date(input.checkedAt) : ctx.now;
           if (checkedAt.getTime() > ctx.now.getTime() + CLOCK_SKEW_MS) {
-            throw AppError.of('VALIDATION_ERROR', 'The dedupe check cannot be dated in the future.', [
+            throw AppError.of('VALIDATION_ERROR', 'The duplicate check cannot be dated in the future.', [
               { field: 'checkedAt', issue: 'IN_FUTURE' },
             ]);
           }

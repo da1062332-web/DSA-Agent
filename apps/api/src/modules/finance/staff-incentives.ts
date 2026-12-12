@@ -412,7 +412,7 @@ export function registerStaffIncentiveRoutes(router: Router, deps: ApiDeps): voi
       if (metric !== 'DISBURSEMENT_AMOUNT' && slabs.some((s) => s.rateBps !== undefined)) {
         throw AppError.of(
           'VALIDATION_ERROR',
-          'A rate is paid on the amount disbursed, so only a DISBURSEMENT_AMOUNT plan can use one.',
+          'A rate is paid on the amount paid out, so only a DISBURSEMENT_AMOUNT plan can use one.',
           [{ field: 'slabs', issue: 'RATE_NEEDS_DISBURSEMENT' }],
         );
       }

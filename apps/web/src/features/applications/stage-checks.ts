@@ -140,7 +140,7 @@ export function stageChecks(stage: StageKey, f: FileFacts): StageCheck[] {
       }
       checks.push(
         {
-          label: secured ? 'Property pledged as collateral' : 'Property collateral',
+          label: secured ? 'Property pledged for the loan' : 'Pledged property',
           state:
             f.collateralItems === null
               ? 'unknown'
@@ -150,7 +150,7 @@ export function stageChecks(stage: StageKey, f: FileFacts): StageCheck[] {
                   ? 'todo'
                   : 'optional',
           hint: secured
-            ? 'A secured loan is lent against the property value (LTV).'
+            ? 'A secured loan is given against the value of the property.'
             : 'Not needed for an unsecured loan.',
         },
         {
@@ -200,7 +200,7 @@ export function stageChecks(stage: StageKey, f: FileFacts): StageCheck[] {
           state: has(f.lenderCases, 'DRAFT', 'PACKAGE_READY', ...AFTER_SUBMISSION),
         },
         {
-          label: 'Document package built and frozen',
+          label: 'Documents bundled and locked',
           state: has(f.lenderCases, 'PACKAGE_READY', ...AFTER_SUBMISSION),
         },
         { label: 'Submitted to the banking partner', state: has(f.lenderCases, ...AFTER_SUBMISSION) },
@@ -214,24 +214,24 @@ export function stageChecks(stage: StageKey, f: FileFacts): StageCheck[] {
             f.lenderCases === null ? 'unknown' : f.lenderCases.includes('QUERY_RAISED') ? 'todo' : 'done',
         },
         {
-          label: 'Banking partner decision: sanctioned',
+          label: 'Banking partner decision: approved',
           state: has(f.lenderCases, 'SANCTIONED', 'PARTIALLY_DISBURSED', 'DISBURSED', 'CLOSED'),
         },
       ];
     case 'sanctioned':
       return [
         {
-          label: 'Sanction recorded',
+          label: 'Approval recorded',
           state: has(f.lenderCases, 'SANCTIONED', 'PARTIALLY_DISBURSED', 'DISBURSED', 'CLOSED'),
         },
         {
-          label: 'Disbursement recorded',
+          label: 'Loan payout recorded',
           state: has(f.lenderCases, 'PARTIALLY_DISBURSED', 'DISBURSED', 'CLOSED'),
         },
       ];
     case 'disbursed':
       return [
-        { label: 'Loan fully disbursed', state: has(f.lenderCases, 'DISBURSED', 'CLOSED') },
+        { label: 'Loan fully paid out', state: has(f.lenderCases, 'DISBURSED', 'CLOSED') },
         {
           label: 'File closed',
           state: has(f.lenderCases, 'CLOSED'),

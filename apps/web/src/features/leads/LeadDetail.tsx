@@ -585,7 +585,7 @@ export function LeadDetail() {
                 to={`/complaints?complainantType=LEAD&complainantId=${lead.id}`}
                 data-testid="lead.action.grievance"
               >
-                Grievance / Complaint
+                Complaint
               </AppButton>
             )}
           </Stack>
@@ -885,7 +885,7 @@ export function LeadDetail() {
                 </Box>
                 <Box>
                   <Typography variant="caption" color="text.secondary">
-                    Indicative Amount
+                    Estimated Amount
                   </Typography>
                   <Typography variant="body1">{moneyLabel(lead.indicativeAmount) ?? <NotSet />}</Typography>
                 </Box>
@@ -939,7 +939,7 @@ export function LeadDetail() {
           <Card>
             <CardContent>
               <Typography variant="h6" gutterBottom fontWeight="semibold">
-                Attribution
+                Referral
               </Typography>
               <Divider sx={{ mb: 2 }} />
               <Stack spacing={1.5}>
@@ -1152,10 +1152,10 @@ export function LeadDetail() {
                 >
                   <Box>
                     <Typography variant="h6" fontWeight="semibold">
-                      Grievances & Customer Complaints
+                      Customer complaints
                     </Typography>
                     <Typography variant="body2" color="text.secondary">
-                      Registered complaints for this lead are linked to the Grievances module.
+                      Registered complaints for this lead are linked to the Complaints module.
                     </Typography>
                   </Box>
                   <Button

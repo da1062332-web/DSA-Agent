@@ -322,7 +322,7 @@ export function UserListPage() {
         <StatCard
           title="Active Users"
           value={users.filter((u) => u.status === 'ACTIVE').length}
-          subtext="Provisioned staff active"
+          subtext="staff accounts active"
           colorVariant="success"
         />
         <StatCard

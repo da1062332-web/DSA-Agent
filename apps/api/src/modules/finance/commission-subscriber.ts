@@ -87,7 +87,7 @@ export function createCommissionSubscriber(
           .join(', ');
         throw AppError.of(
           'INVALID_STATE',
-          `Cannot price tranche ${trancheId} automatically: the verified event is missing ${missing}. Calculate it by hand with a custom rate.`,
+          `Cannot price payout ${trancheId} automatically: the verified event is missing ${missing}. Calculate it by hand with a custom rate.`,
         );
       }
 

@@ -73,7 +73,7 @@ export function ImportExportPage() {
   const [selectedBatch, setSelectedBatch] = useState<ImportBatch | null>(null);
   const [columnMapping, setColumnMapping] = useState<Record<string, string>>({});
   const [rollbackDialogOpen, setRollbackDialogOpen] = useState(false);
-  const [rollbackReason, setRollbackReason] = useState('Incorrect data ingested');
+  const [rollbackReason, setRollbackReason] = useState('Wrong data imported');
 
   // Export State
   const [exportType, setExportType] = useState('LEAD');
@@ -174,7 +174,7 @@ export function ImportExportPage() {
       setSelectedBatch(updated);
       setNotification({
         severity: updated.importedRows > 0 ? 'success' : 'error',
-        message: `Import finished: ${updated.importedRows} records ingested, ${updated.invalidRows} errors.`,
+        message: `Import finished: ${updated.importedRows} records imported, ${updated.invalidRows} errors.`,
       });
     } catch (err: any) {
       setNotification({ severity: 'error', message: err?.message || 'Failed to commit import batch.' });
@@ -225,7 +225,7 @@ export function ImportExportPage() {
       )}
       <PageHeader
         title="Import and Export"
-        subtitle="Generic bulk data ingestion and scoped, masked, expiring record exports."
+        subtitle="Bulk import, and exports with hidden details that expire."
       />
 
       <Tabs value={activeTab} onChange={(_, v) => setActiveTab(v)} sx={{ mb: 3 }}>
@@ -373,10 +373,10 @@ export function ImportExportPage() {
                                       Remarks
                                     </MenuItem>,
                                     <MenuItem key="amt" value="disbursedAmount">
-                                      Disbursed amount
+                                      Amount paid out
                                     </MenuItem>,
                                     <MenuItem key="dt" value="disbursedOn">
-                                      Disbursed on
+                                      Paid out on
                                     </MenuItem>,
                                   ]
                                 : [
@@ -393,7 +393,7 @@ export function ImportExportPage() {
                                       Product Category
                                     </MenuItem>,
                                     <MenuItem key="ia" value="indicativeAmount">
-                                      Indicative Amount
+                                      Estimated Amount
                                     </MenuItem>,
                                   ]}
                             </Select>

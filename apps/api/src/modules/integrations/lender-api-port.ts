@@ -218,7 +218,7 @@ export function createLenderApiPort(options: LenderApiPortOptions): LenderApiPor
           healthy: false,
           latencyMs: 0,
           message:
-            'The lender API connection cannot be used here (its provider or its credentials are refused).',
+            'The banking partner API connection cannot be used here (its provider or its credentials are refused).',
         };
       }
       const health = await registry.checkHealth(connection);
@@ -233,7 +233,7 @@ export function createLenderApiPort(options: LenderApiPortOptions): LenderApiPor
         healthy: health.healthy,
         latencyMs: Math.max(0, Math.round(health.latencyMs)),
         message:
-          health.message ?? (health.healthy ? 'The lender API answers.' : 'The lender API did not answer.'),
+          health.message ?? (health.healthy ? 'The banking partner API answers.' : 'The banking partner API did not answer.'),
       };
     },
   };
