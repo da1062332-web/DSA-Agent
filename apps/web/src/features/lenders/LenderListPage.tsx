@@ -33,10 +33,13 @@ import { DataTable, PageHeader } from '../../ui';
 import { Link as RouterLink } from 'react-router-dom';
 import { errorText } from '../../api/client';
 import { hasPermission, useMe } from '../../api/useMe';
+import { LenderEditDialog } from './LenderEditDialog';
 import { createLender, fetchLenders, updateLender } from './api';
 import type { CreateLenderInput, Lender, LenderStatus, LenderType } from './types';
 import { NotSet } from '../../ui/NotSet';
 import { RowAction } from '../../shell/RowAction';
+
+const NO_PERMISSION = "You don't have permission for this action";
 
 export function LenderListPage() {
   const me = useMe();
@@ -59,6 +62,9 @@ export function LenderListPage() {
   const [formRegulatorRef, setFormRegulatorRef] = useState<string>('');
   const [creating, setCreating] = useState<boolean>(false);
   const [createError, setCreateError] = useState<string | null>(null);
+
+  // Edit Lender Dialog
+  const [editing, setEditing] = useState<Lender | null>(null);
 
   // Status Change Dialog
   const [statusDialogOpen, setStatusDialogOpen] = useState<boolean>(false);
@@ -283,7 +289,7 @@ export function LenderListPage() {
             header: 'Actions',
             align: 'right',
             render: (lender) => (
-              <Stack direction="row" spacing={1} justifyContent="flex-end">
+              <Stack direction="row" spacing={1} justifyContent="flex-end" sx={{ whiteSpace: 'nowrap' }}>
                 <Button
                   size="small"
                   component={RouterLink}
@@ -293,20 +299,40 @@ export function LenderListPage() {
                 >
                   View
                 </Button>
-                <RowAction allowed={canManage && lender.status === 'ACTIVE'}>
+                <RowAction allowed={canManage} reason={NO_PERMISSION}>
                   <Button
                     size="small"
+                    variant="outlined"
+                    onClick={() => setEditing(lender)}
+                    data-testid={`lenders.edit.${lender.id}`}
+                  >
+                    Edit
+                  </Button>
+                </RowAction>
+                <RowAction
+                  allowed={canManage && lender.status === 'ACTIVE'}
+                  reason={canManage ? 'Only an active lender can be paused' : NO_PERMISSION}
+                >
+                  <Button
+                    size="small"
+                    variant="outlined"
                     color="warning"
                     onClick={() => handleOpenStatusDialog(lender, 'PAUSED')}
+                    data-testid={`lenders.pause.${lender.id}`}
                   >
                     Pause
                   </Button>
                 </RowAction>
-                <RowAction allowed={canManage && lender.status === 'PAUSED'}>
+                <RowAction
+                  allowed={canManage && lender.status === 'PAUSED'}
+                  reason={canManage ? 'Only a paused lender can be activated' : NO_PERMISSION}
+                >
                   <Button
                     size="small"
+                    variant="outlined"
                     color="success"
                     onClick={() => handleOpenStatusDialog(lender, 'ACTIVE')}
+                    data-testid={`lenders.activate.${lender.id}`}
                   >
                     Activate
                   </Button>
@@ -365,6 +391,19 @@ export function LenderListPage() {
           </DialogActions>
         </form>
       </Dialog>
+
+      {editing && (
+        <LenderEditDialog
+          key={editing.id}
+          lender={editing}
+          onClose={() => setEditing(null)}
+          onSaved={(updated) => {
+            setEditing(null);
+            setSuccessMsg(`Lender "${updated.name}" updated.`);
+            void loadLenders();
+          }}
+        />
+      )}
 
       {/* Change Status Modal */}
       <Dialog open={statusDialogOpen} onClose={() => setStatusDialogOpen(false)}>
