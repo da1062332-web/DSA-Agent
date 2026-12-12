@@ -183,6 +183,34 @@ describe('P1-04 maker-checker activation (SOD-01) and the one-active rule', () =
     expect(after.body.status).toBe('DRAFT');
   });
 
+  it("TEST-LPO-INT-015 the firm's administrator activates their own draft, and the audit says so", async () => {
+    await env.admin.query(
+      `insert into app.role (id, tenant_id, code, name, is_template, version, created_by)
+       values ('rol_lpo_admin', $1, 'ROLE-LPO-ADMIN', 'Administrator', false, 1, 'iso')`,
+      [env.A.tenantId],
+    );
+    await env.admin.query(
+      `insert into app.role_permission (tenant_id, role_id, permission_code) values ($1, 'rol_lpo_admin', 'user.manage')`,
+      [env.A.tenantId],
+    );
+    await env.admin.query(
+      `insert into app.user_role_assignment (id, tenant_id, user_id, role_id, scope_type, created_by)
+       values ('ura_lpo_admin', $1, $2, 'rol_lpo_admin', 'TENANT', 'iso')`,
+      [env.A.tenantId, env.A.userIds[0]],
+    );
+    const administrator = env.appAs(env.A, [...OWNER, 'user.manage'], 0);
+    const pair = await lenderWithVersion('Own Draft Lender');
+    const created = await createDraft(pair, administrator);
+    const res = await activate(created.body.id, etag(created), administrator);
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    expect(res.body).toMatchObject({ status: 'ACTIVE', approvedBy: env.A.userIds[0] });
+    const audited = await env.admin.query(
+      `select after from app.audit_event where entity_id = $1 and action = 'lender_policy.activated'`,
+      [created.body.id],
+    );
+    expect(audited.rows[0].after).toMatchObject({ selfApproved: true });
+  });
+
   it('TEST-LPO-INT-006 another user activates: ACTIVE, approvedBy set, previous ACTIVE retired, audited and emitted', async () => {
     const pair = await lenderWithVersion('Activation Lender');
     const v1 = await createDraft(pair);

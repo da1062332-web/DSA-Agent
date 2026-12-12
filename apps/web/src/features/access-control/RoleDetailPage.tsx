@@ -182,11 +182,13 @@ export function RoleDetailPage() {
                 </Button>
               </Can>
             )}
-            <Can action="role.manage">
-              <Button variant="contained" onClick={handleSave} disabled={saving}>
-                {saving ? 'Saving...' : 'Save Changes'}
-              </Button>
-            </Can>
+            {(role.permissionsEditable ?? !role.isTemplate) && (
+              <Can action="role.manage">
+                <Button variant="contained" onClick={handleSave} disabled={saving}>
+                  {saving ? 'Saving...' : 'Save Changes'}
+                </Button>
+              </Can>
+            )}
           </Stack>
         }
       />
@@ -200,6 +202,12 @@ export function RoleDetailPage() {
       {successMsg && (
         <Alert severity="success" sx={{ mb: 3 }} onClose={() => setSuccessMsg(null)}>
           {successMsg}
+        </Alert>
+      )}
+
+      {role.permissionsEditable === false && (
+        <Alert severity="info" sx={{ mb: 3 }}>
+          This role is read-only.
         </Alert>
       )}
 
@@ -220,6 +228,7 @@ export function RoleDetailPage() {
                 />
                 <TextField
                   label="Role Display Name"
+                  disabled={role.isTemplate}
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   fullWidth
@@ -254,9 +263,7 @@ export function RoleDetailPage() {
                   size="small"
                   onClick={() =>
                     setSelectedPermissions(
-                      selectedPermissions.length === permissions.length
-                        ? []
-                        : permissions.map((p) => p.code),
+                      selectedPermissions.length === permissions.length ? [] : permissions.map((p) => p.code),
                     )
                   }
                 >

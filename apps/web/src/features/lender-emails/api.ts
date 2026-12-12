@@ -26,7 +26,8 @@ export const setInboxActive = (active: boolean, version: number) =>
 /** The lender's rule, or null when it has none yet. */
 export async function fetchEmailRule(lenderId: string): Promise<LenderEmailRule | null> {
   try {
-    return await apiFetch<LenderEmailRule>(`/v1/lenders/${lenderId}/email-rule`);
+    // 204: no rule yet.
+    return (await apiFetch<LenderEmailRule | undefined>(`/v1/lenders/${lenderId}/email-rule`)) ?? null;
   } catch (e) {
     if (e instanceof ApiError && e.httpStatus === 404) return null;
     throw e;
@@ -82,7 +83,7 @@ export const OUTCOME_TEXT: Record<InboundLenderEmail['outcome'], string> = {
   AMBIGUOUS_STATUS: 'Words for more than one status found',
   NO_CASE: 'No case of this banking partner carries the reference',
   NOT_AUTOMATIC: "The banking partner's rule asks for review",
-  SENDER_NOT_VERIFIED: "We could not confirm this e-mail really came from the banking partner",
+  SENDER_NOT_VERIFIED: 'We could not confirm this e-mail really came from the banking partner',
   STATUS_NEEDS_REVIEW: 'An approval or rejection is always reviewed by a person',
   ALREADY_IN_STATUS: 'The case is already in this status',
   TRANSITION_REFUSED: 'The case cannot move to this status from where it is',

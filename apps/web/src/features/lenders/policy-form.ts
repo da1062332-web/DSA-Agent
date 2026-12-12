@@ -245,10 +245,12 @@ export function activationBlocker(
   policy: Pick<LenderPolicy, 'status' | 'editors'>,
   me: { id: string } | undefined,
   canApprove: boolean,
+  /** The firm's administrator (the Owner) may activate their own draft (owner decision 2026-12-12). */
+  mayApproveOwn = false,
 ): string | null {
   if (policy.status !== 'DRAFT') return 'Only a draft can be activated.';
   if (!canApprove) return 'Activating needs the rule approval permission.';
-  if (me && policy.editors.includes(me.id))
+  if (me && !mayApproveOwn && policy.editors.includes(me.id))
     return 'You drafted or edited this version, so someone else must approve it.';
   return null;
 }

@@ -60,7 +60,11 @@ export function registerStatementMappingRoutes(router: Router, service: Statemen
   router.get(
     '/lenders/:lenderId/statement-mapping',
     route(async (req, res) => {
-      const mapping = await service.getMapping(requireCtx(req), param(req, 'lenderId'));
+      const mapping = await service.findMapping(requireCtx(req), param(req, 'lenderId'));
+      if (!mapping) {
+        res.status(204).end();
+        return;
+      }
       res.setHeader('ETag', `"${mapping.lockVersion}"`);
       res.json(mapping);
     }),
@@ -99,7 +103,8 @@ export function registerStatementMappingOpenApi(registry: OpenAPIRegistry): void
     request: { params: z.object({ lenderId: z.string() }) },
     responses: {
       200: { description: 'The mapping', content: json(LenderStatementMappingResponseSchema) },
-      404: { description: 'This lender has no mapping yet' },
+      204: { description: 'This lender has no mapping yet (no body)' },
+      404: { description: 'No such lender' },
     },
   });
 

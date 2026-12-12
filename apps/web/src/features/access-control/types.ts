@@ -4,6 +4,8 @@ export interface Role {
   code: string;
   name: string;
   isTemplate: boolean;
+  /** Whether this signed-in user may save permission changes on this role. */
+  permissionsEditable?: boolean;
   version: number;
   permissions: string[];
 }

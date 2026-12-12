@@ -198,6 +198,19 @@ export class StatementMappingService {
     }
   }
 
+  /** For the screen: a lender with no mapping yet is null, not an error. Another tenant's lender is still NOT_FOUND. */
+  async findMapping(ctx: RequestContext, lenderId: string): Promise<LenderStatementMappingResponse | null> {
+    this.assert(ctx);
+    return this.deps.txRunner.withTenantTx(ctx, async (tx: Tx) => {
+      const tenantId = ctx.principal.tenantId;
+      if (!(await this.deps.repository.lenderExists(tx, tenantId, lenderId))) {
+        throw AppError.of('NOT_FOUND', `Banking partner ${lenderId} not found`);
+      }
+      const row = await this.deps.repository.findByLender(tx, tenantId, lenderId);
+      return row ? toMappingResponse(row) : null;
+    });
+  }
+
   async getMapping(ctx: RequestContext, lenderId: string): Promise<LenderStatementMappingResponse> {
     this.assert(ctx);
     return this.deps.txRunner.withTenantTx(ctx, async (tx: Tx) => {
@@ -272,7 +285,8 @@ export class StatementMappingService {
         patch,
         ctx.principal.id,
       );
-      if (!saved) throw AppError.of('VERSION_CONFLICT', `The mapping for banking partner ${lenderId} has changed.`);
+      if (!saved)
+        throw AppError.of('VERSION_CONFLICT', `The mapping for banking partner ${lenderId} has changed.`);
       await this.audit(tx, ctx, 'statement_mapping.updated', saved.id, input, {
         dateFormat: current.date_format,
         negativeNotation: current.negative_notation,

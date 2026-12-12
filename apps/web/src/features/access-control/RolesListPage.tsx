@@ -364,7 +364,7 @@ export function RolesListPage() {
         open={Boolean(deleteRoleTarget)}
         title="Delete Role"
         description={
-          <Typography variant="body2" color="text.secondary">
+          <Typography component="span" variant="body2" color="text.secondary">
             Are you sure you want to permanently delete custom role <strong>{deleteRoleTarget?.name}</strong>{' '}
             ({deleteRoleTarget?.code})?
             <br />

@@ -91780,6 +91780,8 @@ paths:
                   - lastSyncAt
                   - lastSyncOutcome
                   - version
+        "204":
+          description: The banking partner has no API connection yet (no body)
         "401":
           description: Not authenticated
           content:
@@ -96665,6 +96667,8 @@ paths:
                   - active
                   - version
                   - updatedAt
+        "204":
+          description: The banking partner has no email rule yet (no body)
         "401":
           description: Not authenticated
           content:
@@ -130488,8 +130492,10 @@ paths:
                   - version
                   - lastImportAt
                   - lockVersion
+        "204":
+          description: This lender has no mapping yet (no body)
         "404":
-          description: This lender has no mapping yet
+          description: No such lender
     put:
       operationId: API-REC-021
       summary: "API-REC-021: Create or replace a lender's statement column mapping"

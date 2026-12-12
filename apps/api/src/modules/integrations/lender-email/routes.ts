@@ -173,7 +173,11 @@ export function registerLenderEmailRoutes(router: Router, deps: ApiDeps): void {
       return (await sql<Row>`select * from lender_email_rule where lender_id = ${lenderId}`.execute(tx))
         .rows[0];
     });
-    if (!row) throw AppError.of('NOT_FOUND', 'This banking partner has no email rule.');
+    // No rule yet is the usual state of a partner, not a failure. Another firm's partner is still 404 (lenderExists).
+    if (!row) {
+      res.status(204).end();
+      return;
+    }
     sendResource(res, 200, toRule(row));
   });
 
