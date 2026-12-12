@@ -294,7 +294,7 @@ export function InvoicesPage() {
     if (dir === 'TO_LENDER') {
       return (
         <Chip
-          label="To Lender"
+          label="To Banking partner"
           size="small"
           variant="outlined"
           color="primary"
@@ -480,7 +480,7 @@ export function InvoicesPage() {
       {/* Top Header */}
       <PageHeader
         title="Invoices & Statements"
-        subtitle="Manage lender billing, connector invoices, and periodic payout account statements."
+        subtitle="Manage banking partner billing, connector invoices, and periodic payout account statements."
         actions={
           <Stack direction="row" spacing={1.5} alignItems="center">
             {canExport ? (
@@ -525,7 +525,7 @@ export function InvoicesPage() {
                 onClick={() => setGenDialogOpen(true)}
                 sx={{ px: 2, py: 1, borderRadius: 2, textTransform: 'none', fontWeight: 600 }}
               >
-                Generate lender invoice
+                Generate banking partner invoice
               </Button>
             ) : null}
             {canManage ? (
@@ -570,7 +570,7 @@ export function InvoicesPage() {
               subtext={`${metrics.totalCount} invoices registered`}
             />
             <StatCard
-              title="Billed to Lenders"
+              title="Billed to Banking partners"
               value={formatCurrency(metrics.toLenderAmount)}
               subtext="Outbound commission billing"
               colorVariant="primary"
@@ -606,7 +606,7 @@ export function InvoicesPage() {
                   sx={{ minWidth: 170 }}
                 >
                   <MenuItem value="ALL">All Directions</MenuItem>
-                  <MenuItem value="TO_LENDER">To Lender (Billing)</MenuItem>
+                  <MenuItem value="TO_LENDER">To Banking partner (Billing)</MenuItem>
                   <MenuItem value="FROM_CONNECTOR">From Connector (Payout)</MenuItem>
                 </TextField>
                 <TextField
@@ -850,17 +850,17 @@ export function InvoicesPage() {
             generateMutation.mutate({ lenderId: genLenderId, month: genMonth });
           }}
         >
-          <DialogTitle sx={{ fontWeight: 700 }}>Generate lender commission invoice</DialogTitle>
+          <DialogTitle sx={{ fontWeight: 700 }}>Generate banking partner commission invoice</DialogTitle>
           <DialogContent dividers>
             <Stack spacing={2} sx={{ mt: 1 }}>
               <Alert severity="info">
-                Every commission earned from this lender in the month is billed on one invoice. The amount,
+                Every commission earned from this banking partner in the month is billed on one invoice. The amount,
                 the tax and the invoice number are worked out by the system, so there is nothing to type here
-                but the lender and the month — and a month already billed is refused rather than billed twice.
+                but the banking partner and the month — and a month already billed is refused rather than billed twice.
               </Alert>
               <LenderSelect
                 required
-                label="Lender"
+                label="Banking partner"
                 value={genLenderId}
                 onChange={setGenLenderId}
                 size="medium"
@@ -907,7 +907,7 @@ export function InvoicesPage() {
                     value={formDirection}
                     onChange={(e) => setFormDirection(e.target.value as InvoiceDirection)}
                   >
-                    <MenuItem value="TO_LENDER">To Lender (Billing)</MenuItem>
+                    <MenuItem value="TO_LENDER">To Banking partner (Billing)</MenuItem>
                     <MenuItem value="FROM_CONNECTOR">From Connector (Payout)</MenuItem>
                   </TextField>
                 </Grid>
@@ -1064,7 +1064,7 @@ export function InvoicesPage() {
                   </Typography>
                   <Typography variant="body2" fontWeight={600}>
                     {detailsInvoice.direction === 'TO_LENDER'
-                      ? 'To Lender (Billing)'
+                      ? 'To Banking partner (Billing)'
                       : 'From Connector (Payout)'}
                   </Typography>
                 </Grid>

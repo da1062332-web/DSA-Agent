@@ -10,8 +10,8 @@ import {
 } from '@dsa/contracts';
 
 export const PROVIDERS = [
-  { id: 'LENDER_REST', label: 'Lender REST API' },
-  { id: 'MOCK', label: 'Simulated lender (testing only)' },
+  { id: 'LENDER_REST', label: 'Banking partner REST API' },
+  { id: 'MOCK', label: 'Simulated banking partner (testing only)' },
 ] as const;
 
 export const STATUS_LABELS: Record<LenderApiReportableStatus, string> = {
@@ -88,7 +88,7 @@ const filled = (rows: StatusRow[]) => rows.filter((r) => r.word.trim() !== '' ||
 /** The first thing wrong with the form, in plain words, or null when it can be saved. */
 export function connectionProblem(draft: ConnectionDraft, tenantId: string): string | null {
   if (draft.provider === 'MOCK' && draft.environment === 'PRODUCTION') {
-    return 'The simulated lender cannot be used for a production connection.';
+    return 'The simulated banking partner cannot be used for a production connection.';
   }
   if (!draft.credentialsRef.startsWith(`vault://tenants/${tenantId}/${draft.environment.toLowerCase()}/`)) {
     return `The credential reference must be your own, in the ${draft.environment.toLowerCase()} area: vault://tenants/${tenantId}/${draft.environment.toLowerCase()}/…`;
@@ -104,7 +104,7 @@ export function connectionProblem(draft: ConnectionDraft, tenantId: string): str
   if (endpoint !== '' && !/^https:\/\/[^\s/$.?#][^\s]*$/.test(endpoint))
     return 'The API endpoint must be an https address.';
   if (draft.active && draft.provider !== 'MOCK' && endpoint === '')
-    return 'An active connection needs the lender API endpoint.';
+    return 'An active connection needs the banking partner API endpoint.';
   const timeout = draft.timeoutMs.trim();
   if (timeout !== '' && !(/^\d+$/.test(timeout) && Number(timeout) >= 100 && Number(timeout) <= 30000)) {
     return 'The timeout is a whole number of milliseconds between 100 and 30000.';
@@ -118,12 +118,12 @@ export function connectionProblem(draft: ConnectionDraft, tenantId: string): str
   for (const [i, r] of rows.entries()) {
     const word = r.word.trim();
     if (word === '' || r.status === '')
-      return `Status row ${i + 1} needs both the lender's word and the status it means.`;
+      return `Status row ${i + 1} needs both the banking partner's word and the status it means.`;
     if (word.length > 60 || !/^[A-Za-z0-9 _.-]+$/.test(word)) {
-      return `Status row ${i + 1}: the lender's word is plain words only (letters, digits, space, dot, dash, underscore), at most 60 characters.`;
+      return `Status row ${i + 1}: the banking partner's word is plain words only (letters, digits, space, dot, dash, underscore), at most 60 characters.`;
     }
     if (freeTextNoS3(word))
-      return `Status row ${i + 1}: the lender's word must not look like an identity or account number.`;
+      return `Status row ${i + 1}: the banking partner's word must not look like an identity or account number.`;
     if (seen.has(word.toLowerCase())) return `Status row ${i + 1}: "${word}" is listed twice.`;
     seen.add(word.toLowerCase());
   }
@@ -185,6 +185,6 @@ export function canRead(can: (code: string) => boolean): boolean {
 /** A sentence for the test button's answer. */
 export function testSummary(r: { healthy: boolean; message: string; latencyMs: number }): string {
   return r.healthy
-    ? `The lender API answers (${r.latencyMs} ms).`
-    : `The lender API did not pass the test: ${r.message}`;
+    ? `The banking partner API answers (${r.latencyMs} ms).`
+    : `The banking partner API did not pass the test: ${r.message}`;
 }

@@ -39,7 +39,7 @@ export function ApiBadgeView(props: ApiBadgeViewProps) {
           </Button>
         }
       >
-        {error ?? 'The lender API status could not be read.'}
+        {error ?? 'The banking partner API status could not be read.'}
       </Alert>
     );
   }
@@ -73,7 +73,7 @@ export function ApiBadgeView(props: ApiBadgeViewProps) {
       </Typography>
       {pushed && (
         <Alert severity="info" data-testid="lender-case.api-pushed">
-          The push is booked. The lender's reference appears on this case when the lender takes it.
+          The push is booked. The banking partner's reference appears on this case when the banking partner takes it.
         </Alert>
       )}
       {pushError && (

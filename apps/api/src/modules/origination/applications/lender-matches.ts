@@ -319,7 +319,7 @@ export async function loadRun(tx: Tx, port: LenderPolicyPort, run: Row): Promise
 /** The port, or 503: matching never guesses which policies apply. */
 function policyPort(deps: ApiDeps): LenderPolicyPort {
   if (!deps.lenderPolicyPort) {
-    throw AppError.of('DEPENDENCY_UNAVAILABLE', 'Lender policies are not available, so matching cannot run.');
+    throw AppError.of('DEPENDENCY_UNAVAILABLE', 'Banking partner policies are not available, so matching cannot run.');
   }
   return deps.lenderPolicyPort;
 }
@@ -414,7 +414,7 @@ export function registerLenderMatchRoutes(router: Router, deps: ApiDeps): void {
         select * from lender_match_run where application_id = ${String(app.id)}
          order by evaluated_at desc, id desc limit 1`.execute(tx);
       if (!r.rows[0]) {
-        throw AppError.of('NOT_FOUND', 'No lender match has been run for this application yet.', [
+        throw AppError.of('NOT_FOUND', 'No banking partner match has been run for this application yet.', [
           { field: 'id', issue: 'NO_MATCH_RUN' },
         ]);
       }
@@ -458,14 +458,14 @@ export function registerLenderMatchRoutes(router: Router, deps: ApiDeps): void {
             select * from lender_match_run where id = ${runId} and application_id = ${String(app.id)}`.execute(
             tx,
           );
-          if (!runRow.rows[0]) throw AppError.of('NOT_FOUND', 'Lender match run not found.');
+          if (!runRow.rows[0]) throw AppError.of('NOT_FOUND', 'Banking partner match run not found.');
           const latest = await sql<Row>`
             select id from lender_match_run where application_id = ${String(app.id)}
              order by evaluated_at desc, id desc limit 1`.execute(tx);
           if (String(latest.rows[0]?.id) !== runId) {
             throw AppError.of(
               'INVALID_STATE',
-              'Only the latest lender match can be overridden. Run a new match first.',
+              'Only the latest banking partner match can be overridden. Run a new match first.',
             );
           }
           const target = await sql<Row>`
@@ -473,7 +473,7 @@ export function registerLenderMatchRoutes(router: Router, deps: ApiDeps): void {
             tx,
           );
           if (!target.rows[0]) {
-            throw AppError.of('VALIDATION_ERROR', 'That lender policy is not part of this match.', [
+            throw AppError.of('VALIDATION_ERROR', 'That banking partner policy is not part of this match.', [
               { field: 'policyId', issue: 'NOT_FOUND' },
             ]);
           }

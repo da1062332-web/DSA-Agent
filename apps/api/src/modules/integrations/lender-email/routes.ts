@@ -46,7 +46,7 @@ const READ_QUEUE: PermissionCode[] = ['lender_case.update_status', 'integration.
 
 async function lenderExists(tx: Tx, lenderId: string): Promise<void> {
   const r = await sql<{ id: string }>`select id from lender where id = ${lenderId}`.execute(tx);
-  if (!r.rows[0]) throw AppError.of('NOT_FOUND', 'Lender not found.');
+  if (!r.rows[0]) throw AppError.of('NOT_FOUND', 'Banking partner not found.');
 }
 
 async function loadEmail(tx: Tx, id: string, forUpdate = false): Promise<Row> {
@@ -54,7 +54,7 @@ async function loadEmail(tx: Tx, id: string, forUpdate = false): Promise<Row> {
     ? await sql<Row>`select * from inbound_lender_email where id = ${id} for update`.execute(tx)
     : await sql<Row>`select x.* from ${EMAIL_VIEW} where x.id = ${id}`.execute(tx);
   const row = r.rows[0];
-  if (!row) throw AppError.of('NOT_FOUND', 'Lender email not found.');
+  if (!row) throw AppError.of('NOT_FOUND', 'Banking partner email not found.');
   return row;
 }
 
@@ -173,7 +173,7 @@ export function registerLenderEmailRoutes(router: Router, deps: ApiDeps): void {
       return (await sql<Row>`select * from lender_email_rule where lender_id = ${lenderId}`.execute(tx))
         .rows[0];
     });
-    if (!row) throw AppError.of('NOT_FOUND', 'This lender has no email rule.');
+    if (!row) throw AppError.of('NOT_FOUND', 'This banking partner has no email rule.');
     sendResource(res, 200, toRule(row));
   });
 
@@ -290,13 +290,13 @@ export function registerLenderEmailRoutes(router: Router, deps: ApiDeps): void {
       if (!row.lender_id)
         throw AppError.of(
           'VALIDATION_ERROR',
-          'No lender rule matched this email: it cannot be applied to a case. Reject it.',
+          'No banking partner rule matched this email: it cannot be applied to a case. Reject it.',
           [{ field: 'lenderId', issue: 'NO_LENDER' }],
         );
       const caseId = input.caseId ?? (row.matched_case_id ? String(row.matched_case_id) : null);
       const status = (input.status ?? row.parsed_status) as LenderEmailStatus | null;
       if (!caseId)
-        throw AppError.of('VALIDATION_ERROR', 'Choose the lender case.', [
+        throw AppError.of('VALIDATION_ERROR', 'Choose the banking partner case.', [
           { field: 'caseId', issue: 'REQUIRED' },
         ]);
       if (!status)

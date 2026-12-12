@@ -162,7 +162,7 @@ export function CommissionDashboardPage() {
   const handleCreatePlan = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!planLenderId) {
-      setPlanError('Please select a lender.');
+      setPlanError('Please select a banking partner.');
       return;
     }
     try {
@@ -205,7 +205,7 @@ export function CommissionDashboardPage() {
   const handleCalculateCommission = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!calcLenderId || !calcTrancheId.trim()) {
-      setCalcError('Lender and Tranche ID are required.');
+      setCalcError('Banking partner and Tranche ID are required.');
       return;
     }
     try {
@@ -324,7 +324,7 @@ export function CommissionDashboardPage() {
   const planColumns: ColumnDef<CommissionPlan>[] = [
     {
       id: 'lender',
-      header: 'Lender',
+      header: 'Banking partner',
       accessor: (p) => <LenderName id={p.lenderId} typographyProps={{ fontWeight: 600 }} />,
     },
     {
@@ -380,7 +380,7 @@ export function CommissionDashboardPage() {
   const calcColumns: ColumnDef<CommissionCalculation>[] = [
     {
       id: 'lender',
-      header: 'Lender',
+      header: 'Banking partner',
       accessor: (c) => <LenderName id={c.lenderId} />,
     },
     {
@@ -494,7 +494,7 @@ export function CommissionDashboardPage() {
     <Container maxWidth={false} disableGutters>
       <PageHeader
         title="Commission Management Hub"
-        subtitle="Lender plans, disbursement tranche calculations, splits, and clawbacks"
+        subtitle="Banking partner plans, disbursement tranche calculations, splits, and clawbacks"
         actions={
           <Stack direction="row" spacing={1}>
             {canEditPlan && activeTab === 0 && (
@@ -538,7 +538,7 @@ export function CommissionDashboardPage() {
 
       {/* KPI Stat Cards */}
       <StatCardGrid columns={{ xs: 12, sm: 6, md: 3 }} sx={{ mb: 3 }}>
-        <StatCard title="Commission Plans" value={plans.length} subtext="Active & draft lender agreements" />
+        <StatCard title="Commission Plans" value={plans.length} subtext="Active & draft banking partner agreements" />
         <StatCard
           title="Calculations"
           value={calculations.length}
@@ -590,8 +590,8 @@ export function CommissionDashboardPage() {
           {activeTab === 0 && (
             <Card>
               <CardHeader
-                title="Lender Commission Plans"
-                subheader="One ACTIVE plan per lender with maker-checker governance (SOD-02)"
+                title="Banking Partner Commission Plans"
+                subheader="One ACTIVE plan per banking partner with maker-checker governance (SOD-02)"
               />
               <Divider />
               <DataTable<CommissionPlan>
@@ -654,7 +654,7 @@ export function CommissionDashboardPage() {
             <Stack spacing={3}>
               <Card>
                 <CardHeader
-                  title="Lender payout grid"
+                  title="Banking partner payout grid"
                   subheader="Pick a plan to see the volume bands its calculations are priced on."
                 />
                 <Divider />
@@ -702,8 +702,8 @@ export function CommissionDashboardPage() {
             )}
             <Stack spacing={2} sx={{ mt: 1 }}>
               <FormControl fullWidth required>
-                <InputLabel>Lender</InputLabel>
-                <Select value={planLenderId} label="Lender" onChange={(e) => setPlanLenderId(e.target.value)}>
+                <InputLabel>Banking partner</InputLabel>
+                <Select value={planLenderId} label="Banking partner" onChange={(e) => setPlanLenderId(e.target.value)}>
                   {lenders.map((l) => (
                     <MenuItem key={l.id} value={l.id}>
                       {l.name}
@@ -788,8 +788,8 @@ export function CommissionDashboardPage() {
             )}
             <Stack spacing={2} sx={{ mt: 1 }}>
               <FormControl fullWidth required>
-                <InputLabel>Lender</InputLabel>
-                <Select value={calcLenderId} label="Lender" onChange={(e) => setCalcLenderId(e.target.value)}>
+                <InputLabel>Banking partner</InputLabel>
+                <Select value={calcLenderId} label="Banking partner" onChange={(e) => setCalcLenderId(e.target.value)}>
                   {lenders.map((l) => (
                     <MenuItem key={l.id} value={l.id}>
                       {l.name}
@@ -829,7 +829,7 @@ export function CommissionDashboardPage() {
                   required
                   fullWidth
                   label="Product"
-                  helperText="Decides which band of the grid applies, together with the lender's volume this month"
+                  helperText="Decides which band of the grid applies, together with the banking partner's volume this month"
                   value={calcProductCategory}
                   onChange={(e) => setCalcProductCategory(e.target.value as ProductCategory)}
                   inputProps={{ 'data-testid': 'commission.calc-product' }}
@@ -889,7 +889,7 @@ export function CommissionDashboardPage() {
       {/* Record Clawback Modal */}
       <Dialog open={clawbackDialogOpen} onClose={() => setClawbackDialogOpen(false)} maxWidth="sm" fullWidth>
         <form onSubmit={handleSaveClawback}>
-          <DialogTitle>Record Lender Clawback</DialogTitle>
+          <DialogTitle>Record Banking Partner Clawback</DialogTitle>
           <DialogContent>
             {clawbackError && (
               <Alert severity="error" sx={{ mb: 2 }}>

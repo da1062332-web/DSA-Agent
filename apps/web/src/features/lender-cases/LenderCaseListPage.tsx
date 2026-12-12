@@ -97,7 +97,7 @@ export function LenderCaseListPage(): React.ReactElement {
   const columns: ColumnDef<LenderCaseResource>[] = [
     {
       id: 'caseId',
-      header: 'Lender case',
+      header: 'Banking partner case',
       accessor: (c) => (
         <Box>
           <Box sx={{ fontWeight: 600, mb: 0.25 }}>
@@ -118,7 +118,7 @@ export function LenderCaseListPage(): React.ReactElement {
     },
     {
       id: 'lenderId',
-      header: 'Lender',
+      header: 'Banking partner',
       accessor: (c) => <LenderName id={c.lenderId} typographyProps={{ variant: 'body2', fontWeight: 500 }} />,
     },
     {
@@ -183,8 +183,8 @@ export function LenderCaseListPage(): React.ReactElement {
   return (
     <Container maxWidth={false} disableGutters>
       <PageHeader
-        title="Lender Cases"
-        subtitle="Track and manage lender submission cases, underwriting progress, and sanction milestones across applications."
+        title="Banking Partner Cases"
+        subtitle="Track and manage banking partner submission cases, underwriting progress, and sanction milestones across applications."
         actions={
           <Stack direction="row" spacing={1}>
             <Can action="lender_case.submit">
@@ -195,7 +195,7 @@ export function LenderCaseListPage(): React.ReactElement {
                 data-testid="lender-case.list.new"
                 sx={{ borderRadius: 2, textTransform: 'none', fontWeight: 600 }}
               >
-                + New Lender Attempt
+                + New Banking Partner Attempt
               </Button>
             </Can>
             <Button
@@ -223,7 +223,7 @@ export function LenderCaseListPage(): React.ReactElement {
         <StatCard
           title="Under Processing"
           value={underProcessingCount}
-          subtitle="Active lender reviews"
+          subtitle="Active banking partner reviews"
           icon={<FilterListIcon />}
           status="info"
         />
@@ -240,7 +240,7 @@ export function LenderCaseListPage(): React.ReactElement {
       <FilterToolbar
         searchValue={searchTerm}
         onSearchChange={setSearchTerm}
-        searchPlaceholder="Search by case ID, application ID, or lender..."
+        searchPlaceholder="Search by case ID, application ID, or banking partner..."
         onReset={
           statusFilter || channelFilter || searchTerm
             ? () => {
@@ -295,7 +295,7 @@ export function LenderCaseListPage(): React.ReactElement {
         isError={Boolean(error)}
         error={error}
         onRetry={refetch}
-        emptyTitle="No lender cases found matching the criteria."
+        emptyTitle="No banking partner cases found matching the criteria."
         emptyDescription="Try selecting a different status or channel filter."
       />
       {casesQuery.hasNextPage && (
@@ -311,10 +311,10 @@ export function LenderCaseListPage(): React.ReactElement {
         </Box>
       )}
       <Dialog open={newOpen} onClose={() => setNewOpen(false)} maxWidth="sm" fullWidth>
-        <DialogTitle>New Lender Attempt</DialogTitle>
+        <DialogTitle>New Banking Partner Attempt</DialogTitle>
         <DialogContent>
           <Typography variant="body2" color="text.secondary" sx={{ mt: 1, mb: 2 }}>
-            Choose the application. Its attempts screen lets you pick the lender and the product.
+            Choose the application. Its attempts screen lets you pick the banking partner and the product.
           </Typography>
           <ApplicationSelect
             size="small"

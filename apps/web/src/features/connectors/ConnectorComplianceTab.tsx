@@ -368,7 +368,7 @@ export function ConnectorComplianceTab({
             {form.kind === 'CERTIFICATION' && (
               <>
                 {field('certificationType', 'Certification', {
-                  helper: 'The certification your lenders accept.',
+                  helper: 'The certification your banking partners accept.',
                 })}
                 {field('issuer', 'Issued by')}
                 {field('certificateNumber', 'Certificate number')}

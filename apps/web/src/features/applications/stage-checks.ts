@@ -53,7 +53,7 @@ export function stageChecks(stage: StageKey, f: FileFacts): StageCheck[] {
         {
           label: "Borrower's monthly income recorded",
           state: f.borrowerIncome === null ? 'unknown' : f.borrowerIncome ? 'done' : 'todo',
-          hint: 'On the customer profile. Lenders size the loan on it.',
+          hint: 'On the customer profile. Banking partners size the loan on it.',
         },
         {
           label: 'Loan request complete: amount, tenure and purpose',
@@ -114,31 +114,31 @@ export function stageChecks(stage: StageKey, f: FileFacts): StageCheck[] {
               ? `Lender-wise eligibility worked out (${f.eligibleLenders} eligible)`
               : 'Lender-wise eligibility worked out',
           state: f.eligibleLenders === null ? 'unknown' : f.eligibleLenders > 0 ? 'done' : 'todo',
-          hint: 'Run the lender match below: at least one lender must take the file.',
+          hint: 'Run the banking partner match below: at least one banking partner must take the file.',
         },
       ];
     case 'ready':
       return [
         {
-          label: 'Lender case opened',
+          label: 'Banking partner case opened',
           state: has(f.lenderCases, 'DRAFT', 'PACKAGE_READY', ...AFTER_SUBMISSION),
         },
         {
           label: 'Document package built and frozen',
           state: has(f.lenderCases, 'PACKAGE_READY', ...AFTER_SUBMISSION),
         },
-        { label: 'Submitted to the lender', state: has(f.lenderCases, ...AFTER_SUBMISSION) },
+        { label: 'Submitted to the banking partner', state: has(f.lenderCases, ...AFTER_SUBMISSION) },
       ];
     case 'lender':
       return [
-        { label: 'Submitted to the lender', state: has(f.lenderCases, ...AFTER_SUBMISSION) },
+        { label: 'Submitted to the banking partner', state: has(f.lenderCases, ...AFTER_SUBMISSION) },
         {
-          label: 'Lender queries answered',
+          label: 'Banking partner queries answered',
           state:
             f.lenderCases === null ? 'unknown' : f.lenderCases.includes('QUERY_RAISED') ? 'todo' : 'done',
         },
         {
-          label: 'Lender decision: sanctioned',
+          label: 'Banking partner decision: sanctioned',
           state: has(f.lenderCases, 'SANCTIONED', 'PARTIALLY_DISBURSED', 'DISBURSED', 'CLOSED'),
         },
       ];

@@ -70,7 +70,7 @@ export function PushOptIn() {
           <Typography variant="body2">
             {on
               ? 'Notifications are on for this device.'
-              : 'Get a notification for new leads and lender case updates.'}
+              : 'Get a notification for new leads and banking partner case updates.'}
           </Typography>
           <Button
             size="small"

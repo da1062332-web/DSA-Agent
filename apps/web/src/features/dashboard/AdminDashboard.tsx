@@ -143,7 +143,7 @@ export function AdminDashboard(_props: AdminDashboardProps) {
     },
     {
       title: 'Document Sharing',
-      desc: 'Customer upload links, OTP verification portal, and lender share packages.',
+      desc: 'Customer upload links, OTP verification portal, and banking partner share packages.',
       to: '/document-sharing',
       badge: 'Sharing',
     },
@@ -173,7 +173,7 @@ export function AdminDashboard(_props: AdminDashboardProps) {
     },
     {
       title: 'Sanctions & Disbursals',
-      desc: 'Lender sanction letter parsing, condition tracking, and multi-tranche disbursals.',
+      desc: 'Banking partner sanction letter parsing, condition tracking, and multi-tranche disbursals.',
       to: '/sanctions',
       badge: 'Sanctions',
     },

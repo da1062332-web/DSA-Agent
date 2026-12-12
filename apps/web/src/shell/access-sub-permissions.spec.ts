@@ -30,7 +30,7 @@ const labelsFor = (held: string[], opts: { disabledModules?: string[]; connector
 describe('a sub-permission opens exactly its own screen', () => {
   // [sub-permission, the screen it opens, a coarse code that opened it before the split]
   const CASES: [string, string, string | null][] = [
-    ['lender_case.read', 'Lender cases', 'lender_case.submit'],
+    ['lender_case.read', 'Banking partner cases', 'lender_case.submit'],
     ['sanction.read', 'Sanction and disbursement', 'sanction.record'],
     ['disbursement.read', 'Sanction and disbursement', 'disbursement.verify'],
     ['org.manage', 'Organisation', 'config.manage'],
@@ -64,7 +64,7 @@ describe('a sub-permission opens exactly its own screen', () => {
     // customer.read for Customers and report.read for Reports, and that must not also open Lender cases, Privacy or Performance.
     const apps = labelsFor(['application.read']);
     expect(apps).toContain('Applications');
-    for (const gone of ['Lender cases', 'Eligibility', 'Documents', 'Activity'])
+    for (const gone of ['Banking partner cases', 'Eligibility', 'Documents', 'Activity'])
       expect(apps, gone).not.toContain(gone);
 
     const customers = labelsFor(['customer.read']);
@@ -118,7 +118,7 @@ describe('roles after the role matrix is applied (Notion Roles §6)', () => {
       'adjustment.approve',
     ]);
     expect(shown).toEqual(expect.arrayContaining(['Commission', 'Payouts', 'Approvals']));
-    for (const hidden of ['Invoices', 'Reconciliation', 'Leads', 'Applications', 'Lender cases'])
+    for (const hidden of ['Invoices', 'Reconciliation', 'Leads', 'Applications', 'Banking partner cases'])
       expect(shown, hidden).not.toContain(hidden);
   });
 
@@ -136,7 +136,7 @@ describe('roles after the role matrix is applied (Notion Roles §6)', () => {
     for (const hidden of [
       'Leads',
       'Applications',
-      'Lender cases',
+      'Banking partner cases',
       'Documents',
       'Verification',
       'Privacy and consent',
@@ -144,7 +144,7 @@ describe('roles after the role matrix is applied (Notion Roles §6)', () => {
       expect(shown, hidden).not.toContain(hidden);
   });
 
-  it('TEST-SUBPERM-02 a Branch Manager sees performance, targets and workforce, and no finance, lender case or privacy screen', () => {
+  it('TEST-SUBPERM-02 a Branch Manager sees performance, targets and workforce, and no finance, banking partner case or privacy screen', () => {
     const shown = labelsFor([
       'lead.read',
       'lead.assign',
@@ -173,14 +173,14 @@ describe('roles after the role matrix is applied (Notion Roles §6)', () => {
       'Commission',
       'Payouts',
       'Invoices',
-      'Lender cases',
+      'Banking partner cases',
       'Privacy and consent',
       'Documents',
     ])
       expect(shown, hidden).not.toContain(hidden);
   });
 
-  it('TEST-SUBPERM-02 a Sales Executive sees leads, customers, tasks and activity, and no application or lender case screen', () => {
+  it('TEST-SUBPERM-02 a Sales Executive sees leads, customers, tasks and activity, and no application or banking partner case screen', () => {
     const shown = labelsFor([
       'lead.read',
       'lead.create',
@@ -194,16 +194,16 @@ describe('roles after the role matrix is applied (Notion Roles §6)', () => {
     expect(shown).toEqual(expect.arrayContaining(['Leads', 'Customers', 'Tasks', 'Activity']));
     for (const hidden of [
       'Applications',
-      'Lender cases',
+      'Banking partner cases',
       'Documents',
       'Privacy and consent',
       'Workforce',
-      'Lenders',
+      'Banking partners',
     ])
       expect(shown, hidden).not.toContain(hidden);
   });
 
-  it('TEST-SUBPERM-02 a Loan Operations user sees lender cases, sanctions and documents, and no finance screen', () => {
+  it('TEST-SUBPERM-02 a Loan Operations user sees banking partner cases, sanctions and documents, and no finance screen', () => {
     const shown = labelsFor([
       'application.read',
       'application.review',
@@ -218,13 +218,13 @@ describe('roles after the role matrix is applied (Notion Roles §6)', () => {
       'document.waive',
     ]);
     expect(shown).toEqual(
-      expect.arrayContaining(['Applications', 'Lender cases', 'Sanction and disbursement', 'Documents']),
+      expect.arrayContaining(['Applications', 'Banking partner cases', 'Sanction and disbursement', 'Documents']),
     );
     for (const hidden of ['Commission', 'Payouts', 'Invoices', 'Reconciliation', 'Privacy and consent'])
       expect(shown, hidden).not.toContain(hidden);
   });
 
-  it('TEST-SUBPERM-02 a Compliance officer sees privacy, security and audit, and no lender case or finance screen', () => {
+  it('TEST-SUBPERM-02 a Compliance officer sees privacy, security and audit, and no banking partner case or finance screen', () => {
     const shown = labelsFor([
       'audit.read',
       'audit.export_evidence',
@@ -233,7 +233,7 @@ describe('roles after the role matrix is applied (Notion Roles §6)', () => {
       'complaint.read',
     ]);
     expect(shown).toEqual(expect.arrayContaining(['Audit', 'Privacy and consent', 'Grievances']));
-    for (const hidden of ['Lender cases', 'Commission', 'Documents', 'Applications'])
+    for (const hidden of ['Banking partner cases', 'Commission', 'Documents', 'Applications'])
       expect(shown, hidden).not.toContain(hidden);
   });
 });

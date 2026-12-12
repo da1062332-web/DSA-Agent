@@ -99,7 +99,7 @@ export function LenderListPage() {
   const handleCreateSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formName.trim()) {
-      setCreateError('Lender name is required.');
+      setCreateError('Banking partner name is required.');
       return;
     }
 
@@ -112,7 +112,7 @@ export function LenderListPage() {
         regulatorRef: formRegulatorRef.trim() || undefined,
       };
       await createLender(input);
-      setSuccessMsg(`Lender "${formName.trim()}" created successfully.`);
+      setSuccessMsg(`Banking partner "${formName.trim()}" created successfully.`);
       setCreateDialogOpen(false);
       setFormName('');
       setFormRegulatorRef('');
@@ -136,7 +136,7 @@ export function LenderListPage() {
     if (!selectedLender) return;
     const needsReason = targetStatus !== 'ACTIVE';
     if (needsReason && statusReason.trim().length < 3) {
-      setStatusError('Give a reason of at least 3 characters to pause or terminate a lender.');
+      setStatusError('Give a reason of at least 3 characters to pause or terminate a banking partner.');
       return;
     }
     try {
@@ -146,7 +146,7 @@ export function LenderListPage() {
         status: targetStatus,
         ...(needsReason ? { statusReason: statusReason.trim() } : {}),
       });
-      setSuccessMsg(`Lender "${selectedLender.name}" status updated to ${targetStatus}.`);
+      setSuccessMsg(`Banking partner "${selectedLender.name}" status updated to ${targetStatus}.`);
       setStatusDialogOpen(false);
       await loadLenders();
     } catch (err) {
@@ -180,8 +180,8 @@ export function LenderListPage() {
   return (
     <Container maxWidth={false} disableGutters>
       <PageHeader
-        title="Lender Directory"
-        subtitle="Lender standing, empanelment agreements, and escalation contacts"
+        title="Banking Partner Directory"
+        subtitle="Banking partner standing, DSA codes, and escalation contacts"
         actions={
           canManage && (
             <Button
@@ -192,7 +192,7 @@ export function LenderListPage() {
                 setCreateDialogOpen(true);
               }}
             >
-              Add Lender
+              Add Banking partner
             </Button>
           )
         }
@@ -217,7 +217,7 @@ export function LenderListPage() {
               <TextField
                 fullWidth
                 size="small"
-                label="Search Lenders"
+                label="Search Banking partners"
                 placeholder="Name or RBI regulator ref..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
@@ -259,11 +259,11 @@ export function LenderListPage() {
         loading={loading}
         data={filteredLenders}
         keyExtractor={(lender) => lender.id}
-        emptyMessage="No lenders found matching the criteria."
+        emptyMessage="No banking partners found matching the criteria."
         columns={[
           {
             id: 'name',
-            header: 'Lender Name',
+            header: 'Banking Partner Name',
             render: (lender) => <Typography sx={{ fontWeight: 600 }}>{lender.name}</Typography>,
           },
           {
@@ -281,7 +281,7 @@ export function LenderListPage() {
           },
           {
             id: 'empanelments',
-            header: 'Empanelments',
+            header: 'DSA codes',
             render: (lender) => lender.activeEmpanelments ?? lender.empanelments?.length ?? 0,
           },
           {
@@ -346,7 +346,7 @@ export function LenderListPage() {
       {/* Create Lender Modal */}
       <Dialog open={createDialogOpen} onClose={() => setCreateDialogOpen(false)} maxWidth="sm" fullWidth>
         <form onSubmit={handleCreateSubmit}>
-          <DialogTitle>Add New Lender</DialogTitle>
+          <DialogTitle>Add New Banking partner</DialogTitle>
           <DialogContent>
             {createError && (
               <Alert severity="error" sx={{ mb: 2 }}>
@@ -357,16 +357,16 @@ export function LenderListPage() {
               <TextField
                 required
                 fullWidth
-                label="Lender Legal Name"
+                label="Banking Partner Legal Name"
                 placeholder="e.g. HDFC Bank, ICICI Bank, Bajaj Housing Finance"
                 value={formName}
                 onChange={(e) => setFormName(e.target.value)}
               />
               <FormControl fullWidth>
-                <InputLabel>Lender Type</InputLabel>
+                <InputLabel>Banking Partner Type</InputLabel>
                 <Select
                   value={formType}
-                  label="Lender Type"
+                  label="Banking Partner Type"
                   onChange={(e) => setFormType(e.target.value as LenderType)}
                 >
                   <MenuItem value="BANK">Commercial Bank</MenuItem>
@@ -386,7 +386,7 @@ export function LenderListPage() {
           <DialogActions>
             <Button onClick={() => setCreateDialogOpen(false)}>Cancel</Button>
             <Button type="submit" variant="contained" disabled={creating}>
-              {creating ? <CircularProgress size={24} /> : 'Create Lender'}
+              {creating ? <CircularProgress size={24} /> : 'Create Banking partner'}
             </Button>
           </DialogActions>
         </form>
@@ -415,11 +415,11 @@ export function LenderListPage() {
             </Alert>
           )}
           <DialogContentText>
-            Are you sure you want to transition lender <strong>{selectedLender?.name}</strong> to{' '}
+            Are you sure you want to transition banking partner <strong>{selectedLender?.name}</strong> to{' '}
             <strong>{targetStatus}</strong>?
             {targetStatus === 'PAUSED' && (
               <Typography variant="body2" color="warning.main" sx={{ mt: 1 }}>
-                Warning: When a lender is PAUSED, loan origination gates block case creation with 422
+                Warning: When a banking partner is PAUSED, loan origination gates block case creation with 422
                 LENDER_PAUSED.
               </Typography>
             )}
@@ -432,7 +432,7 @@ export function LenderListPage() {
               multiline
               minRows={2}
               label="Reason"
-              placeholder="Why is this lender being paused or terminated?"
+              placeholder="Why is this banking partner being paused or terminated?"
               value={statusReason}
               onChange={(e) => setStatusReason(e.target.value)}
               inputProps={{ maxLength: 200, 'data-testid': 'lenders.status.reason' }}

@@ -168,7 +168,7 @@ describe('F-08 direct URL access, by role', () => {
     expect(allowed('ROLE-TEAM-MGR', '/users')).toBe(false);
   });
 
-  it('TEST-ACC-07b P1-04 a Lender policy manager (lender_policy.read, no lender.read) opens the lender page to activate a policy', () => {
+  it('TEST-ACC-07b P1-04 a Banking partner policy manager (lender_policy.read, no lender.read) opens the banking partner page to activate a policy', () => {
     // ROLE-POLICY-MGR grants after M-105 and M-120: the SOD-01 checker for lender policies.
     const held = new Set(['lender_policy.read', 'lender_policy.manage', 'rule.approve', 'rule.author']);
     const can = (code: string) => held.has(code);
@@ -528,7 +528,7 @@ describe('sidebar: items that are not for the DSA owner', () => {
     ).toContain('Connectors');
   });
 
-  it('TEST-ACC-RM-02 Field visits are not offered to a Telecaller or the Owner, and Lenders not to a Relationship manager; the roles that need them keep them', () => {
+  it('TEST-ACC-RM-02 Field visits are not offered to a Telecaller or the Owner, and Banking partners not to a Relationship manager; the roles that need them keep them', () => {
     const visits = (role: string) =>
       NAMES(visibleGroups(false, (c) => c === 'activity.create', false, false, [], [role]));
     expect(visits('ROLE-SALES-EXEC')).not.toContain('Field visits');
@@ -537,9 +537,9 @@ describe('sidebar: items that are not for the DSA owner', () => {
     expect(visits('ROLE-BRANCH-MGR')).toContain('Field visits');
     const lenders = (role: string) =>
       NAMES(visibleGroups(false, (c) => c === 'lender_policy.read', false, false, [], [role]));
-    expect(lenders('ROLE-RM')).not.toContain('Lenders');
-    expect(lenders('ROLE-LOAN-OPS')).toContain('Lenders');
-    expect(lenders('ROLE-POLICY-MGR')).toContain('Lenders');
+    expect(lenders('ROLE-RM')).not.toContain('Banking partners');
+    expect(lenders('ROLE-LOAN-OPS')).toContain('Banking partners');
+    expect(lenders('ROLE-POLICY-MGR')).toContain('Banking partners');
   });
 
   it('TEST-ACC-OWN-03 the Owner menu leaves out only the checker screens, they stay searchable, and the staff roles keep theirs', () => {
@@ -552,14 +552,14 @@ describe('sidebar: items that are not for the DSA owner', () => {
       'Leads',
       'Customers',
       'Applications',
-      'Lender cases',
+      'Banking partner cases',
       'Sanction and disbursement',
       'Commission',
       'Payouts',
       'Staff incentives',
       'Performance Dashboard',
       'Reports & Catalogue',
-      'Lender emails',
+      'Banking partner emails',
       'Support desk',
       'Invoices',
       'Reconciliation',
@@ -584,7 +584,7 @@ describe('sidebar: items that are not for the DSA owner', () => {
         `${role} ${label}`,
       ).toContain(label);
     keeps('ROLE-LOAN-OPS', 'document.view', 'Documents');
-    keeps('ROLE-LOAN-OPS', 'lender_case.update_status', 'Lender emails');
+    keeps('ROLE-LOAN-OPS', 'lender_case.update_status', 'Banking partner emails');
     keeps('ROLE-BRANCH-MGR', 'attendance.read', 'Workforce');
   });
 });

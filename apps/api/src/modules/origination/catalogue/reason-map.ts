@@ -66,7 +66,7 @@ export function registerReasonMapRoutes(router: Router, deps: ApiDeps): void {
         await sql<Row>`select id, reason_map, lock_version from lender where id = ${req.params.id}`.execute(
           tx,
         );
-      if (!r.rows[0]) throw AppError.of('NOT_FOUND', 'Lender not found.');
+      if (!r.rows[0]) throw AppError.of('NOT_FOUND', 'Banking partner not found.');
       return r.rows[0];
     });
     sendResource(res, 200, toBody(row));

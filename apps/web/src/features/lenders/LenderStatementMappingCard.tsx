@@ -84,7 +84,7 @@ export function LenderStatementMappingCard({ lenderId }: { lenderId: string }) {
             Remittance statement format
           </Typography>
         }
-        subheader="How this lender's monthly payout statement is read: which column holds what, its date format, and how it writes a reversal."
+        subheader="How this banking partner's monthly payout statement is read: which column holds what, its date format, and how it writes a reversal."
         action={
           !mapping.isPending && (
             <Button
@@ -103,7 +103,7 @@ export function LenderStatementMappingCard({ lenderId }: { lenderId: string }) {
         {mapping.error ? <Alert severity="error">{errorText(mapping.error)}</Alert> : null}
         {!mapping.isPending && !m ? (
           <Alert severity="warning" data-testid="lenderStatementMapping.none">
-            No format stated. This lender&apos;s statements are read by guessing the column headings, so a
+            No format stated. This banking partner&apos;s statements are read by guessing the column headings, so a
             file worded differently can be read wrongly without raising an error. State the format once and
             the guessing stops.
           </Alert>
@@ -219,7 +219,7 @@ function StatementMappingDialog({
       <DialogContent dividers>
         <Stack spacing={2}>
           <Typography variant="body2" color="text.secondary">
-            Copy each heading exactly as the lender writes it in the file. Capitals and extra spaces do not
+            Copy each heading exactly as the banking partner writes it in the file. Capitals and extra spaces do not
             matter. With no header row, give the column number instead, counting from 1.
           </Typography>
           {STATEMENT_TARGET_FIELDS.map((field) => (

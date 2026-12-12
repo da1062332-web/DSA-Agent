@@ -170,10 +170,10 @@ export const NAV_GROUPS: NavGroup[] = [
         module: 'MOD-VER',
         notForRoles: OWNER_ONLY,
       },
-      { label: 'Lender cases', to: '/lender-cases', anyOf: opens('lender_case.read') },
+      { label: 'Banking partner cases', to: '/lender-cases', anyOf: opens('lender_case.read') },
       // F-05: lender emails read against each lender's rules; the ones not applied automatically wait here for review.
       {
-        label: 'Lender emails',
+        label: 'Banking partner emails',
         to: '/lender-emails',
         anyOf: ['lender_case.update_status', 'integration.manage'],
       },
@@ -184,7 +184,7 @@ export const NAV_GROUPS: NavGroup[] = [
       },
       // P1-04: lender_policy.read opens the lender page too, so a Lender policy manager (the SOD-01 checker) reaches the policy card.
       {
-        label: 'Lenders',
+        label: 'Banking partners',
         to: '/lenders',
         anyOf: ['lender.read', 'lender_policy.read'],
         // A Relationship manager sees lender results on the lead and the application; the lender directory is for operations and policy.
@@ -647,12 +647,12 @@ export const ALL_SEARCHABLE_ITEMS: SearchableItem[] = [
   },
   {
     id: 'lender-cases',
-    label: 'Lender Cases',
+    label: 'Banking Partner Cases',
     category: 'Loan Origination',
     to: '/lender-cases',
     anyOf: ['application.read', 'lender_case.submit'],
-    description: 'Multi-lender loan submissions, offers, and decisions',
-    keywords: ['bank submission', 'offers', 'lender cases', 'submissions'],
+    description: 'Loan submissions to several banking partners, offers, and decisions',
+    keywords: ['bank submission', 'offers', 'banking partner cases', 'lender cases', 'submissions'],
   },
   {
     id: 'sanctions',
@@ -665,11 +665,11 @@ export const ALL_SEARCHABLE_ITEMS: SearchableItem[] = [
   },
   {
     id: 'lenders',
-    label: 'Lenders',
+    label: 'Banking partners',
     category: 'Loan Origination',
     to: '/lenders',
-    description: 'Lender partners, contact managers, and integrations',
-    keywords: ['banks', 'nbfcs', 'lending partners', 'directory'],
+    description: 'Banks and NBFCs you work with, their contacts and connections',
+    keywords: ['banks', 'nbfcs', 'lenders', 'lending partners', 'directory'],
   },
   {
     id: 'products',
@@ -939,7 +939,7 @@ export const ALL_SEARCHABLE_ITEMS: SearchableItem[] = [
     category: 'Governance & Administration',
     to: '/integrations',
     anyOf: ['integration.read', 'integration.manage', 'config.manage'],
-    description: 'Lender APIs, document OCR, bureaus, and external webhooks',
+    description: 'Banking partner APIs, document OCR, bureaus, and external webhooks',
     keywords: ['webhooks', 'api connectors', 'third party services'],
   },
   {

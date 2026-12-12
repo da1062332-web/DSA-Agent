@@ -136,7 +136,7 @@ export class SanctionService {
     return this.txRunner.withTenantTx(ctx, async (tx: Tx) => {
       const lenderCase = await this.repo.findLenderCase(tx, tenantId, lenderCaseId);
       if (!lenderCase) {
-        throw AppError.of('NOT_FOUND', `Lender case ${lenderCaseId} not found`);
+        throw AppError.of('NOT_FOUND', `Banking partner case ${lenderCaseId} not found`);
       }
 
       const eligibleStatuses = [
@@ -149,7 +149,7 @@ export class SanctionService {
       if (!eligibleStatuses.includes(lenderCase.status)) {
         throw AppError.of(
           'INVALID_CASE_STATUS',
-          `Lender case in status ${lenderCase.status} is not eligible for sanction recording`,
+          `Banking partner case in status ${lenderCase.status} is not eligible for sanction recording`,
         );
       }
 
@@ -260,7 +260,7 @@ export class SanctionService {
     return this.txRunner.withTenantTx(ctx, async (tx: Tx) => {
       const lenderCase = await this.repo.findLenderCase(tx, tenantId, lenderCaseId);
       if (!lenderCase) {
-        throw AppError.of('NOT_FOUND', `Lender case ${lenderCaseId} not found`);
+        throw AppError.of('NOT_FOUND', `Banking partner case ${lenderCaseId} not found`);
       }
       const list = await this.repo.listSanctionsByCase(tx, tenantId, lenderCaseId);
       return list.map(toSanctionDto);

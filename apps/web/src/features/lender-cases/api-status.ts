@@ -34,30 +34,30 @@ export function apiBadge(
   const fromApi = s.statusSource === 'LENDER_API';
   if (s.connected && fromApi) {
     return {
-      label: "Live from the lender's API",
+      label: "Live from the banking partner's API",
       tone: failed ? 'warning' : 'success',
       explanation: failed
-        ? "The status comes from the lender's API, but the last attempt to reach the lender failed."
-        : 'The status comes straight from the lender: its signed updates and our regular checks.',
+        ? "The status comes from the banking partner's API, but the last attempt to reach the banking partner failed."
+        : 'The status comes straight from the banking partner: its signed updates and our regular checks.',
       failed,
     };
   }
   if (s.connected) {
     return {
-      label: 'Lender API connected',
+      label: 'Banking partner API connected',
       tone: failed ? 'warning' : 'info',
       explanation: failed
-        ? 'The last attempt to reach the lender failed. The status was last set by hand or from a sheet.'
-        : "The status was last set by hand or from a sheet; the lender's own updates will replace it when they arrive.",
+        ? 'The last attempt to reach the banking partner failed. The status was last set by hand or from a sheet.'
+        : "The status was last set by hand or from a sheet; the banking partner's own updates will replace it when they arrive.",
       failed,
     };
   }
   if (fromApi) {
     return {
-      label: 'Lender API switched off',
+      label: 'Banking partner API switched off',
       tone: 'default',
       explanation:
-        "This status came from the lender's API, which is now switched off: it will not change on its own.",
+        "This status came from the banking partner's API, which is now switched off: it will not change on its own.",
       failed: false,
     };
   }

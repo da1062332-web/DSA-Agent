@@ -229,7 +229,7 @@ export function FinanceDashboard() {
             title="Active Commission Plans"
             value={activePlansCount}
             format="number"
-            subtitle="Lender rule schedules"
+            subtitle="Banking partner rule schedules"
             status="primary"
             isLoading={plansLoading}
             isError={plansError}

@@ -116,9 +116,9 @@ async function lockOpenLender(tx: Tx, lenderId: string): Promise<void> {
     status: string;
   }>`select status from lender where id = ${lenderId} for update`.execute(tx);
   const status = r.rows[0]?.status;
-  if (!status) throw AppError.of('NOT_FOUND', 'Lender not found.');
+  if (!status) throw AppError.of('NOT_FOUND', 'Banking partner not found.');
   if (status === 'TERMINATED') {
-    throw AppError.of('INVALID_STATE', 'A policy cannot be added to a terminated lender.', [
+    throw AppError.of('INVALID_STATE', 'A policy cannot be added to a terminated banking partner.', [
       { field: 'lenderId', issue: 'LENDER_TERMINATED' },
     ]);
   }
@@ -136,7 +136,7 @@ async function requireLenderProductVersion(
   const owner = r.rows[0]?.lender_id;
   if (!owner) throw AppError.of('NOT_FOUND', 'Product version not found.');
   if (owner !== lenderId) {
-    throw AppError.of('VALIDATION_ERROR', 'The product version belongs to another lender.', [
+    throw AppError.of('VALIDATION_ERROR', 'The product version belongs to another banking partner.', [
       { field: 'productVersionId', issue: 'NOT_A_PRODUCT_OF_THIS_LENDER' },
     ]);
   }
@@ -185,7 +185,7 @@ export function registerLenderPolicyRoutes(router: Router, deps: ApiDeps): void 
       const r = await sql<Row>`select * from lender_policy where id = ${req.params.id}`.execute(tx);
       return r.rows[0];
     });
-    if (!row) throw AppError.of('NOT_FOUND', 'Lender policy not found.');
+    if (!row) throw AppError.of('NOT_FOUND', 'Banking partner policy not found.');
     sendResource(res, 200, toLenderPolicy(row));
   });
 

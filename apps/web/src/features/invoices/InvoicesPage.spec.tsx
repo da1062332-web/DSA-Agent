@@ -157,9 +157,9 @@ describe('Module 33 — InvoicesPage Frontend Component (MOD-INV)', () => {
     const html = renderInvoicesPage();
 
     expect(html).toContain('Invoices &amp; Statements');
-    expect(html).toContain('Manage lender billing');
+    expect(html).toContain('Manage banking partner billing');
     expect(html).toContain(
-      'Manage lender billing, connector invoices, and periodic payout account statements.',
+      'Manage banking partner billing, connector invoices, and periodic payout account statements.',
     );
   });
 
@@ -176,11 +176,11 @@ describe('Module 33 — InvoicesPage Frontend Component (MOD-INV)', () => {
     expect(html).toContain('+ Record Invoice');
   });
 
-  it('renders KPI summary cards for volume, lender billing, and connector payouts', () => {
+  it('renders KPI summary cards for volume, banking partner billing, and connector payouts', () => {
     const html = renderInvoicesPage();
 
     expect(html).toContain('Total Volume');
-    expect(html).toContain('Billed to Lenders');
+    expect(html).toContain('Billed to Banking partners');
     expect(html).toContain('From Connectors');
     expect(html).toContain('Paid Volume');
   });

@@ -116,7 +116,7 @@ const columns = [
   },
   {
     id: 'reference',
-    header: 'Lender reference',
+    header: 'Banking partner reference',
     render: (r: DedupeResult) => r.referenceMasked ?? <NotSet />,
   },
   { id: 'note', header: 'Note', render: (r: DedupeResult) => r.note ?? <NotSet /> },
@@ -134,7 +134,7 @@ function RecordLenderDedupeForm({ caseId, lenderId }: { caseId: string; lenderId
   const referenceError = ref && !REFERENCE.test(ref) ? '3 to 64 letters, digits, / _ . or -' : undefined;
   const noteError = text && (text.length < 3 || text.length > 300) ? '3 to 300 characters' : undefined;
   const record = useMutation({
-    meta: { successMessage: 'Lender dedupe answer recorded.' },
+    meta: { successMessage: 'Banking partner dedupe answer recorded.' },
     mutationFn: () =>
       recordLenderDedupe(
         caseId,
@@ -149,11 +149,11 @@ function RecordLenderDedupeForm({ caseId, lenderId }: { caseId: string; lenderId
     },
   });
   return (
-    <AppCard title="Record the lender's dedupe answer" divider sx={{ mb: 3 }}>
+    <AppCard title="Record the banking partner's dedupe answer" divider sx={{ mb: 3 }}>
       <Grid container spacing={2}>
         <Grid item xs={12}>
           <Typography variant="body2" color="text.secondary" component="div">
-            Lender: <LenderName id={lenderId} /> (the lender of this case)
+            Banking partner: <LenderName id={lenderId} /> (the banking partner of this case)
           </Typography>
         </Grid>
         <Grid item xs={12} md={4}>
@@ -175,7 +175,7 @@ function RecordLenderDedupeForm({ caseId, lenderId }: { caseId: string; lenderId
         <Grid item xs={12} md={4}>
           <TextField
             fullWidth
-            label="Lender reference"
+            label="Banking partner reference"
             value={reference}
             onChange={(e) => setReference(e.target.value)}
             error={!!referenceError}
@@ -243,7 +243,7 @@ export function DedupePanel({
         error={results.error}
         onRetry={() => results.refetch()}
         emptyTitle="No dedupe matches"
-        emptyDescription="The CRM's own matches for this customer and lead, and each lender's dedupe answer on this case, appear here."
+        emptyDescription="The CRM's own matches for this customer and lead, and each banking partner's dedupe answer on this case, appear here."
         columns={columns}
       />
     </>

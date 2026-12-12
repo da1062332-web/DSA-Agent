@@ -36,17 +36,17 @@ function renderWithProviders(ui: React.ReactElement, initialPath = '/') {
   );
 }
 
-describe('Lender Management Frontend Components & API Compatibility', () => {
-  it('LenderListPage renders directory header, search, filters, and Add Lender button', () => {
+describe('Banking Partner Management Frontend Components & API Compatibility', () => {
+  it('LenderListPage renders directory header, search, filters, and Add Banking partner button', () => {
     const html = renderWithProviders(<LenderListPage />);
-    expect(html).toContain('Lender Directory');
-    expect(html).toContain('Lender standing');
-    expect(html).toContain('Search Lenders');
+    expect(html).toContain('Banking Partner Directory');
+    expect(html).toContain('Banking partner standing');
+    expect(html).toContain('Search Banking partners');
     expect(html).toContain('Status');
     expect(html).toContain('Type');
   });
 
-  it('LenderDetailPage renders loading container or lender layout when mounted', () => {
+  it('LenderDetailPage renders loading container or banking partner layout when mounted', () => {
     const html = renderWithProviders(
       <Routes>
         <Route path="/lenders/:id" element={<LenderDetailPage />} />

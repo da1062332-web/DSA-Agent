@@ -51,7 +51,7 @@ export function registerLenderApiRoutes(router: Router, deps: ApiDeps): void {
     const r = await sql<{
       id: string;
     }>`select id from lender where tenant_id = ${tenantId} and id = ${lenderId}`.execute(tx);
-    if (!r.rows[0]) throw AppError.of('NOT_FOUND', 'Lender not found.');
+    if (!r.rows[0]) throw AppError.of('NOT_FOUND', 'Banking partner not found.');
   };
 
   // ---- API-LAC-001 -------------------------------------------------------------------------------------------------------------
@@ -66,7 +66,7 @@ export function registerLenderApiRoutes(router: Router, deps: ApiDeps): void {
     const body = await deps.txRunner.withTenantTx(ctx, async (tx) => {
       await lenderExists(tx, tenantId, String(req.params.id));
       const row = await findLenderConnection(tx, tenantId, String(req.params.id), environment);
-      if (!row) throw AppError.of('NOT_FOUND', 'This lender has no API connection.');
+      if (!row) throw AppError.of('NOT_FOUND', 'This banking partner has no API connection.');
       return toResource(row);
     });
     sendResource(res, 200, body);
@@ -163,7 +163,7 @@ export function registerLenderApiRoutes(router: Router, deps: ApiDeps): void {
     const tenantId = ctx.principal.tenantId as string;
     const lenderId = String(req.params.id);
     const port = deps.lenderApiPort;
-    if (!port) throw AppError.of('DEPENDENCY_UNAVAILABLE', 'The lender API connector is not available.');
+    if (!port) throw AppError.of('DEPENDENCY_UNAVAILABLE', 'The banking partner API connector is not available.');
     const result = await deps.txRunner.withTenantTx(ctx, (tx) =>
       withIdempotency(
         tx,
@@ -172,7 +172,7 @@ export function registerLenderApiRoutes(router: Router, deps: ApiDeps): void {
         async () => {
           await lenderExists(tx, tenantId, lenderId);
           if (!(await findLenderConnection(tx, tenantId, lenderId))) {
-            throw AppError.of('NOT_FOUND', 'This lender has no API connection.');
+            throw AppError.of('NOT_FOUND', 'This banking partner has no API connection.');
           }
           const outcome = await port.test(tx, ctx, lenderId);
           return {
@@ -192,7 +192,7 @@ export function registerLenderApiRoutes(router: Router, deps: ApiDeps): void {
     const ctx = requireCtx(req);
     deps.authz.requirePermission(ctx, 'lender_case.read');
     const cases = deps.lenderCaseApiPort;
-    if (!cases) throw AppError.of('DEPENDENCY_UNAVAILABLE', 'The lender cases module is not available.');
+    if (!cases) throw AppError.of('DEPENDENCY_UNAVAILABLE', 'The banking partner cases module is not available.');
     const tenantId = ctx.principal.tenantId as string;
     const body = await deps.txRunner.withTenantTx(ctx, async (tx): Promise<LenderCaseApiStatus> => {
       const snapshot = await cases.getInScope(tx, ctx, String(req.params.id));
@@ -219,7 +219,7 @@ export function registerLenderApiRoutes(router: Router, deps: ApiDeps): void {
     const cases = deps.lenderCaseApiPort;
     const lenderApi = deps.lenderApiPort;
     if (!cases || !lenderApi)
-      throw AppError.of('DEPENDENCY_UNAVAILABLE', 'The lender API connector is not available.');
+      throw AppError.of('DEPENDENCY_UNAVAILABLE', 'The banking partner API connector is not available.');
     const caseId = String(req.params.id);
     const tenantId = ctx.principal.tenantId as string;
     const result = await deps.txRunner.withTenantTx(ctx, (tx) =>
@@ -238,11 +238,11 @@ export function registerLenderApiRoutes(router: Router, deps: ApiDeps): void {
           if (snapshot.lenderReference) {
             throw AppError.of(
               'INVALID_STATE',
-              'The lender has already taken this case: it carries the lender reference.',
+              'The banking partner has already taken this case: it carries the banking partner reference.',
             );
           }
           if (!(await lenderApi.isConfigured(tx, ctx, snapshot.lenderId))) {
-            throw AppError.of('DEPENDENCY_UNAVAILABLE', 'The lender has no active API connection here.');
+            throw AppError.of('DEPENDENCY_UNAVAILABLE', 'The banking partner has no active API connection here.');
           }
           const booked = await bookPush(deps, tx, tenantId, caseId, `redrive:${key}`);
           await deps.audit.record(tx, ctx, {

@@ -58,7 +58,7 @@ export class CatalogueService {
     const tenantId = ctx.principal.tenantId;
     const existing = await this.deps.repository.findLenderByName(tx, tenantId, input.name);
     if (existing) {
-      throw AppError.of('VALIDATION_ERROR', `Lender with name "${input.name}" already exists.`, [
+      throw AppError.of('VALIDATION_ERROR', `Banking partner with name "${input.name}" already exists.`, [
         { field: 'name', issue: 'DUPLICATE_NAME' },
       ]);
     }
@@ -97,7 +97,7 @@ export class CatalogueService {
   async getLender(tx: Tx, ctx: RequestContext, id: string): Promise<LenderResponse> {
     const row = await this.deps.repository.findLenderById(tx, ctx.principal.tenantId, id);
     if (!row) {
-      throw AppError.of('NOT_FOUND', `Lender ${id} not found.`);
+      throw AppError.of('NOT_FOUND', `Banking partner ${id} not found.`);
     }
     return this.toLenderResponse(row);
   }
@@ -141,11 +141,11 @@ export class CatalogueService {
     if (!updated) {
       const current = await this.deps.repository.findLenderById(tx, tenantId, id);
       if (!current) {
-        throw AppError.of('NOT_FOUND', `Lender ${id} not found.`);
+        throw AppError.of('NOT_FOUND', `Banking partner ${id} not found.`);
       }
       throw AppError.of(
         'VERSION_CONFLICT',
-        `Lender version conflict. Current version is ${current.lock_version}.`,
+        `Banking partner version conflict. Current version is ${current.lock_version}.`,
       );
     }
 
@@ -165,7 +165,7 @@ export class CatalogueService {
     const tenantId = ctx.principal.tenantId;
     const lender = await this.deps.repository.findLenderById(tx, tenantId, lenderId);
     if (!lender) {
-      throw AppError.of('NOT_FOUND', `Lender ${lenderId} not found.`);
+      throw AppError.of('NOT_FOUND', `Banking partner ${lenderId} not found.`);
     }
 
     const id = this.nextId('emp');
@@ -250,7 +250,7 @@ export class CatalogueService {
     const tenantId = ctx.principal.tenantId;
     const lender = await this.deps.repository.findLenderById(tx, tenantId, lenderId);
     if (!lender) {
-      throw AppError.of('NOT_FOUND', `Lender ${lenderId} not found.`);
+      throw AppError.of('NOT_FOUND', `Banking partner ${lenderId} not found.`);
     }
 
     const now = new Date();
@@ -288,10 +288,10 @@ export class CatalogueService {
     const tenantId = ctx.principal.tenantId;
     const lender = await this.deps.repository.findLenderById(tx, tenantId, input.lenderId);
     if (!lender) {
-      throw AppError.of('NOT_FOUND', `Lender ${input.lenderId} not found.`);
+      throw AppError.of('NOT_FOUND', `Banking partner ${input.lenderId} not found.`);
     }
     if (lender.status === 'PAUSED') {
-      throw AppError.of('LENDER_PAUSED', `Lender ${lender.name} is currently PAUSED.`);
+      throw AppError.of('LENDER_PAUSED', `Banking partner ${lender.name} is currently PAUSED.`);
     }
 
     const id = this.nextId('prd');
@@ -461,16 +461,16 @@ export class CatalogueService {
   ): Promise<void> {
     const lender = await this.deps.repository.findLenderById(tx, tenantId, lenderId);
     if (!lender) {
-      throw AppError.of('NOT_FOUND', `Lender ${lenderId} not found.`);
+      throw AppError.of('NOT_FOUND', `Banking partner ${lenderId} not found.`);
     }
     if (lender.status === 'PAUSED') {
       throw AppError.of(
         'LENDER_PAUSED',
-        `[LENDER_PAUSED] Lender ${lender.name} is paused. Case cannot be submitted.`,
+        `[LENDER_PAUSED] Banking partner ${lender.name} is paused. Case cannot be submitted.`,
       );
     }
     if (lender.status === 'TERMINATED') {
-      throw AppError.of('INVALID_STATE', `[INVALID_STATE] Lender ${lender.name} is terminated.`);
+      throw AppError.of('INVALID_STATE', `[INVALID_STATE] Banking partner ${lender.name} is terminated.`);
     }
 
     const empanelment = await this.deps.repository.findActiveEmpanelmentForLender(
@@ -482,7 +482,7 @@ export class CatalogueService {
     if (!empanelment) {
       throw AppError.of(
         'EMPANELMENT_INACTIVE',
-        `[EMPANELMENT_INACTIVE] No active empanelment found for lender ${lender.name} in category ${category}.`,
+        `[EMPANELMENT_INACTIVE] No active empanelment found for banking partner ${lender.name} in category ${category}.`,
       );
     }
   }

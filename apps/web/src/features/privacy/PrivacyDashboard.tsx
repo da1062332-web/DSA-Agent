@@ -69,7 +69,7 @@ function formatFieldLabel(key: string): string {
 function formatPurposeLabel(purpose: string): string {
   switch (purpose) {
     case 'LENDER_SUBMISSION':
-      return 'Lender Submission (Loan Processing)';
+      return 'Banking Partner Submission (Loan Processing)';
     case 'PORTFOLIO_REVIEW':
       return 'Portfolio Review';
     case 'AUDIT_INSPECTION':
@@ -296,7 +296,7 @@ export function PrivacyDashboard(): React.ReactElement {
               {statsLoading ? <CircularProgress size={28} /> : (stats?.totalSharingRecordsCount ?? 0)}
             </Typography>
             <Typography variant="caption" color="text.secondary">
-              ENT-100 • Audited lender &amp; partner transmissions
+              ENT-100 • Audited banking partner &amp; partner transmissions
             </Typography>
           </Card>
         </Grid>
@@ -363,7 +363,7 @@ export function PrivacyDashboard(): React.ReactElement {
               </Typography>
               <Typography variant="body2" color="text.secondary">
                 Immutable, trigger-enforced record of personal data, documents, and credit fields transmitted
-                to external lenders and partners.
+                to external banking partners and partners.
               </Typography>
             </Box>
 
@@ -389,8 +389,8 @@ export function PrivacyDashboard(): React.ReactElement {
                     onChange={(e) => setSharingRecipientFilter(e.target.value)}
                   >
                     <MenuItem value="ALL">All Recipient Types</MenuItem>
-                    <MenuItem value="LENDER">Lender</MenuItem>
-                    <MenuItem value="CO_LENDER">Co-Lender</MenuItem>
+                    <MenuItem value="LENDER">Banking partner</MenuItem>
+                    <MenuItem value="CO_LENDER">Co-lending partner</MenuItem>
                     <MenuItem value="PARTNER">Partner</MenuItem>
                     <MenuItem value="AUDITOR">Auditor</MenuItem>
                   </Select>
@@ -406,7 +406,7 @@ export function PrivacyDashboard(): React.ReactElement {
                     onChange={(e) => setSharingPurposeFilter(e.target.value)}
                   >
                     <MenuItem value="ALL">All Purposes</MenuItem>
-                    <MenuItem value="LENDER_SUBMISSION">Lender Submission</MenuItem>
+                    <MenuItem value="LENDER_SUBMISSION">Banking Partner Submission</MenuItem>
                     <MenuItem value="PORTFOLIO_REVIEW">Portfolio Review</MenuItem>
                     <MenuItem value="AUDIT_INSPECTION">Audit Inspection</MenuItem>
                   </Select>
@@ -592,7 +592,7 @@ export function PrivacyDashboard(): React.ReactElement {
                       placeholder="e.g. HDFC_BANK"
                       value={verifyPurposeTarget}
                       onChange={(e) => setVerifyPurposeTarget(e.target.value)}
-                      helperText="Target lender or specific verification provider"
+                      helperText="Target banking partner or specific verification provider"
                     />
 
                     <Button
@@ -1095,7 +1095,7 @@ export function PrivacyDashboard(): React.ReactElement {
             Data Sharing Delivery Receipt
           </Typography>
           <Typography variant="caption" color="text.secondary">
-            Verified proof of personal data disclosed to an external lender
+            Verified proof of personal data disclosed to an external banking partner
           </Typography>
         </DialogTitle>
         <DialogContent dividers>
@@ -1224,7 +1224,7 @@ export function PrivacyDashboard(): React.ReactElement {
                       SHARED PERSONAL DATA (MINIMIZATION COMPLIANT)
                     </Typography>
                     <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1.5 }}>
-                      Only these specific field categories were shared with the lender (raw values are never
+                      Only these specific field categories were shared with the banking partner (raw values are never
                       stored in audit logs):
                     </Typography>
 

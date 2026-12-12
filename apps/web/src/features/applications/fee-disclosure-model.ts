@@ -81,7 +81,7 @@ export function disclosureBody(form: DisclosureForm): Record<string, unknown> {
 /** The form's errors by field. */
 export function disclosureFormErrors(form: DisclosureForm): Partial<Record<keyof DisclosureForm, string>> {
   const errors: Partial<Record<keyof DisclosureForm, string>> = {};
-  if (!form.lenderId) errors.lenderId = 'Choose the lender whose terms were shown.';
+  if (!form.lenderId) errors.lenderId = 'Choose the banking partner whose terms were shown.';
   if (form.manual) {
     const min = percentToBps(form.rateMinPercent);
     const max = percentToBps(form.rateMaxPercent);

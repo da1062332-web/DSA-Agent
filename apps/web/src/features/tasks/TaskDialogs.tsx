@@ -38,7 +38,7 @@ export const TASK_TYPES: { value: TaskType; label: string }[] = [
   { value: 'CALL', label: 'Call' },
   { value: 'MEETING', label: 'Meeting' },
   { value: 'DOCUMENT_COLLECTION', label: 'Document collection' },
-  { value: 'LENDER_QUERY', label: 'Lender query' },
+  { value: 'LENDER_QUERY', label: 'Banking partner query' },
   { value: 'REVIEW', label: 'Review' },
   { value: 'GENERAL', label: 'General' },
 ];
@@ -60,8 +60,8 @@ const OUTCOMES: { value: TaskOutcomeCode; label: string }[] = [
 export const SLA_CLASSES: { value: string; label: string }[] = [
   { value: 'CUSTOMER_FIRST_CONTACT', label: 'Customer first contact' },
   { value: 'CUSTOMER_FOLLOW_UP', label: 'Customer follow-up' },
-  { value: 'LENDER_QUERY', label: 'Lender query' },
-  { value: 'LENDER_PROCESSING', label: 'Lender processing' },
+  { value: 'LENDER_QUERY', label: 'Banking partner query' },
+  { value: 'LENDER_PROCESSING', label: 'Banking partner processing' },
   { value: 'INTERNAL_REVIEW', label: 'Internal review' },
   { value: 'DOCUMENT_REVIEW', label: 'Document review' },
 ];
@@ -241,7 +241,7 @@ export function TaskCreateDialog({
               >
                 <MenuItem value="LEAD">Lead</MenuItem>
                 <MenuItem value="LOAN_APPLICATION">Loan application</MenuItem>
-                <MenuItem value="LENDER_CASE">Lender case</MenuItem>
+                <MenuItem value="LENDER_CASE">Banking partner case</MenuItem>
               </TextField>
               {linkedType === 'LEAD' && !fixedId ? (
                 <LeadSelect value={linkedId} onChange={setLinkedId} />
@@ -256,7 +256,7 @@ export function TaskCreateDialog({
                 <TextField
                   fullWidth
                   required
-                  label={linkedType === 'LENDER_CASE' ? 'Lender case ID' : 'Record'}
+                  label={linkedType === 'LENDER_CASE' ? 'Banking partner case ID' : 'Record'}
                   value={linkedId}
                   disabled={!!fixedId}
                   onChange={(e) => setLinkedId(e.target.value)}

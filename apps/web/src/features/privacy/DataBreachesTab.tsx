@@ -139,7 +139,7 @@ export function DataBreachesTab() {
           </Typography>
           <Typography variant="body2" color="text.secondary">
             Record a breach as soon as it is known. Intimate the Data Protection Board without delay, give it
-            a detailed report within 72 hours, and tell the affected people and the lenders concerned.
+            a detailed report within 72 hours, and tell the affected people and the banking partners concerned.
           </Typography>
         </Box>
         <Button

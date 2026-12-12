@@ -108,7 +108,7 @@ export function LenderEmailRuleCard({ lenderId }: { lenderId: string }) {
             Status from email
           </Typography>
         }
-        subheader="How this lender's status emails are read. Emails that are not applied automatically wait in Lender emails."
+        subheader="How this banking partner's status emails are read. Emails that are not applied automatically wait in Banking partner emails."
         action={
           canManage &&
           !editing && (
@@ -151,7 +151,7 @@ export function LenderEmailRuleCard({ lenderId }: { lenderId: string }) {
             </Stack>
           ) : (
             <Typography variant="body2" color="text.secondary">
-              No rule yet: this lender's emails are not read.
+              No rule yet: this banking partner's emails are not read.
             </Typography>
           )
         ) : (
@@ -169,7 +169,7 @@ export function LenderEmailRuleCard({ lenderId }: { lenderId: string }) {
               label="Subject contains (optional)"
               value={form.subjectContains}
               onChange={(e) => setForm({ ...form, subjectContains: e.target.value })}
-              helperText="Only emails whose subject contains this phrase, to skip the lender's newsletters"
+              helperText="Only emails whose subject contains this phrase, to skip the banking partner's newsletters"
               inputProps={{ 'data-testid': 'lender.emailRule.subjectContains' }}
             />
             <TextField
@@ -177,7 +177,7 @@ export function LenderEmailRuleCard({ lenderId }: { lenderId: string }) {
               placeholder="\b(LX-\d{3,8})\b"
               value={form.referencePattern}
               onChange={(e) => setForm({ ...form, referencePattern: e.target.value })}
-              helperText="A regular expression for the lender's application number; the first group in brackets is the reference"
+              helperText="A regular expression for the banking partner's application number; the first group in brackets is the reference"
               inputProps={{ 'data-testid': 'lender.emailRule.referencePattern' }}
             />
             <Box>
@@ -253,7 +253,7 @@ export function LenderEmailRuleCard({ lenderId }: { lenderId: string }) {
                   data-testid="lender.emailRule.automatic"
                 />
               }
-              label="Apply automatically when the lender, reference, status and case all match"
+              label="Apply automatically when the banking partner, reference, status and case all match"
             />
             <FormControlLabel
               control={

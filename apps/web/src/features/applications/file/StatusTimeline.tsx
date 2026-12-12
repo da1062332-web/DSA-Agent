@@ -21,7 +21,7 @@ const STEP_NAMES: Record<string, string> = {
   'T-APP-03': 'Sent back for rework',
   'T-APP-04': 'Marked ready for submission',
   'T-APP-05': 'Sent back to review',
-  'T-APP-06': 'Submitted to a lender',
+  'T-APP-06': 'Submitted to a banking partner',
   'T-APP-07': 'Closed',
   'T-APP-08': 'Withdrawn by the customer',
   'T-APP-09': 'Reopened as a draft',
@@ -33,7 +33,7 @@ const STEP_NAMES: Record<string, string> = {
 function stepName(e: StatusHistoryEntry): string {
   if (e.transitionCode === 'CREATE')
     return e.reason === 'CONVERSION' ? 'Converted from a lead' : 'Application opened';
-  if (e.transitionCode.startsWith('ROLLUP')) return 'Updated from the lender';
+  if (e.transitionCode.startsWith('ROLLUP')) return 'Updated from the banking partner';
   if (e.transitionCode === 'T-APP-04' && e.reason === 'AUTO_REVIEW')
     return 'Marked ready automatically (every check passed)';
   return STEP_NAMES[e.transitionCode] ?? e.transitionCode;

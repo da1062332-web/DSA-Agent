@@ -57,14 +57,14 @@ export function LoanOpsDashboard() {
     },
     {
       key: 'ready_submission',
-      label: 'Ready for Lender',
+      label: 'Ready for Banking partner',
       count: applications.filter((a) => a.status === 'READY_FOR_SUBMISSION').length,
       color: '#215988',
       to: '/applications?status=READY_FOR_SUBMISSION',
     },
     {
       key: 'submitted',
-      label: 'Submitted to Lenders',
+      label: 'Submitted to Banking partners',
       count: applications.filter((a) => a.status === 'SUBMITTED').length,
       color: '#f59e0b',
       to: '/applications?status=SUBMITTED',
@@ -129,7 +129,7 @@ export function LoanOpsDashboard() {
             />
           </Stack>
           <Typography variant="body2" color="text.secondary">
-            Process origination queues, verify borrower documents, and coordinate lender submissions.
+            Process origination queues, verify borrower documents, and coordinate banking partner submissions.
           </Typography>
         </Box>
         <Stack direction="row" spacing={1.5} alignItems="center" flexWrap="wrap">
@@ -213,8 +213,8 @@ export function LoanOpsDashboard() {
         <Grid item xs={12} lg={7}>
           <PipelineFunnelChart
             variant="columns"
-            title="Lender Operations Stage Progression"
-            subtitle="Application distribution across lender submission pipeline"
+            title="Banking Partner Operations Stage Progression"
+            subtitle="Application distribution across banking partner submission pipeline"
             stages={opsStages}
             isLoading={isLoading}
             dataTestId="ops-lender-funnel"
@@ -223,7 +223,7 @@ export function LoanOpsDashboard() {
         <Grid item xs={12} lg={5}>
           <TaskWorkQueue
             title="Operational Action Queue"
-            subtitle="Priority lender submissions, holds and condition clearances"
+            subtitle="Priority banking partner submissions, holds and condition clearances"
             items={queueItems}
             isLoading={isLoading}
             viewAllTo="/applications"
@@ -249,7 +249,7 @@ export function LoanOpsDashboard() {
               Active Origination Pipeline
             </Typography>
             <Typography variant="caption" color="text.secondary">
-              Borrower files actively undergoing underwriting and lender review
+              Borrower files actively undergoing underwriting and banking partner review
             </Typography>
           </Box>
           <Button size="small" component={RouterLink} to="/applications" sx={{ fontWeight: 600 }}>

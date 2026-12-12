@@ -146,8 +146,8 @@ export function registrationOf(
 /** When each stage message is sent. Shown when a template's code is one of the six. */
 export const STAGE_MOMENTS: Record<StageTemplateCode, string> = {
   'stage.lead-created': 'a new lead is created',
-  'stage.application-login': 'an application is sent to a lender',
-  'stage.query-raised': 'a lender raises a query on the case',
+  'stage.application-login': 'an application is sent to a banking partner',
+  'stage.query-raised': 'a banking partner raises a query on the case',
   'stage.sanctioned': 'the loan is sanctioned',
   'stage.rejected': 'the application is rejected',
   'stage.disbursed': 'the loan is fully disbursed',

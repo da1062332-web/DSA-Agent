@@ -48,7 +48,7 @@ describe('TEST-ACC-P0-07 migration 104 removes the screens each role does not us
         // P4-02: Settings > Lead sources needs integration.read or integration.manage, as Integrations does.
         'Lead sources',
         // F-05: reviewing lender emails moves cases (lender_case.update_status), which M-104 takes from the branch manager.
-        'Lender emails',
+        'Banking partner emails',
         'Reconciliation',
         'Verification workbench',
       ].sort(),
@@ -66,7 +66,7 @@ describe('TEST-ACC-P0-07 migration 104 removes the screens each role does not us
         'Call queue',
         'Customers',
         'Leads',
-        'Lender cases',
+        'Banking partner cases',
         'Sanction and disbursement',
         'Verification',
         'Verification workbench',
@@ -82,7 +82,7 @@ describe('TEST-ACC-P0-07 migration 104 removes the screens each role does not us
   it('TEST-ACC-P0-07-03 Loan operations loses automation and connectors and keeps its case work', () => {
     expect(hidden('ROLE-LOAN-OPS').sort()).toEqual(['Automation rules', 'Connectors']);
     expect(screens(grants('ROLE-LOAN-OPS', true))).toEqual(
-      expect.arrayContaining(['Applications', 'Lender cases', 'Verification', 'Verification workbench']),
+      expect.arrayContaining(['Applications', 'Banking partner cases', 'Verification', 'Verification workbench']),
     );
   });
 

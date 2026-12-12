@@ -24,7 +24,7 @@ export function ConnectorShareField({
       error={!!error}
       helperText={
         error ??
-        "What this connector earns of the lender's commission. The DSA keeps the rest. Empty: the standard 70%."
+        "What this connector earns of the banking partner's commission. The DSA keeps the rest. Empty: the standard 70%."
       }
       inputProps={{ inputMode: 'decimal', 'data-testid': `${idPrefix}.share` }}
     />

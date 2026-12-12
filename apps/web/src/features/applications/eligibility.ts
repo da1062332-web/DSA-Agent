@@ -81,7 +81,7 @@ export const INPUT_EDITABLE_STATUSES = ['DRAFT', 'DOCUMENTS_PENDING', 'UNDER_REV
 
 /** Shown with every result. A check never promises approval. */
 export const NO_PROMISE =
-  'This is a preliminary check against the approved rules. It does not approve a loan or promise a sanction; final approval rests with the lender.';
+  'This is a preliminary check against the approved rules. It does not approve a loan or promise a sanction; final approval rests with the banking partner.';
 
 /** What each missing or unusable item means for the user, and what would resolve it. */
 export const MISSING_DATA_TEXT: Record<string, string> = {
@@ -122,7 +122,7 @@ export function outcomeOf(result: ProductResult): Outcome {
     return {
       tone: 'success',
       title: 'Preliminary eligibility passed.',
-      detail: 'Final approval remains with the lender.',
+      detail: 'Final approval remains with the banking partner.',
     };
   }
   if (result.result === 'FAIL') {

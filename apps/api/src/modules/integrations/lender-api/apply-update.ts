@@ -96,7 +96,7 @@ export async function applyLenderUpdate(
   update: LenderUpdate,
 ): Promise<LenderUpdateResult> {
   const cases = deps.lenderCaseApiPort;
-  if (!cases) throw AppError.of('DEPENDENCY_UNAVAILABLE', 'The lender cases module is not available.');
+  if (!cases) throw AppError.of('DEPENDENCY_UNAVAILABLE', 'The banking partner cases module is not available.');
   const { connection } = update;
   const tenantId = ctx.principal.tenantId as string;
   const finish = async (result: LenderUpdateResult): Promise<LenderUpdateResult> => {

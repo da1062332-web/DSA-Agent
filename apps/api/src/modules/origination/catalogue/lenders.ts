@@ -121,7 +121,7 @@ export function registerLenderRoutes(router: Router, deps: ApiDeps): void {
       const r = await sql<Row>`select * from lender where id = ${req.params.id}`.execute(tx);
       return r.rows[0];
     });
-    if (!row) throw AppError.of('NOT_FOUND', 'Lender not found.');
+    if (!row) throw AppError.of('NOT_FOUND', 'Banking partner not found.');
     sendResource(res, 200, toLender(row));
   });
 
@@ -199,7 +199,7 @@ export function registerLenderRoutes(router: Router, deps: ApiDeps): void {
         async () => {
           const lender = await loadForUpdate(tx, 'lender', req.params.id, 'Lender');
           if (lender.status === 'TERMINATED') {
-            throw AppError.of('INVALID_STATE', 'A terminated lender cannot take new empanelments.');
+            throw AppError.of('INVALID_STATE', 'A terminated banking partner cannot take new empanelments.');
           }
           const organisationId = await activeOrganisationId(tx);
           const id = deps.ids.next('emp');
@@ -241,7 +241,7 @@ export function registerLenderRoutes(router: Router, deps: ApiDeps): void {
     const ctx = requireCtx(req);
     const rows = await deps.txRunner.withTenantTx(ctx, async (tx) => {
       const lender = await sql<{ id: string }>`select id from lender where id = ${req.params.id}`.execute(tx);
-      if (!lender.rows[0]) throw AppError.of('NOT_FOUND', 'Lender not found.');
+      if (!lender.rows[0]) throw AppError.of('NOT_FOUND', 'Banking partner not found.');
       const r = await sql<Row>`
         select x.* from ${EMPANELMENT_VIEW} where x.lender_id = ${req.params.id}
          order by x.dsa_code, x.id`.execute(tx);
@@ -313,7 +313,7 @@ export function registerLenderRoutes(router: Router, deps: ApiDeps): void {
         input.status !== undefined &&
         input.status !== 'EXPIRED'
       ) {
-        throw AppError.of('INVALID_TRANSITION', 'A terminated empanelment cannot be reactivated.', [
+        throw AppError.of('INVALID_TRANSITION', 'A terminated DSA code cannot be reactivated.', [
           { field: 'status', issue: 'TERMINATED_IS_FINAL' },
         ]);
       }

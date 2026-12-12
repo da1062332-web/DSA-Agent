@@ -24,7 +24,7 @@ const fee = (over: Partial<LenderFee> = {}): LenderFee => ({
   ...over,
 });
 
-describe('P4-09 lender fees card', () => {
+describe('P4-09 banking partner fees card', () => {
   it('TEST-WEB-LFEE-01 shows an amount as rupees with paise, and says so when it is not rupees', () => {
     expect(formatFeeAmount({ amount: '2500.00', currency: 'INR' })).toBe('₹2,500.00');
     // Paise are always shown: a fee is a number somebody will reconcile against a bank receipt.
@@ -56,7 +56,7 @@ describe('P4-09 lender fees card', () => {
     expect(feeWhenLabel(fee({ overdue: true }))).toBe('Unpaid since 2026-12-06');
     expect(feeWhenLabel(fee())).toBe('Recorded 2026-12-06');
     expect(feeWhenLabel(fee({ status: 'PAID', paidOn: '2026-12-08' }))).toBe('Paid 2026-12-08');
-    expect(feeWhenLabel(fee({ status: 'WAIVED' }))).toBe('Waived by the lender');
+    expect(feeWhenLabel(fee({ status: 'WAIVED' }))).toBe('Waived by the banking partner');
   });
 
   it('TEST-WEB-LFEE-05 the screen agrees with the API about which statuses need a date', () => {

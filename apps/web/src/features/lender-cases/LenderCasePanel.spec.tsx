@@ -58,32 +58,32 @@ describe('Module 18 — LenderCasePanel Frontend Component (UI-LCS-001)', () => 
     mockGrants(['application.read']);
     const html = renderPanel();
 
-    expect(html).toContain('Lender Attempts');
-    expect(html).not.toContain('+ New Lender Attempt');
-    expect(html).toContain('Sequential and parallel lender submissions');
+    expect(html).toContain('Banking Partner Attempts');
+    expect(html).not.toContain('+ New Banking Partner Attempt');
+    expect(html).toContain('Sequential and parallel banking partner submissions');
   });
 
-  it('renders + New Lender Attempt when user has lender_case.submit', () => {
+  it('renders + New Banking Partner Attempt when user has lender_case.submit', () => {
     mockGrants(['application.read', 'lender_case.submit']);
     const html = renderPanel();
 
-    expect(html).toContain('Lender Attempts');
-    expect(html).toContain('+ New Lender Attempt');
+    expect(html).toContain('Banking Partner Attempts');
+    expect(html).toContain('+ New Banking Partner Attempt');
   });
 
-  it('TEST-LCS-UI-LOAD-01 a 403 on the list says the role cannot view lender attempts, as information, not a failure', () => {
+  it('TEST-LCS-UI-LOAD-01 a 403 on the list says the role cannot view banking partner attempts, as information, not a failure', () => {
     const msg = lenderCasesLoadError(
       new ApiError('FORBIDDEN', 'Permission denied: lender_case.read required.', 403),
     );
     expect(msg.severity).toBe('info');
-    expect(msg.text).toContain('Your role cannot view lender attempts');
+    expect(msg.text).toContain('Your role cannot view banking partner attempts');
     expect(msg.text).not.toContain('lender_case.read');
   });
 
   it('TEST-LCS-UI-LOAD-02 any other load failure is an error that asks for a refresh', () => {
     expect(lenderCasesLoadError(new ApiError('INTERNAL_ERROR', 'boom', 500))).toEqual({
       severity: 'error',
-      text: 'Lender attempts could not be loaded. Refresh the page to try again.',
+      text: 'Banking partner attempts could not be loaded. Refresh the page to try again.',
     });
     expect(lenderCasesLoadError(new Error('network')).severity).toBe('error');
   });

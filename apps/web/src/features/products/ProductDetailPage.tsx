@@ -202,7 +202,7 @@ export function ProductDetailPage() {
         }
         subtitle={
           <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5 }}>
-            <span>Lender: </span>
+            <span>Banking partner: </span>
             <LenderName id={product.lenderId} fallback={product.lenderName || product.lenderId} />
             <span>
               {' '}
@@ -269,7 +269,7 @@ export function ProductDetailPage() {
               Product Version Governance
             </Typography>
           }
-          subheader="Effective-dated, immutable versions pinned by applications and lender cases"
+          subheader="Effective-dated, immutable versions pinned by applications and banking partner cases"
           action={
             canManage && (
               <Button
@@ -438,7 +438,7 @@ export function ProductDetailPage() {
                   fullWidth
                   label="Illustrative Rate Text"
                   placeholder="e.g. 8.50% - 11.00% p.a."
-                  helperText="Optional. Leave empty if the lender has not given one."
+                  helperText="Optional. Leave empty if the banking partner has not given one."
                   value={verRateText}
                   onChange={(e) => setVerRateText(e.target.value)}
                 />
@@ -448,7 +448,7 @@ export function ProductDetailPage() {
                   fullWidth
                   label="Fee Text"
                   placeholder="e.g. 0.5% + GST"
-                  helperText="Optional. Leave empty if the lender has not given one."
+                  helperText="Optional. Leave empty if the banking partner has not given one."
                   value={verFeeText}
                   onChange={(e) => setVerFeeText(e.target.value)}
                 />

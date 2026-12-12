@@ -114,7 +114,7 @@ export class ReconciliationService {
     if (existing) {
       throw AppError.of(
         'CONTENT_HASH_MISMATCH',
-        `Lender statement for lender ${input.lenderId}, period ${input.period} with file hash ${input.fileSha256} has already been imported.`,
+        `Banking partner statement for banking partner ${input.lenderId}, period ${input.period} with file hash ${input.fileSha256} has already been imported.`,
       );
     }
 
@@ -266,7 +266,7 @@ export class ReconciliationService {
     this.assertReconciliationRead(ctx);
     const statement = await this.deps.repository.findLenderStatementById(tx, ctx.principal.tenantId, id);
     if (!statement) {
-      throw AppError.of('NOT_FOUND', `Lender statement ${id} not found.`);
+      throw AppError.of('NOT_FOUND', `Banking partner statement ${id} not found.`);
     }
     const lines = await this.deps.repository.listStatementLines(tx, ctx.principal.tenantId, id);
     return this.toStatementResponse(statement, lines);
@@ -301,7 +301,7 @@ export class ReconciliationService {
 
     const statement = await this.deps.repository.findLenderStatementById(tx, tenantId, statementId);
     if (!statement) {
-      throw AppError.of('NOT_FOUND', `Lender statement ${statementId} not found.`);
+      throw AppError.of('NOT_FOUND', `Banking partner statement ${statementId} not found.`);
     }
 
     const lines = await this.deps.repository.listStatementLines(tx, tenantId, statementId);

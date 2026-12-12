@@ -101,9 +101,9 @@ async function requireActiveOwner(tx: Tx, userId: string): Promise<void> {
 async function requireLenderOpen(tx: Tx, lenderId: string): Promise<void> {
   const r = await sql<{ status: string }>`select status from lender where id = ${lenderId}`.execute(tx);
   const status = r.rows[0]?.status;
-  if (!status) throw AppError.of('NOT_FOUND', 'Lender not found.');
+  if (!status) throw AppError.of('NOT_FOUND', 'Banking partner not found.');
   if (status === 'TERMINATED') {
-    throw AppError.of('INVALID_STATE', 'Products cannot be added to a terminated lender.', [
+    throw AppError.of('INVALID_STATE', 'Products cannot be added to a terminated banking partner.', [
       { field: 'lenderId', issue: 'LENDER_TERMINATED' },
     ]);
   }

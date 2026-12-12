@@ -155,7 +155,7 @@ const EXPECT: Record<string, { sees: string[]; hidden: string[] }> = {
     sees: ['Leads', 'Customers', 'Tasks'],
     hidden: [
       'Applications',
-      'Lender cases',
+      'Banking partner cases',
       'Commission',
       'Payouts',
       'Invoices',
@@ -182,7 +182,7 @@ const EXPECT: Record<string, { sees: string[]; hidden: string[] }> = {
     hidden: ['Commission', 'Payouts', 'Invoices', 'Reconciliation', 'Rule sets', 'Automation rules'],
   },
   'ROLE-LOAN-OPS': {
-    sees: ['Applications', 'Lender cases', 'Documents', 'Document sharing', 'Verification'],
+    sees: ['Applications', 'Banking partner cases', 'Documents', 'Document sharing', 'Verification'],
     hidden: ['Commission', 'Payouts', 'Invoices', 'Reconciliation', 'Rule sets', 'Audit'],
   },
 };

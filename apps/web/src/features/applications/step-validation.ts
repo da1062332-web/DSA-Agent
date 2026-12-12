@@ -80,7 +80,7 @@ export function stepProblems(input: {
         out.push({
           field: 'income',
           message:
-            "Record the borrower's monthly income on their customer profile: lenders size the loan on it.",
+            "Record the borrower's monthly income on their customer profile: banking partners size the loan on it.",
         });
       }
       if (
@@ -108,7 +108,7 @@ export function stepProblems(input: {
       if (!fileIsPast && input.canMatch && (facts.eligibleLenders ?? 0) === 0) {
         out.push({
           field: 'eligibility',
-          message: 'Run the lender match: at least one lender must take the file before it is ready.',
+          message: 'Run the banking partner match: at least one banking partner must take the file before it is ready.',
         });
       }
       break;

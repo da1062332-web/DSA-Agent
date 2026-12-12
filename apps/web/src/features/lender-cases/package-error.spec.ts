@@ -5,11 +5,11 @@ describe('packageErrorText', () => {
   it('TEST-LCS-PKG-001 tells the person where to record a missing lender-sharing consent', () => {
     const text = packageErrorText({
       code: 'CONSENT_REQUIRED',
-      message: 'Active SHARE_WITH_LENDER consent for this lender is required.',
+      message: 'Active SHARE_WITH_LENDER consent for this banking partner is required.',
     });
-    expect(text).toContain('Active SHARE_WITH_LENDER consent for this lender is required.');
+    expect(text).toContain('Active SHARE_WITH_LENDER consent for this banking partner is required.');
     expect(text).toContain("customer's Consents tab");
-    expect(text).toContain('Share with lender');
+    expect(text).toContain('Share with banking partner');
   });
 
   it('TEST-LCS-PKG-002 names the documents that are still open, once each, in plain words', () => {

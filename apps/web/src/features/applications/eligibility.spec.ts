@@ -52,12 +52,12 @@ const assessment = (
 });
 
 describe('eligibility outcome wording (TEST-ELG-WEB-001)', () => {
-  it('a pass says it is preliminary and that the lender decides', () => {
+  it('a pass says it is preliminary and that the banking partner decides', () => {
     const o = outcomeOf(
       result('PASS', { criteria: [{ code: 'STANDARD_ELIGIBLE', result: 'PASS', reason: 'x' }] }),
     );
     expect(o).toMatchObject({ tone: 'success', title: 'Preliminary eligibility passed.' });
-    expect(o.detail).toMatch(/lender/);
+    expect(o.detail).toMatch(/banking partner/);
   });
 
   it('a failed result repeats the rule reason', () => {
