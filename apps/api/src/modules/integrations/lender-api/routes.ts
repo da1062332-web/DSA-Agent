@@ -104,7 +104,7 @@ export function registerLenderApiRoutes(router: Router, deps: ApiDeps): void {
       );
     }
     if (input.active && input.provider !== 'MOCK' && !input.config.apiEndpoint) {
-      throw invalid('config.apiEndpoint', 'REQUIRED', 'An active connection needs the lender API endpoint.');
+      throw invalid('config.apiEndpoint', 'REQUIRED', 'An active connection needs the banking partner API endpoint.');
     }
 
     const result = await deps.txRunner.withTenantTx(ctx, async (tx) => {

@@ -1,5 +1,8 @@
 // apps/web/src/features/sanctions/SanctionsPanel.tsx — owner: Dev 3 (MOD-SND UI)
+import { useQuery } from '@tanstack/react-query';
 import { statusTag } from '../../ui/status-words';
+import { getChecklist } from '../documents/api';
+import { readable } from '../documents/model';
 import {
   Alert,
   Box,
@@ -103,6 +106,18 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
   const [sanctionForm, setSanctionForm] = useState<RecordSanctionInput & { conditionsText?: string }>(
     blankSanctionForm,
   );
+
+  // Payout proof is picked from the documents uploaded to this case's application; the server accepts nothing else.
+  const proofs = useQuery({
+    queryKey: ['payout-proofs', lenderCaseId],
+    enabled: trancheDialogOpen && !!lenderCaseId,
+    queryFn: async () => {
+      const lc = await apiFetch<{ applicationId: string }>(
+        `/v1/lender-cases/${encodeURIComponent(lenderCaseId)}`,
+      );
+      return (await getChecklist(lc.applicationId)).data.filter((item) => item.documentId);
+    },
+  });
 
   /** Fills amount and tenure from the lender case's application; leaves them blank if either read fails. */
   const prefillFromApplication = async (caseId: string) => {
@@ -750,7 +765,7 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
                         </Typography>
                       ) : (
                         <Typography variant="caption" color="warning.main">
-                          None (Exception required)
+                          {t.exceptionApprovalId ? 'None (exception approved)' : 'None (exception required)'}
                         </Typography>
                       ),
                   },
@@ -788,6 +803,12 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
                             action="disbursement.exception_approve"
                           >
                             <Button
+                              disabled={Boolean(isRecorder)}
+                              title={
+                                isRecorder
+                                  ? 'Another person must approve the exception for your own payout'
+                                  : 'Allow this payout without a proof document'
+                              }
                               size="small"
                               variant="outlined"
                               color="warning"
@@ -1089,14 +1110,27 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
             </Grid>
             <Grid item xs={12}>
               <TextField
-                label="Evidence Document ID (Receipt / Bank Advice)"
+                select
                 fullWidth
-                placeholder="e.g. doc_disbursement_receipt_01"
-                helperText="Optional. If omitted, independent verification will require an approved evidence exception."
+                label="Proof document (bank receipt or payment advice)"
+                helperText={
+                  proofs.isError
+                    ? 'The documents could not be loaded.'
+                    : 'Only documents uploaded to this application. Without proof, another person must approve an exception before this payout can be verified.'
+                }
                 value={trancheForm.evidenceDocumentId ?? ''}
                 onChange={(e) => setTrancheForm({ ...trancheForm, evidenceDocumentId: e.target.value })}
                 inputProps={{ 'data-testid': 'tranche.evidenceDocumentId' }}
-              />
+                SelectProps={{ displayEmpty: true }}
+                InputLabelProps={{ shrink: true }}
+              >
+                <MenuItem value="">No proof document</MenuItem>
+                {(proofs.data ?? []).map((item) => (
+                  <MenuItem key={item.documentId} value={item.documentId ?? ''}>
+                    {readable(item.documentTypeCode)}
+                  </MenuItem>
+                ))}
+              </TextField>
             </Grid>
           </Grid>
         </DialogContent>

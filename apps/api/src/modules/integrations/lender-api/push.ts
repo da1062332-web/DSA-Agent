@@ -136,7 +136,7 @@ export function createLenderApiPushHandler(deps: ApiDeps): JobHandler {
       {
         toStatus: 'SUBMITTED',
         reasonText:
-          safeLenderText(`Accepted by the lender API (${outcome.provider})`) ?? 'Accepted by the lender API',
+          safeLenderText(`Accepted by the banking partner API (${outcome.provider})`) ?? 'Accepted by the banking partner API',
         lenderReference: outcome.reference,
       },
       snapshot.lockVersion,

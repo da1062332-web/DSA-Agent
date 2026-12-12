@@ -31,7 +31,11 @@ describe('Module 19 — Sanction and Disbursement (MOD-SND)', () => {
   // Audit records the service writes (role audit 2026-12-09: sanction and disbursement changes had none).
   let audits: { action: string; entityType: string; entityId: string | null }[];
   const fakeAudit = {
-    async record(_tx: Tx, _ctx: RequestContext, e: { action: string; entityType: string; entityId: string | null }) {
+    async record(
+      _tx: Tx,
+      _ctx: RequestContext,
+      e: { action: string; entityType: string; entityId: string | null },
+    ) {
       audits.push(e);
       return `aud_${audits.length}`;
     },
@@ -82,6 +86,11 @@ describe('Module 19 — Sanction and Disbursement (MOD-SND)', () => {
   beforeEach(() => {
     audits = [];
     repository = new InMemorySanctionRepository();
+
+    // Documents uploaded to this application, usable as payout proof.
+    for (const id of ['doc_ev_tranche_01', 'doc_ev_01', 'doc_ev_admin']) {
+      repository.proofDocuments.set(`${tenantA}:${id}`, appId);
+    }
 
     // Seed eligible lender case
     repository.lenderCases.set(`${tenantA}:${caseId}`, {
@@ -523,6 +532,56 @@ describe('Module 19 — Sanction and Disbursement (MOD-SND)', () => {
 
       expect(vRes.status).toBe(200);
       expect(vRes.body.status).toBe('VERIFIED');
+    });
+
+    /** A sanction with one tranche recorded by userOps, with the given extra fields on the request. */
+    async function recordOne(extra: Record<string, unknown> = {}) {
+      const opsApp = getApp(userOps);
+      const sRes = await request(opsApp)
+        .post(`/v1/lender-cases/${caseId}/sanctions`)
+        .send(validSanctionPayload);
+      return request(opsApp)
+        .post(`/v1/sanctions/${sRes.body.id}/tranches`)
+        .set('Idempotency-Key', `it-${randomUUID()}`)
+        .send({ amount: 500000, disbursedOn: DISBURSED_ON, ...extra });
+    }
+
+    it('TEST-SND-PROOF-01 refuses a proof that is not a document of this application', async () => {
+      repository.proofDocuments.set(`${tenantA}:doc_other_file`, 'app_someone_else');
+      for (const evidenceDocumentId of ['HDFC_!23', 'doc_other_file']) {
+        const res = await recordOne({ evidenceDocumentId });
+        expect(res.status).toBe(422);
+        expect(res.body.error.code).toBe('VALIDATION_ERROR');
+      }
+      expect(repository.tranches.size).toBe(0);
+    });
+
+    it('TEST-SND-PROOF-02 does not verify an earlier payout recorded with free text as its proof', async () => {
+      const tRes = await recordOne();
+      const key = `${tenantA}:${tRes.body.tranche.id}`;
+      repository.tranches.set(key, { ...repository.tranches.get(key)!, evidence_document_id: 'receipt 12' });
+
+      const res = await request(getApp(userVerifier))
+        .post(`/v1/tranches/${tRes.body.tranche.id}/verification`)
+        .send({ decision: 'VERIFY' });
+
+      expect(res.status).toBe(422);
+      expect(res.body.error.code).toBe('EVIDENCE_MISSING');
+    });
+
+    it('TEST-SND-PROOF-03 the person who recorded a payout cannot approve its missing-proof exception', async () => {
+      const tRes = await recordOne();
+      const recorderWithRight = {
+        ...userOps,
+        grants: [...userOps.grants, ...userVerifier.grants],
+      };
+
+      const res = await request(getApp(recorderWithRight))
+        .post(`/v1/tranches/${tRes.body.tranche.id}/exception-approval`)
+        .send({ reason: 'No receipt yet from the bank' });
+
+      expect(res.status).toBe(403);
+      expect(res.body.error.code).toBe('SOD_VIOLATION');
     });
 
     it('voids tranche and creates linked replacement tranche', async () => {
