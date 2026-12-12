@@ -138,20 +138,20 @@ export class InvoiceService {
     if (existing) {
       throw AppError.of(
         'INVALID_STATE',
-        `Lender ${lenderId} is already invoiced for ${month} (${existing.number}). Void that invoice to reissue the month.`,
+        `Banking partner ${lenderId} is already invoiced for ${month} (${existing.number}). Void that invoice to reissue the month.`,
       );
     }
 
     const lines = await commissionPort.listEarnedForMonth(tx, ctx, { lenderId, month });
     if (lines.length === 0) {
-      throw AppError.of('INVALID_STATE', `No earned commission for lender ${lenderId} in ${month}.`);
+      throw AppError.of('INVALID_STATE', `No earned commission for banking partner ${lenderId} in ${month}.`);
     }
 
     const terms = await commissionPort.getInvoiceTerms(tx, ctx, lenderId);
     if (!terms) {
       throw AppError.of(
         'INVALID_STATE',
-        `Lender ${lenderId} has no active commission plan, so its tax treatment is unknown.`,
+        `Banking partner ${lenderId} has no active commission plan, so its tax treatment is unknown.`,
       );
     }
 
@@ -159,7 +159,7 @@ export class InvoiceService {
     if (lines.some((line) => line.currency !== currency)) {
       throw AppError.of(
         'INVALID_STATE',
-        `Lender ${lenderId} has commission in more than one currency for ${month}.`,
+        `Banking partner ${lenderId} has commission in more than one currency for ${month}.`,
       );
     }
 

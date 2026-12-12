@@ -93,7 +93,7 @@ export function RMDashboard() {
     },
     {
       key: 'submitted',
-      label: 'Submitted to Lenders',
+      label: 'Submitted to Banking partners',
       count: submittedCount,
       color: '#f59e0b',
       to: '/applications?status=SUBMITTED',
@@ -250,7 +250,7 @@ export function RMDashboard() {
         <Grid item xs={12} lg={5}>
           <TaskWorkQueue
             title="Actionable Loan Files"
-            subtitle="Applications needing documents, verifications or lender follow-up"
+            subtitle="Applications needing documents, verifications or banking partner follow-up"
             items={actionableItems}
             isLoading={appsLoading}
             viewAllTo="/applications"

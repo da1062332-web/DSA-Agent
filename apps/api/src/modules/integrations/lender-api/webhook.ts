@@ -78,7 +78,7 @@ export async function receiveLenderWebhook(
 
     const parsed = LenderApiWebhookPayloadSchema.safeParse(input.body);
     if (!parsed.success) {
-      throw AppError.of('VALIDATION_ERROR', 'The webhook body is not a lender status update.', [
+      throw AppError.of('VALIDATION_ERROR', 'The webhook body is not a banking partner status update.', [
         { field: 'body', issue: 'INVALID' },
       ]);
     }

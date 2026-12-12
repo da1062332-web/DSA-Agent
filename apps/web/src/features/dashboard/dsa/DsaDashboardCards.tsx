@@ -91,13 +91,13 @@ function FunnelCard({ data }: { data: LenderFunnelDto }) {
       </Stack>
       {data.lenders.length === 0 ? (
         <Typography variant="body2" color="text.secondary" data-testid="dsaDash.funnel.empty">
-          No lender cases were logged in, sanctioned or disbursed in {monthLabel(data.period)}.
+          No banking partner cases were logged in, sanctioned or disbursed in {monthLabel(data.period)}.
         </Typography>
       ) : (
         <Table size="small">
           <TableHead>
             <TableRow>
-              <TableCell>Lender</TableCell>
+              <TableCell>Banking partner</TableCell>
               <TableCell align="right">Logins</TableCell>
               <TableCell align="right">Sanctioned</TableCell>
               <TableCell align="right">Disbursed</TableCell>
@@ -164,7 +164,7 @@ function CommissionCard({ data }: { data: CommissionGapDto }) {
         <Table size="small">
           <TableHead>
             <TableRow>
-              <TableCell>Lender</TableCell>
+              <TableCell>Banking partner</TableCell>
               <TableCell align="right">Earned</TableCell>
               <TableCell align="right">Received</TableCell>
               <TableCell align="right">Short</TableCell>
@@ -400,7 +400,7 @@ export function DsaDashboardCards() {
       <Grid container spacing={2}>
         <Grid item xs={12} lg={6}>
           <CardShell
-            title="Funnel by lender"
+            title="Funnel by banking partner"
             testId="dsaDash.funnel"
             loading={funnel.isLoading}
             error={funnel.isError}

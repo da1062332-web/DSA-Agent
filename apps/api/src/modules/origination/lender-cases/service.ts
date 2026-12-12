@@ -76,14 +76,14 @@ export function assertAgreementInForce(
   if (emp.valid_to && today > emp.valid_to) {
     throw AppError.of(
       'EMPANELMENT_INACTIVE',
-      `The lender agreement ${emp.dsa_code} ended on ${emp.valid_to}. Renew it on the lender page before sending new cases.`,
+      `The banking partner agreement ${emp.dsa_code} ended on ${emp.valid_to}. Renew it on the banking partner page before sending new cases.`,
       [{ field: 'empanelmentId', issue: 'AGREEMENT_ENDED', meta: { validTo: emp.valid_to } }],
     );
   }
   if (emp.valid_from && today < emp.valid_from) {
     throw AppError.of(
       'EMPANELMENT_INACTIVE',
-      `The lender agreement ${emp.dsa_code} starts on ${emp.valid_from}. Cases can be sent from that day.`,
+      `The banking partner agreement ${emp.dsa_code} starts on ${emp.valid_from}. Cases can be sent from that day.`,
       [{ field: 'empanelmentId', issue: 'AGREEMENT_NOT_STARTED', meta: { validFrom: emp.valid_from } }],
     );
   }
@@ -157,7 +157,7 @@ export class LenderCaseService {
     if (!this.deps.consentPort) {
       throw AppError.of(
         'DEPENDENCY_UNAVAILABLE',
-        'Consent cannot be checked, so nothing is shared with the lender.',
+        'Consent cannot be checked, so nothing is shared with the banking partner.',
       );
     }
     const active = await this.deps.consentPort.findActive(tx, {
@@ -166,7 +166,7 @@ export class LenderCaseService {
       purposeTarget: lenderId,
     });
     if (!active) {
-      throw AppError.of('CONSENT_REQUIRED', 'Active SHARE_WITH_LENDER consent for this lender is required.');
+      throw AppError.of('CONSENT_REQUIRED', 'Active SHARE_WITH_LENDER consent for this banking partner is required.');
     }
     return active.consentId;
   }
@@ -312,38 +312,38 @@ export class LenderCaseService {
     if (app.status === 'CANCELLED' || app.status === 'CLOSED') {
       throw AppError.of(
         'INVALID_STATE',
-        `Application is in '${app.status}' state and cannot accept new lender cases.`,
+        `Application is in '${app.status}' state and cannot accept new banking partner cases.`,
       );
     }
 
     // 2. Verify Lender
     const lender = await this.deps.repository.findLender(tx, tenantId, input.lenderId);
     if (!lender) {
-      throw AppError.of('NOT_FOUND', `Lender '${input.lenderId}' not found.`);
+      throw AppError.of('NOT_FOUND', `Banking partner '${input.lenderId}' not found.`);
     }
     if (lender.status === 'PAUSED') {
-      throw AppError.of('LENDER_PAUSED', `Lender '${lender.name}' is paused for new case placements.`);
+      throw AppError.of('LENDER_PAUSED', `Banking partner '${lender.name}' is paused for new case placements.`);
     }
     if (lender.status !== 'ACTIVE') {
-      throw AppError.of('VALIDATION_ERROR', `Lender '${lender.name}' is not active.`);
+      throw AppError.of('VALIDATION_ERROR', `Banking partner '${lender.name}' is not active.`);
     }
 
     // 3. Verify Empanelment
     const empanelment = await this.deps.repository.findEmpanelment(tx, tenantId, input.empanelmentId);
     if (!empanelment) {
-      throw AppError.of('NOT_FOUND', `Empanelment '${input.empanelmentId}' not found.`);
+      throw AppError.of('NOT_FOUND', `DSA code '${input.empanelmentId}' not found.`);
     }
     if (empanelment.lender_id !== input.lenderId) {
-      throw AppError.of('VALIDATION_ERROR', 'Empanelment does not belong to the selected lender.');
+      throw AppError.of('VALIDATION_ERROR', 'That DSA code belongs to a different banking partner.');
     }
     if (empanelment.status !== 'ACTIVE') {
-      throw AppError.of('EMPANELMENT_INACTIVE', `Empanelment '${empanelment.dsa_code}' is not active.`);
+      throw AppError.of('EMPANELMENT_INACTIVE', `DSA code '${empanelment.dsa_code}' is not active.`);
     }
     assertAgreementInForce(empanelment, ctx.now ?? new Date());
     if (!empanelment.permitted_categories.includes(app.product_category)) {
       throw AppError.of(
         'VALIDATION_ERROR',
-        `Product category '${app.product_category}' is not permitted under empanelment '${empanelment.dsa_code}'.`,
+        `Product category '${app.product_category}' is not covered by DSA code '${empanelment.dsa_code}'.`,
       );
     }
 
@@ -370,7 +370,7 @@ export class LenderCaseService {
     if (activeSameLender) {
       throw AppError.of(
         'ACTIVE_CASE_EXISTS',
-        `An active case (${activeSameLender.id}) already exists for lender '${lender.name}'.`,
+        `An active case (${activeSameLender.id}) already exists for banking partner '${lender.name}'.`,
       );
     }
 
@@ -389,7 +389,7 @@ export class LenderCaseService {
       if (!allowParallel) {
         throw AppError.of(
           'ACTIVE_CASE_EXISTS',
-          `Parallel lender attempts are not permitted. Active case ${existingActiveCases[0]?.id} exists.`,
+          `Parallel banking partner attempts are not permitted. Active case ${existingActiveCases[0]?.id} exists.`,
         );
       }
     }
@@ -491,7 +491,7 @@ export class LenderCaseService {
 
     const row = await this.deps.repository.findCaseById(tx, tenantId, id);
     if (!row) {
-      throw AppError.of('NOT_FOUND', `Lender case '${id}' not found.`);
+      throw AppError.of('NOT_FOUND', `Banking partner case '${id}' not found.`);
     }
 
     const app = await this.findApplication(tx, ctx, row.application_id);
@@ -553,7 +553,7 @@ export class LenderCaseService {
     const tenantId = ctx.principal.tenantId;
     const row = await this.deps.repository.findCaseById(tx, tenantId, id);
     if (!row) {
-      throw AppError.of('NOT_FOUND', `Lender case '${id}' not found.`);
+      throw AppError.of('NOT_FOUND', `Banking partner case '${id}' not found.`);
     }
     const app = await this.findApplication(tx, ctx, row.application_id);
     if (app) {
@@ -621,11 +621,11 @@ export class LenderCaseService {
     this.requireAnyPermission(ctx, withLegacy('lender_case.read'));
     const row = await this.loadCaseInScope(tx, ctx, id);
     if (!row.package_id) {
-      throw AppError.of('NOT_FOUND', 'No submission package has been built for this lender case yet.');
+      throw AppError.of('NOT_FOUND', 'No submission package has been built for this banking partner case yet.');
     }
     const pkg = await this.deps.repository.findPackageById(tx, tenantId, row.package_id);
     if (!pkg) {
-      throw AppError.of('NOT_FOUND', 'The submission package for this lender case was not found.');
+      throw AppError.of('NOT_FOUND', 'The submission package for this banking partner case was not found.');
     }
     return this.toPackageResource(pkg);
   }
@@ -645,7 +645,7 @@ export class LenderCaseService {
 
     const row = await this.deps.repository.findCaseByIdForUpdate(tx, tenantId, id);
     if (!row) {
-      throw AppError.of('NOT_FOUND', `Lender case '${id}' not found.`);
+      throw AppError.of('NOT_FOUND', `Banking partner case '${id}' not found.`);
     }
 
     if (ifMatch !== undefined && ifMatch !== null && row.lock_version !== ifMatch) {
@@ -779,7 +779,7 @@ export class LenderCaseService {
 
     const row = await this.deps.repository.findCaseByIdForUpdate(tx, tenantId, id);
     if (!row) {
-      throw AppError.of('NOT_FOUND', `Lender case '${id}' not found.`);
+      throw AppError.of('NOT_FOUND', `Banking partner case '${id}' not found.`);
     }
 
     if (ifMatch !== undefined && ifMatch !== null && row.lock_version !== ifMatch) {
@@ -817,12 +817,12 @@ export class LenderCaseService {
     // Revalidate lender and empanelment
     const lender = await this.deps.repository.findLender(tx, tenantId, row.lender_id);
     if (!lender || lender.status === 'PAUSED' || lender.status !== 'ACTIVE') {
-      throw AppError.of('LENDER_PAUSED', 'Lender is paused or inactive.');
+      throw AppError.of('LENDER_PAUSED', 'Banking partner is paused or inactive.');
     }
 
     const empanelment = await this.deps.repository.findEmpanelment(tx, tenantId, row.empanelment_id);
     if (!empanelment || empanelment.status !== 'ACTIVE') {
-      throw AppError.of('EMPANELMENT_INACTIVE', 'Empanelment is inactive.');
+      throw AppError.of('EMPANELMENT_INACTIVE', 'The DSA code for this banking partner is not active.');
     }
     // F-03: the agreement may have ended since the case was created, even while its status still says ACTIVE.
     assertAgreementInForce(empanelment, ctx.now ?? new Date());
@@ -975,7 +975,7 @@ export class LenderCaseService {
 
     const row = await this.deps.repository.findCaseByIdForUpdate(tx, tenantId, id);
     if (!row) {
-      throw AppError.of('NOT_FOUND', `Lender case '${id}' not found.`);
+      throw AppError.of('NOT_FOUND', `Banking partner case '${id}' not found.`);
     }
 
     if (ifMatch !== undefined && ifMatch !== null && row.lock_version !== ifMatch) {
@@ -1128,7 +1128,7 @@ export class LenderCaseService {
 
     const row = await this.deps.repository.findCaseByIdForUpdate(tx, tenantId, id);
     if (!row) {
-      throw AppError.of('NOT_FOUND', `Lender case '${id}' not found.`);
+      throw AppError.of('NOT_FOUND', `Banking partner case '${id}' not found.`);
     }
 
     if (ifMatch !== undefined && ifMatch !== null && row.lock_version !== ifMatch) {
@@ -1260,22 +1260,22 @@ export class LenderCaseService {
         .reverse()
         .find((q) => !q.responded_at);
       if (!openQuery) {
-        throw AppError.of('NOT_FOUND', `No pending lender query found for lender case '${queryId}'.`);
+        throw AppError.of('NOT_FOUND', `No pending banking partner query found for banking partner case '${queryId}'.`);
       }
       targetQueryId = openQuery.id;
     }
 
     const query = await this.deps.repository.findQueryById(tx, tenantId, targetQueryId);
     if (!query) {
-      throw AppError.of('NOT_FOUND', `Lender query '${targetQueryId}' not found.`);
+      throw AppError.of('NOT_FOUND', `Banking partner query '${targetQueryId}' not found.`);
     }
     if (query.responded_at) {
-      throw AppError.of('INVALID_STATE', 'This lender query has already been answered.');
+      throw AppError.of('INVALID_STATE', 'This banking partner query has already been answered.');
     }
 
     const row = await this.deps.repository.findCaseByIdForUpdate(tx, tenantId, query.lender_case_id);
     if (!row) {
-      throw AppError.of('NOT_FOUND', `Lender case '${query.lender_case_id}' not found.`);
+      throw AppError.of('NOT_FOUND', `Banking partner case '${query.lender_case_id}' not found.`);
     }
 
     if (row.status !== 'QUERY_RAISED') {

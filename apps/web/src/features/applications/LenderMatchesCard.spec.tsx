@@ -40,9 +40,9 @@ const result = (over: Record<string, unknown>) => ({
   rank: 1,
   policyId: 'lpo_A',
   lenderId: 'lnd_A',
-  lenderName: 'Lender A',
+  lenderName: 'Banking partner A',
   productVersionId: 'prv_A',
-  productName: 'Lender A PL',
+  productName: 'Banking partner A PL',
   outcome: 'ELIGIBLE',
   reasons: [],
   missingFields: [],
@@ -70,7 +70,7 @@ const run = {
     result({
       rank: 2,
       policyId: 'lpo_D',
-      lenderName: 'Lender D',
+      lenderName: 'Banking partner D',
       outcome: 'NEEDS_DATA',
       missingFields: ['collateralValue'],
       ...none,
@@ -78,7 +78,7 @@ const run = {
     result({
       rank: 3,
       policyId: 'lpo_B',
-      lenderName: 'Lender B',
+      lenderName: 'Banking partner B',
       outcome: 'NOT_ELIGIBLE',
       reasons: ['BUREAU_SCORE_BELOW_MIN'],
       ...none,
@@ -116,13 +116,33 @@ function render(latest: unknown = run, cases: { lenderId: string; status: string
   );
 }
 
-describe('P1-04 Lender matches card', () => {
+describe('P1-04 Banking partner matches card', () => {
   beforeEach(() => setMe(['lender_match.run', 'lender_case.submit']));
+
+  it('P1-04 a box the file cannot fill keeps what was typed for the last run; a value from the file wins', () => {
+    const html = render({
+      ...run,
+      inputs: { ...inputs, ageYears: 34, requestedAmount: { amount: '5.00', currency: 'INR' } },
+    });
+    const value = (field: string) =>
+      new RegExp(`value="([^"]*)"[^>]*data-testid="lenderMatches.input.${field}"`).exec(html)?.[1] ??
+      new RegExp(`data-testid="lenderMatches.input.${field}"[^>]*value="([^"]*)"`).exec(html)?.[1];
+    expect(value('ageYears')).toBe('34');
+    expect(value('requestedAmount')).toBe('1000000');
+    expect(html).toContain('from your last match');
+  });
+
+  it('P1-04 a run that had no policy to check says why, instead of an empty table', () => {
+    const html = render({ ...run, policyCount: 0, eligibleCount: 0, results: [] });
+    expect(html).toContain('No banking partner could be checked');
+    expect(html).toContain('lenderMatches.nothingToCheck');
+    expect(html).not.toContain('0 of 0');
+  });
 
   it('P1-04 shows the ranked results: amount, EMI band, FOIR, what limited it, and why the others were not matched', () => {
     const html = render();
     expect(html).toContain('data-testid="lenderMatches.card"');
-    expect(html).toContain('1 of 3 lender policies eligible');
+    expect(html).toContain('1 of 3 banking partner policies eligible');
     expect(html).toContain('₹8,99,100.00');
     expect(html).toContain('₹19,325.10 – ₹20,000.00');
     expect(html).toContain('50.00%');
@@ -140,14 +160,14 @@ describe('P1-04 Lender matches card', () => {
     expect(render()).not.toContain('Not set');
   });
 
-  it('P1-04 only an ELIGIBLE row offers Create lender case, and only with lender_case.submit', () => {
+  it('P1-04 only an ELIGIBLE row offers Create banking partner case, and only with lender_case.submit', () => {
     expect(render()).toContain('data-testid="lenderMatches.createCase.lpo_A"');
     expect(render()).not.toContain('lenderMatches.createCase.lpo_B');
     setMe(['lender_match.run']);
     expect(render()).not.toContain('lenderMatches.createCase');
   });
 
-  it('P1-04 a lender that already has an open case on this file: the button is disabled and the reason is written out', () => {
+  it('P1-04 a banking partner that already has an open case on this file: the button is disabled and the reason is written out', () => {
     const html = render(run, [{ lenderId: 'lnd_A', status: 'PACKAGE_READY' }]);
     const button = html.match(/<button[^>]*data-testid="lenderMatches\.createCase\.lpo_A"[^>]*>/)?.[0] ?? '';
     expect(button).toContain('disabled');
@@ -155,7 +175,7 @@ describe('P1-04 Lender matches card', () => {
     expect(html).toContain(CASE_ALREADY_OPEN);
   });
 
-  it('P1-04 a closed case (withdrawn, rejected…) or another lender’s open case does not block the button', () => {
+  it('P1-04 a closed case (withdrawn, rejected…) or another banking partner’s open case does not block the button', () => {
     for (const cases of [
       [{ lenderId: 'lnd_A', status: 'WITHDRAWN' }],
       [{ lenderId: 'lnd_OTHER', status: 'SUBMITTED' }],
@@ -168,7 +188,7 @@ describe('P1-04 Lender matches card', () => {
     }
   });
 
-  it('P1-04 openCaseFor counts exactly the statuses the one-open-case-per-lender rule counts', () => {
+  it('P1-04 openCaseFor counts exactly the statuses the one-open-case-per-banking-partner rule counts', () => {
     const open = [
       'DRAFT',
       'PACKAGE_READY',
@@ -191,11 +211,11 @@ describe('P1-04 Lender matches card', () => {
       expect(openCaseFor([{ lenderId: 'lnd_A', status }], 'lnd_A'), status).toBeUndefined();
   });
 
-  it('P1-04 when another lender already has the file and parallel attempts are off, the reason is plain words with no case id', () => {
+  it('P1-04 when another banking partner already has the file and parallel attempts are off, the reason is plain words with no case id', () => {
     const refused = new ApiError(
       'ACTIVE_CASE_EXISTS',
       409,
-      'Parallel lender attempts are not permitted. Active case lcs_01SYNTHETIC0000000000000 exists.',
+      'Parallel banking partner attempts are not permitted. Active case lcs_01SYNTHETIC0000000000000 exists.',
     );
     expect(createCaseErrorText(refused)).toBe(OTHER_CASE_OPEN);
     expect(createCaseErrorText(refused)).not.toMatch(/lcs_/);
@@ -251,6 +271,6 @@ describe('P1-04 Lender matches card', () => {
     expect(html).not.toContain('data-testid="lenderMatches.override.lpo_B"');
     // The rule result is untouched: the outcome still reads Not eligible and the count is unchanged.
     expect(html).toContain('Not eligible');
-    expect(html).toContain('1 of 3 lender policies eligible');
+    expect(html).toContain('1 of 3 banking partner policies eligible');
   });
 });

@@ -485,7 +485,7 @@ export class FinanceService {
     const tenantId = ctx.principal.tenantId;
     const plan = await this.deps.repository.findActiveCommissionPlan(tx, tenantId, input.lenderId);
     if (!plan) {
-      throw AppError.of('INVALID_STATE', `No active commission plan found for lender ${input.lenderId}.`);
+      throw AppError.of('INVALID_STATE', `No active commission plan found for banking partner ${input.lenderId}.`);
     }
 
     const existingEarned = await this.deps.repository.findEarnedCalculationByTranche(

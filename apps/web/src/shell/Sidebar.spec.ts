@@ -18,7 +18,7 @@ describe('sidebar visibility by permission', () => {
     // Migration M-098 backfills the sub-permissions from the codes a role already holds, so a migrated RM keeps every screen it had.
     const migrated = new Set(withSubPermissionBackfill(before));
     const shown = labels((c) => migrated.has(c));
-    expect(shown).toEqual(expect.arrayContaining(['Leads', 'Tasks', 'Applications', 'Lender cases']));
+    expect(shown).toEqual(expect.arrayContaining(['Leads', 'Tasks', 'Applications', 'Banking partner cases']));
     // The RM reads verifications on the application page; the verification list is not its screen (task P0-07).
     expect(shown).not.toContain('Verification');
     expect(shown).not.toContain('Messaging');
@@ -28,7 +28,7 @@ describe('sidebar visibility by permission', () => {
     // A role created after the migration with only application.read gets Applications and not Lender cases: reading an application is
     // not working lender cases.
     const created = new Set(before);
-    expect(labels((c) => created.has(c))).not.toContain('Lender cases');
+    expect(labels((c) => created.has(c))).not.toContain('Banking partner cases');
   });
 
   it('offers Documents as a real screen to anyone who holds a document permission, not to everyone who can read applications', () => {
@@ -71,10 +71,10 @@ describe('sidebar visibility by permission', () => {
     // Every other screen is tied to the permission its list endpoint enforces, so none of these shows for someone with no grants.
     // Lenders, Products and Workforce used to be open to every staff user; each now has its own read permission.
     for (const hidden of [
-      'Lenders',
+      'Banking partners',
       'Products',
       'Workforce',
-      'Lender cases',
+      'Banking partner cases',
       'Documents',
       'Leads',
       'Customers',

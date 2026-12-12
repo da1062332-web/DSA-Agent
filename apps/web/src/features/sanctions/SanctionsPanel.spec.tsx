@@ -36,6 +36,6 @@ describe('Module 19 — SanctionsPanel Frontend Component', () => {
     const html = renderPanel('');
     expect(html).toContain('sanctions-panel');
     expect(html).toContain('Sanctions and Disbursements');
-    expect(html).toContain('Please select a lender case');
+    expect(html).toContain('Please select a banking partner case');
   });
 });

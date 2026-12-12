@@ -90,10 +90,10 @@ export function ConnectionCardView(props: ConnectionCardViewProps) {
       <CardHeader
         title={
           <Typography variant="h6" fontWeight={700}>
-            Lender API connection
+            Banking partner API connection
           </Typography>
         }
-        subheader="Push a submitted case to this lender's partner API and receive its status updates, so nobody re-types a bank's sheet."
+        subheader="Push a submitted case to this banking partner's partner API and receive its status updates, so nobody re-types a bank's sheet."
         action={
           <Stack direction="row" spacing={1}>
             {mayManage && resource && (
@@ -133,8 +133,8 @@ export function ConnectionCardView(props: ConnectionCardViewProps) {
         )}
         {state === 'EMPTY' && (
           <Alert severity="info" data-testid="lenderApi.empty">
-            This lender has no API connection. Cases are submitted by hand, and their status is entered by a
-            person or imported from the lender's sheet.
+            This banking partner has no API connection. Cases are submitted by hand, and their status is entered by a
+            person or imported from the banking partner's sheet.
           </Alert>
         )}
         {state === 'LOADED' && resource && (
@@ -168,7 +168,7 @@ export function ConnectionCardView(props: ConnectionCardViewProps) {
             </Typography>
             <Box>
               <Typography variant="caption" color="text.secondary">
-                Lender API address
+                Banking partner API address
               </Typography>
               <Typography variant="body2" sx={{ fontFamily: 'monospace' }} data-testid="lenderApi.endpoint">
                 {resource.config.apiEndpoint ?? 'Not set'}
@@ -176,7 +176,7 @@ export function ConnectionCardView(props: ConnectionCardViewProps) {
             </Box>
             <Box>
               <Typography variant="caption" color="text.secondary">
-                Give the lender this address for its status updates (it signs each call with the secret you
+                Give the banking partner this address for its status updates (it signs each call with the secret you
                 keep in the vault)
               </Typography>
               <Typography
@@ -189,7 +189,7 @@ export function ConnectionCardView(props: ConnectionCardViewProps) {
             </Box>
             <Box data-testid="lenderApi.map">
               <Typography variant="caption" color="text.secondary">
-                What the lender's words mean
+                What the banking partner's words mean
               </Typography>
               {entries.length === 0 ? (
                 <Typography variant="body2" data-testid="lenderApi.map-empty">
@@ -314,7 +314,7 @@ export function ConnectionDialog({
   const [draft, setDraft] = useState<ConnectionDraft>(() => draftFrom(resource, tenantId));
   const problem = connectionProblem(draft, tenantId);
   const save = useMutation({
-    meta: { successMessage: 'Lender API connection saved.' },
+    meta: { successMessage: 'Banking partner API connection saved.' },
     mutationFn: () => saveLenderApiConnection(lenderId, toPutBody(draft), resource ? resource.version : null),
     onSuccess: onSaved,
   });
@@ -322,7 +322,7 @@ export function ConnectionDialog({
     setDraft((d) => ({ ...d, [k]: v }));
   return (
     <Dialog open onClose={onClose} maxWidth="md" fullWidth>
-      <DialogTitle>{resource ? 'Edit the lender API connection' : 'Add a lender API connection'}</DialogTitle>
+      <DialogTitle>{resource ? 'Edit the banking partner API connection' : 'Add a banking partner API connection'}</DialogTitle>
       <DialogContent>
         <Stack spacing={2} sx={{ mt: 1 }}>
           <Stack direction="row" spacing={2}>
@@ -370,11 +370,11 @@ export function ConnectionDialog({
             label="Credential reference (vault)"
             value={draft.credentialsRef}
             onChange={(e) => set('credentialsRef', e.target.value)}
-            helperText="A reference into the vault, never the key itself. The vault holds apiKey (to call the lender) and apiSecret (to check its signed updates)."
+            helperText="A reference into the vault, never the key itself. The vault holds apiKey (to call the banking partner) and apiSecret (to check its signed updates)."
             inputProps={{ 'data-testid': 'lenderApi.dialog.credentials' }}
           />
           <TextField
-            label="Lender API address (https)"
+            label="Banking partner API address (https)"
             value={draft.apiEndpoint}
             onChange={(e) => set('apiEndpoint', e.target.value)}
             inputProps={{ 'data-testid': 'lenderApi.dialog.endpoint' }}
@@ -397,7 +397,7 @@ export function ConnectionDialog({
           </Stack>
           <Box>
             <Typography variant="subtitle2" gutterBottom>
-              What the lender's words mean
+              What the banking partner's words mean
             </Typography>
             <Stack spacing={1}>
               {draft.rows.map((row, i) => (
@@ -410,7 +410,7 @@ export function ConnectionDialog({
                 >
                   <TextField
                     size="small"
-                    label="Lender's word"
+                    label="Banking partner's word"
                     value={row.word}
                     onChange={(e) =>
                       set(

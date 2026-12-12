@@ -193,18 +193,18 @@ export async function buildLenderPack(
   { allowMerge = true }: { allowMerge?: boolean } = {},
 ): Promise<BuiltPack> {
   if (!deps.lenderCasePackagePort)
-    throw AppError.of('DEPENDENCY_UNAVAILABLE', 'Lender case packages are not available.');
+    throw AppError.of('DEPENDENCY_UNAVAILABLE', 'Banking partner case packages are not available.');
   const view = await deps.lenderCasePackagePort.currentPackage(tx, caseId);
-  if (!view) throw AppError.of('NOT_FOUND', 'Lender case not found.');
+  if (!view) throw AppError.of('NOT_FOUND', 'Banking partner case not found.');
   const inScope = await sql<Row>`
     select id from loan_application where id = ${view.applicationId} and ${applicationScope(ctx, 'lender_case.submit')}`.execute(
     tx,
   );
-  if (!inScope.rows[0]) throw AppError.of('NOT_FOUND', 'Lender case not found.');
+  if (!inScope.rows[0]) throw AppError.of('NOT_FOUND', 'Banking partner case not found.');
   if (!view.packageId || !view.frozenAt || !view.manifestSha256) {
     throw AppError.of(
       'INVALID_STATE',
-      'The lender case has no frozen submission package yet. Build and freeze it first.',
+      'The banking partner case has no frozen submission package yet. Build and freeze it first.',
       [{ field: 'package', issue: view.packageId ? 'PACKAGE_NOT_FROZEN' : 'NO_PACKAGE' }],
     );
   }
@@ -220,7 +220,7 @@ export async function buildLenderPack(
   }
   const tenantId = ctx.principal.tenantId;
   const profile = await loadPackProfile(tx, view.lenderId);
-  if (!profile) throw AppError.of('NOT_FOUND', 'Lender case not found.');
+  if (!profile) throw AppError.of('NOT_FOUND', 'Banking partner case not found.');
   const files = await resolveFiles(tx, deps, tenantId, view.applicationId, view.frozenAt, view.documents);
   const { zip, names } = zipPack(files, profile, view.frozenAt);
   const format = allowMerge && profile.mergePdf ? 'PDF' : 'ZIP';
@@ -230,7 +230,7 @@ export async function buildLenderPack(
     if (merged.unmergeable.length) {
       throw AppError.of(
         'INVALID_STATE',
-        'Some documents cannot be merged into one PDF (a protected or damaged PDF, or a file type that is not PDF, JPEG or PNG). Turn off "Merge into one PDF" in the lender pack profile to download them as a ZIP.',
+        'Some documents cannot be merged into one PDF (a protected or damaged PDF, or a file type that is not PDF, JPEG or PNG). Turn off "Merge into one PDF" in the banking partner pack profile to download them as a ZIP.',
         merged.unmergeable.map((f) => ({
           field: 'documents',
           issue: 'DOCUMENT_NOT_MERGEABLE',

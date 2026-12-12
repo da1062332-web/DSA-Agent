@@ -276,13 +276,13 @@ export function OverviewPanel({
             match.data
               ? best?.eligibleAmount
                 ? `Up to ${formatInr(best.eligibleAmount.amount)}`
-                : 'No lender yet'
+                : 'No banking partner yet'
               : '—'
           }
           sub={
             match.data ? (
               <span data-testid="application.overview-lender-eligibility">
-                {eligibleLenders.length} of {match.data.policyCount} lenders eligible
+                {eligibleLenders.length} of {match.data.policyCount} banking partners eligible
                 {best?.emiMin ? ` · EMI from ${formatInr(best.emiMin.amount)}` : ''}
               </span>
             ) : eligibilityLockNote(summary) ? (
@@ -293,7 +293,7 @@ export function OverviewPanel({
             ) : canMatch ? (
               'Not worked out yet.'
             ) : (
-              'Lender matching is not available to your role.'
+              'Banking partner matching is not available to your role.'
             )
           }
           action={<OpenStep stage="review" label="Open eligibility" onOpen={onOpen} />}

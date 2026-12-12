@@ -19,7 +19,7 @@ export const CHANNEL_LABELS: Record<(typeof COMPLAINT_CHANNELS)[number], string>
   EMAIL: 'Email',
   BRANCH: 'Branch',
   WEB: 'Website',
-  LENDER: 'Via lender',
+  LENDER: 'Via banking partner',
   OTHER: 'Other',
 };
 

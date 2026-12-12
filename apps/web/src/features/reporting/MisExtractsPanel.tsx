@@ -252,7 +252,7 @@ export function MisExtractsPanel() {
             {takes('LENDER') && (
               <Grid item xs={12} sm={6} md={3}>
                 <IdPicker
-                  label="Lender"
+                  label="Banking partner"
                   testId="reporting.mis.lender"
                   value={lenderId}
                   onChange={setLenderId}
@@ -306,7 +306,7 @@ export function MisExtractsPanel() {
             Each run is emailed at 09:00 IST and covers the period just ended (yesterday, last Monday to
             Sunday, or last month)
             {code === 'RPT_WIP' || code === 'RPT_SUD' ? '; this report is a snapshot of the day it runs' : ''}
-            . It keeps the lender and branch chosen above and never shows more than you can see today.
+            . It keeps the banking partner and branch chosen above and never shows more than you can see today.
           </Typography>
           <TextField
             select

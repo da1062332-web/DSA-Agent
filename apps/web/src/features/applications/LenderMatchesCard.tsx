@@ -46,7 +46,7 @@ import {
   bpsText,
   empanelmentFor,
   formToRun,
-  inputsToForm,
+  startingForm,
   rupees,
   type MatchForm,
 } from './lender-matches';
@@ -100,13 +100,18 @@ export function LenderMatchesCard({
     enabled: canRun,
   });
 
-  const [form, setForm] = useState<MatchForm | null>(() =>
-    prefill.data ? inputsToForm(prefill.data.inputs) : null,
-  );
+  const begin = () =>
+    prefill.data && !latest.isPending ? startingForm(prefill.data.inputs, latest.data?.inputs ?? null) : null;
+  const [form, setForm] = useState<MatchForm | null>(() => begin()?.form ?? null);
+  const [remembered, setRemembered] = useState<Partial<MatchForm>>(() => begin()?.remembered ?? {});
   const [errors, setErrors] = useState<Partial<Record<keyof MatchForm, string>>>({});
+  // Filled once, when both the file's values and the last run are known.
   useEffect(() => {
-    if (prefill.data && form === null) setForm(inputsToForm(prefill.data.inputs));
-  }, [prefill.data, form]);
+    if (!prefill.data || latest.isPending || form !== null) return;
+    const start = startingForm(prefill.data.inputs, latest.data?.inputs ?? null);
+    setForm(start.form);
+    setRemembered(start.remembered);
+  }, [prefill.data, latest.isPending, latest.data, form]);
 
   const tg = useTypingGuard();
 
@@ -135,6 +140,11 @@ export function LenderMatchesCard({
   /** An input box; `kind` guards what can be typed (numbers only for amounts, months, age, score and pincode). */
   const field = (f: keyof MatchForm, help?: string, kind?: GuardKind, limits?: GuardOptions) => {
     const source = prefill.data?.sources[f];
+    const note = source
+      ? SOURCE_TEXT[source]
+      : remembered[f] !== undefined && form?.[f] === remembered[f]
+        ? 'from your last match'
+        : help;
     return (
       <TextField
         fullWidth
@@ -144,9 +154,7 @@ export function LenderMatchesCard({
         onChange={
           kind ? tg.guard(f, kind, (v) => setForm((s) => (s ? { ...s, [f]: v } : s)), limits) : set(f)
         }
-        {...(kind
-          ? tg.props(f, source ? SOURCE_TEXT[source] : help, errors[f])
-          : { error: !!errors[f], helperText: errors[f] ?? (source ? SOURCE_TEXT[source] : help) })}
+        {...(kind ? tg.props(f, note, errors[f]) : { error: !!errors[f], helperText: errors[f] ?? note })}
         inputProps={{ 'data-testid': `lenderMatches.input.${f}` }}
       />
     );
@@ -156,8 +164,8 @@ export function LenderMatchesCard({
   return (
     <Card sx={{ mb: 3 }} data-testid="lenderMatches.card">
       <CardHeader
-        title={<Typography variant="h6">Lender matches</Typography>}
-        subheader="Indicative only, against each lender's ACTIVE credit policy. Not an offer or a sanction."
+        title={<Typography variant="h6">Banking partner matches</Typography>}
+        subheader="Indicative only, against each banking partner's ACTIVE credit policy. Not an offer or a sanction."
       />
       <Divider />
       <CardContent>
@@ -224,7 +232,7 @@ export function LenderMatchesCard({
                 disabled={run.isPending}
                 data-testid="lenderMatches.run"
               >
-                {run.isPending ? 'Matching…' : 'Run lender match'}
+                {run.isPending ? 'Matching…' : 'Run banking partner match'}
               </Button>
             </Grid>
           </Grid>
@@ -275,23 +283,33 @@ function MatchResults({
   canCreateCase: boolean;
   canOverride: boolean;
 }) {
+  if (run.policyCount === 0)
+    return (
+      <Box data-testid="lenderMatches.results">
+        <CardContent>
+          <Alert severity="warning" data-testid="lenderMatches.nothingToCheck">
+            {`No banking partner could be checked (run ${new Date(run.evaluatedAt).toLocaleString()}). A banking partner is checked only when it has an ACTIVE credit policy for this loan type and your firm has a current DSA code with it. Add these under Banking partners, then run the match again.`}
+          </Alert>
+        </CardContent>
+      </Box>
+    );
   return (
     <Box data-testid="lenderMatches.results">
       <CardContent sx={{ pb: 0 }}>
         <Typography variant="body2" color="text.secondary">
-          {`${run.eligibleCount} of ${run.policyCount} lender policies eligible · run ${new Date(run.evaluatedAt).toLocaleString()}`}
+          {`${run.eligibleCount} of ${run.policyCount} banking partner policies eligible · run ${new Date(run.evaluatedAt).toLocaleString()}`}
         </Typography>
       </CardContent>
       <DataTable<LenderMatchResultView>
         dataTestId="lenderMatches.table"
         data={run.results}
         keyExtractor={(r) => r.policyId}
-        emptyMessage="No lender has an ACTIVE policy for this product category with a current empanelment."
+        emptyMessage="No banking partner has an ACTIVE policy for this product category where your firm has a current DSA code."
         columns={[
           { id: 'rank', header: '#', render: (r) => r.rank },
           {
             id: 'lender',
-            header: 'Lender',
+            header: 'Banking partner',
             render: (r) => (
               <>
                 <Typography variant="body2" fontWeight={600}>
@@ -446,8 +464,8 @@ function OverrideControl({
         <DialogTitle>Override “Not eligible” for {result.lenderName}</DialogTitle>
         <DialogContent>
           <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-            The rule result stays as it is. The override records that a manager still wants this lender
-            considered for the file, with the reason below.
+            The rule result stays as it is. The override records that a manager still wants this banking
+            partner considered for the file, with the reason below.
           </Typography>
           <TextField
             autoFocus
@@ -513,7 +531,7 @@ function CreateCaseButton({
       const emp = empanelmentFor(list.data, category, today);
       if (!emp)
         throw new Error(
-          `${result.lenderName} has no current empanelment for ${category}, so no case can be opened.`,
+          `${result.lenderName} has no current DSA code for ${category}, so no case can be opened.`,
         );
       return createLenderCase(
         applicationId,
@@ -535,7 +553,7 @@ function CreateCaseButton({
           blocked ??
           (create.error
             ? createCaseErrorText(create.error)
-            : 'Open a lender case for this lender and product')
+            : 'Open a banking partner case for this banking partner and product')
         }
       >
         <span>
@@ -546,7 +564,7 @@ function CreateCaseButton({
             onClick={() => create.mutate()}
             data-testid={`lenderMatches.createCase.${result.policyId}`}
           >
-            Create lender case
+            Create banking partner case
           </Button>
         </span>
       </Tooltip>
@@ -574,9 +592,10 @@ function CreateCaseButton({
   );
 }
 
-export const CASE_ALREADY_OPEN = 'A lender case for this lender is already open on this file.';
+export const CASE_ALREADY_OPEN =
+  'A banking partner case for this banking partner is already open on this file.';
 export const OTHER_CASE_OPEN =
-  'Another lender case is open on this file, and only one lender at a time is allowed. Withdraw or close it first.';
+  'Another banking partner case is open on this file, and only one banking partner at a time is allowed. Withdraw or close it first.';
 
 /** Why Create lender case failed, in plain words. The one-lender-at-a-time refusal names no internal case id. */
 export function createCaseErrorText(err: unknown): string {

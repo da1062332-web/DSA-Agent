@@ -71,7 +71,7 @@ export class LenderFeeService {
    */
   private async requireCase(tx: Tx, ctx: RequestContext, lenderCaseId: string): Promise<void> {
     const exists = await this.deps.repository.caseExists(tx, ctx.principal.tenantId, lenderCaseId);
-    if (!exists) throw AppError.of('NOT_FOUND', `Lender case ${lenderCaseId} not found`);
+    if (!exists) throw AppError.of('NOT_FOUND', `Banking partner case ${lenderCaseId} not found`);
   }
 
   /** The column has no currency, so anything but rupees would be stored as a wrong number. */
@@ -99,7 +99,7 @@ export class LenderFeeService {
   private assertDatedStatus(status: LenderFeeStatus, paidOn: string | null): void {
     const needsDate = LENDER_FEE_DATED_STATUSES.includes(status);
     if (needsDate && paidOn === null) {
-      throw AppError.of('VALIDATION_ERROR', `A ${status} fee must carry the date it reached the lender.`, [
+      throw AppError.of('VALIDATION_ERROR', `A ${status} fee must carry the date it reached the banking partner.`, [
         { issue: 'PAYMENT_DATE_REQUIRED', field: 'paidOn' },
       ]);
     }
@@ -239,7 +239,7 @@ export class LenderFeeService {
     // A fee that exists but hangs off another case is a 404 on this path too: the route names the case, and
     // answering 403 or 200 would both tell the caller something about an id it was not given.
     if (!current || current.lender_case_id !== lenderCaseId) {
-      throw AppError.of('NOT_FOUND', `Fee ${feeId} not found on lender case ${lenderCaseId}`);
+      throw AppError.of('NOT_FOUND', `Fee ${feeId} not found on banking partner case ${lenderCaseId}`);
     }
 
     const status = input.status ?? current.status;

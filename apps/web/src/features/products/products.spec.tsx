@@ -40,10 +40,10 @@ describe('Loan Products Frontend Components & API Compatibility', () => {
   it('ProductCataloguePage renders catalogue title, search, category filter, and Add Product dialog controls', () => {
     const html = renderWithProviders(<ProductCataloguePage />);
     expect(html).toContain('Loan Product Catalogue');
-    expect(html).toContain('Lender product catalogue');
+    expect(html).toContain('Banking partner product catalogue');
     expect(html).toContain('Search Products');
     expect(html).toContain('Category');
-    expect(html).toContain('Lender');
+    expect(html).toContain('Banking partner');
   });
 
   it('ProductDetailPage renders loading spinner or version history when mounted', () => {

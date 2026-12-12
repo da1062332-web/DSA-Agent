@@ -132,7 +132,7 @@ export function ProductCataloguePage() {
   const handleCreateSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formLenderId) {
-      setCreateError('Please select a lender.');
+      setCreateError('Please select a banking partner.');
       return;
     }
     if (!formName.trim()) {
@@ -219,7 +219,7 @@ export function ProductCataloguePage() {
     <Container maxWidth={false} disableGutters>
       <PageHeader
         title="Loan Product Catalogue"
-        subtitle="Lender product catalogue, parameter ranges, and immutable version governance"
+        subtitle="Banking partner product catalogue, parameter ranges, and immutable version governance"
         actions={
           canManage && (
             <Button
@@ -256,7 +256,7 @@ export function ProductCataloguePage() {
                 fullWidth
                 size="small"
                 label="Search Products"
-                placeholder="Product or lender name..."
+                placeholder="Product or banking partner name..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
               />
@@ -280,9 +280,9 @@ export function ProductCataloguePage() {
             </Grid>
             <Grid item xs={6} sm={3}>
               <FormControl fullWidth size="small">
-                <InputLabel>Lender</InputLabel>
-                <Select value={lenderFilter} label="Lender" onChange={(e) => setLenderFilter(e.target.value)}>
-                  <MenuItem value="">All Lenders</MenuItem>
+                <InputLabel>Banking partner</InputLabel>
+                <Select value={lenderFilter} label="Banking partner" onChange={(e) => setLenderFilter(e.target.value)}>
+                  <MenuItem value="">All Banking partners</MenuItem>
                   {lenders.map((l) => (
                     <MenuItem key={l.id} value={l.id}>
                       {l.name}
@@ -324,7 +324,7 @@ export function ProductCataloguePage() {
           },
           {
             id: 'lender',
-            header: 'Lender',
+            header: 'Banking partner',
             render: (p) => <LenderName id={p.lenderId} fallback={p.lenderName || undefined} />,
           },
           {
@@ -414,7 +414,7 @@ export function ProductCataloguePage() {
 
             {selectedLenderObj && selectedLenderObj.status === 'PAUSED' && (
               <Alert severity="warning" sx={{ mb: 2 }}>
-                Notice: The selected lender is currently <strong>PAUSED</strong>. Product creation is blocked
+                Notice: The selected banking partner is currently <strong>PAUSED</strong>. Product creation is blocked
                 by gate rule <code>LENDER_PAUSED</code>.
               </Alert>
             )}
@@ -422,10 +422,10 @@ export function ProductCataloguePage() {
             <Grid container spacing={2} sx={{ mt: 0.5 }}>
               <Grid item xs={12} sm={6}>
                 <FormControl fullWidth required>
-                  <InputLabel>Select Lender</InputLabel>
+                  <InputLabel>Select Banking partner</InputLabel>
                   <Select
                     value={formLenderId}
-                    label="Select Lender"
+                    label="Select Banking partner"
                     onChange={(e) => setFormLenderId(e.target.value)}
                   >
                     {lenders.map((l) => (
@@ -533,7 +533,7 @@ export function ProductCataloguePage() {
                   fullWidth
                   label="Illustrative Interest Rate"
                   placeholder="e.g. 8.50% - 11.00% p.a."
-                  helperText="Optional. Leave empty if the lender has not given one."
+                  helperText="Optional. Leave empty if the banking partner has not given one."
                   value={formRateText}
                   onChange={(e) => setFormRateText(e.target.value)}
                 />
@@ -543,7 +543,7 @@ export function ProductCataloguePage() {
                   fullWidth
                   label="Processing Fee Text"
                   placeholder="e.g. 0.5% + GST"
-                  helperText="Optional. Leave empty if the lender has not given one."
+                  helperText="Optional. Leave empty if the banking partner has not given one."
                   value={formFeeText}
                   onChange={(e) => setFormFeeText(e.target.value)}
                 />

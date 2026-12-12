@@ -657,8 +657,8 @@ export interface LenderItem {
 export function LenderSelect({
   value,
   onChange,
-  label = 'Lender / Bank',
-  placeholder = 'Select lender...',
+  label = 'Banking partner / Bank',
+  placeholder = 'Select banking partner...',
   required = false,
   disabled = false,
   size = 'small',

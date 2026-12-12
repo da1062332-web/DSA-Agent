@@ -437,7 +437,7 @@ export function ReconciliationDashboardPage() {
                 data-testid="rec.btn.import-modal"
                 sx={{ px: 3, fontWeight: 600, borderRadius: 2 }}
               >
-                + Ingest Lender Statement
+                + Ingest Banking Partner Statement
               </Button>
             </Can>
             <Can action="finance.reconcile">
@@ -481,7 +481,7 @@ export function ReconciliationDashboardPage() {
       {/* KPI Cards */}
       <StatCardGrid columns={{ xs: 12, sm: 6, md: 3 }}>
         <StatCard
-          title="Lender Statements"
+          title="Banking Partner Statements"
           value={totalStatements}
           format="number"
           status="primary"
@@ -521,7 +521,7 @@ export function ReconciliationDashboardPage() {
           scrollButtons="auto"
           sx={{ borderBottom: 1, borderColor: 'divider', px: 2, bgcolor: 'background.paper' }}
         >
-          <Tab label="Lender Statements" data-testid="rec.tab.statements" />
+          <Tab label="Banking Partner Statements" data-testid="rec.tab.statements" />
           <Tab label="Commission Matches" data-testid="rec.tab.matches" />
           <Tab label="Exceptions Workbench" data-testid="rec.tab.exceptions" />
           <Tab label="Adjustments & SOD-07" data-testid="rec.tab.adjustments" />
@@ -534,7 +534,7 @@ export function ReconciliationDashboardPage() {
           <Box sx={{ p: 3 }}>
             <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 2 }}>
               <Typography variant="h6" fontWeight={600}>
-                Imported Lender Commission Statements
+                Imported Banking Partner Commission Statements
               </Typography>
               <Button
                 size="small"
@@ -549,11 +549,11 @@ export function ReconciliationDashboardPage() {
               dataTestId="rec.table.statements"
               data={statements}
               keyExtractor={(stmt) => stmt.id}
-              emptyMessage='No lender commission statements imported yet. Click "+ Ingest Lender Statement" to import.'
+              emptyMessage='No banking partner commission statements imported yet. Click "+ Ingest Banking Partner Statement" to import.'
               columns={[
                 {
                   id: 'lender',
-                  header: 'Lender',
+                  header: 'Banking partner',
                   render: (stmt) => (
                     <Box>
                       <LenderName
@@ -887,7 +887,7 @@ export function ReconciliationDashboardPage() {
               atomically on <code>ON_HOLD</code> to prevent premature payment processing.
             </Alert>
             <Typography variant="h6" fontWeight={600} sx={{ mb: 2 }}>
-              Lender & Connector Disputes ({disputes.length})
+              Banking partner & Connector Disputes ({disputes.length})
             </Typography>
             <DataTable<Dispute>
               dataTestId="rec.table.disputes"
@@ -1097,7 +1097,7 @@ export function ReconciliationDashboardPage() {
                 <TextField
                   select
                   size="small"
-                  label="Lender"
+                  label="Banking partner"
                   value={importLenderId}
                   onChange={(e) => setImportLenderId(e.target.value)}
                   fullWidth
@@ -1143,7 +1143,7 @@ export function ReconciliationDashboardPage() {
                   value={importMt940Text}
                   onChange={(e) => setImportMt940Text(e.target.value)}
                   fullWidth
-                  placeholder="Paste the lender's MT940 statement"
+                  placeholder="Paste the banking partner's MT940 statement"
                   data-testid="rec.input.mt940"
                   sx={{ fontFamily: 'monospace', fontSize: '0.85rem' }}
                 />
@@ -1210,7 +1210,7 @@ export function ReconciliationDashboardPage() {
               onChange={(e) => setResolveNote(e.target.value)}
               fullWidth
               required
-              placeholder="State verified calculation or lender credit note agreement..."
+              placeholder="State verified calculation or banking partner credit note agreement..."
             />
             <TextField
               label="Evidence Reference (URL / Pack ID)"
@@ -1338,7 +1338,7 @@ export function ReconciliationDashboardPage() {
                 {dispPartyType === 'LENDER' ? (
                   <TextField
                     select
-                    label="Lender"
+                    label="Banking partner"
                     value={dispPartyId}
                     onChange={(e) => setDispPartyId(e.target.value)}
                     fullWidth

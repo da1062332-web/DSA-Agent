@@ -196,7 +196,7 @@ export class ImportService {
     if (dto.targetEntity === 'LENDER_CASE_STATUS' && typeof dto.importOptions?.lenderId !== 'string') {
       throw AppError.of(
         'VALIDATION_ERROR',
-        'A lender case status import must name its lender: set importOptions.lenderId.',
+        'A banking partner case status import must name its banking partner: set importOptions.lenderId.',
         [{ field: 'importOptions.lenderId', issue: 'REQUIRED' }],
       );
     }
@@ -352,7 +352,7 @@ export class ImportService {
     // The lender must exist in this tenant. Without the check a typo saves a mapping nothing will ever read, and the
     // operator finds out next morning when the import refuses the batch.
     if (this.deps.lenderPort && !(await this.deps.lenderPort.exists(tx, lenderId))) {
-      throw AppError.of('NOT_FOUND', `Lender ${lenderId} not found.`);
+      throw AppError.of('NOT_FOUND', `Banking partner ${lenderId} not found.`);
     }
 
     // The sheet's reference column and status column are what match and move a case; a mapping without either
@@ -415,7 +415,7 @@ export class ImportService {
     if (!lenderId) {
       throw AppError.of(
         'VALIDATION_ERROR',
-        'A lender case status import must name its lender. Set importOptions.lenderId when creating the batch.',
+        'A banking partner case status import must name its banking partner. Set importOptions.lenderId when creating the batch.',
       );
     }
 
@@ -425,7 +425,7 @@ export class ImportService {
       // report of 2,000 identical exceptions hides the one thing the operator has to do, which is save a mapping.
       throw AppError.of(
         'VALIDATION_ERROR',
-        `No MIS mapping saved for lender ${lenderId}. Save the column and status mapping before importing its sheet.`,
+        `No MIS mapping saved for banking partner ${lenderId}. Save the column and status mapping before importing its sheet.`,
       );
     }
 
@@ -487,7 +487,7 @@ export class ImportService {
 
     const port = this.deps.lenderCaseStatusPort;
     if (!port) {
-      throw AppError.of('DEPENDENCY_UNAVAILABLE', 'The lender cases module is not available.');
+      throw AppError.of('DEPENDENCY_UNAVAILABLE', 'The banking partner cases module is not available.');
     }
 
     const existing = await port.findByReference(tx, mis.lenderId, reference);

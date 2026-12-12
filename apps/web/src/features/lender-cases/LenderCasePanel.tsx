@@ -61,12 +61,12 @@ export function lenderCasesLoadError(err: unknown): { severity: 'info' | 'error'
   if (err instanceof ApiError && (err.httpStatus === 403 || err.code === 'FORBIDDEN')) {
     return {
       severity: 'info',
-      text: 'Your role cannot view lender attempts. Loan Operations sends this application to lenders and tracks the attempts here.',
+      text: 'Your role cannot view banking partner attempts. Loan Operations sends this application to banking partners and tracks the attempts here.',
     };
   }
   return {
     severity: 'error',
-    text: 'Lender attempts could not be loaded. Refresh the page to try again.',
+    text: 'Banking partner attempts could not be loaded. Refresh the page to try again.',
   };
 }
 
@@ -175,20 +175,20 @@ export function LenderCasePanel({ applicationId: propAppId }: LenderCasePanelPro
   });
 
   const createMutation = useMutation({
-    meta: { successMessage: 'Lender case created.' },
+    meta: { successMessage: 'Banking partner case created.' },
     mutationFn: () => {
-      if (!applicationId) throw new Error('Application ID is required to create a lender attempt.');
+      if (!applicationId) throw new Error('Application ID is required to create a banking partner attempt.');
       return createLenderCase(applicationId, attempt);
     },
     onSuccess: () => {
       refreshCaseViews();
       setCreateDialogOpen(false);
       setAttempt({ lenderId: '', empanelmentId: '', productVersionId: '' });
-      setSuccessMessage('New lender attempt created successfully.');
+      setSuccessMessage('New banking partner attempt created successfully.');
       setErrorMessage(null);
     },
     onError: (err: any) => {
-      setErrorMessage(err.message || 'Failed to create lender attempt.');
+      setErrorMessage(err.message || 'Failed to create banking partner attempt.');
     },
   });
 
@@ -207,7 +207,7 @@ export function LenderCasePanel({ applicationId: propAppId }: LenderCasePanelPro
   });
 
   const submitMutation = useMutation({
-    meta: { successMessage: 'Case submitted to the lender.' },
+    meta: { successMessage: 'Case submitted to the banking partner.' },
     mutationFn: () => {
       if (!activeCase) throw new Error('No active case');
       return submitLenderCase(
@@ -220,11 +220,11 @@ export function LenderCasePanel({ applicationId: propAppId }: LenderCasePanelPro
       refreshCaseViews();
       setSubmitDialogOpen(false);
       setActiveCase(null);
-      setSuccessMessage('Lender case successfully submitted.');
+      setSuccessMessage('Banking partner case successfully submitted.');
       setErrorMessage(null);
     },
     onError: (err: any) => {
-      setErrorMessage(err.message || 'Failed to submit lender case.');
+      setErrorMessage(err.message || 'Failed to submit banking partner case.');
     },
   });
 
@@ -255,7 +255,7 @@ export function LenderCasePanel({ applicationId: propAppId }: LenderCasePanelPro
   });
 
   const queryMutation = useMutation({
-    meta: { successMessage: 'Lender query recorded.' },
+    meta: { successMessage: 'Banking partner query recorded.' },
     mutationFn: () => {
       if (!activeCase) throw new Error('No active case');
       return recordLenderQuery(activeCase.id, { text: queryText }, `"${activeCase.lockVersion}"`);
@@ -277,7 +277,7 @@ export function LenderCasePanel({ applicationId: propAppId }: LenderCasePanelPro
     meta: { successMessage: 'Response recorded.' },
     mutationFn: () => {
       if (!activeCase) throw new Error('No active case');
-      if (!openQuery) throw new Error('There is no open lender query to answer.');
+      if (!openQuery) throw new Error('There is no open banking partner query to answer.');
       return recordQueryResponse(openQuery.id, {
         text: responseText,
         documentReferences: responseDocumentIds,
@@ -303,10 +303,10 @@ export function LenderCasePanel({ applicationId: propAppId }: LenderCasePanelPro
         <Stack direction="row" justifyContent="space-between" alignItems="center" mb={2}>
           <Box>
             <Typography variant="h6" component="h2" fontWeight="bold">
-              Lender Attempts
+              Banking Partner Attempts
             </Typography>
             <Typography variant="body2" color="text.secondary">
-              Sequential and parallel lender submissions, frozen package manifests, and status roll-up.
+              Sequential and parallel banking partner submissions, frozen package manifests, and status roll-up.
             </Typography>
           </Box>
           <Can action="lender_case.submit">
@@ -316,7 +316,7 @@ export function LenderCasePanel({ applicationId: propAppId }: LenderCasePanelPro
               disabled={!applicationId}
               onClick={() => setCreateDialogOpen(true)}
             >
-              + New Lender Attempt
+              + New Banking Partner Attempt
             </Button>
           </Can>
         </Stack>
@@ -339,7 +339,7 @@ export function LenderCasePanel({ applicationId: propAppId }: LenderCasePanelPro
               No Application Selected
             </Typography>
             <Typography color="text.secondary" mb={2}>
-              Choose the application whose lender attempts you want to see:
+              Choose the application whose banking partner attempts you want to see:
             </Typography>
             <Stack direction="row" spacing={2} justifyContent="center" maxWidth={400} mx="auto">
               <ApplicationSelect
@@ -368,7 +368,7 @@ export function LenderCasePanel({ applicationId: propAppId }: LenderCasePanelPro
         ) : cases.length === 0 ? (
           <Paper variant="outlined" sx={{ p: 4, textAlign: 'center', bgcolor: 'grey.50' }}>
             <Typography color="text.secondary">
-              No lender attempts recorded yet for this application. Click "+ New Lender Attempt" to start.
+              No banking partner attempts recorded yet for this application. Click "+ New Banking Partner Attempt" to start.
             </Typography>
           </Paper>
         ) : (
@@ -384,7 +384,7 @@ export function LenderCasePanel({ applicationId: propAppId }: LenderCasePanelPro
               },
               {
                 id: 'lender',
-                header: 'Lender',
+                header: 'Banking partner',
                 render: (c) => <LenderName id={c.lenderId} typographyProps={{ fontWeight: 500 }} />,
               },
               {
@@ -542,7 +542,7 @@ export function LenderCasePanel({ applicationId: propAppId }: LenderCasePanelPro
 
         {/* Create Lender Attempt Dialog */}
         <Dialog open={createDialogOpen} onClose={() => setCreateDialogOpen(false)} maxWidth="sm" fullWidth>
-          <DialogTitle>New Lender Attempt</DialogTitle>
+          <DialogTitle>New Banking Partner Attempt</DialogTitle>
           <DialogContent dividers>
             {errorMessage && (
               <Alert severity="error" sx={{ mb: 2 }} onClose={() => setErrorMessage(null)}>
@@ -573,7 +573,7 @@ export function LenderCasePanel({ applicationId: propAppId }: LenderCasePanelPro
 
         {/* Submit to Lender Dialog */}
         <Dialog open={submitDialogOpen} onClose={() => setSubmitDialogOpen(false)} maxWidth="sm" fullWidth>
-          <DialogTitle>Submit Package to Lender</DialogTitle>
+          <DialogTitle>Submit Package to Banking partner</DialogTitle>
           <DialogContent>
             <Stack spacing={2} sx={{ mt: 1 }}>
               <FormControl fullWidth>
@@ -583,14 +583,14 @@ export function LenderCasePanel({ applicationId: propAppId }: LenderCasePanelPro
                   label="Submission Channel"
                   onChange={(e) => setSubmitChannel(e.target.value as SubmissionChannel)}
                 >
-                  <MenuItem value="PORTAL">Lender Partner Portal</MenuItem>
+                  <MenuItem value="PORTAL">Banking partner's portal</MenuItem>
                   <MenuItem value="EMAIL">Encrypted Email Delivery</MenuItem>
-                  <MenuItem value="API">Direct Lender API</MenuItem>
+                  <MenuItem value="API">Direct Banking partner API</MenuItem>
                   <MenuItem value="PHYSICAL">Physical Branch Docket</MenuItem>
                 </Select>
               </FormControl>
               <TextField
-                label="Lender Reference / Application Number"
+                label="Banking Partner Reference / Application Number"
                 value={submitReference}
                 onChange={(e) => setSubmitReference(e.target.value)}
                 placeholder="e.g. HDFC-APP-2026-9901"
@@ -675,7 +675,7 @@ export function LenderCasePanel({ applicationId: propAppId }: LenderCasePanelPro
 
         {/* Record Query Dialog */}
         <Dialog open={queryDialogOpen} onClose={() => setQueryDialogOpen(false)} maxWidth="sm" fullWidth>
-          <DialogTitle>Raise Lender Query</DialogTitle>
+          <DialogTitle>Raise Banking Partner Query</DialogTitle>
           <DialogContent>
             <Stack spacing={2} sx={{ mt: 1 }}>
               <TextField
@@ -709,7 +709,7 @@ export function LenderCasePanel({ applicationId: propAppId }: LenderCasePanelPro
           maxWidth="sm"
           fullWidth
         >
-          <DialogTitle>Respond to Lender Query</DialogTitle>
+          <DialogTitle>Respond to Banking Partner Query</DialogTitle>
           <DialogContent>
             <Stack spacing={2} sx={{ mt: 1 }}>
               {openQueriesQuery.isLoading ? (
@@ -717,7 +717,7 @@ export function LenderCasePanel({ applicationId: propAppId }: LenderCasePanelPro
               ) : openQuery ? (
                 <Paper variant="outlined" sx={{ p: 2, bgcolor: 'grey.50' }}>
                   <Typography variant="caption" color="text.secondary">
-                    The lender asks ({openQueriesQuery.data?.filter((q) => !q.respondedAt).length ?? 0} open)
+                    The banking partner asks ({openQueriesQuery.data?.filter((q) => !q.respondedAt).length ?? 0} open)
                   </Typography>
                   <Typography variant="body2" sx={{ mt: 0.5, whiteSpace: 'pre-wrap' }}>
                     {openQuery.text}
@@ -736,7 +736,7 @@ export function LenderCasePanel({ applicationId: propAppId }: LenderCasePanelPro
                   )}
                 </Paper>
               ) : (
-                <Alert severity="info">There is no open lender query on this case.</Alert>
+                <Alert severity="info">There is no open banking partner query on this case.</Alert>
               )}
               <TextField
                 label="Response Details"

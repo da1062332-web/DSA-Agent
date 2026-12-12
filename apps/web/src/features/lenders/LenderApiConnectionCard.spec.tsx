@@ -66,8 +66,8 @@ const view = (over: Partial<ConnectionCardViewProps> = {}) =>
   ).replace(/<!-- -->/g, '');
 const has = (html: string, testId: string) => html.includes(`data-testid="${testId}"`);
 
-describe('P4-11 lender API connection card', () => {
-  it("TEST-LAC-WEB-040 a connection shows its state, provider, environment, address, what the lender's words mean, and the webhook address in full", () => {
+describe('P4-11 banking partner API connection card', () => {
+  it("TEST-LAC-WEB-040 a connection shows its state, provider, environment, address, what the banking partner's words mean, and the webhook address in full", () => {
     const html = view();
     for (const id of [
       'lenderApi.card',
@@ -82,7 +82,7 @@ describe('P4-11 lender API connection card', () => {
       expect(has(html, id), id).toBe(true);
     }
     expect(html).toContain('Active');
-    expect(html).toContain('Lender REST API');
+    expect(html).toContain('Banking partner REST API');
     expect(html).toContain('Sandbox');
     expect(html).toContain('https://api.lender-x.example.test');
     expect(html).toContain(
@@ -145,23 +145,23 @@ describe('P4-11 lender API connection card', () => {
     const ok = view({
       testResult: {
         healthy: true,
-        message: 'The lender API answers.',
+        message: 'The banking partner API answers.',
         latencyMs: 31,
         checkedAt: '2026-12-01T10:06:00Z',
       },
     });
     expect(has(ok, 'lenderApi.test-result')).toBe(true);
-    expect(ok).toContain('The lender API answers (31 ms).');
+    expect(ok).toContain('The banking partner API answers (31 ms).');
     const down = view({
       testResult: {
         healthy: false,
-        message: 'The lender API answered HTTP 503.',
+        message: 'The banking partner API answered HTTP 503.',
         latencyMs: 5,
         checkedAt: '2026-12-01T10:06:00Z',
       },
     });
     expect(down).toContain('did not pass the test');
-    const err = view({ testError: 'The lender API connector is not available.' });
+    const err = view({ testError: 'The banking partner API connector is not available.' });
     expect(has(err, 'lenderApi.test-error')).toBe(true);
     expect(has(view(), 'lenderApi.test-result')).toBe(false);
   });
@@ -187,7 +187,7 @@ describe('P4-11 lender API connection card', () => {
   });
 });
 
-describe('P4-11 lender API connection calls', () => {
+describe('P4-11 banking partner API connection calls', () => {
   const fetchMock = vi.fn();
   beforeEach(() => {
     fetchMock.mockReset();
@@ -203,7 +203,7 @@ describe('P4-11 lender API connection calls', () => {
     json(404, {
       error: {
         code: 'NOT_FOUND',
-        message: 'This lender has no API connection.',
+        message: 'This banking partner has no API connection.',
         httpStatus: 404,
         correlationId: 'c',
         details: [],
@@ -211,7 +211,7 @@ describe('P4-11 lender API connection calls', () => {
       },
     });
 
-  it('TEST-LAC-WEB-046 a lender with no connection reads as none (404 is not an error); any other failure is thrown for the card to show with a Retry', async () => {
+  it('TEST-LAC-WEB-046 a banking partner with no connection reads as none (404 is not an error); any other failure is thrown for the card to show with a Retry', async () => {
     fetchMock.mockResolvedValueOnce(notFound());
     expect(await loadLenderApiConnection('lnd 1/x')).toEqual({ resource: null });
     expect(String(fetchMock.mock.calls[0]![0])).toBe('http://api.test/v1/lenders/lnd%201%2Fx/api-connection');

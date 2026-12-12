@@ -87,7 +87,7 @@ export function ComplaintDetailPage() {
               <strong>Due:</strong> {c.dueAt ? formatDate(c.dueAt) : 'Not set'}
             </Typography>
             <Typography variant="body2">
-              <strong>Lender referral:</strong>{' '}
+              <strong>Banking partner referral:</strong>{' '}
               {c.lenderReferral.lenderId ? (
                 <>
                   <LenderName id={String(c.lenderReferral.lenderId)} typographyProps={{ fontWeight: 500 }} />{' '}
@@ -221,11 +221,11 @@ function ReferCard({ complaint }: { complaint: Complaint }) {
     <Card sx={{ mb: 3 }}>
       <CardContent>
         <Typography variant="h6" gutterBottom>
-          Refer to lender
+          Refer to banking partner
         </Typography>
         <ErrorAlert error={refer.error ?? clear.error} />
         <FieldGrid minColumnWidth={260} spanNonFields>
-          <TextField select label="Lender" value={lenderId} onChange={(e) => setLenderId(e.target.value)}>
+          <TextField select label="Banking partner" value={lenderId} onChange={(e) => setLenderId(e.target.value)}>
             {(lenders.data ?? []).map((l) => (
               <MenuItem key={l.id} value={l.id}>
                 {l.name}
@@ -233,7 +233,7 @@ function ReferCard({ complaint }: { complaint: Complaint }) {
             ))}
           </TextField>
           <TextField
-            label="Lender's reference"
+            label="Banking partner's reference"
             value={reference}
             onChange={(e) => setReference(e.target.value)}
             error={reference !== '' && !isValidReference(reference)}

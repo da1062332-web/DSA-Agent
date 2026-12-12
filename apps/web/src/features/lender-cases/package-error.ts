@@ -24,7 +24,7 @@ export function packageErrorText(err: PackageError): string {
   const base = err.message || 'Failed to build package.';
 
   if (err.code === 'CONSENT_REQUIRED') {
-    return `${base} Record it on the customer's Consents tab: choose "Share with lender" and name this lender.`;
+    return `${base} Record it on the customer's Consents tab: choose "Share with banking partner" and name this banking partner.`;
   }
 
   if (err.code === 'COMPLETENESS_FAILED') {

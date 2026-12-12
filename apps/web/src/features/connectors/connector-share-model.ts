@@ -34,5 +34,5 @@ export function sharePayload(text: string): { splitShareRate: number | null } {
 export function shareSummary(rate: number | null | undefined): string {
   if (rate === null || rate === undefined) return 'Standard share (70%). The DSA keeps 30%.';
   const keeps = Math.round((1 - rate) * 1_000_000) / 10_000;
-  return `Earns ${fractionToPercent(rate)}% of the lender commission. The DSA keeps ${keeps}%.`;
+  return `Earns ${fractionToPercent(rate)}% of the banking partner commission. The DSA keeps ${keeps}%.`;
 }

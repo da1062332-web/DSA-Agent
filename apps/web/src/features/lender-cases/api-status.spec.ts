@@ -14,18 +14,18 @@ const can =
     codes.includes(code);
 
 describe('P4-11 the case badge', () => {
-  it("TEST-LAC-WEB-020 a connected case whose status the lender set says it is live; one set by hand says the lender's updates will replace it", () => {
+  it("TEST-LAC-WEB-020 a connected case whose status the banking partner set says it is live; one set by hand says the banking partner's updates will replace it", () => {
     expect(apiBadge(status())).toMatchObject({
-      label: "Live from the lender's API",
+      label: "Live from the banking partner's API",
       tone: 'success',
       failed: false,
     });
     expect(apiBadge(status({ statusSource: 'MANUAL' }))).toMatchObject({
-      label: 'Lender API connected',
+      label: 'Banking partner API connected',
       tone: 'info',
       failed: false,
     });
-    expect(apiBadge(status({ statusSource: null }))!.label).toBe('Lender API connected');
+    expect(apiBadge(status({ statusSource: null }))!.label).toBe('Banking partner API connected');
     expect(apiBadge(status({ statusSource: 'LENDER_FILE' }))!.explanation).toMatch(/by hand or from a sheet/);
   });
 
@@ -38,11 +38,11 @@ describe('P4-11 the case badge', () => {
     }
   });
 
-  it("TEST-LAC-WEB-022 a case the lender's API has nothing to do with shows no badge; one whose connection was switched off says it will not change on its own", () => {
+  it("TEST-LAC-WEB-022 a case the banking partner's API has nothing to do with shows no badge; one whose connection was switched off says it will not change on its own", () => {
     expect(apiBadge(status({ connected: false, statusSource: 'MANUAL' }))).toBeNull();
     expect(apiBadge(status({ connected: false, statusSource: null }))).toBeNull();
     expect(apiBadge(status({ connected: false }))).toMatchObject({
-      label: 'Lender API switched off',
+      label: 'Banking partner API switched off',
       tone: 'default',
     });
     expect(apiBadge(status({ connected: false }))!.explanation).toMatch(/will not change on its own/);
@@ -59,7 +59,7 @@ describe('P4-11 the case badge', () => {
     );
   });
 
-  it('TEST-LAC-WEB-024 push again is offered only for a case submitted by the API channel, still SUBMITTED, not yet taken by the lender, with a connection, to someone who may submit', () => {
+  it('TEST-LAC-WEB-024 push again is offered only for a case submitted by the API channel, still SUBMITTED, not yet taken by the banking partner, with a connection, to someone who may submit', () => {
     const c = { status: 'SUBMITTED' as const, submissionChannel: 'API' as const, lenderReference: null };
     expect(canPushAgain(c, true, can('lender_case.submit'))).toBe(true);
     expect(canPushAgain(c, false, can('lender_case.submit'))).toBe(false);

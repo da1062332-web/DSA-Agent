@@ -381,13 +381,13 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
             Sanctions and Disbursements
           </Typography>
           <Typography color="text.secondary" mb={3}>
-            Please select a lender case or enter a Lender Case ID to manage sanctions and disbursements:
+            Please select a banking partner case or enter a Banking Partner Case ID to manage sanctions and disbursements:
           </Typography>
           <Stack direction="row" spacing={2} justifyContent="center" maxWidth={400} mx="auto">
             <TextField
               size="small"
               fullWidth
-              placeholder="Enter Lender Case ID (e.g. lcs_demo_001)"
+              placeholder="Enter Banking Partner Case ID (e.g. lcs_demo_001)"
               value={inputCaseId}
               onChange={(e) => setInputCaseId(e.target.value)}
             />
@@ -417,7 +417,7 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
         title="Sanctions & Disbursements"
         subtitle={
           <Box component="span">
-            Lender Case:{' '}
+            Banking Partner Case:{' '}
             <Typography
               component={RouterLink}
               to={`/lender-cases/${lenderCaseId}`}
@@ -443,7 +443,7 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
           <Box display="flex" justifyContent="space-between" alignItems="center" mb={2}>
             <Box>
               <Typography variant="h6" fontWeight="bold">
-                Lender Sanction Details
+                Banking Partner Sanction Details
               </Typography>
               {activeSanction && (
                 <Typography variant="body2" color="text.secondary">
@@ -617,7 +617,7 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
             </>
           ) : (
             <Typography variant="body2" color="text.secondary">
-              No sanction has been recorded yet for this lender case.
+              No sanction has been recorded yet for this banking partner case.
             </Typography>
           )}
         </CardContent>
@@ -837,7 +837,7 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
 
       {/* Record/Revise Sanction Dialog */}
       <Dialog open={sanctionDialogOpen} onClose={() => setSanctionDialogOpen(false)} maxWidth="sm" fullWidth>
-        <DialogTitle>{activeSanction ? 'Revise Sanction Terms' : 'Record Lender Sanction'}</DialogTitle>
+        <DialogTitle>{activeSanction ? 'Revise Sanction Terms' : 'Record Banking Partner Sanction'}</DialogTitle>
         <DialogContent dividers>
           {error && (
             <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError(null)}>
@@ -1006,7 +1006,7 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
             </Alert>
           )}
           <Typography variant="body2" color="text.secondary" mb={2}>
-            Cancelling this sanction will transition the lender case to <strong>SANCTION_CANCELLED</strong>.
+            Cancelling this sanction will transition the banking partner case to <strong>SANCTION_CANCELLED</strong>.
             This action cannot be reversed.
           </Typography>
           <TextField
@@ -1015,7 +1015,7 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
             required
             multiline
             rows={3}
-            placeholder="e.g. Borrower selected competing lender with lower interest rate"
+            placeholder="e.g. Borrower selected competing banking partner with lower interest rate"
             value={cancelReason}
             onChange={(e) => {
               setCancelReason(e.target.value);

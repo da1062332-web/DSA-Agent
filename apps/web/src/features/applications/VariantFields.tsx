@@ -56,17 +56,17 @@ export function VariantFields({
       {value.productVariant === 'BALANCE_TRANSFER' && (
         <>
           <Typography variant="body2" color="text.secondary">
-            The loan being moved here. Its EMI stops counting as an obligation when lenders are matched.
+            The loan being moved here. Its EMI stops counting as an obligation when banking partners are matched.
           </Typography>
           <TextField
             size="small"
-            label="Current lender"
+            label="Current banking partner"
             required
             value={value.existingLenderName}
             disabled={disabled}
             onChange={(e) => set({ existingLenderName: e.target.value })}
             error={!!err('existingLenderName')}
-            helperText={err('existingLenderName') ?? 'Lender name only. No loan account number.'}
+            helperText={err('existingLenderName') ?? 'Banking partner name only. No loan account number.'}
             inputProps={{ 'data-testid': 'applications.variant.lender' }}
           />
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>

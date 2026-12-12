@@ -495,7 +495,7 @@ export function CustomerConsents({ inline = false }: { inline?: boolean } = {}):
 
             {purpose === 'SHARE_WITH_LENDER' && (
               <LenderSelect
-                label="Target Lender *"
+                label="Target Banking partner *"
                 value={purposeTarget || null}
                 onChange={(val) => {
                   setPurposeTarget(val ?? '');
@@ -507,8 +507,8 @@ export function CustomerConsents({ inline = false }: { inline?: boolean } = {}):
                 error={Boolean(actionError && !purposeTarget.trim())}
                 helperText={
                   actionError && !purposeTarget.trim()
-                    ? 'Target lender is required'
-                    : 'Lender organization with whom consent is granted'
+                    ? 'Target banking partner is required'
+                    : 'Banking partner organization with whom consent is granted'
                 }
                 data-testid="consent.purposeTarget"
               />

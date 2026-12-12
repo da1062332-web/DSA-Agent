@@ -322,7 +322,7 @@ export function AutomationListPage() {
                   <MenuItem value="LEAD">Lead</MenuItem>
                   <MenuItem value="CUSTOMER">Customer</MenuItem>
                   <MenuItem value="LOAN_APPLICATION">Loan Application</MenuItem>
-                  <MenuItem value="LENDER_CASE">Lender Case</MenuItem>
+                  <MenuItem value="LENDER_CASE">Banking Partner Case</MenuItem>
                   <MenuItem value="TASK">Task</MenuItem>
                   <MenuItem value="VERIFICATION">Verification</MenuItem>
                   <MenuItem value="SYSTEM">System</MenuItem>

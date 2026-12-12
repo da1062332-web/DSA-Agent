@@ -53,7 +53,7 @@ export function registerLenderPackProfileRoutes(router: Router, deps: ApiDeps): 
       'lender_case.submit',
     ]);
     const profile = await deps.txRunner.withTenantTx(ctx, (tx) => loadPackProfile(tx, req.params.id));
-    if (!profile) throw AppError.of('NOT_FOUND', 'Lender not found.');
+    if (!profile) throw AppError.of('NOT_FOUND', 'Banking partner not found.');
     sendResource(res, 200, profile);
   });
 
@@ -66,7 +66,7 @@ export function registerLenderPackProfileRoutes(router: Router, deps: ApiDeps): 
     const profile = await deps.txRunner.withTenantTx(ctx, async (tx) => {
       // Locking the lender row serialises the first save, so two "If-Match: 0" saves cannot both insert.
       const before = await loadPackProfile(tx, req.params.id, true);
-      if (!before) throw AppError.of('NOT_FOUND', 'Lender not found.');
+      if (!before) throw AppError.of('NOT_FOUND', 'Banking partner not found.');
       if (before.version !== version) {
         throw AppError.of(
           'VERSION_CONFLICT',

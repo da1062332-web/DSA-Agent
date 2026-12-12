@@ -44,10 +44,10 @@ const view = (over: Partial<ApiBadgeViewProps> = {}) =>
 const has = (html: string, testId: string) => html.includes(`data-testid="${testId}"`);
 
 describe('P4-11 the case badge on screen', () => {
-  it("TEST-LAC-WEB-060 a case fed by its lender's API shows the live badge, what that means and when it last synced", () => {
+  it("TEST-LAC-WEB-060 a case fed by its banking partner's API shows the live badge, what that means and when it last synced", () => {
     const html = view();
     expect(has(html, 'lender-case.api-badge')).toBe(true);
-    expect(html).toContain('Live from the lender&#x27;s API');
+    expect(html).toContain('Live from the banking partner&#x27;s API');
     expect(has(html, 'lender-case.api-text')).toBe(true);
     expect(has(html, 'lender-case.api-last-sync')).toBe(true);
     expect(html).toContain('Last synced');
@@ -55,7 +55,7 @@ describe('P4-11 the case badge on screen', () => {
     expect(has(html, 'lender-case.api-push')).toBe(false);
   });
 
-  it("TEST-LAC-WEB-061 a case the lender's API has nothing to do with shows nothing at all, and so does a read that is still loading", () => {
+  it("TEST-LAC-WEB-061 a case the banking partner's API has nothing to do with shows nothing at all, and so does a read that is still loading", () => {
     expect(view({ status: status({ connected: false, statusSource: 'MANUAL' }) })).toBe('');
     expect(view({ state: 'LOADING', status: null })).toBe('');
     expect(view({ status: null })).toBe('');
@@ -65,7 +65,7 @@ describe('P4-11 the case badge on screen', () => {
     const html = view({ status: status({ lastSyncOutcome: 'FAILED' }) });
     expect(html).toContain('(failed)');
     expect(html).toContain('failed');
-    expect(html).toContain('Live from the lender&#x27;s API');
+    expect(html).toContain('Live from the banking partner&#x27;s API');
   });
 
   it('TEST-LAC-WEB-063 push again is a button only when it is allowed; while it runs it says so, once booked it says so and cannot be pressed again', () => {
@@ -80,8 +80,8 @@ describe('P4-11 the case badge on screen', () => {
     const booked = view({ mayPush: true, pushed: true });
     expect(booked).toContain('Push booked');
     expect(has(booked, 'lender-case.api-pushed')).toBe(true);
-    expect(view({ mayPush: true, pushError: 'The lender has no active API connection here.' })).toContain(
-      'The lender has no active API connection here.',
+    expect(view({ mayPush: true, pushError: 'The banking partner has no active API connection here.' })).toContain(
+      'The banking partner has no active API connection here.',
     );
     expect(has(view({ mayPush: true, pushError: 'x' }), 'lender-case.api-push-error')).toBe(true);
   });

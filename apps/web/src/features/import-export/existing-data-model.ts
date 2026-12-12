@@ -15,7 +15,7 @@ export const EXISTING_DATA_TARGETS: { target: MigrationImportTarget; label: stri
   },
   {
     target: 'LENDER_CASE',
-    label: '3. Lender cases',
+    label: '3. Banking partner cases',
     hint: 'Cases on the applications above, in the status they are in today.',
   },
   {

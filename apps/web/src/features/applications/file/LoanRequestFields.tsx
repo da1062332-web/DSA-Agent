@@ -153,7 +153,7 @@ export function ProductPicker({
           Product
         </Typography>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-          The lender product this file is for. Its document list is made from it when you press Save & next.
+          The banking partner product this file is for. Its document list is made from it when you press Save & next.
         </Typography>
         <Stack direction={{ xs: 'column', md: 'row' }} spacing={2}>
           <TextField

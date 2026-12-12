@@ -24,7 +24,7 @@ export const FIELD_LABELS: Record<StatementTargetField, string> = {
   commissionAmount: 'Commission paid',
   taxDeducted: 'Tax deducted (TDS)',
   paidOn: 'Payment date',
-  rawRowRef: "Lender's own row reference",
+  rawRowRef: "Banking partner's own row reference",
 };
 
 export const emptyFieldMap = (): FieldMap =>

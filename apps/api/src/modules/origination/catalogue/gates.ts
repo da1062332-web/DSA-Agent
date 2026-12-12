@@ -20,9 +20,9 @@ export async function assertLenderOpenForCases(tx: Tx, input: LenderGateInput): 
     status: string;
   }>`select status from lender where id = ${input.lenderId}`.execute(tx);
   const status = lender.rows[0]?.status;
-  if (!status) throw AppError.of('NOT_FOUND', 'Lender not found.');
+  if (!status) throw AppError.of('NOT_FOUND', 'Banking partner not found.');
   if (status !== 'ACTIVE') {
-    throw AppError.of('LENDER_PAUSED', 'This lender is not accepting new cases.', [
+    throw AppError.of('LENDER_PAUSED', 'This banking partner is not accepting new cases.', [
       { field: 'lenderId', issue: 'LENDER_NOT_ACTIVE', meta: { status } },
     ]);
   }
@@ -37,7 +37,7 @@ export async function assertLenderOpenForCases(tx: Tx, input: LenderGateInput): 
   if (!emp.rows[0]) {
     throw AppError.of(
       'EMPANELMENT_INACTIVE',
-      'The DSA is not empanelled with this lender for this product on this date.',
+      'The DSA is not empanelled with this banking partner for this product on this date.',
       [
         {
           field: 'lenderId',

@@ -99,7 +99,7 @@ export function LenderCaseDetailPage(): React.ReactElement {
   if (caseQuery.error || !c) {
     return (
       <Container maxWidth={false} disableGutters>
-        <Alert severity="error">Failed to load lender case details.</Alert>
+        <Alert severity="error">Failed to load banking partner case details.</Alert>
       </Container>
     );
   }
@@ -132,7 +132,7 @@ export function LenderCaseDetailPage(): React.ReactElement {
     },
     {
       id: 'due',
-      header: 'Lender due',
+      header: 'Banking partner due',
       render: (q) => (q.lenderDueDate ? new Date(q.lenderDueDate).toLocaleDateString() : <NotSet />),
     },
     {
@@ -200,7 +200,7 @@ export function LenderCaseDetailPage(): React.ReactElement {
   return (
     <Container maxWidth={false} disableGutters>
       <PageHeader
-        title={`Lender attempt #${c.attemptNo}`}
+        title={`Banking partner attempt #${c.attemptNo}`}
         badge={<Chip label={readable(c.status)} color="primary" />}
         actions={
           <Stack direction="row" spacing={1}>
@@ -220,7 +220,7 @@ export function LenderCaseDetailPage(): React.ReactElement {
         }
         subtitle={
           <Typography variant="body2" color="text.secondary" component="span">
-            Lender: <LenderName id={c.lenderId} /> · Application:{' '}
+            Banking partner: <LenderName id={c.lenderId} /> · Application:{' '}
             <ApplicationName id={c.applicationId} linkToApp />
           </Typography>
         }
@@ -242,13 +242,13 @@ export function LenderCaseDetailPage(): React.ReactElement {
             <Grid item xs={12} md={6}>
               <AppCard title="Placement" divider>
                 <Stack spacing={1}>
-                  <Field label="Lender">
+                  <Field label="Banking partner">
                     <LenderName id={c.lenderId} typographyProps={{ fontWeight: 500 }} />
                   </Field>
                   <Field label="Channel">
                     {c.submissionChannel ? readable(c.submissionChannel) : <NotSet />}
                   </Field>
-                  <Field label="Lender reference">{c.lenderReference || <NotSet />}</Field>
+                  <Field label="Banking partner reference">{c.lenderReference || <NotSet />}</Field>
                   <Field label="Submitted">{dateTime(c.submittedAt)}</Field>
                   {c.declineReasonCode && (
                     <Field label="Decline reason">{readable(c.declineReasonCode)}</Field>
@@ -367,8 +367,8 @@ export function LenderCaseDetailPage(): React.ReactElement {
           isError={!!queriesQuery.error}
           error={queriesQuery.error}
           onRetry={() => queriesQuery.refetch()}
-          emptyTitle="No queries from the lender"
-          emptyDescription="Queries the lender raises on this attempt appear here, with the answer once it is sent."
+          emptyTitle="No queries from the banking partner"
+          emptyDescription="Queries the banking partner raises on this attempt appear here, with the answer once it is sent."
           columns={queryColumns}
         />
       )}

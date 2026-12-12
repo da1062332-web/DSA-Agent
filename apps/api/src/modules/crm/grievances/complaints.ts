@@ -49,11 +49,11 @@ async function requireKnownLender(deps: ApiDeps, tx: Tx, lenderId: string): Prom
   if (!deps.lenderPort) {
     throw AppError.of(
       'DEPENDENCY_UNAVAILABLE',
-      'The lender check is not available, so the referral cannot be saved.',
+      'The banking partner check is not available, so the referral cannot be saved.',
     );
   }
   if (!(await deps.lenderPort.exists(tx, lenderId))) {
-    throw AppError.of('VALIDATION_ERROR', 'The referred lender was not found.', [
+    throw AppError.of('VALIDATION_ERROR', 'The referred banking partner was not found.', [
       { field: 'lenderReferral.lenderId', issue: 'NOT_FOUND' },
     ]);
   }

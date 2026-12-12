@@ -31,7 +31,7 @@ export const NOTICE_FIELDS = [
   { field: 'boardIntimatedAt', label: 'Board intimated' },
   { field: 'boardReportAt', label: 'Detailed report to the Board (72 h)' },
   { field: 'principalsNotifiedAt', label: 'Affected people told' },
-  { field: 'lendersNotifiedAt', label: 'Lenders told' },
+  { field: 'lendersNotifiedAt', label: 'Banking partners told' },
 ] as const;
 export type NoticeField = (typeof NOTICE_FIELDS)[number]['field'];
 

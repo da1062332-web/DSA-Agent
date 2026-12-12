@@ -37,7 +37,7 @@ const valid = (over: Partial<ConnectionDraft> = {}): ConnectionDraft => ({
   ...over,
 });
 
-describe('P4-11 lender API connection form', () => {
+describe('P4-11 banking partner API connection form', () => {
   it("TEST-LAC-WEB-001 a new connection starts switched off, in the sandbox, with the tenant's own credential reference and one empty status row", () => {
     const d = draftFrom(null, TENANT);
     expect(d).toMatchObject({
@@ -100,13 +100,13 @@ describe('P4-11 lender API connection form', () => {
           environment: 'PRODUCTION',
           credentialsRef: credentialsRefFor(TENANT, 'PRODUCTION'),
         },
-        /simulated lender/,
+        /simulated banking partner/,
       ],
       [{ credentialsRef: credentialsRefFor('ten_other', 'SANDBOX') }, /your own/],
       [{ credentialsRef: credentialsRefFor(TENANT, 'PRODUCTION') }, /your own/],
       [{ credentialsRef: `vault://tenants/${TENANT}/sandbox/bad name/credentials` }, /must end with/],
       [{ apiEndpoint: 'http://api.lender-x.example.test' }, /https/],
-      [{ apiEndpoint: '' }, /needs the lender API endpoint/],
+      [{ apiEndpoint: '' }, /needs the banking partner API endpoint/],
       [{ timeoutMs: '50' }, /timeout/],
       [{ pollIntervalMinutes: '2' }, /polling interval/],
       [{ rows: [{ word: 'Approved', status: '' }] }, /needs both/],
@@ -187,10 +187,10 @@ describe('P4-11 lender API connection form', () => {
     expect(canManage(can('integration.manage'))).toBe(true);
     expect(canManage(can('integration.read'))).toBe(false);
     expect(testSummary({ healthy: true, message: 'ok', latencyMs: 42 })).toBe(
-      'The lender API answers (42 ms).',
+      'The banking partner API answers (42 ms).',
     );
     expect(
-      testSummary({ healthy: false, message: 'The lender API answered HTTP 503.', latencyMs: 9 }),
-    ).toMatch(/did not pass the test: The lender API answered HTTP 503\./);
+      testSummary({ healthy: false, message: 'The banking partner API answered HTTP 503.', latencyMs: 9 }),
+    ).toMatch(/did not pass the test: The banking partner API answered HTTP 503\./);
   });
 });
