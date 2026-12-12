@@ -60,7 +60,7 @@ export interface CreateLenderInput {
 export interface UpdateLenderInput {
   name?: string;
   lenderType?: LenderType;
-  regulatorRef?: string;
+  regulatorRef?: string | null;
   status?: LenderStatus;
   statusReason?: string;
 }
