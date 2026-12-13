@@ -35,6 +35,7 @@ import type {
 import { DECLINE_REASON_CODES, LENDER_EMAIL_STATUSES } from '@dsa/contracts';
 import { errorText } from '../../api/client';
 import { hasPermission, useMe } from '../../api/useMe';
+import { readConfig } from '../../config';
 import { DataTable, PageHeader } from '../../ui';
 import {
   DECLINE_REASON_TEXT,
@@ -43,12 +44,72 @@ import {
   acceptLenderEmail,
   fetchInbox,
   fetchLenderEmails,
+  fetchServiceState,
   issueInboxSecret,
   rejectLenderEmail,
   setInboxActive,
 } from './api';
 
 type StateFilter = 'PENDING' | 'APPLIED' | 'REJECTED' | 'ALL';
+
+/** The full address the email service posts to: the API's base and the inbox's path. */
+function inboundAddress(path: string): string {
+  const config = readConfig();
+  const base = config.success ? config.data.VITE_API_BASE_URL.replace(/\/+$/, '') : '';
+  return `${base}${path}`;
+}
+
+const isThisComputer = (url: string) => /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])([:/]|$)/i.test(url);
+
+/** A value to hand to the email service: always readable, so it can be copied by hand when the clipboard is refused. */
+function CopyValue({ label, value, testId }: { label: string; value: string; testId: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <Stack direction="row" spacing={1} alignItems="center">
+      <Typography variant="body2" sx={{ wordBreak: 'break-all' }} data-testid={testId}>
+        {label}: <code>{value}</code>
+      </Typography>
+      <Button
+        size="small"
+        onClick={() => void navigator.clipboard.writeText(value).then(() => setCopied(true))}
+        data-testid={`${testId}.copy`}
+      >
+        {copied ? 'Copied' : 'Copy'}
+      </Button>
+    </Stack>
+  );
+}
+
+/** One line for everyone on the page: can a banking partner's email arrive, and when did the last one. */
+function ServiceStatus({ canManage }: { canManage: boolean }) {
+  const state = useQuery({ queryKey: ['lender-email', 'status'], queryFn: fetchServiceState });
+  if (state.isPending) return null;
+  if (state.isError)
+    return (
+      <Alert severity="error" sx={{ mb: 2 }}>
+        {errorText(state.error)}
+      </Alert>
+    );
+  const { configured, active, lastReceivedAt } = state.data;
+  const last = lastReceivedAt ? new Date(lastReceivedAt).toLocaleString() : null;
+  return (
+    <Alert
+      severity={!configured || !active ? 'warning' : last ? 'success' : 'info'}
+      sx={{ mb: 2 }}
+      data-testid="lenderEmails.serviceStatus"
+    >
+      {!configured
+        ? `Email service: not set up, so banking partner emails cannot arrive. ${
+            canManage ? 'Create the inbound address below.' : 'Ask your Owner to set it up.'
+          }`
+        : !active
+          ? 'Email service: off. Banking partner emails are refused.'
+          : last
+            ? `Email service: on. Last email received ${last}.`
+            : 'Email service: on, but no email has arrived yet.'}
+    </Alert>
+  );
+}
 
 function InboxPanel({ canManage }: { canManage: boolean }) {
   const qc = useQueryClient();
@@ -60,26 +121,27 @@ function InboxPanel({ canManage }: { canManage: boolean }) {
     onSuccess: (data) => {
       setIssued(data);
       setError(null);
-      void qc.invalidateQueries({ queryKey: ['lender-email', 'inbox'] });
+      void qc.invalidateQueries({ queryKey: ['lender-email'] });
     },
     onError: (e) => setError(errorText(e)),
   });
   const toggle = useMutation({
     mutationFn: (active: boolean) => setInboxActive(active, inbox.data?.version ?? 0),
-    onSuccess: () => void qc.invalidateQueries({ queryKey: ['lender-email', 'inbox'] }),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ['lender-email'] }),
     onError: (e) => setError(errorText(e)),
   });
   const data = inbox.data;
+  const address = data?.inboundPath ? inboundAddress(data.inboundPath) : null;
 
   return (
     <Paper variant="outlined" sx={{ p: 2, mb: 3 }} data-testid="lenderEmails.inbox">
       <Typography variant="subtitle1" fontWeight={700}>
         Inbound address
       </Typography>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
-        Set your email provider to post each banking partner email here (its inbound parse webhook), signed with the
-        secret: header X-Email-Timestamp and X-Email-Signature = v1=HMAC-SHA256(secret, timestamp +
-        &quot;.&quot; + body). Attachments are ignored.
+      <Typography variant="body2" color="text.secondary" component="ol" sx={{ mb: 1.5, pl: 2.5 }}>
+        <li>Create the inbound address and copy the address and the secret.</li>
+        <li>Put both into your email service (see the setup guide). Attachments are ignored.</li>
+        <li>Open each banking partner and set its &quot;Status from email&quot; rule.</li>
       </Typography>
       {inbox.isPending ? (
         <CircularProgress size={20} />
@@ -87,15 +149,15 @@ function InboxPanel({ canManage }: { canManage: boolean }) {
         <Alert severity="error">{errorText(inbox.error)}</Alert>
       ) : (
         <Stack spacing={1.5}>
-          {data?.configured ? (
+          {data?.configured && address ? (
             <>
-              <Typography
-                variant="body2"
-                sx={{ wordBreak: 'break-all' }}
-                data-testid="lenderEmails.inbox.path"
-              >
-                Path on the API host: <code>{data.inboundPath}</code>
-              </Typography>
+              <CopyValue label="Inbound address" value={address} testId="lenderEmails.inbox.path" />
+              {isThisComputer(address) && (
+                <Alert severity="warning" data-testid="lenderEmails.inbox.localWarning">
+                  This address is on this computer, so no email service can reach it. Create the address on
+                  the deployed website.
+                </Alert>
+              )}
               <Typography variant="body2">
                 Signing secret ends in: <code>{data.secretHint}</code>
               </Typography>
@@ -130,8 +192,12 @@ function InboxPanel({ canManage }: { canManage: boolean }) {
           )}
           {issued && (
             <Alert severity="warning" onClose={() => setIssued(null)} data-testid="lenderEmails.inbox.secret">
-              Copy this secret into your email provider now. It is not shown again:{' '}
-              <code>{issued.signingSecret}</code>
+              Copy this secret into your email service now. It is not shown again.
+              <CopyValue
+                label="Secret"
+                value={issued.signingSecret}
+                testId="lenderEmails.inbox.secretValue"
+              />
             </Alert>
           )}
           {error && <Alert severity="error">{error}</Alert>}
@@ -167,8 +233,8 @@ function AcceptDialog({ email, onClose }: { email: InboundLenderEmail; onClose: 
         </Typography>
         {!email.senderVerified && (
           <Alert severity="warning" sx={{ mb: 2 }} data-testid="lenderEmails.accept.unverified">
-            The sender of this email could not be verified. Check the status with the banking partner before applying
-            it.
+            The sender of this email could not be verified. Check the status with the banking partner before
+            applying it.
           </Alert>
         )}
         {accept.isError && (
@@ -269,6 +335,7 @@ export function LenderEmailsPage() {
         subtitle="Status emails from banking partners, read against each banking partner's email rule. Set the rules on each banking partner's page."
         dataTestId="lenderEmails.header"
       />
+      <ServiceStatus canManage={canManage} />
       {canSetUp && <InboxPanel canManage={canManage} />}
       <Stack direction="row" spacing={2} alignItems="center" sx={{ mb: 2 }}>
         <ToggleButtonGroup
@@ -296,7 +363,9 @@ export function LenderEmailsPage() {
         isLoading={list.isPending}
         isError={list.isError}
         error={list.isError ? errorText(list.error) : null}
-        emptyMessage={state === 'PENDING' ? 'Nothing is waiting for review.' : 'No banking partner emails here.'}
+        emptyMessage={
+          state === 'PENDING' ? 'Nothing is waiting for review.' : 'No banking partner emails here.'
+        }
         columns={[
           {
             id: 'received',

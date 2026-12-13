@@ -5,12 +5,16 @@ import type {
   LenderEmailInbox,
   LenderEmailInboxSecret,
   LenderEmailRule,
+  LenderEmailServiceState,
   LenderEmailStatus,
   PutLenderEmailRule,
 } from '@dsa/contracts';
 import { ApiError, apiFetch } from '../../api/client';
 
 export const fetchInbox = () => apiFetch<LenderEmailInbox>('/v1/lender-email/inbox');
+
+/** Whether emails can arrive (API-LEM-011): for the reviewers, who may not see the address. */
+export const fetchServiceState = () => apiFetch<LenderEmailServiceState>('/v1/lender-email/status');
 
 /** Creates the address, or rotates its secret (version required once it exists). The answer is the only time the secret is shown. */
 export const issueInboxSecret = (version: number | null) =>

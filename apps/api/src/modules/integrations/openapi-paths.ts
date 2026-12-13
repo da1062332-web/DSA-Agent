@@ -10,6 +10,7 @@ import {
   LenderEmailInboxSecretSchema,
   LenderEmailListQuerySchema,
   LenderEmailRuleSchema,
+  LenderEmailServiceStateSchema,
   PutLenderEmailInboxSchema,
   PutLenderEmailRuleSchema,
   RejectLenderEmailSchema,
@@ -313,5 +314,14 @@ export function registerPaths(registry: OpenAPIRegistry): void {
     tag,
     public: true,
     body: InboundLenderEmailPayloadSchema,
+  });
+  registerOperation(registry, {
+    method: 'get',
+    path: '/v1/lender-email/status',
+    operationId: 'API-LEM-011',
+    summary:
+      'Whether lender emails can arrive and when the last one did (lender_case.update_status, integration.read or integration.manage)',
+    tag,
+    response: LenderEmailServiceStateSchema,
   });
 }

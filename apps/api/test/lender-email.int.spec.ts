@@ -213,6 +213,22 @@ describe('TEST-LEM inbound lender email', () => {
     expect((await caseRow(caseId)).lock_version).toBe(before.lock_version);
   });
 
+  it('TEST-LEM-112 API-LEM-011: a reviewer sees whether emails can arrive and when the last one did, never the address or the secret', async () => {
+    const res = await request(env.appAs(env.A, ['lender_case.update_status'])).get('/v1/lender-email/status');
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    const last = await q(`select max(received_at) as at from app.inbound_lender_email where tenant_id = $1`, [
+      env.A.tenantId,
+    ]);
+    expect(res.body).toEqual({
+      configured: true,
+      active: true,
+      lastReceivedAt: new Date(last.rows[0].at).toISOString(),
+    });
+    expect(JSON.stringify(res.body)).not.toContain(S.path);
+    const refused = await request(env.appAs(env.A, ['lender.read'])).get('/v1/lender-email/status');
+    expect(refused.status).toBe(403);
+  });
+
   it('TEST-LEM-103 the same message twice changes nothing', async () => {
     const caseId = await seedCase('LX-1001');
     const body = {

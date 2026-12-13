@@ -12,6 +12,7 @@ import {
   RejectLenderEmailSchema,
   type InboundLenderEmail,
   type LenderEmailInboxSecret,
+  type LenderEmailServiceState,
   type LenderEmailStatus,
   type PermissionCode,
   type RequestContext,
@@ -72,6 +73,27 @@ export function registerLenderEmailRoutes(router: Router, deps: ApiDeps): void {
     });
     const body = toInbox(row);
     if (body.version !== null) res.set('ETag', `"${body.version}"`);
+    res.json(body);
+  });
+
+  // ---- API-LEM-011 whether emails can arrive, for the reviewers of the queue -----------------------------------------------------
+  router.get('/lender-email/status', async (req, res) => {
+    const ctx = requireCtx(req);
+    requireAny(ctx, 'lender_case.update_status', ...READ_SETUP);
+    const row = await deps.txRunner.withTenantTx(ctx, async (tx) => {
+      return (
+        await sql<Row>`
+          select (select active from lender_email_inbox limit 1) as active,
+                 (select max(received_at) from inbound_lender_email) as last_received_at`.execute(tx)
+      ).rows[0]!;
+    });
+    const body: LenderEmailServiceState = {
+      configured: row.active !== null,
+      active: row.active === true,
+      lastReceivedAt: row.last_received_at
+        ? new Date(row.last_received_at as string | Date).toISOString()
+        : null,
+    };
     res.json(body);
   });
 
