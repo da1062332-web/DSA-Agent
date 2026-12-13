@@ -93,7 +93,8 @@ function readSettings_() {
   var props = PropertiesService.getScriptProperties();
   var url = (props.getProperty('INBOUND_URL') || '').trim();
   var secret = (props.getProperty('SIGNING_SECRET') || '').trim();
-  if (!url || !secret) throw new Error('Set INBOUND_URL and SIGNING_SECRET in Project Settings > Script properties.');
+  if (!url || !secret)
+    throw new Error('Set INBOUND_URL and SIGNING_SECRET in Project Settings > Script properties.');
   if (url.indexOf('https://') !== 0) throw new Error('INBOUND_URL must start with https://');
   var senderDomains = (props.getProperty('SENDER_DOMAINS') || '')
     .toLowerCase()
@@ -170,8 +171,10 @@ function authenticationOf_(raw) {
       found[method] = result;
       return;
     }
-    var domain = /\sheader\.d=([A-Za-z0-9.-]+)/i.exec(part) || /\sheader\.i=[^\s;]*@([A-Za-z0-9.-]+)/i.exec(part);
-    if (domain && found.dkim.length < 20) found.dkim.push({ domain: domain[1].toLowerCase(), result: result });
+    var domain =
+      /\sheader\.d=([A-Za-z0-9.-]+)/i.exec(part) || /\sheader\.i=[^\s;]*@([A-Za-z0-9.-]+)/i.exec(part);
+    if (domain && found.dkim.length < 20)
+      found.dkim.push({ domain: domain[1].toLowerCase(), result: result });
   });
   return found;
 }

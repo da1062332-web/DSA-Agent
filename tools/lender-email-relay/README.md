@@ -20,10 +20,10 @@ The CRM keeps only the parsed fields and a masked extract, never the email itsel
    `gmail-relay.gs`.
 4. Open **Project Settings > Script properties** and add:
 
-   | Property | Value |
-   |---|---|
-   | `INBOUND_URL` | the address from step 1 |
-   | `SIGNING_SECRET` | the secret from step 1 |
+   | Property         | Value                                                                                           |
+   | ---------------- | ----------------------------------------------------------------------------------------------- |
+   | `INBOUND_URL`    | the address from step 1                                                                         |
+   | `SIGNING_SECRET` | the secret from step 1                                                                          |
    | `SENDER_DOMAINS` | recommended: the banking partners' domains, comma separated (other mail is not sent to the CRM) |
 
 5. In the editor choose the function **installTrigger** and click **Run**. Google asks you to allow access to this Gmail account and to
@@ -42,12 +42,12 @@ partner's real domain afterwards.
 
 Open the script's **Executions** page. Each run ends with `relay: sent N, refused N, failed N`.
 
-| You see | Meaning |
-|---|---|
-| `the CRM answered 401` | wrong secret or address, or the inbox is switched off |
-| `the CRM answered 0` | the CRM could not be reached; it is tried again |
-| `refused` above 0 | the CRM did not accept the message's shape; it is not tried again |
-| `sent 0` every time | no new mail, or its domain is not in `SENDER_DOMAINS` |
+| You see                | Meaning                                                           |
+| ---------------------- | ----------------------------------------------------------------- |
+| `the CRM answered 401` | wrong secret or address, or the inbox is switched off             |
+| `the CRM answered 0`   | the CRM could not be reached; it is tried again                   |
+| `refused` above 0      | the CRM did not accept the message's shape; it is not tried again |
+| `sent 0` every time    | no new mail, or its domain is not in `SENDER_DOMAINS`             |
 
 To stop: switch the inbox off in the CRM, or delete the trigger under **Triggers**. If the secret may have leaked, click
 **Rotate signing secret** and update `SIGNING_SECRET`.
