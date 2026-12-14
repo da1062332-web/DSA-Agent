@@ -1132,7 +1132,7 @@ export class LenderCaseService {
     // P4-11: a query that arrives from a lender's API is recorded by a service principal, so the follow-up task goes to the person it names
     // (the application's sales owner) and not to the service. Absent, the task is owned by the caller, as before.
     // F-05: a query read from a lender's email says so (statusSource EMAIL_PARSED); absent, the case's source is left as it was.
-    options?: { taskOwnerUserId?: string | null; statusSource?: StatusSource },
+    options?: { taskOwnerUserId?: string | null; statusSource?: StatusSource; lenderReference?: string },
   ): Promise<{ query: LenderQueryResource; case: LenderCaseResource }> {
     const tenantId = ctx.principal.tenantId;
     this.requirePermission(ctx, 'lender_case.update_status');
@@ -1199,6 +1199,7 @@ export class LenderCaseService {
       last_status_at: now,
       updated_by: ctx.principal.id,
       ...(options?.statusSource ? { status_source: options.statusSource } : {}),
+      ...(options?.lenderReference ? { lender_reference: options.lenderReference } : {}),
     });
 
     if (!updatedCase) {

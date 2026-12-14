@@ -502,6 +502,41 @@ describe('TEST-LEM inbound lender email', () => {
     expect(none.rows[0].n).toBe(0);
   });
 
+  it('TEST-LEM-114 accepting an email onto a case with no reference keeps the number, so the next email finds the case; a number is never moved or overwritten', async () => {
+    const ops = env.appAs(env.A, OPS);
+    const refOf = async (id: string) =>
+      (await q(`select lender_reference from app.lender_case where id = $1`, [id])).rows[0].lender_reference;
+    const arrive = async (messageId: string, subject: string) => {
+      await post({ messageId, from: 'credit@lenderx.example.com', subject, text: '' });
+      return emailRow(messageId);
+    };
+    const accept = (row: { id: string; lock_version: number }, caseId: string) =>
+      request(ops)
+        .post(`/v1/lender-emails/${row.id}/accept`)
+        .set('If-Match', `"${row.lock_version}"`)
+        .send({ caseId });
+
+    const caseId = await seedCase(null);
+    const first = await arrive('<m-8001a@x>', 'LX-8001 logged in');
+    expect(first).toMatchObject({ outcome: 'NO_CASE', matched_case_id: null });
+    expect((await accept(first, caseId)).status).toBe(200);
+    expect(await refOf(caseId)).toBe('LX-8001');
+    expect(await arrive('<m-8001b@x>', 'LX-8001 query raised')).toMatchObject({ matched_case_id: caseId });
+
+    // The same for a query, which takes its own path.
+    const queried = await seedCase(null);
+    expect((await accept(await arrive('<m-8002@x>', 'LX-8002 query raised'), queried)).status).toBe(200);
+    expect(await refOf(queried)).toBe('LX-8002');
+
+    // A case that has a number keeps it; a number another case already has is not given to a second one.
+    const numbered = await seedCase('LX-8003');
+    expect((await accept(await arrive('<m-8004@x>', 'LX-8004 logged in'), numbered)).status).toBe(200);
+    expect(await refOf(numbered)).toBe('LX-8003');
+    const other = await seedCase(null);
+    expect((await accept(await arrive('<m-8003@x>', 'LX-8003 logged in'), other)).status).toBe(200);
+    expect(await refOf(other)).toBeNull();
+  });
+
   it('TEST-LEM-107 a rule that is not automatic sends even a confident match to the queue', async () => {
     const caseId = await seedCase('LX-4004');
     const setup = env.appAs(env.A, SETUP);
