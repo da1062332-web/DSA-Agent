@@ -6,7 +6,13 @@ import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 import * as useMeModule from '../../api/useMe';
 import { ApiError } from './api';
-import { AddressesTab, IdentityTab, ProfileTab, saveErrorMessage } from './CustomerProfileTabs';
+import {
+  AddressesTab,
+  BankAccountTab,
+  IdentityTab,
+  ProfileTab,
+  saveErrorMessage,
+} from './CustomerProfileTabs';
 
 vi.mock('../../api/useMe', async () => {
   const actual = await vi.importActual<typeof useMeModule>('../../api/useMe');
@@ -105,6 +111,45 @@ describe('TEST-UI-CUST-P102 customer profile tabs', () => {
     );
     expect(profile).not.toContain('customer.profile.save');
     expect(profile).toContain('customer.profile.readonly-reason');
+    const bankReadOnly = render(<BankAccountTab customerId={ID} readOnly />, (c) =>
+      c.setQueryData(['customer-bank-account', ID], {
+        bankAccount: {
+          customerId: ID,
+          accountHolderName: 'Synthetic Customer',
+          bankName: 'HDFC Bank',
+          accountNumberMasked: '********1234',
+          hasAccountNumber: true,
+          ifscCode: 'HDFC0001234',
+          accountType: 'SAVINGS',
+          isComplete: true,
+          lockVersion: 1,
+          updatedAt: '2026-12-14T00:00:00.000Z',
+        },
+        etag: '"1"',
+      }),
+    );
+    expect(bankReadOnly).toContain('********1234');
+    expect(bankReadOnly).not.toContain('customer.bank.save');
+    expect(bankReadOnly).toContain('customer.bank.readonly-reason');
+    const bankMissing = render(<BankAccountTab customerId={ID} readOnly={false} />, (c) =>
+      c.setQueryData(['customer-bank-account', ID], {
+        bankAccount: {
+          customerId: ID,
+          accountHolderName: null,
+          bankName: null,
+          accountNumberMasked: null,
+          hasAccountNumber: false,
+          ifscCode: null,
+          accountType: null,
+          isComplete: false,
+          lockVersion: 0,
+          updatedAt: null,
+        },
+        etag: '"0"',
+      }),
+    );
+    expect(bankMissing).toContain('customer.bank-account.required-notice');
+    expect(bankMissing).toContain('customer.bank.save');
     const addresses = render(<AddressesTab customerId={ID} readOnly />, (c) =>
       c.setQueryData(
         ['customer-addresses', ID],

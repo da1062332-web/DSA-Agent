@@ -24,6 +24,7 @@ import {
   type AutoReviewCheck,
   type AutoReviewFacts,
 } from './auto-review-rules';
+import { primaryCustomerHasBankAccount } from './bank-account-guard';
 import { iso, updateVersioned, type Row } from './db';
 import { readApplicantInputs } from './eligibility-inputs';
 import { writeTransition } from './transitions';
@@ -98,6 +99,13 @@ export async function gatherFacts(tx: Tx, deps: ApiDeps, app: Row): Promise<Auto
        order by evaluated_at desc, id desc limit 1`.execute(tx)
   ).rows[0];
 
+  const hasBankAccount = await primaryCustomerHasBankAccount(
+    deps,
+    tx,
+    applicationId,
+    String(app.customer_id),
+  );
+
   return {
     status: String(app.status),
     onHold: Boolean(app.on_hold),
@@ -106,6 +114,7 @@ export async function gatherFacts(tx: Tx, deps: ApiDeps, app: Row): Promise<Auto
     tenureMonths: app.tenure_months == null ? null : Number(app.tenure_months),
     mandatoryItems: items.rows,
     borrowerIncome,
+    hasBankAccount,
     liveCollateral: collateral,
     latestMatch: match
       ? {

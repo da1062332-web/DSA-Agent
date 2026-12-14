@@ -23,6 +23,7 @@ export function createBorrowerFinancialsPort(): BorrowerFinancialsPort {
         select c.id, c.party_type,
                p.monthly_income, p.monthly_obligations, p.currency, p.employment_type, p.constitution, p.vintage_months,
                i.birth_year,
+               (b.customer_id is not null) as has_bank_account,
                (select a.pincode from customer_address a
                  where a.tenant_id = c.tenant_id and a.customer_id = c.id and a.removed_at is null
                  order by case a.address_type when 'CURRENT' then 1 when 'OFFICE' then 2 else 3 end
@@ -30,6 +31,7 @@ export function createBorrowerFinancialsPort(): BorrowerFinancialsPort {
           from customer c
           left join customer_profile p on p.tenant_id = c.tenant_id and p.customer_id = c.id
           left join customer_identity i on i.tenant_id = c.tenant_id and i.customer_id = c.id
+          left join customer_bank_account b on b.tenant_id = c.tenant_id and b.customer_id = c.id
          where c.id = any(${ids}::text[])`.execute(tx);
       return r.rows.map((row) => ({
         customerId: String(row.id),
@@ -41,6 +43,7 @@ export function createBorrowerFinancialsPort(): BorrowerFinancialsPort {
         vintageMonths: num(row.vintage_months),
         birthYear: num(row.birth_year),
         pincode: (row.pincode as string | null) ?? null,
+        hasBankAccount: Boolean(row.has_bank_account),
       }));
     },
   };

@@ -78,4 +78,11 @@ describe('TC-WF3-005 customer page: Edit Profile', () => {
     expect(html).not.toContain('customer.edit-profile');
     expect(html).not.toContain('customer.edit-name-branch');
   });
+
+  it('removes the Calls / call log panel from Customer Profile and keeps the Bank Account jump link', () => {
+    grant(['customer.read', 'customer.update', 'telephony.call', 'call_recording.read']);
+    const html = render();
+    expect(html).not.toContain('telephony.panel');
+    expect(html).toContain('customer.section.bank-account');
+  });
 });

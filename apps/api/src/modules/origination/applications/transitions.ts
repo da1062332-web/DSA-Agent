@@ -28,6 +28,7 @@ import { idempotencyKey, ifMatchVersion, requireCtx, sendResource } from '../../
 import type { ApiDeps } from '../../types';
 import { generateChecklist, isComplete } from './application-port';
 import { loadScopedForUpdate, toApplication } from './applications';
+import { assertPrimaryCustomerHasBankAccount } from './bank-account-guard';
 import { assertVersion, updateVersioned, type Row } from './db';
 import { ApplicationTransition, type ApplicationStatus } from './schemas';
 
@@ -88,6 +89,18 @@ export function registerTransitionRoutes(router: Router, deps: ApiDeps): void {
           }
 
           const changes: Record<string, unknown> = { status: rule.to };
+          if (
+            input.transitionCode === 'T-APP-01' ||
+            input.transitionCode === 'T-APP-02' ||
+            input.transitionCode === 'T-APP-04'
+          ) {
+            await assertPrimaryCustomerHasBankAccount(
+              deps,
+              tx,
+              String(current.id),
+              String(current.customer_id),
+            );
+          }
           if (input.transitionCode === 'T-APP-01') {
             changes.product_version_id = await checkProductVersion(
               deps,

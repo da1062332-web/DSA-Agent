@@ -4,6 +4,8 @@ import {
   CustomerAddress,
   CustomerAddressCreate,
   CustomerAddressUpdate,
+  CustomerBankAccount,
+  CustomerBankAccountUpsert,
   CustomerIdentity,
   CustomerIdentityUpsert,
   CustomerProfile,
@@ -55,6 +57,25 @@ export function registerPaths(registry: OpenAPIRegistry): void {
     tag,
     body: CustomerProfileUpsert,
     response: CustomerProfile,
+    ifMatch: true,
+  });
+  registerOperation(registry, {
+    method: 'get',
+    path: '/v1/customers/:id/bank-account',
+    operationId: 'CUST-GET-CUSTOMERS-BY-ID-BANK-ACCOUNT',
+    summary: 'Customer bank account details (account number returned masked; customer.read)',
+    tag,
+    response: CustomerBankAccount,
+  });
+  registerOperation(registry, {
+    method: 'put',
+    path: '/v1/customers/:id/bank-account',
+    operationId: 'CUST-PUT-CUSTOMERS-BY-ID-BANK-ACCOUNT',
+    summary:
+      'Save customer bank account details with encrypted account number (customer.update)',
+    tag,
+    body: CustomerBankAccountUpsert,
+    response: CustomerBankAccount,
     ifMatch: true,
   });
   registerOperation(registry, {

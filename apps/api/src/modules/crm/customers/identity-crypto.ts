@@ -14,7 +14,7 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto';
 import { blindIndexKeys, hkdfKey, secretFromEnv, tenantBlindIndex } from '../../../secrets';
 
-export type IdentityField = 'PAN' | 'DATE_OF_BIRTH';
+export type IdentityField = 'PAN' | 'DATE_OF_BIRTH' | 'BANK_ACCOUNT_NUMBER';
 
 /** The version a new record is written in. */
 const VERSION_V2 = 0x02;

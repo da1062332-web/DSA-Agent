@@ -100,6 +100,22 @@ describe('TEST-WEB-STAGE stage checklists', () => {
         'INDIVIDUAL',
       ),
     ).toEqual([]);
+    expect(
+      missingProfileFields(
+        {
+          constitution: null,
+          employmentType: 'SALARIED',
+          employerName: 'Acme Corp',
+          businessName: null,
+          vintageMonths: 12,
+          monthlyIncome: { amount: '50000.00', currency: 'INR' },
+          monthlyObligations: { amount: '0.00', currency: 'INR' },
+          hasBankAccount: false,
+        },
+        'INDIVIDUAL',
+        { requireBankAccount: true },
+      ),
+    ).toEqual(['Bank account details']);
   });
 
   it('TEST-WEB-STAGE-02 documents: the checklist exists and every mandatory document is accepted', () => {

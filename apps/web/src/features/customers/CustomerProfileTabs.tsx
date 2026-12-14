@@ -27,23 +27,28 @@ import {
 import {
   ADDRESS_OWNERSHIPS,
   ADDRESS_TYPES,
+  BANK_ACCOUNT_TYPES,
   CONSTITUTIONS,
   CustomerAddressCreate,
+  CustomerBankAccountUpsert,
   CustomerIdentityUpsert,
   CustomerProfileUpsert,
   EMPLOYMENT_TYPES,
   type CustomerAddressView,
+  type CustomerBankAccountView,
   type CustomerProfileView,
 } from '@dsa/contracts';
 import { hasPermission, useMe } from '../../api/useMe';
 import {
   ApiError,
   addCustomerAddress,
+  getCustomerBankAccount,
   getCustomerIdentity,
   getCustomerProfile,
   listCustomerAddresses,
   removeCustomerAddress,
   revealCustomerField,
+  saveCustomerBankAccount,
   saveCustomerIdentity,
   saveCustomerProfile,
   updateCustomerAddress,
@@ -77,8 +82,29 @@ const firstIssue = (result: {
     ? null
     : `${result.error!.issues[0]!.path.map(String).join('.')}: ${result.error!.issues[0]!.message}`;
 
-export function CustomerProfileTabs({ customerId, readOnly }: { customerId: string; readOnly: boolean }) {
-  const [tab, setTab] = useState(0);
+export function CustomerProfileTabs({
+  customerId,
+  readOnly,
+  activeTab,
+  onTabChange,
+}: {
+  customerId: string;
+  readOnly: boolean;
+  activeTab?: number;
+  onTabChange?: (tab: number) => void;
+}) {
+  const [internalTab, setInternalTab] = useState(0);
+  const tab = activeTab ?? internalTab;
+  const setTab = (next: number) => {
+    setInternalTab(next);
+    onTabChange?.(next);
+  };
+  const bankQ = useQuery({
+    queryKey: ['customer-bank-account', customerId],
+    queryFn: () => getCustomerBankAccount(customerId),
+  });
+  const bankMissing = bankQ.data ? !bankQ.data.bankAccount.isComplete : false;
+
   return (
     <Card sx={{ borderRadius: 2 }} data-testid="customer.profile-tabs">
       <Tabs
@@ -89,11 +115,29 @@ export function CustomerProfileTabs({ customerId, readOnly }: { customerId: stri
         <Tab label="Profile" data-testid="customer.tab.profile" />
         <Tab label="Identity" data-testid="customer.tab.identity" />
         <Tab label="Addresses" data-testid="customer.tab.addresses" />
+        <Tab
+          label={
+            <Stack direction="row" spacing={0.75} alignItems="center">
+              <span>Bank Account</span>
+              {bankMissing && (
+                <Chip size="small" label="Required" color="warning" variant="outlined" />
+              )}
+            </Stack>
+          }
+          data-testid="customer.tab.bank-account"
+        />
       </Tabs>
       <CardContent>
-        {tab === 0 && <ProfileTab customerId={customerId} readOnly={readOnly} />}
+        {tab === 0 && (
+          <ProfileTab
+            customerId={customerId}
+            readOnly={readOnly}
+            onOpenBankAccount={() => setTab(3)}
+          />
+        )}
         {tab === 1 && <IdentityTab customerId={customerId} readOnly={readOnly} />}
         {tab === 2 && <AddressesTab customerId={customerId} readOnly={readOnly} />}
+        {tab === 3 && <BankAccountTab customerId={customerId} readOnly={readOnly} />}
       </CardContent>
     </Card>
   );
@@ -101,7 +145,15 @@ export function CustomerProfileTabs({ customerId, readOnly }: { customerId: stri
 
 // ---- Profile --------------------------------------------------------------------------------------------------------------------
 
-export function ProfileTab({ customerId, readOnly }: { customerId: string; readOnly: boolean }) {
+export function ProfileTab({
+  customerId,
+  readOnly,
+  onOpenBankAccount,
+}: {
+  customerId: string;
+  readOnly: boolean;
+  onOpenBankAccount?: () => void;
+}) {
   const qc = useQueryClient();
   const q = useQuery({
     queryKey: ['customer-profile', customerId],
@@ -202,6 +254,26 @@ export function ProfileTab({ customerId, readOnly }: { customerId: string; readO
 
   return (
     <Stack spacing={2}>
+      {q.data?.profile.hasBankAccount === false && (
+        <Alert
+          severity="warning"
+          data-testid="customer.profile.bank-required"
+          action={
+            onOpenBankAccount ? (
+              <Button
+                color="inherit"
+                size="small"
+                onClick={onOpenBankAccount}
+                data-testid="customer.profile.go-bank-account"
+              >
+                Add Bank Account
+              </Button>
+            ) : undefined
+          }
+        >
+          Bank account details are required before this customer&apos;s loan application can proceed.
+        </Alert>
+      )}
       {message && <Alert severity={message.ok ? 'success' : 'error'}>{message.text}</Alert>}
       <Grid container spacing={2}>
         <Grid item xs={12} md={6}>
@@ -713,6 +785,196 @@ export function AddressesTab({ customerId, readOnly }: { customerId: string; rea
           </Button>
         </DialogActions>
       </Dialog>
+    </Stack>
+  );
+}
+
+// ---- Bank Account ---------------------------------------------------------------------------------------------------------------
+
+export function BankAccountTab({ customerId, readOnly }: { customerId: string; readOnly: boolean }) {
+  const qc = useQueryClient();
+  const q = useQuery({
+    queryKey: ['customer-bank-account', customerId],
+    queryFn: () => getCustomerBankAccount(customerId),
+  });
+  const [accountHolderName, setAccountHolderName] = useState('');
+  const [bankName, setBankName] = useState('');
+  const [accountNumber, setAccountNumber] = useState('');
+  const [ifscCode, setIfscCode] = useState('');
+  const [accountType, setAccountType] = useState<'SAVINGS' | 'CURRENT' | ''>('');
+  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+
+  useEffect(() => {
+    const b: CustomerBankAccountView | undefined = q.data?.bankAccount;
+    if (!b) return;
+    setAccountHolderName(b.accountHolderName ?? '');
+    setBankName(b.bankName ?? '');
+    setAccountNumber('');
+    setIfscCode(b.ifscCode ?? '');
+    setAccountType(b.accountType ?? '');
+  }, [q.data]);
+
+  const save = useMutation({
+    mutationFn: (payload: {
+      accountHolderName: string;
+      bankName: string;
+      accountNumber?: string;
+      ifscCode: string;
+      accountType: 'SAVINGS' | 'CURRENT';
+    }) => saveCustomerBankAccount(customerId, payload, q.data?.etag ?? '"0"'),
+    onSuccess: () => {
+      setAccountNumber('');
+      setMessage({ ok: true, text: 'Bank account details saved.' });
+      qc.invalidateQueries({ queryKey: ['customer-bank-account', customerId] });
+      qc.invalidateQueries({ queryKey: ['customer-profile', customerId] });
+      qc.invalidateQueries({ queryKey: [`/v1/customers/${customerId}/profile`] });
+    },
+    onError: (err) =>
+      setMessage({
+        ok: false,
+        text: saveErrorMessage(err, 'bank account', () =>
+          qc.invalidateQueries({ queryKey: ['customer-bank-account', customerId] }),
+        ),
+      }),
+  });
+
+  if (q.isLoading) return <CircularProgress size={24} />;
+  if (q.isError) return <Alert severity="error">{errorText(q.error)}</Alert>;
+
+  const bank = q.data?.bankAccount;
+  const hasSavedAccount = Boolean(bank?.hasAccountNumber);
+
+  const onSave = () => {
+    const trimmedAccount = accountNumber.trim();
+    if (!hasSavedAccount && !trimmedAccount) {
+      setMessage({ ok: false, text: 'Account number is required.' });
+      return;
+    }
+    const payload = {
+      accountHolderName: accountHolderName.trim(),
+      bankName: bankName.trim(),
+      ...(trimmedAccount ? { accountNumber: trimmedAccount } : {}),
+      ifscCode: ifscCode.trim().toUpperCase(),
+      accountType: (accountType || undefined) as 'SAVINGS' | 'CURRENT',
+    };
+    const issue = firstIssue(CustomerBankAccountUpsert.safeParse(payload));
+    if (issue) return setMessage({ ok: false, text: issue });
+    setMessage(null);
+    save.mutate(payload);
+  };
+
+  return (
+    <Stack spacing={2} data-testid="customer.bank-account-tab">
+      {!bank?.isComplete && (
+        <Alert severity="warning" data-testid="customer.bank-account.required-notice">
+          Bank account details are mandatory. Without a saved bank account, the customer profile is incomplete
+          and loan applications cannot proceed.
+        </Alert>
+      )}
+      {bank?.isComplete && bank.accountNumberMasked && (
+        <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap">
+          <Chip
+            size="small"
+            color="success"
+            variant="outlined"
+            label={`Saved Account: ${bank.accountNumberMasked}`}
+            data-testid="customer.bank-account.masked"
+          />
+          <Chip size="small" variant="outlined" label={`${bank.bankName} · ${bank.ifscCode}`} />
+          <Chip size="small" variant="outlined" label={bank.accountType === 'CURRENT' ? 'Current' : 'Savings'} />
+        </Stack>
+      )}
+      {message && <Alert severity={message.ok ? 'success' : 'error'}>{message.text}</Alert>}
+      <Grid container spacing={2}>
+        <Grid item xs={12} md={6}>
+          <TextField
+            label="Account Holder Name *"
+            value={accountHolderName}
+            onChange={(e) => setAccountHolderName(e.target.value)}
+            fullWidth
+            size="small"
+            disabled={readOnly}
+            inputProps={{ 'data-testid': 'customer.bank.accountHolderName' }}
+          />
+        </Grid>
+        <Grid item xs={12} md={6}>
+          <TextField
+            label="Bank Name *"
+            value={bankName}
+            onChange={(e) => setBankName(e.target.value)}
+            fullWidth
+            size="small"
+            disabled={readOnly}
+            inputProps={{ 'data-testid': 'customer.bank.bankName' }}
+          />
+        </Grid>
+        <Grid item xs={12} md={4}>
+          <TextField
+            label={hasSavedAccount ? 'Account Number (leave blank to keep saved)' : 'Account Number *'}
+            value={accountNumber}
+            onChange={(e) => setAccountNumber(e.target.value.replace(/\s+/g, ''))}
+            placeholder={bank?.accountNumberMasked ?? '9 to 18 digits'}
+            helperText={
+              hasSavedAccount
+                ? `Saved: ${bank?.accountNumberMasked}. Stored encrypted.`
+                : '9 to 18 digits. Stored encrypted and shown masked.'
+            }
+            fullWidth
+            size="small"
+            disabled={readOnly}
+            inputProps={{ 'data-testid': 'customer.bank.accountNumber' }}
+          />
+        </Grid>
+        <Grid item xs={12} md={4}>
+          <TextField
+            label="IFSC Code *"
+            value={ifscCode}
+            onChange={(e) => setIfscCode(e.target.value.toUpperCase())}
+            placeholder="HDFC0001234"
+            fullWidth
+            size="small"
+            disabled={readOnly}
+            inputProps={{ 'data-testid': 'customer.bank.ifscCode' }}
+          />
+        </Grid>
+        <Grid item xs={12} md={4}>
+          <TextField
+            select
+            label="Account Type *"
+            value={accountType}
+            onChange={(e) => setAccountType(e.target.value as 'SAVINGS' | 'CURRENT' | '')}
+            fullWidth
+            size="small"
+            disabled={readOnly}
+            inputProps={{ 'data-testid': 'customer.bank.accountType' }}
+          >
+            <MenuItem value="">Select type</MenuItem>
+            {BANK_ACCOUNT_TYPES.map((t) => (
+              <MenuItem key={t} value={t}>
+                {t === 'SAVINGS' ? 'Savings' : 'Current'}
+              </MenuItem>
+            ))}
+          </TextField>
+        </Grid>
+      </Grid>
+      {readOnly && (
+        <Alert severity="info" data-testid="customer.bank.readonly-reason">
+          You can view masked bank account details but not change them. Updates require customer.update
+          permission on an active customer.
+        </Alert>
+      )}
+      {!readOnly && (
+        <Box>
+          <Button
+            variant="contained"
+            onClick={onSave}
+            disabled={save.isPending}
+            data-testid="customer.bank.save"
+          >
+            {save.isPending ? 'Saving…' : 'Save bank account'}
+          </Button>
+        </Box>
+      )}
     </Stack>
   );
 }

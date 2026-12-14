@@ -30,7 +30,6 @@ import { plainErrorMessage } from '../../api/client';
 import { CustomerProfileTabs } from './CustomerProfileTabs';
 import { BureauCard } from '../verifications/bureau/BureauCard';
 import { WhatsAppThread } from '../messaging/WhatsAppThread';
-import { CallPanel } from '../telephony/CallPanel'; // P4-14 (Bhushan)
 import { Can } from '../../shell/Can';
 import { BranchSelect } from '../../shell/selectors';
 import { BranchName, displayEmail, displayMobile } from '../../shell/display';
@@ -56,6 +55,7 @@ export function CustomerDetailPage() {
   const apps = useLookup<Application>('/v1/applications', {}, canReadApps);
 
   const [editOpen, setEditOpen] = useState(false);
+  const [profileTab, setProfileTab] = useState(0);
   // TC-WF3-005: Edit Profile takes the user to the profile fields (income, EMIs, employment), where the RM edits the profile.
   const profileSectionRef = useRef<HTMLDivElement | null>(null);
   // TC-WF3-007: the section bar jumps to the consents and applications cards, which the workflow lists as sections of the customer.
@@ -106,6 +106,11 @@ export function CustomerDetailPage() {
   };
 
   const handleEditProfile = () => {
+    setProfileTab(0);
+    profileSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+  const handleJumpToBankAccount = () => {
+    setProfileTab(3);
     profileSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
@@ -228,6 +233,14 @@ export function CustomerDetailPage() {
         <Button
           size="small"
           variant="outlined"
+          onClick={handleJumpToBankAccount}
+          data-testid="customer.section.bank-account"
+        >
+          Bank Account
+        </Button>
+        <Button
+          size="small"
+          variant="outlined"
           onClick={() => scrollToSection(consentsSectionRef)}
           data-testid="customer.section.consents"
         >
@@ -323,22 +336,19 @@ export function CustomerDetailPage() {
           </DetailCard>
         </Grid>
 
-        {/* P1-02: profile, encrypted identity and addresses */}
+        {/* P1-02: profile, encrypted identity, addresses and bank account */}
         <Grid item xs={12} ref={profileSectionRef}>
           <CustomerProfileTabs
             customerId={customer.id}
             readOnly={!hasPermission(me.data, 'customer.update') || customer.status !== 'ACTIVE'}
+            activeTab={profileTab}
+            onTabChange={setProfileTab}
           />
         </Grid>
 
         {/* P1-05: credit bureau report (shown only with credit_report.read; guest work of the integrations lane) */}
         <Grid item xs={12}>
           <BureauCard customerId={customer.id} customerName={customer.fullName} />
-        </Grid>
-
-        {/* P4-14: Call button with live status, and the call log with recordings (guest work of the activities lane) */}
-        <Grid item xs={12}>
-          <CallPanel subjectType="CUSTOMER" subjectId={customer.id} />
         </Grid>
 
         {/* P3-03: WhatsApp thread (shown only with message.send; guest work of the messaging lane) */}

@@ -10,6 +10,7 @@ const facts = (over: Partial<AutoReviewFacts> = {}): AutoReviewFacts => ({
   tenureMonths: 46,
   mandatoryItems: [{ status: 'ACCEPTED' }, { status: 'WAIVED' }],
   borrowerIncome: true,
+  hasBankAccount: true,
   liveCollateral: 0,
   latestMatch: { eligibleCount: 3, requestedAmount: '500000.00', tenureMonths: 46 },
   ...over,
@@ -27,6 +28,7 @@ describe('TEST-APP-AUTO automatic credit review checks', () => {
       'NOT_ON_HOLD',
       'DOCUMENTS_COMPLETE',
       'BORROWER_INCOME',
+      'BORROWER_BANK_ACCOUNT',
       'ELIGIBLE_LENDER',
     ]);
     expect(allPass(checks)).toBe(true);
@@ -40,6 +42,7 @@ describe('TEST-APP-AUTO automatic credit review checks', () => {
     ]);
     expect(failed(facts({ mandatoryItems: [] }))).toEqual(['DOCUMENTS_COMPLETE']);
     expect(failed(facts({ borrowerIncome: false }))).toEqual(['BORROWER_INCOME']);
+    expect(failed(facts({ hasBankAccount: false }))).toEqual(['BORROWER_BANK_ACCOUNT']);
     expect(failed(facts({ latestMatch: null }))).toEqual(['ELIGIBLE_LENDER']);
     expect(
       failed(facts({ latestMatch: { eligibleCount: 0, requestedAmount: '500000.00', tenureMonths: 46 } })),

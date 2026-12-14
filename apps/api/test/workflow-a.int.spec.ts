@@ -57,6 +57,8 @@ const OPS: PermissionCode[] = [
   'lead.read',
   'lead.update',
   'lead.qualify',
+  'customer.read',
+  'customer.update',
   'application.create',
   'application.read',
   'application.update',
@@ -168,9 +170,29 @@ describe('TEST-WFA-INT Workflow A with the production wiring', () => {
     expect(created.rows[0].n).toBe(1);
   });
 
-  it('TEST-WFA-INT-03 T-APP-01 generates the checklist; an activity can be logged on the application', async () => {
+  it('TEST-WFA-INT-03 T-APP-01 requires customer bank account first, then generates the checklist; an activity can be logged on the application', async () => {
     const app = env.appAs(env.A, OPS);
     const etag = (await request(app).get(`/v1/applications/${applicationId}`)).headers.etag as string;
+    const blocked = await request(app)
+      .post(`/v1/applications/${applicationId}/transitions`)
+      .set('If-Match', etag)
+      .set('Idempotency-Key', key('tapp01-nobank'))
+      .send({ transitionCode: 'T-APP-01', productVersionId: VERSION });
+    expect(blocked.status).toBe(422);
+    expect(blocked.body.error.details[0]).toMatchObject({ field: 'bankAccount', issue: 'BANK_ACCOUNT_REQUIRED' });
+
+    const bankSaved = await request(app)
+      .put(`/v1/customers/${customerId}/bank-account`)
+      .set('If-Match', '"0"')
+      .send({
+        accountHolderName: 'Synthetic Applicant',
+        bankName: 'HDFC Bank',
+        accountNumber: '123456789012',
+        ifscCode: 'HDFC0001234',
+        accountType: 'SAVINGS',
+      });
+    expect(bankSaved.status, JSON.stringify(bankSaved.body)).toBe(200);
+
     const res = await request(app)
       .post(`/v1/applications/${applicationId}/transitions`)
       .set('If-Match', etag)

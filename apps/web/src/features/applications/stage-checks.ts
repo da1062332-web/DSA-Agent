@@ -20,7 +20,7 @@ const NON_WORKING_EMPLOYMENT = new Set(['RETIRED', 'HOMEMAKER', 'STUDENT']);
 /** Required profile fields that are still missing for an applicant or co-applicant. */
 export function missingProfileFields(
   profile:
-    | Pick<
+    | (Pick<
         CustomerProfileView,
         | 'constitution'
         | 'employmentType'
@@ -29,10 +29,11 @@ export function missingProfileFields(
         | 'vintageMonths'
         | 'monthlyIncome'
         | 'monthlyObligations'
-      >
+      > & { hasBankAccount?: boolean })
     | null
     | undefined,
   partyType: 'INDIVIDUAL' | 'ENTITY' = 'INDIVIDUAL',
+  opts: { requireBankAccount?: boolean } = {},
 ): string[] {
   const missing: string[] = [];
   if (partyType === 'ENTITY' && !profile?.constitution) {
@@ -56,6 +57,9 @@ export function missingProfileFields(
   if (!profile?.monthlyObligations) {
     missing.push('Monthly EMIs');
   }
+  if (opts.requireBankAccount && !profile?.hasBankAccount) {
+    missing.push('Bank account details');
+  }
   return missing;
 }
 
@@ -70,6 +74,8 @@ export interface FileFacts {
   applicantProfileComplete?: boolean | null;
   /** Missing field names for the primary applicant's profile, when known. */
   applicantProfileMissing?: string[];
+  /** Whether the primary applicant has saved bank account details (null when unreadable). */
+  applicantBankAccountComplete?: boolean | null;
   coApplicants: number;
   /** Whether every co-applicant has all required profile fields filled (true when none, null when unreadable). */
   coApplicantProfilesComplete?: boolean | null;
