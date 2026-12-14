@@ -1,6 +1,6 @@
 // F-05 and F-03 screens, rendered to a string with the query cache already filled (no network): the lender's email rule card, the lender email
 // review queue, and the owner's Home card of agreements ending soon. Synthetic values only.
-import type { InboundLenderEmail, LenderEmailRule } from '@dsa/contracts';
+import { LENDER_CASE_STATUSES, type InboundLenderEmail, type LenderEmailRule } from '@dsa/contracts';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { renderToString } from 'react-dom/server';
@@ -22,6 +22,7 @@ vi.mock('../../config', () => ({
 
 import { LenderEmailRuleCard } from '../lenders/LenderEmailRuleCard';
 import { ExpiringAgreementsCard } from '../lenders/ExpiringAgreementsCard';
+import { LenderCasePicker, takesEmails } from './EmailCase';
 import { LenderEmailsPage } from './LenderEmailsPage';
 
 const grant = (...codes: string[]) => codes.map((code) => ({ code, scope: 'TENANT', branchIds: [] }));
@@ -164,6 +165,55 @@ describe('F-05 email service state', () => {
     expect(html).toContain('http://api.test/public/v1/lender-email/inbound/le_synthetic');
     expect(html).toContain('data-testid="lenderEmails.inbox.path.copy"');
     expect(html).not.toContain('lenderEmails.inbox.localWarning');
+  });
+});
+
+describe('F-05 whose loan file an email is about', () => {
+  const APP = 'app_01HQ7A0000000000000QXTPV69S';
+  const CASE = 'lcs_01HQ7A00000000000000000C01';
+  const lenderCase = {
+    id: CASE,
+    applicationId: APP,
+    lenderId: 'lnd_1',
+    status: 'SUBMITTED',
+    lenderReference: null,
+  };
+
+  it('TEST-LEM-UI-08 a matched email names the customer and the application, beside the link to the case', () => {
+    me.grants = grant('lender_case.update_status');
+    const html = render(<LenderEmailsPage />, (qc) => {
+      qc.setQueryData(['lender-emails', 'PENDING'], {
+        pages: [{ data: [{ ...email, matchedCaseId: CASE }], meta: { nextCursor: null, limit: 50 } }],
+        pageParams: [null],
+      });
+      qc.setQueryData(['lender-case', CASE], { case: lenderCase });
+      qc.setQueryData([`/v1/applications/${APP}`], { id: APP, customerId: 'cust_1', productCategory: 'PL' });
+      qc.setQueryData(['/v1/customers', undefined], [{ id: 'cust_1', fullName: 'Asha Synthetic' }]);
+    });
+    expect(html).toContain('Asha Synthetic');
+    expect(html).toContain('APP-QXTPV69S');
+    expect(html).toContain(`href="/lender-cases/${CASE}"`);
+  });
+
+  it('TEST-LEM-UI-09 the accept box shows the chosen loan file by customer and application, not by its raw ID', () => {
+    const html = render(
+      <LenderCasePicker lenderId="lnd_1" value={CASE} onChange={() => undefined} />,
+      (qc) => {
+        qc.setQueryData(['lender-cases', 'of-lender', 'lnd_1'], [lenderCase]);
+        qc.setQueryData(
+          ['/v1/applications', 'lookup', {}],
+          [{ id: APP, customerId: 'cust_1', productCategory: 'PL' }],
+        );
+        qc.setQueryData(['/v1/customers', 'lookup', {}], [{ id: 'cust_1', fullName: 'Asha Synthetic' }]);
+      },
+    );
+    expect(html).toContain('value="Asha Synthetic · PL · APP-QXTPV69S"');
+    expect(html).not.toContain(CASE);
+  });
+
+  it('TEST-LEM-UI-10 only cases an email can still move are offered', () => {
+    const offered = LENDER_CASE_STATUSES.filter((status) => takesEmails({ status }));
+    expect(offered).toEqual(['SUBMITTED', 'UNDER_PROCESSING', 'QUERY_RAISED', 'QUERY_RESPONDED']);
   });
 });
 
