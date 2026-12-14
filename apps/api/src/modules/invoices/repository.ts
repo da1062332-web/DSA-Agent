@@ -108,10 +108,15 @@ export interface InvoiceRepository {
   ): Promise<Array<{ id: string; calculationId: string; amount: number; state: string; createdAt: string }>>;
 }
 
-function toIsoDate(val: string | Date | null | undefined): string | null {
+/**
+ * A `date` column arrives from node-postgres as midnight in the server's own time zone, so the day is read in that zone:
+ * toISOString() gave the day before wherever the server is east of UTC.
+ */
+export function toIsoDate(val: string | Date | null | undefined): string | null {
   if (!val) return null;
   if (typeof val === 'string') return val.split('T')[0] ?? val;
-  return val.toISOString().split('T')[0] ?? null;
+  const two = (n: number) => String(n).padStart(2, '0');
+  return `${val.getFullYear()}-${two(val.getMonth() + 1)}-${two(val.getDate())}`;
 }
 
 function toIsoTimestamp(val: string | Date): string {

@@ -1,6 +1,14 @@
 // Manual test report 2026-12-02, LEAD-11 / DEF-18: a version conflict showed "VERSION_CONFLICT: Resource has been modified (ETag mismatch)."
 import { describe, expect, it } from 'vitest';
-import { ApiError, VERSION_CONFLICT_TEXT, errorText, isStaleRecordText, plainErrorMessage } from './client';
+import {
+  ACCESS_DENIED_TEXT,
+  ApiError,
+  SECOND_FACTOR_OFF_TEXT,
+  VERSION_CONFLICT_TEXT,
+  errorText,
+  isStaleRecordText,
+  plainErrorMessage,
+} from './client';
 
 describe('plain error messages (DEF-18)', () => {
   it('TEST-UI-ERR-01 a version conflict is put in plain words, with no code and no ETag', () => {
@@ -46,5 +54,14 @@ describe('plain error messages (DEF-18)', () => {
       errorText(new FeatureError('VERSION_CONFLICT', 'Resource has been modified (ETag mismatch).')),
     ).toBe(VERSION_CONFLICT_TEXT);
     expect(errorText(new Error('Network down'))).toBe('Network down');
+  });
+
+  it('TEST-UI-ERR-09 a refusal because authenticator sign-in is off does not read as a missing permission', () => {
+    const fromApi =
+      'This payout or approval is unavailable: the project has no second factor, so step-up MFA cannot be checked.';
+    expect(errorText(new ApiError('FORBIDDEN', 403, fromApi))).toBe(SECOND_FACTOR_OFF_TEXT);
+    expect(plainErrorMessage('FORBIDDEN', 'Missing permission commission.plan.approve')).toBe(
+      ACCESS_DENIED_TEXT,
+    );
   });
 });

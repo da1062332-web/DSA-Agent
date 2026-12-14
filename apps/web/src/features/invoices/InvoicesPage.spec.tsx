@@ -131,15 +131,16 @@ const mockInvoicesList = [
   },
 ];
 
-function renderInvoicesPage(initialPath = '/invoices') {
+function renderInvoicesPage(initialPath = '/invoices', invoices: object[] = mockInvoicesList) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
 
   queryClient.setQueryData(['invoices', 'ALL', 'ALL', ''], {
-    data: mockInvoicesList,
+    data: invoices,
     nextCursor: null,
   });
+  queryClient.setQueryData(['/v1/lenders', undefined], [{ id: 'lnd_sbi', name: 'State Bank of India' }]);
 
   return renderToString(
     <QueryClientProvider client={queryClient}>
@@ -161,6 +162,15 @@ describe('Module 33 — InvoicesPage Frontend Component (MOD-INV)', () => {
     expect(html).toContain(
       'Manage banking partner billing, connector invoices, and periodic payout account statements.',
     );
+  });
+
+  it('TEST-INV-UI-PARTY names the banking partner on an invoice saved without a name', () => {
+    const html = renderInvoicesPage('/invoices', [
+      { ...mockInvoicesList[0], partyId: 'lnd_sbi', partyName: null },
+    ]);
+
+    expect(html).toContain('State Bank of India');
+    expect(html).not.toContain('Not named');
   });
 
   it('renders both tabs: Invoice Register and Statement Generator', () => {
