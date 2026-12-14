@@ -2,6 +2,7 @@
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { requireLocalTestDatabaseUrl } from './support/test-db-url';
+import { SqlSanctionRepository } from '../src/modules/origination/sanctions/repository';
 
 describe('Module 19 — Sanction and Disbursement PostgreSQL Integration (Real Database & Constraints)', () => {
   const connectionString = requireLocalTestDatabaseUrl('VERIFY_DATABASE_URL');
@@ -516,6 +517,35 @@ describe('Module 19 — Sanction and Disbursement PostgreSQL Integration (Real D
       expect(res.rows[0].status).toBe('VOIDED');
       expect(res.rows[0].void_reason).toBe('Incorrect beneficiary account details');
       expect(res.rows[0].replaced_by_tranche_id).toBe(trnId2);
+    } finally {
+      await adminClient.query('ROLLBACK');
+    }
+  });
+
+  it('PG-SND-008 the tenant-wide payout list names the banking partner of each payout', async () => {
+    const sncId = `snc_pg_lnd_${runId}`;
+    const trnId = `trn_pg_lnd_${runId}`;
+    await adminClient.query('BEGIN');
+    try {
+      await adminClient.query(
+        `INSERT INTO app.sanction (
+          id, tenant_id, lender_case_id, version, amount, tenure_months, rate_value, rate_type,
+          sanction_date, valid_until, status, source, created_by, updated_by
+        ) VALUES ($1, $2, $3, 9, 2500000, 240, 8.50, 'FLOATING', CURRENT_DATE, CURRENT_DATE + 90, 'ACTIVE', 'MANUAL', 'tester', 'tester')`,
+        [sncId, tenantA, caseId],
+      );
+      await adminClient.query(
+        `INSERT INTO app.disbursement_tranche (
+          id, tenant_id, sanction_id, tranche_no, amount, disbursed_on, status, recorded_by, created_by, updated_by
+        ) VALUES ($1, $2, $3, 1, 1000000, CURRENT_DATE, 'RECORDED', $4, $4, $4)`,
+        [trnId, tenantA, sncId, userId],
+      );
+      const tx = { query: (text: string, values: unknown[]) => adminClient.query(text, values) } as never;
+      const repo = new SqlSanctionRepository();
+      for (const filter of [{ limit: 200 }, { status: 'RECORDED', limit: 200 }]) {
+        const rows = await repo.listAllTranches(tx, tenantA, filter);
+        expect(rows.find((r) => r.id === trnId)).toMatchObject({ lender_id: lenderId, sanction_id: sncId });
+      }
     } finally {
       await adminClient.query('ROLLBACK');
     }

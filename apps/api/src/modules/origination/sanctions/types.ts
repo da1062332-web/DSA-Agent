@@ -55,6 +55,8 @@ export interface DisbursementTrancheRow {
   voided_by: string | null;
   void_reason: string | null;
   replaced_by_tranche_id: string | null;
+  /** Banking partner of the case the payout belongs to. Only the tenant-wide payout list joins it in. */
+  lender_id?: string | null;
   lock_version: number;
   created_at: string;
   created_by: string;
@@ -110,6 +112,7 @@ export function toTrancheDto(row: DisbursementTrancheRow): DisbursementTrancheDt
     voidedBy: row.voided_by,
     voidReason: row.void_reason,
     replacedByTrancheId: row.replaced_by_tranche_id,
+    ...(row.lender_id !== undefined ? { lenderId: row.lender_id } : {}),
     lockVersion: row.lock_version,
     createdAt: row.created_at,
     createdBy: row.created_by,

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { withLegacy } from '@dsa/contracts';
 import {
   Alert,
   Box,
@@ -32,6 +33,7 @@ import {
   TaskWorkQueue,
   type TaskWorkQueueItem,
 } from './components';
+import { LoanMoneySection } from './LoanMoneySection';
 
 export function FinanceDashboard() {
   const me = useMe();
@@ -39,6 +41,11 @@ export function FinanceDashboard() {
 
   // Check if current user is Checker (holds payout.approve)
   const isChecker = hasPermission(me.data, 'payout.approve');
+
+  // The loan figures need all three: approvals, payouts and commission.
+  const canSeeLoans = (['sanction.read', 'disbursement.read', 'commission.view'] as const).every((code) =>
+    withLegacy(code).some((c) => hasPermission(me.data, c)),
+  );
 
   const {
     data: payoutsData,
@@ -120,7 +127,8 @@ export function FinanceDashboard() {
       {/* 4-Eye SOD Notice Banner for Checkers */}
       {isChecker && (
         <Alert severity="warning" sx={{ mb: 2.5, borderRadius: 2.5, fontWeight: 500 }}>
-          <strong>Segregation of Duties (SOD-09 Active):</strong> You can approve batches, but not your own. A second person must check before money is sent.
+          <strong>Segregation of Duties (SOD-09 Active):</strong> You can approve batches, but not your own. A
+          second person must check before money is sent.
         </Alert>
       )}
 
@@ -180,6 +188,8 @@ export function FinanceDashboard() {
           </Button>
         </Stack>
       </Paper>
+
+      {canSeeLoans && <LoanMoneySection />}
 
       {/* KPI Overview Cards */}
       <Grid container spacing={2.5} sx={{ mb: 2.5 }}>

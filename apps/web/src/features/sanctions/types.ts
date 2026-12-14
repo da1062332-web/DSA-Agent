@@ -50,6 +50,8 @@ export interface DisbursementTranche {
   voidedBy: string | null;
   voidReason: string | null;
   replacedByTrancheId: string | null;
+  /** Sent by the tenant-wide payout list only. */
+  lenderId?: string | null;
   lockVersion: number;
   createdAt: string;
   createdBy: string;

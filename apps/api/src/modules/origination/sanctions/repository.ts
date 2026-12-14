@@ -260,13 +260,19 @@ export class SqlSanctionRepository implements SanctionRepository {
     const limit = Math.min(filter?.limit ?? 100, 200);
     if (filter?.status) {
       const res = await (tx as any).query(
-        `SELECT * FROM app.disbursement_tranche WHERE tenant_id = $1 AND status = $2 ORDER BY created_at DESC LIMIT $3`,
+        `SELECT d.*, c.lender_id FROM app.disbursement_tranche d
+           LEFT JOIN app.sanction s ON s.tenant_id = d.tenant_id AND s.id = d.sanction_id
+           LEFT JOIN app.lender_case c ON c.tenant_id = s.tenant_id AND c.id = s.lender_case_id
+          WHERE d.tenant_id = $1 AND d.status = $2 ORDER BY d.created_at DESC LIMIT $3`,
         [tenantId, filter.status, limit],
       );
       return withDateOnly(res.rows);
     }
     const res = await (tx as any).query(
-      `SELECT * FROM app.disbursement_tranche WHERE tenant_id = $1 ORDER BY created_at DESC LIMIT $2`,
+      `SELECT d.*, c.lender_id FROM app.disbursement_tranche d
+         LEFT JOIN app.sanction s ON s.tenant_id = d.tenant_id AND s.id = d.sanction_id
+         LEFT JOIN app.lender_case c ON c.tenant_id = s.tenant_id AND c.id = s.lender_case_id
+        WHERE d.tenant_id = $1 ORDER BY d.created_at DESC LIMIT $2`,
       [tenantId, limit],
     );
     return withDateOnly(res.rows);
