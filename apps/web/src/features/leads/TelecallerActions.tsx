@@ -455,8 +455,8 @@ export function TelecallerActions({
         <DialogTitle>Hand over to the relationship manager?</DialogTitle>
         <DialogContent>
           <Typography variant="body2" color="text.secondary">
-            The lead moves to the branch RM and leaves your list. You can no longer call or update it after
-            this.
+            The lead moves to the next relationship manager of the branch, in turn, and leaves your list. You
+            can no longer call or update it after this.
           </Typography>
         </DialogContent>
         <DialogActions>

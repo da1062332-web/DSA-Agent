@@ -83,7 +83,7 @@ export const CallOutcomeInputSchema = z
   });
 export type CallOutcomeInput = z.infer<typeof CallOutcomeInputSchema>;
 
-/** POST /v1/leads/{id}/handover (If-Match, Idempotency-Key). Without toUserId the branch RM with the fewest open leads is chosen. */
+/** POST /v1/leads/{id}/handover (If-Match, Idempotency-Key). Without toUserId the branch RMs take turns. */
 export const LeadHandoverInputSchema = z
   .object({
     toUserId: z.string().min(3).max(64).optional(),

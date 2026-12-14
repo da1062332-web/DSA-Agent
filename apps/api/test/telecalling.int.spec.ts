@@ -206,8 +206,8 @@ describe('TEST-LEAD-P301 telecaller flow', () => {
     expect(past.body.error.message).toMatch(/already passed/);
   });
 
-  it('TEST-LEAD-P301-05 INTERESTED, then Handover: the branch RM with the fewest open leads gets the lead and exactly one task due tomorrow', async () => {
-    // Raj already holds an open lead, so Riya is the less loaded RM.
+  it('TEST-LEAD-P301-05 INTERESTED, then Handover: the branch RM whose turn it is gets the lead and exactly one task due tomorrow', async () => {
+    // Raj has just been given a lead and Riya never has, so it is Riya's turn.
     const rajs = await createLead({ preferredLanguage: 'HI' });
     await request(env.appAs(env.A, MANAGER))
       .post(`/v1/leads/${rajs.id}/assignments`)
@@ -290,6 +290,29 @@ describe('TEST-LEAD-P301 telecaller flow', () => {
       expect.arrayContaining(['lead.call_logged', 'lead.handed_over', 'lead.assigned']),
     );
     expect((await request(sneha).get(`/v1/leads/${lead.id}`)).status).toBe(404);
+  });
+
+  it('TEST-LEAD-P301-05b handovers go to the RMs in turn, also when their earlier leads are closed and both stand at zero', async () => {
+    const sneha = telecallerApp(SNEHA, [MARATHI_QUEUE]);
+    const got: string[] = [];
+    for (let i = 0; i < 4; i += 1) {
+      // Everything handed over earlier is finished, so open-lead counts cannot tell the RMs apart.
+      await env.admin.query(
+        `update app.lead set state = 'DISQUALIFIED', disqualification_reason = 'DUPLICATE'
+          where tenant_id = $1 and owner_user_id = any($2::text[]) and state <> 'DISQUALIFIED'`,
+        [env.A.tenantId, [RIYA, RAJ]],
+      );
+      const lead = await createLead({ preferredLanguage: 'MR', pincode: '411045' });
+      const res = await request(sneha)
+        .post(`/v1/leads/${lead.id}/handover`)
+        .set('If-Match', `"${lead.lockVersion}"`)
+        .set('Idempotency-Key', key(`turn${i}`))
+        .send({});
+      expect(res.status, JSON.stringify(res.body)).toBe(200);
+      got.push(res.body.handover.toUserId);
+    }
+    // Riya had the last handover (P301-05), so Raj is first; then they alternate.
+    expect(got).toEqual([RAJ, RIYA, RAJ, RIYA]);
   });
 
   it('TEST-LEAD-P301-06 handover to someone who is not a branch RM is refused (422)', async () => {

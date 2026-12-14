@@ -8,7 +8,7 @@
 //     customer was not reached (T-LEAD-01) or NEW/CONTACT_ATTEMPTED to IN_PROGRESS when they were (T-LEAD-02), and for
 //     CALLBACK_REQUESTED sets the lead's next follow-up and creates one CALL reminder task due at the chosen time (TaskPort).
 //   API-LEAD-016 POST /v1/leads/{id}/handover        lead.update on the lead; If-Match; Idempotency-Key
-//     Assigns the lead to a relationship manager of its branch (the one named, or the one with the fewest open leads), records
+//     Assigns the lead to a relationship manager of its branch (the one named, or the next in turn), records
 //     a lead_assignment row, cancels the previous owner's open tasks on the lead (TaskPort.cancelOpenTasks), and creates exactly
 //     one FOLLOW_UP task for the RM due at 10:00 India time the next day. The task's
 //     idempotency key carries the lead version the handover started from, so a double press creates one task.
@@ -47,6 +47,28 @@ const ENQUIRY_FOR_CALL: Partial<Record<string, 'INTERESTED' | 'NOT_INTERESTED' |
 const OPEN_STATES: LeadRow['state'][] = ['NEW', 'CONTACT_ATTEMPTED', 'IN_PROGRESS', 'QUALIFIED'];
 /** The role that receives a handed-over lead. */
 export const HANDOVER_ROLE = 'ROLE-RM';
+
+/**
+ * Handed-over leads are shared equally between a branch's RMs: the one who was given a lead longest ago is next, and one who has
+ * never had a lead goes first (ties: fewer open leads, then user id). Open-lead counts alone do not share: once an RM's leads are
+ * converted everyone stands at zero and the same person wins every tie. The lock keeps two handovers of a branch at once from
+ * picking the same person.
+ */
+async function nextRmInTurn(tx: Tx, tenantId: string, branchId: string, rmIds: string[]): Promise<string> {
+  await sql`select pg_advisory_xact_lock(hashtextextended(${`handover:${tenantId}:${branchId}`}, 0))`.execute(
+    tx,
+  );
+  const next = await sql<{ user_id: string }>`
+    select rm.user_id
+      from unnest(${rmIds}::text[]) as rm(user_id)
+     order by (select max(a.assigned_at) from lead_assignment a
+                where a.tenant_id = ${tenantId} and a.to_user_id = rm.user_id) asc nulls first,
+              (select count(*) from lead l
+                where l.tenant_id = ${tenantId} and l.owner_user_id = rm.user_id and l.state = any(${OPEN_STATES}::text[])),
+              rm.user_id
+     limit 1`.execute(tx);
+  return next.rows[0]!.user_id;
+}
 /** A callback further out than this is a typo, not a plan. */
 const MAX_CALLBACK_DAYS = 90;
 
@@ -438,16 +460,7 @@ export function registerTelecallingRoutes(
                 { field: 'toUserId', issue: 'NO_BRANCH_RM' },
               ]);
             }
-            // The RM with the fewest open leads; ties go to the lowest user id, so the choice is stable.
-            const load = await sql<{ owner_user_id: string; n: number }>`
-              select owner_user_id, count(*)::int as n from lead
-               where tenant_id = ${ctx.principal.tenantId} and owner_user_id = any(${rmIds}::text[])
-                 and state = any(${OPEN_STATES}::text[])
-               group by owner_user_id`.execute(tx);
-            const count = new Map(load.rows.map((r) => [r.owner_user_id, r.n]));
-            toUserId = [...rmIds].sort(
-              (a, b) => (count.get(a) ?? 0) - (count.get(b) ?? 0) || a.localeCompare(b),
-            )[0]!;
+            toUserId = await nextRmInTurn(tx, ctx.principal.tenantId, lead.branch_id, rmIds);
           }
 
           const updated = await repo.updateLead(tx, ctx.principal.tenantId, lead.id, lead.lock_version, {
