@@ -24,6 +24,7 @@ import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   getSearchableItems,
+  hasCloserMenuItem,
   NAV_GROUPS,
   searchSuggestions,
   type SearchableItem,
@@ -871,7 +872,7 @@ export function SidebarContent({
                           key={item.label}
                           component={NavLink}
                           to={item.to}
-                          end={item.to === '/'}
+                          end={item.to === '/' || hasCloserMenuItem(item.to, location.pathname, groups)}
                           onClick={onNavigate}
                           data-testid={`shell.nav.${item.label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`}
                           sx={{

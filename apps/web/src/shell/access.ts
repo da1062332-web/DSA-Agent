@@ -354,6 +354,18 @@ export const CONNECTOR_LOGIN_GROUPS: NavGroup[] = [
 ];
 
 /**
+ * A menu link stays highlighted on the pages under it (/leads on a lead's page), except where another menu item is the closer match:
+ * on /leads/calling-list only "Calling list" is highlighted, not "Leads" as well.
+ */
+export function hasCloserMenuItem(to: string, pathname: string, menu: readonly NavGroup[]): boolean {
+  return menu.some((g) =>
+    g.items.some(
+      (i) => !!i.to?.startsWith(`${to}/`) && (pathname === i.to || pathname.startsWith(`${i.to}/`)),
+    ),
+  );
+}
+
+/**
  * Groups and items the current user may see. A group with no visible item is dropped. `connectorLogin` is a connector portal login,
  * which holds no role and sees the portal only; `disabledModules` is from GET /v1/me (tenant entitlements).
  */

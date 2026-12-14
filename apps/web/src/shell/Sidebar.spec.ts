@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { ApiError } from '../api/client';
 import { mfaRequired, type Me } from '../api/useMe';
 import { shouldRetry } from './queryClient';
+import { hasCloserMenuItem } from './access';
 import { visibleGroups } from './Sidebar';
 
 const labels = (can: (c: string) => boolean, admin = false) =>
@@ -18,7 +19,9 @@ describe('sidebar visibility by permission', () => {
     // Migration M-098 backfills the sub-permissions from the codes a role already holds, so a migrated RM keeps every screen it had.
     const migrated = new Set(withSubPermissionBackfill(before));
     const shown = labels((c) => migrated.has(c));
-    expect(shown).toEqual(expect.arrayContaining(['Leads', 'Tasks', 'Applications', 'Banking partner cases']));
+    expect(shown).toEqual(
+      expect.arrayContaining(['Leads', 'Tasks', 'Applications', 'Banking partner cases']),
+    );
     // The RM reads verifications on the application page; the verification list is not its screen (task P0-07).
     expect(shown).not.toContain('Verification');
     expect(shown).not.toContain('Messaging');
@@ -169,5 +172,19 @@ describe('mfaRequired', () => {
     expect(mfaRequired(me('config.manage'))).toBe(true);
     expect(mfaRequired(me('lender_case.submit'))).toBe(true);
     expect(mfaRequired(me('lead.read'))).toBe(false);
+  });
+});
+
+describe('TEST-NAV-ACTIVE one menu item is highlighted', () => {
+  const menu = visibleGroups(false, () => true);
+  const closer = (to: string, pathname: string) => hasCloserMenuItem(to, pathname, menu);
+
+  it('TEST-NAV-ACTIVE-01 Leads gives way to Calling list and Call queue, and keeps its other pages', () => {
+    expect(closer('/leads', '/leads/calling-list')).toBe(true);
+    expect(closer('/leads', '/leads/calls')).toBe(true);
+    expect(closer('/leads', '/leads')).toBe(false);
+    expect(closer('/leads', '/leads/new')).toBe(false);
+    expect(closer('/leads', '/leads/lead_1')).toBe(false);
+    expect(closer('/leads/calling-list', '/leads/calling-list')).toBe(false);
   });
 });
