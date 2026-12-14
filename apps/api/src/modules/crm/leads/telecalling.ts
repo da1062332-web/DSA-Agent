@@ -22,6 +22,7 @@ import {
   handoverFollowUpDueAt,
   LeadHandoverInputSchema,
   UNREACHED_CALL_OUTCOMES,
+  type CallOutcomeInput,
   type RequestContext,
   type Tx,
 } from '@dsa/contracts';
@@ -111,6 +112,14 @@ export function parseInput<T>(schema: z.ZodType<T, unknown>, body: unknown): T {
   );
 }
 
+/** The time zone calling hours are read in. */
+export function tenantTimezone(tx: Tx, tenantId: string): Promise<string> {
+  return sql<{ timezone: string | null }>`select timezone from app.tenant where id = ${tenantId} limit 1`
+    .execute(tx)
+    .then((r) => r.rows[0]?.timezone || CONTACT_HOURS_DEFAULT_TIMEZONE)
+    .catch(() => CONTACT_HOURS_DEFAULT_TIMEZONE);
+}
+
 /** TC-LEAD-WF2-020: a call moves the lead to IN PROGRESS, so it needs a person to hold it first. */
 export function assertCallable(lead: { owner_user_id: string | null }): void {
   if (!lead.owner_user_id)
@@ -132,6 +141,145 @@ export function stateAfterCall(
     : null;
 }
 
+/**
+ * Records one call on a lead the caller has already locked and been checked for: the CALL activity, the attempt count and state
+ * (T-LEAD-01/02), the enquiry outcome, the callback reminder, the events and the audit. API-LEAD-015 and the calling list (a lead
+ * created by "Interested" has already been called) both use it.
+ */
+export async function applyCallOutcome(
+  deps: ApiDeps,
+  service: LeadService,
+  repo: LeadRepository,
+  tx: Tx,
+  ctx: RequestContext,
+  lead: LeadRow,
+  input: CallOutcomeInput,
+) {
+  const activityPort = deps.activityPort;
+  if (!activityPort)
+    throw AppError.of('DEPENDENCY_UNAVAILABLE', 'Call outcomes cannot be recorded right now.');
+
+  const callbackAt = input.callbackAt ? new Date(input.callbackAt) : null;
+  if (callbackAt) {
+    const ahead = callbackAt.getTime() - ctx.now.getTime();
+    if (ahead <= 0) {
+      throw AppError.of('VALIDATION_ERROR', 'That callback time has already passed. Choose a later time.', [
+        { field: 'callbackAt', issue: 'IN_PAST' },
+      ]);
+    }
+    if (ahead > MAX_CALLBACK_DAYS * 86_400_000) {
+      throw AppError.of(
+        'VALIDATION_ERROR',
+        `The callback must be within the next ${MAX_CALLBACK_DAYS} days.`,
+        [{ field: 'callbackAt', issue: 'OUT_OF_RANGE' }],
+      );
+    }
+  }
+
+  // P4-01: Not interested carries a reason from the tenant's list (active, of the NOT_INTERESTED type).
+  const reason = input.reasonId
+    ? await pickReason(repo, tx, ctx, input.reasonId, ['NOT_INTERESTED'], 'reasonId', lead.reason_id ?? null)
+    : null;
+  const enquiryOutcome = ENQUIRY_FOR_CALL[input.outcomeCode] ?? null;
+
+  const note = [
+    reason ? `Reason: ${reason.label}` : null,
+    input.reason ? `Reason: ${input.reason}` : null,
+    input.note ?? null,
+  ]
+    .filter(Boolean)
+    .join('\n');
+  const { activityId } = await activityPort.record(tx, ctx, {
+    subjectType: 'LEAD',
+    subjectId: lead.id,
+    kind: 'CALL',
+    outcomeCode: input.outcomeCode,
+    occurredAt: ctx.now,
+    durationSeconds: input.durationSeconds ?? null,
+    note: note || null,
+  });
+
+  const move = stateAfterCall(lead.state, input.outcomeCode);
+  const updated = await repo.updateLead(tx, ctx.principal.tenantId, lead.id, lead.lock_version, {
+    contact_attempts: (lead.contact_attempts ?? 0) + 1,
+    ...(move ? { state: move.state } : {}),
+    ...(callbackAt ? { next_follow_up_at: callbackAt } : {}),
+    ...(enquiryOutcome ? { enquiry_outcome: enquiryOutcome, reason_id: reason?.id ?? null } : {}),
+    updated_by: ctx.principal.id,
+  });
+  if (!updated) throw AppError.of('VERSION_CONFLICT', 'The lead changed while the call was logged.');
+  if (enquiryOutcome) {
+    await service.recordEnquiry(tx, ctx, lead, updated, {
+      outcome: enquiryOutcome,
+      reason,
+      nextFollowUpAt: enquiryOutcome === 'FOLLOW_UP' ? callbackAt : null,
+      // The thread keeps up to 500 characters; the full note stays on the CALL activity.
+      note: input.note ? input.note.slice(0, 500) : null,
+      source: 'CALL_OUTCOME',
+      activityId,
+    });
+  }
+
+  if (move) {
+    await repo.insertLeadStatusHistory(tx, {
+      id: deps.ids.next('lsh'),
+      tenant_id: ctx.principal.tenantId,
+      lead_id: lead.id,
+      from_state: lead.state,
+      to_state: move.state,
+      transition_code: move.transitionCode,
+      reason_code: input.outcomeCode,
+      actor: ctx.principal.id,
+      activity_id: activityId,
+      occurred_at: ctx.now,
+    });
+    await emit(deps, tx, ctx, 'lead.state_changed', lead.id, {
+      leadId: lead.id,
+      fromState: lead.state,
+      toState: move.state,
+      transitionCode: move.transitionCode,
+    });
+  }
+
+  let callback: { taskId: string; dueAt: string } | null = null;
+  if (callbackAt && deps.taskPort) {
+    const task = await deps.taskPort.createTask(tx, ctx, {
+      type: 'CALL',
+      title: `Callback: ${lead.full_name}`,
+      owner: { userId: lead.owner_user_id ?? ctx.principal.id },
+      linked: { type: 'LEAD', id: lead.id, branchId: lead.branch_id },
+      priority: lead.priority,
+      dueAt: callbackAt.toISOString(),
+      idempotencyKey: `lead_${lead.id}:callback:v${lead.lock_version}`,
+    });
+    callback = { taskId: task.taskId, dueAt: task.dueAt };
+  }
+
+  await emit(deps, tx, ctx, 'lead.call_logged', lead.id, {
+    leadId: lead.id,
+    activityId,
+    outcomeCode: input.outcomeCode,
+    callbackTaskId: callback?.taskId ?? null,
+  });
+  await deps.audit.record(tx, ctx, {
+    action: 'lead.call_logged',
+    entityType: 'lead',
+    entityId: lead.id,
+    before: { state: lead.state, contactAttempts: lead.contact_attempts },
+    after: {
+      state: updated.state,
+      contactAttempts: updated.contact_attempts,
+      outcomeCode: input.outcomeCode,
+      activityId,
+      callbackTaskId: callback?.taskId ?? null,
+      ...(enquiryOutcome ? { enquiryOutcome, reasonId: reason?.id ?? null } : {}),
+    },
+    permissionUsed: 'lead.update',
+  });
+
+  return { updated, activityId, callback };
+}
+
 export function registerTelecallingRoutes(
   router: Router,
   deps: ApiDeps,
@@ -144,8 +292,7 @@ export function registerTelecallingRoutes(
     const version = ifMatchVersion(req);
     const key = idempotencyKey(req);
     const input = parseInput(CallOutcomeInputSchema, req.body);
-    const activityPort = deps.activityPort;
-    if (!activityPort)
+    if (!deps.activityPort)
       throw AppError.of('DEPENDENCY_UNAVAILABLE', 'Call outcomes cannot be recorded right now.');
     if (input.outcomeCode === 'CALLBACK_REQUESTED' && !deps.taskPort) {
       throw AppError.of('DEPENDENCY_UNAVAILABLE', 'Callback reminders cannot be created right now.');
@@ -159,134 +306,15 @@ export function registerTelecallingRoutes(
         async () => {
           const lead = await openLeadFor(repo, tx, ctx, id, version);
           assertCallable(lead);
-
-          const callbackAt = input.callbackAt ? new Date(input.callbackAt) : null;
-          if (callbackAt) {
-            const ahead = callbackAt.getTime() - ctx.now.getTime();
-            if (ahead <= 0) {
-              throw AppError.of(
-                'VALIDATION_ERROR',
-                'That callback time has already passed. Choose a later time.',
-                [{ field: 'callbackAt', issue: 'IN_PAST' }],
-              );
-            }
-            if (ahead > MAX_CALLBACK_DAYS * 86_400_000) {
-              throw AppError.of(
-                'VALIDATION_ERROR',
-                `The callback must be within the next ${MAX_CALLBACK_DAYS} days.`,
-                [{ field: 'callbackAt', issue: 'OUT_OF_RANGE' }],
-              );
-            }
-          }
-
-          // P4-01: Not interested carries a reason from the tenant's list (active, of the NOT_INTERESTED type).
-          const reason = input.reasonId
-            ? await pickReason(
-                repo,
-                tx,
-                ctx,
-                input.reasonId,
-                ['NOT_INTERESTED'],
-                'reasonId',
-                lead.reason_id ?? null,
-              )
-            : null;
-          const enquiryOutcome = ENQUIRY_FOR_CALL[input.outcomeCode] ?? null;
-
-          const note = [
-            reason ? `Reason: ${reason.label}` : null,
-            input.reason ? `Reason: ${input.reason}` : null,
-            input.note ?? null,
-          ]
-            .filter(Boolean)
-            .join('\n');
-          const { activityId } = await activityPort.record(tx, ctx, {
-            subjectType: 'LEAD',
-            subjectId: lead.id,
-            kind: 'CALL',
-            outcomeCode: input.outcomeCode,
-            occurredAt: ctx.now,
-            durationSeconds: input.durationSeconds ?? null,
-            note: note || null,
-          });
-
-          const move = stateAfterCall(lead.state, input.outcomeCode);
-          const updated = await repo.updateLead(tx, ctx.principal.tenantId, lead.id, lead.lock_version, {
-            contact_attempts: (lead.contact_attempts ?? 0) + 1,
-            ...(move ? { state: move.state } : {}),
-            ...(callbackAt ? { next_follow_up_at: callbackAt } : {}),
-            ...(enquiryOutcome ? { enquiry_outcome: enquiryOutcome, reason_id: reason?.id ?? null } : {}),
-            updated_by: ctx.principal.id,
-          });
-          if (!updated) throw AppError.of('VERSION_CONFLICT', 'The lead changed while the call was logged.');
-          if (enquiryOutcome) {
-            await service.recordEnquiry(tx, ctx, lead, updated, {
-              outcome: enquiryOutcome,
-              reason,
-              nextFollowUpAt: enquiryOutcome === 'FOLLOW_UP' ? callbackAt : null,
-              // The thread keeps up to 500 characters; the full note stays on the CALL activity.
-              note: input.note ? input.note.slice(0, 500) : null,
-              source: 'CALL_OUTCOME',
-              activityId,
-            });
-          }
-
-          if (move) {
-            await repo.insertLeadStatusHistory(tx, {
-              id: deps.ids.next('lsh'),
-              tenant_id: ctx.principal.tenantId,
-              lead_id: lead.id,
-              from_state: lead.state,
-              to_state: move.state,
-              transition_code: move.transitionCode,
-              reason_code: input.outcomeCode,
-              actor: ctx.principal.id,
-              activity_id: activityId,
-              occurred_at: ctx.now,
-            });
-            await emit(deps, tx, ctx, 'lead.state_changed', lead.id, {
-              leadId: lead.id,
-              fromState: lead.state,
-              toState: move.state,
-              transitionCode: move.transitionCode,
-            });
-          }
-
-          let callback: { taskId: string; dueAt: string } | null = null;
-          if (callbackAt && deps.taskPort) {
-            const task = await deps.taskPort.createTask(tx, ctx, {
-              type: 'CALL',
-              title: `Callback: ${lead.full_name}`,
-              owner: { userId: lead.owner_user_id ?? ctx.principal.id },
-              linked: { type: 'LEAD', id: lead.id, branchId: lead.branch_id },
-              priority: lead.priority,
-              dueAt: callbackAt.toISOString(),
-              idempotencyKey: `lead_${lead.id}:callback:v${lead.lock_version}`,
-            });
-            callback = { taskId: task.taskId, dueAt: task.dueAt };
-          }
-
-          await emit(deps, tx, ctx, 'lead.call_logged', lead.id, {
-            leadId: lead.id,
-            activityId,
-            outcomeCode: input.outcomeCode,
-            callbackTaskId: callback?.taskId ?? null,
-          });
-          await deps.audit.record(tx, ctx, {
-            action: 'lead.call_logged',
-            entityType: 'lead',
-            entityId: lead.id,
-            before: { state: lead.state, contactAttempts: lead.contact_attempts },
-            after: {
-              state: updated.state,
-              contactAttempts: updated.contact_attempts,
-              outcomeCode: input.outcomeCode,
-              activityId,
-              callbackTaskId: callback?.taskId ?? null,
-              ...(enquiryOutcome ? { enquiryOutcome, reasonId: reason?.id ?? null } : {}),
-            },
-            permissionUsed: 'lead.update',
-          });
+          const { updated, activityId, callback } = await applyCallOutcome(
+            deps,
+            service,
+            repo,
+            tx,
+            ctx,
+            lead,
+            input,
+          );
 
           const body = {
             ...service.toResource(updated),
@@ -337,12 +365,7 @@ export function registerTelecallingRoutes(
       }
       // RBI 101N (from 1 January 2027): customers are contacted only between 09:00 and 19:00 in the tenant's time zone. The number is shown
       // to place a call from the agent's own phone, so outside those hours it is not shown (click-to-call refuses the same way).
-      const tz = await sql<{
-        timezone: string | null;
-      }>`select timezone from app.tenant where id = ${ctx.principal.tenantId} limit 1`
-        .execute(tx)
-        .then((r) => r.rows[0]?.timezone || CONTACT_HOURS_DEFAULT_TIMEZONE)
-        .catch(() => CONTACT_HOURS_DEFAULT_TIMEZONE);
+      const tz = await tenantTimezone(tx, ctx.principal.tenantId);
       if (isOutsideContactHours(ctx.now, tz)) {
         throw AppError.of('INVALID_STATE', `${CONTACT_HOURS_TEXT} The number is shown again from 9:00 AM.`, [
           { field: 'time', issue: 'OUTSIDE_CONTACT_HOURS' },

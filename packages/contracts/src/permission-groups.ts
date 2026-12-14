@@ -173,6 +173,8 @@ export const PERMISSION_GROUPS: readonly PermissionModuleGroup[] = [
       },
       // P4-14 (M-117): placing a call through the dialler, and opening a call recording.
       { id: 'telephony', label: 'Telephony', codes: ['telephony.call', 'call_recording.read'] },
+      // M-194: sharing out a calling list, and working the entries given to you.
+      { id: 'calling-lists', label: 'Calling lists', codes: ['calling_list.manage', 'calling_list.work'] },
       {
         id: 'grievances',
         label: 'Complaints',
@@ -337,7 +339,11 @@ export const PERMISSION_GROUPS: readonly PermissionModuleGroup[] = [
     features: [
       { id: 'performance', label: 'Performance', codes: ['performance.read'] },
       { id: 'targets', label: 'Targets', codes: ['target.read', 'target.manage'] },
-      { id: 'staff-incentives', label: 'Staff incentives', codes: ['incentive.read', 'incentive.manage', 'incentive.approve', 'incentive.own'] },
+      {
+        id: 'staff-incentives',
+        label: 'Staff incentives',
+        codes: ['incentive.read', 'incentive.manage', 'incentive.approve', 'incentive.own'],
+      },
       { id: 'reports', label: 'Reports', codes: ['report.read', 'report.manage', 'report.schedule'] },
     ],
   },

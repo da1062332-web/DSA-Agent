@@ -269,23 +269,30 @@ export function formatIndianMobile(e164: string): string {
 }
 
 /**
- * There is no integrated dialler: "Call" shows the lead's full number (API-LEAD-017, audited) so the telecaller can dial it on
- * their own phone, then "Log outcome" opens the call outcome dialog. The number lives only in this dialog's state while it is
- * open; it is never cached or written to the page.
+ * There is no integrated dialler: "Call" shows the full number (audited) so the telecaller can dial it on their own phone, then
+ * "Log outcome" opens the call outcome dialog. The number lives only in this dialog's state while it is open; it is never cached
+ * or written to the page. Used for a lead's number (API-LEAD-017) and a calling-list entry's (API-CALL-007).
  */
-export function CallLeadDialog({
-  lead,
+export function RevealNumberDialog({
+  id,
+  name,
   open,
+  reveal: revealNumber,
+  hint,
   onClose,
   onLogOutcome,
 }: {
-  lead: LeadResource;
+  /** Of the lead or entry: opening another one asks for its number again. */
+  id: string;
+  name: string;
   open: boolean;
+  reveal: () => Promise<{ mobile: string; telUri: string }>;
+  hint: string;
   onClose: () => void;
   onLogOutcome: () => void;
 }) {
   const [copied, setCopied] = useState(false);
-  const reveal = useMutation({ mutationFn: () => revealLeadPhone(lead.id), meta: { silent: true } });
+  const reveal = useMutation({ mutationFn: revealNumber, meta: { silent: true } });
   const { mutate, reset } = reveal;
   useEffect(() => {
     if (open) {
@@ -294,12 +301,12 @@ export function CallLeadDialog({
     } else {
       reset(); // forget the number as soon as the dialog closes
     }
-  }, [open, lead.id, mutate, reset]);
+  }, [open, id, mutate, reset]);
 
   const phone = reveal.data;
   return (
     <Dialog open={open} onClose={onClose} fullWidth maxWidth="xs" data-testid="leads.call-dialog">
-      <DialogTitle>Call {lead.fullName}</DialogTitle>
+      <DialogTitle>Call {name}</DialogTitle>
       <DialogContent>
         {reveal.isPending && (
           <Box sx={{ display: 'flex', justifyContent: 'center', py: 3 }}>
@@ -333,7 +340,7 @@ export function CallLeadDialog({
               </Button>
             </Stack>
             <Typography variant="body2" color="text.secondary" textAlign="center">
-              Dial from your phone. When the call ends, log the outcome so the lead moves on.
+              {hint}
             </Typography>
           </Stack>
         )}
@@ -350,6 +357,30 @@ export function CallLeadDialog({
         </Button>
       </DialogActions>
     </Dialog>
+  );
+}
+
+export function CallLeadDialog({
+  lead,
+  open,
+  onClose,
+  onLogOutcome,
+}: {
+  lead: LeadResource;
+  open: boolean;
+  onClose: () => void;
+  onLogOutcome: () => void;
+}) {
+  return (
+    <RevealNumberDialog
+      id={lead.id}
+      name={lead.fullName}
+      open={open}
+      reveal={() => revealLeadPhone(lead.id)}
+      hint="Dial from your phone. When the call ends, log the outcome so the lead moves on."
+      onClose={onClose}
+      onLogOutcome={onLogOutcome}
+    />
   );
 }
 

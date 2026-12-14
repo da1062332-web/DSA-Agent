@@ -10,6 +10,8 @@ import {
   Chip,
   CircularProgress,
   Stack,
+  Tab,
+  Tabs,
   Table,
   TableBody,
   TableCell,
@@ -22,11 +24,13 @@ import { PREFERRED_LANGUAGE_LABELS, type PreferredLanguage } from '@dsa/contract
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link as RouterLink, useNavigate } from 'react-router-dom';
-import { useMe } from '../../api/useMe';
+import { hasPermission, useMe } from '../../api/useMe';
 import { displayMobile } from '../../shell/display';
 import { PageHeader } from '../../ui';
 import { fetchLeads } from './api';
+import { fetchMyEntries } from './calling-api';
 import { CallLeadDialog, CallOutcomeDialog } from './TelecallerActions';
+import { ToCallPanel } from './ToCallPanel';
 import type { LeadResource } from './types';
 
 const OPEN_STATES = ['NEW', 'CONTACT_ATTEMPTED', 'IN_PROGRESS', 'QUALIFIED'];
@@ -107,6 +111,16 @@ export function CallQueuePage() {
     enabled: !!me.data,
   });
 
+  // Calling lists: the numbers the owner gave this person. The tab opens first while there is something on it to call.
+  const worksLists = hasPermission(me.data, 'calling_list.work');
+  const numbers = useQuery({
+    queryKey: ['calling-entries', 'OPEN'],
+    queryFn: () => fetchMyEntries('OPEN'),
+    enabled: worksLists,
+  });
+  const [chosenTab, setTab] = useState<'numbers' | 'leads' | null>(null);
+  const tab = !worksLists ? 'leads' : (chosenTab ?? (numbers.data?.data.length ? 'numbers' : 'leads'));
+
   const now = new Date();
   const rows = me.data ? orderCallQueue(myCallLeads(leads.data?.data ?? [], me.data), now) : [];
   const next = rows[0];
@@ -117,30 +131,41 @@ export function CallQueuePage() {
         title="Call queue"
         subtitle="Your leads and the leads waiting in your telecaller queues, in calling order"
         actions={
-          <Button
-            variant="contained"
-            disabled={!next}
-            onClick={() => next && navigate(`/leads/${next.id}`)}
-            data-testid="leads.call-queue.next"
-          >
-            Next lead
-          </Button>
+          tab === 'leads' ? (
+            <Button
+              variant="contained"
+              disabled={!next}
+              onClick={() => next && navigate(`/leads/${next.id}`)}
+              data-testid="leads.call-queue.next"
+            >
+              Next lead
+            </Button>
+          ) : undefined
         }
       />
+      {worksLists && (
+        <Tabs value={tab} onChange={(_e, v: 'numbers' | 'leads') => setTab(v)} sx={{ mb: 2 }}>
+          <Tab value="numbers" label="Numbers to call" data-testid="leads.call-queue.tab-numbers" />
+          <Tab value="leads" label="My leads" data-testid="leads.call-queue.tab-leads" />
+        </Tabs>
+      )}
+      {tab === 'numbers' && <ToCallPanel />}
       {notice && (
         <Alert severity="success" sx={{ mb: 2 }} onClose={() => setNotice(null)}>
           {notice}
         </Alert>
       )}
-      {leads.isError && <Alert severity="error">The call queue could not be loaded. Try again.</Alert>}
+      {tab === 'leads' && leads.isError && (
+        <Alert severity="error">The call queue could not be loaded. Try again.</Alert>
+      )}
       {/* TC-LEAD-WF2-016: the spinner shows only until the queue has its first data; once loaded and empty, the message shows. */}
-      {(me.isPending || (!!me.data && leads.isPending)) && <CircularProgress />}
-      {me.data && leads.data && rows.length === 0 && (
+      {tab === 'leads' && (me.isPending || (!!me.data && leads.isPending)) && <CircularProgress />}
+      {tab === 'leads' && me.data && leads.data && rows.length === 0 && (
         <Alert severity="info" data-testid="leads.call-queue.empty">
           Nothing to call right now.
         </Alert>
       )}
-      {rows.length > 0 && (
+      {tab === 'leads' && rows.length > 0 && (
         <Card>
           {/* Scrolls inside the card on narrow screens instead of cutting off the last column; pincode and attempts are hidden
               below 900px so the columns a telecaller needs (who, number, language, callback, action) keep their room. */}

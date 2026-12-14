@@ -400,7 +400,7 @@ describe('TEST-TEMPPW-INT temporary-password accounts', () => {
     ]);
     const by = Object.fromEntries(roles.map((r) => [r.code, r]));
     expect(by['ROLE-RM'].n).toBeGreaterThan(40);
-    expect(by['ROLE-SALES-EXEC'].n).toBe(15);
+    expect(by['ROLE-SALES-EXEC'].n).toBe(16); // M-194 adds calling_list.work
     expect(roles.some((r) => r.platform)).toBe(false);
     for (const c of ['ROLE-RM', 'ROLE-SALES-EXEC', 'ROLE-LOAN-OPS', 'ROLE-FINANCE-EXEC'])
       expect(by[c].own).toBe(true);

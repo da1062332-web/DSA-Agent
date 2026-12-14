@@ -111,6 +111,11 @@ export const DOMAIN_EVENT_TYPES = [
   'staff_incentive.run_prepared',
   'staff_incentive.run_approved',
   'staff_incentive.run_cancelled',
+  // Added 2026-12-14 (calling lists, Bhushan; Contracts §15): a list was uploaded, its entries were shared out, and a telecaller recorded
+  // what happened to one. IDs, counts and the outcome only; never a name, mobile or note.
+  'calling_list.uploaded',
+  'calling_list.assigned',
+  'calling_list.outcome_recorded',
 ] as const;
 export type DomainEventType = (typeof DOMAIN_EVENT_TYPES)[number];
 

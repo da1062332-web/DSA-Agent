@@ -57,6 +57,8 @@ export const SEGMENT_TABLE: Record<string, string> = {
   fees: 'lender_fee_record', // P4-09 (Devyani) — /lender-cases/{id}/fees/{feeId}
   'fraud-checks': 'fraud_check', // P4-16 (Prathamesh)
   imports: 'import_batch',
+  'calling-lists': 'calling_list',
+  'calling-list-entries': 'calling_list_entry',
   incidents: 'incident_record',
   invoices: 'invoice',
   leads: 'lead',

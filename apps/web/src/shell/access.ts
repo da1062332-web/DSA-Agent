@@ -122,6 +122,8 @@ export const NAV_GROUPS: NavGroup[] = [
         anyOf: ['lead.update'],
         notForRoles: NOT_FOR_OWNER_OR_RM,
       },
+      // Calling lists (M-194): the owner uploads names and numbers and gives them to telecallers, who call them from the Call queue.
+      { label: 'Calling list', to: '/leads/calling-list', anyOf: ['calling_list.manage'] },
       { label: 'Customers', to: '/customers', anyOf: ['customer.read'] },
       { label: 'Messaging', to: '/messaging', anyOf: ['message.send', ...opens('message_template.manage')] },
       { label: 'Complaints', to: '/complaints', anyOf: opens('complaint.read') },
@@ -539,6 +541,16 @@ export const ALL_SEARCHABLE_ITEMS: SearchableItem[] = [
     anyOf: ['lead.update'],
     description: 'Telecaller queue: next lead to call, call outcomes and handover to the RM',
     keywords: ['telecaller', 'calling', 'call queue', 'next lead', 'callback'],
+  },
+  {
+    id: 'leads-calling-list',
+    label: 'Calling list',
+    category: 'Sales & CRM',
+    submodule: 'Leads',
+    to: '/leads/calling-list',
+    anyOf: ['calling_list.manage'],
+    description: 'Upload names and mobile numbers and give them to telecallers',
+    keywords: ['telecaller', 'calling list', 'upload numbers', 'csv', 'do not call'],
   },
   {
     id: 'leads-new',
@@ -1388,7 +1400,8 @@ export const SETTINGS_CATEGORIES: SettingsCategory[] = [
         label: 'Settings and time limits',
         category: 'System & Integration',
         to: '/config',
-        description: 'Global system configuration, operational thresholds, time limit policies & feature flags',
+        description:
+          'Global system configuration, operational thresholds, time limit policies & feature flags',
         iconName: 'SettingsIcon',
         anyOf: ['config.manage'],
       },

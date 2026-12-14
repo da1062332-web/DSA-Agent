@@ -200,6 +200,9 @@ export const ID_PREFIXES = [
   'lei',
   'ler',
   'lme',
+  // Calling lists (migration 0194; added 2026-12-14, Contracts §15): a list and one number on it.
+  'cls',
+  'cle',
 ] as const;
 export type IdPrefix = (typeof ID_PREFIXES)[number];
 

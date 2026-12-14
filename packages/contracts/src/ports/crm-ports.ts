@@ -173,6 +173,14 @@ export interface UserDirectoryPort {
    */
   listTenantUsersWithRole?(tx: Tx, roleCode: string): Promise<{ userId: string }[]>;
   /**
+   * Calling lists (added 2026-12-14, Contracts §15; optional so older fakes still satisfy the port). ACTIVE staff users, not on leave,
+   * who hold `permissionCode` through any role assignment effective now, sorted by display name then user id.
+   */
+  listUsersWithPermission?(
+    tx: Tx,
+    permissionCode: string,
+  ): Promise<{ userId: string; displayName: string }[]>;
+  /**
    * F-04 (added 2026-12-08, Contracts §15; optional so older fakes still satisfy the port). Staff users (any status) who held `roleCode`
    * through an assignment of any scope at some time in [fromIso, toIso), with their display name and primary branch, sorted by user id. Used
    * to pay a month's incentive to everyone who worked in the role that month, including someone who has left since.

@@ -1,6 +1,19 @@
 // OpenAPI paths for crm/leads (Contracts §1), registered by src/openapi.ts. Request schemas are the ones the routes
 // validate with. Every /v1 operation here needs an isolation case naming its operationId (tests/isolation/cases).
 import {
+  AssignCallingEntriesResultSchema,
+  AssignCallingEntriesSchema,
+  CallingAssigneesResponseSchema,
+  CallingEntriesResponseSchema,
+  CallingListEntriesQuerySchema,
+  CallingListQuerySchema,
+  CallingListsResponseSchema,
+  CallingOutcomeInputSchema,
+  CallingOutcomeResultSchema,
+  CallingPhoneSchema,
+  CreateCallingListSchema,
+  CreatedCallingListSchema,
+  MyCallingEntriesQuerySchema,
   CallOutcomeInputSchema,
   LeadHandoverInputSchema,
   LeadSourceConnectorCreateSchema,
@@ -133,6 +146,83 @@ export function registerPaths(registry: OpenAPIRegistry): void {
     summary:
       'Show the full mobile number of an open lead to the person about to call it; audited, no-store (lead.update, contact consent)',
     tag,
+  });
+  // Calling lists (calling-list.ts, migration 0194).
+  registerOperation(registry, {
+    method: 'post',
+    path: '/v1/calling-lists',
+    operationId: 'API-CALL-001',
+    summary: 'Upload a CSV of names and mobile numbers into a calling list (calling_list.manage)',
+    tag,
+    body: CreateCallingListSchema,
+    response: CreatedCallingListSchema,
+    status: 201,
+    idempotent: true,
+  });
+  registerOperation(registry, {
+    method: 'get',
+    path: '/v1/calling-lists',
+    operationId: 'API-CALL-002',
+    summary: 'Calling lists, newest first, with how their entries stand (calling_list.manage)',
+    tag,
+    query: CallingListQuerySchema,
+    response: CallingListsResponseSchema,
+  });
+  registerOperation(registry, {
+    method: 'get',
+    path: '/v1/calling-lists/:id/entries',
+    operationId: 'API-CALL-003',
+    summary: 'The entries of one calling list, numbers masked (calling_list.manage)',
+    tag,
+    query: CallingListEntriesQuerySchema,
+    response: CallingEntriesResponseSchema,
+  });
+  registerOperation(registry, {
+    method: 'post',
+    path: '/v1/calling-lists/:id/assignments',
+    operationId: 'API-CALL-004',
+    summary: 'Give entries to one telecaller, or share them out equally (calling_list.manage)',
+    tag,
+    body: AssignCallingEntriesSchema,
+    response: AssignCallingEntriesResultSchema,
+    idempotent: true,
+  });
+  registerOperation(registry, {
+    method: 'get',
+    path: '/v1/calling-list-assignees',
+    operationId: 'API-CALL-005',
+    summary: 'Who can be given entries: active staff holding calling_list.work (calling_list.manage)',
+    tag,
+    response: CallingAssigneesResponseSchema,
+  });
+  registerOperation(registry, {
+    method: 'get',
+    path: '/v1/calling-list-entries',
+    operationId: 'API-CALL-006',
+    summary: "The caller's own entries, numbers masked (calling_list.work)",
+    tag,
+    query: MyCallingEntriesQuerySchema,
+    response: CallingEntriesResponseSchema,
+  });
+  registerOperation(registry, {
+    method: 'post',
+    path: '/v1/calling-list-entries/:id/phone-reveal',
+    operationId: 'API-CALL-007',
+    summary:
+      'Show the full number of an own open entry; audited, no-store, calling hours only (calling_list.work)',
+    tag,
+    response: CallingPhoneSchema,
+  });
+  registerOperation(registry, {
+    method: 'post',
+    path: '/v1/calling-list-entries/:id/outcomes',
+    operationId: 'API-CALL-008',
+    summary: 'Record what happened on a call; only INTERESTED creates a lead (calling_list.work)',
+    tag,
+    body: CallingOutcomeInputSchema,
+    response: CallingOutcomeResultSchema,
+    idempotent: true,
+    ifMatch: true,
   });
   // P4-01 reason masters and the follow-up thread (reason-masters.ts).
   registerOperation(registry, {

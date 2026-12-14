@@ -51,6 +51,7 @@ export * from './mis-reports'; // P4-05 (Bhushan)
 export * from './telephony'; // P4-14 (Bhushan)
 export type * from './ports/telephony-provider-port'; // P4-14 (Bhushan)
 export type * from './ports/lead-intake-port'; // P4-14 (Bhushan)
+export * from './calling-list'; // M-194 (Bhushan)
 export * from './import-export';
 export * from './compliance';
 export * from './platform-admin';

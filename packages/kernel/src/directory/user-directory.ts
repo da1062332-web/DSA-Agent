@@ -132,6 +132,18 @@ export function createUserDirectory(): UserDirectoryPort {
       return r.rows.map((row) => ({ userId: row.id }));
     },
 
+    // Calling lists: who can be given entries (they hold calling_list.work).
+    async listUsersWithPermission(tx, permissionCode) {
+      const r = await sql<{ id: string; display_name: string }>`
+        select distinct u.id, u.display_name
+          from app_user u
+          join user_role_assignment a on a.user_id = u.id and a.effective_range @> now()
+          join role_permission p on p.role_id = a.role_id and p.permission_code = ${permissionCode}
+         where u.status = 'ACTIVE' and u.availability <> 'ON_LEAVE' and u.user_type = 'STAFF'
+         order by u.display_name, u.id`.execute(tx);
+      return r.rows.map((row) => ({ userId: row.id, displayName: row.display_name }));
+    },
+
     // F-04: who held a role at some time in a month (a month's staff incentive). Any status, so a user who left since is still paid.
     async listUsersWithRoleBetween(tx, roleCode, fromIso, toIso) {
       const r = await sql<{ id: string; display_name: string; primary_branch_id: string | null }>`

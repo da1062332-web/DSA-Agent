@@ -2,6 +2,7 @@
 // APIs: API-LEAD-001 (create) · 002 (list) · 003 (detail) · 004 (patch) · 005 (transitions) · 006 (assignments) · 007 (atomic conversion)
 // and, in lead-extras.ts, 008/009 (duplicate reviews) · 010/011 (apply links) · 012 (reroute) · 013 (bulk) · 014 (restore)
 // and, in telecalling.ts (P3-01), 015 (call outcomes) · 016 (handover to the branch RM)
+// and, in calling-list.ts, API-CALL-001..008 (calling lists)
 // and, in reason-masters.ts (P4-01), API-RSN-001..003 (reason lists) · API-LEAD-018 (the follow-up thread)
 import { AppError, type RequestContext } from '@dsa/contracts';
 import { Router, type Request, type Response } from 'express';
@@ -9,6 +10,7 @@ import type { ZodError } from 'zod';
 import type { ApiDeps } from '../../types';
 import { registerLeadExtraRoutes } from './lead-extras';
 import { registerTelecallingRoutes } from './telecalling';
+import { registerCallingListRoutes } from './calling-list';
 import { registerReasonMasterRoutes } from './reason-masters';
 import { registerLeadSourceRoutes } from './lead-sources';
 import { rescoreLead } from './lead-score';
@@ -93,6 +95,8 @@ export function createRouter(
   const service = createLeadService(deps, repository);
   registerLeadExtraRoutes(router, deps, service, repository);
   registerTelecallingRoutes(router, deps, service, repository);
+  // Calling lists (0194): names and numbers that become a lead only when the person is interested.
+  registerCallingListRoutes(router, deps, service, repository);
   registerReasonMasterRoutes(router, deps, service);
   // P4-02: lead-capture connectors (Settings > Lead sources).
   registerLeadSourceRoutes(router, deps);
