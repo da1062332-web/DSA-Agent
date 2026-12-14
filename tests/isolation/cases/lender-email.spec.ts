@@ -103,6 +103,14 @@ describe('TEST-SEC-001 lender email: tenants never cross', () => {
     expect(await emailState()).toEqual(before);
   });
 
+  it("API-LEM-011: tenant B's service state never counts tenant A's emails", async () => {
+    const own = await asA().get('/v1/lender-email/status');
+    expect(own.status).toBe(200);
+    expect(own.body.lastReceivedAt).not.toBeNull();
+    const other = await asB().get('/v1/lender-email/status');
+    expect(other.body).toEqual({ configured: false, active: false, lastReceivedAt: null });
+  });
+
   it("API-LEM-001 API-LEM-002 API-LEM-003: each tenant has its own inbox; B's secret and switch never touch A's", async () => {
     const aIssued = await asA().post('/v1/lender-email/inbox/secret').send({});
     expect(aIssued.status).toBe(200);

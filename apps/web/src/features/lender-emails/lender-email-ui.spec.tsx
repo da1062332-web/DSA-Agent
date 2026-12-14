@@ -122,6 +122,51 @@ describe('F-05 banking partner email screens', () => {
   });
 });
 
+describe('F-05 email service state', () => {
+  const state = (body: unknown) => (qc: QueryClient) => qc.setQueryData(['lender-email', 'status'], body);
+
+  it('TEST-LEM-UI-06 a reviewer is told whether emails can arrive, and who can set it up', () => {
+    me.grants = grant('lender_case.update_status');
+    const none = render(
+      <LenderEmailsPage />,
+      state({ configured: false, active: false, lastReceivedAt: null }),
+    );
+    expect(none).toContain('not set up');
+    expect(none).toContain('Ask your Owner to set it up.');
+    const off = render(
+      <LenderEmailsPage />,
+      state({ configured: true, active: false, lastReceivedAt: null }),
+    );
+    expect(off).toContain('Email service: off.');
+    const quiet = render(
+      <LenderEmailsPage />,
+      state({ configured: true, active: true, lastReceivedAt: null }),
+    );
+    expect(quiet).toContain('no email has arrived yet');
+    const working = render(
+      <LenderEmailsPage />,
+      state({ configured: true, active: true, lastReceivedAt: '2026-12-08T05:00:00.000Z' }),
+    );
+    expect(working).toContain('Last email received');
+  });
+
+  it('TEST-LEM-UI-07 the owner sees the full inbound address to copy', () => {
+    me.grants = grant('integration.manage');
+    const html = render(<LenderEmailsPage />, (qc) =>
+      qc.setQueryData(['lender-email', 'inbox'], {
+        configured: true,
+        active: true,
+        inboundPath: '/public/v1/lender-email/inbound/le_synthetic',
+        secretHint: 'ab12',
+        version: 0,
+      }),
+    );
+    expect(html).toContain('http://api.test/public/v1/lender-email/inbound/le_synthetic');
+    expect(html).toContain('data-testid="lenderEmails.inbox.path.copy"');
+    expect(html).not.toContain('lenderEmails.inbox.localWarning');
+  });
+});
+
 describe('F-03 owner Home card', () => {
   it('TEST-EMPEXP-UI-04 the card lists each agreement ending soon with its banking partner, end date and badge', () => {
     const in5 = new Date(Date.now() + 5 * 24 * 60 * 60 * 1000 + 6 * 60 * 60 * 1000)

@@ -12,6 +12,8 @@
 //   API-LEM-007 GET  /v1/lender-emails/{id}                 the same
 //   API-LEM-008 POST /v1/lender-emails/{id}/accept          lender_case.update_status; If-Match: applies the (corrected) case and status
 //   API-LEM-009 POST /v1/lender-emails/{id}/reject          lender_case.update_status; If-Match
+//   API-LEM-011 GET  /v1/lender-email/status                lender_case.update_status, integration.read or integration.manage: whether
+//                                                           emails can arrive and when the last one did (no address, no secret)
 //   POST /public/v1/lender-email/inbound/{pathId}           no user token: X-Email-Timestamp and X-Email-Signature are the credential
 // Only the parsed fields, the message id, the sender's domain and a masked excerpt are ever stored: never the body, never an address.
 import { z } from 'zod';
@@ -155,6 +157,15 @@ export const LenderEmailInboxSchema = z.object({
   version: z.number().int().nullable(),
 });
 export type LenderEmailInbox = z.infer<typeof LenderEmailInboxSchema>;
+
+/** What the reviewers of the queue may know about the inbox (2026-12-13, additive): no address and no secret. */
+export const LenderEmailServiceStateSchema = z.object({
+  configured: z.boolean(),
+  /** The inbox accepts emails. It says nothing about whether an email service is delivering to it: lastReceivedAt does. */
+  active: z.boolean(),
+  lastReceivedAt: z.string().nullable(),
+});
+export type LenderEmailServiceState = z.infer<typeof LenderEmailServiceStateSchema>;
 
 /** The answer to issuing a secret: the only time the secret is shown. */
 export const LenderEmailInboxSecretSchema = LenderEmailInboxSchema.extend({ signingSecret: z.string() });
