@@ -1,7 +1,7 @@
 // apps/web/src/features/sanctions/SanctionsListPage.tsx — owner: Dev 3 (MOD-SND Sanctions Overview)
 import React, { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Link as RouterLink, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import {
   Alert,
   Box,
@@ -27,6 +27,9 @@ import {
   type ColumnDef,
 } from '../../ui';
 import { sanctionsApi } from './api';
+import { fetchLenders } from '../lenders/api';
+import { ApplicationName, LenderName } from '../../shell/display';
+import { applicationNumber } from '../applications/loan-file';
 import type { DisbursementTranche, Sanction } from './types';
 import { NotSet } from '../../ui/NotSet';
 
@@ -78,17 +81,24 @@ export function SanctionsListPage(): React.ReactElement {
     .filter((t) => t.status === 'RECORDED' || t.status === 'VERIFIED')
     .reduce((sum, t) => sum + (Number(t.amount) || 0), 0);
 
+  // Names for searching by banking partner; the column itself looks its own name up.
+  const { data: lendersData } = useQuery({
+    queryKey: ['sanctions-lender-names'],
+    queryFn: () => fetchLenders({ limit: 100 }),
+  });
+
   const filteredSanctions = useMemo(() => {
     return sanctions.filter((s) => {
       if (searchTerm) {
         const term = searchTerm.toLowerCase();
-        const matchesId = s.id.toLowerCase().includes(term);
-        const matchesCase = s.lenderCaseId.toLowerCase().includes(term);
-        if (!matchesId && !matchesCase) return false;
+        const applicationId = s.applicationId ?? '';
+        const lenderName = lendersData?.data.find((l) => l.id === s.lenderId)?.name ?? '';
+        const shown = [applicationId, applicationId && applicationNumber(applicationId), lenderName];
+        if (!shown.some((value) => value.toLowerCase().includes(term))) return false;
       }
       return true;
     });
-  }, [sanctions, searchTerm]);
+  }, [sanctions, searchTerm, lendersData]);
 
   const filteredTranches = useMemo(() => {
     return tranches.filter((t) => {
@@ -107,39 +117,14 @@ export function SanctionsListPage(): React.ReactElement {
 
   const sanctionColumns: ColumnDef<Sanction>[] = [
     {
-      id: 'id',
-      header: 'Approval',
-      accessor: (s) => (
-        <Box>
-          <Typography variant="body2" fontWeight={600} color="primary.main">
-            Approval
-          </Typography>
-          <Typography variant="caption" color="text.secondary" display="block">
-            v{s.version} • {s.source}
-          </Typography>
-        </Box>
-      ),
+      id: 'applicationId',
+      header: 'Application ID',
+      accessor: (s) => <ApplicationName id={s.applicationId} compact linkToApp />,
     },
     {
-      id: 'lenderCaseId',
-      header: 'Banking Partner Case',
-      accessor: (s) => (
-        <Box>
-          <Typography
-            component={RouterLink}
-            to={`/lender-cases/${s.lenderCaseId}`}
-            variant="body2"
-            sx={{
-              color: 'primary.main',
-              textDecoration: 'none',
-              fontWeight: 600,
-              '&:hover': { textDecoration: 'underline' },
-            }}
-          >
-            Open banking partner case
-          </Typography>
-        </Box>
-      ),
+      id: 'lenderId',
+      header: 'Banking Partner',
+      accessor: (s) => <LenderName id={s.lenderId} />,
     },
     {
       id: 'amount',
@@ -296,7 +281,7 @@ export function SanctionsListPage(): React.ReactElement {
     <Container maxWidth={false} disableGutters>
       <PageHeader
         title="Loan approvals and payouts"
-        subtitle="Loan approvals, approval letters and loan payouts for all banking partner cases"
+        subtitle="Loan approvals, approval letters and loan payouts"
       />
 
       {/* Metrics Row */}
@@ -347,7 +332,7 @@ export function SanctionsListPage(): React.ReactElement {
       <FilterToolbar
         searchPlaceholder={
           currentTab === 'sanctions'
-            ? 'Search by approval ID or banking partner case ID...'
+            ? 'Search by application ID or banking partner...'
             : 'Search by payout ID, approval ID, or UTR...'
         }
         searchValue={searchTerm}

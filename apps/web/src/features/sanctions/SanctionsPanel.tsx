@@ -27,11 +27,12 @@ import {
 } from '@mui/material';
 import { DataTable, PageHeader } from '../../ui';
 import React, { useEffect, useState } from 'react';
-import { Link as RouterLink, useParams, useSearchParams } from 'react-router-dom';
+import { useParams, useSearchParams } from 'react-router-dom';
 import { apiFetch } from '../../api/client';
 import { useMe } from '../../api/useMe';
 import { Can } from '../../shell/Can';
 import { sanctionsApi } from './api';
+import { ApplicationName, LenderName } from '../../shell/display';
 import type {
   DisbursementTranche,
   RateType,
@@ -434,22 +435,14 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
         title="Loan approvals and payouts"
         subtitle={
           <Box component="span">
-            Banking Partner Case:{' '}
-            <Typography
-              component={RouterLink}
-              to={`/lender-cases/${lenderCaseId}`}
-              variant="body2"
-              sx={{
-                color: 'primary.main',
-                textDecoration: 'none',
-                fontWeight: 600,
-                display: 'inline',
-                '&:hover': { textDecoration: 'underline' },
-              }}
-            >
-              {lenderCaseId}
-            </Typography>
-            {' · '}Loan approvals, payouts in parts and two-person checks
+            {activeSanction?.applicationId && (
+              <>
+                Application ID: <ApplicationName id={activeSanction.applicationId} compact linkToApp />
+                {' · '}Banking Partner: <LenderName id={activeSanction.lenderId} />
+                {' · '}
+              </>
+            )}
+            Loan approvals, payouts in parts and two-person checks
           </Box>
         }
       />

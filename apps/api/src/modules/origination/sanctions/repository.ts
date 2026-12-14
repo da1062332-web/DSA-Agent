@@ -146,9 +146,10 @@ export class SqlSanctionRepository implements SanctionRepository {
 
   async listSanctionsByCase(tx: Tx, tenantId: string, lenderCaseId: string): Promise<SanctionRow[]> {
     const res = await (tx as any).query(
-      `SELECT * FROM app.sanction
-       WHERE tenant_id = $1 AND lender_case_id = $2
-       ORDER BY version ASC`,
+      `SELECT s.*, c.lender_id, c.application_id FROM app.sanction s
+         LEFT JOIN app.lender_case c ON c.tenant_id = s.tenant_id AND c.id = s.lender_case_id
+        WHERE s.tenant_id = $1 AND s.lender_case_id = $2
+        ORDER BY s.version ASC`,
       [tenantId, lenderCaseId],
     );
     return withDateOnly(res.rows);
@@ -162,13 +163,17 @@ export class SqlSanctionRepository implements SanctionRepository {
     const limit = Math.min(filter?.limit ?? 100, 200);
     if (filter?.status) {
       const res = await (tx as any).query(
-        `SELECT * FROM app.sanction WHERE tenant_id = $1 AND status = $2 ORDER BY created_at DESC LIMIT $3`,
+        `SELECT s.*, c.lender_id, c.application_id FROM app.sanction s
+         LEFT JOIN app.lender_case c ON c.tenant_id = s.tenant_id AND c.id = s.lender_case_id
+          WHERE s.tenant_id = $1 AND s.status = $2 ORDER BY s.created_at DESC LIMIT $3`,
         [tenantId, filter.status, limit],
       );
       return withDateOnly(res.rows);
     }
     const res = await (tx as any).query(
-      `SELECT * FROM app.sanction WHERE tenant_id = $1 ORDER BY created_at DESC LIMIT $2`,
+      `SELECT s.*, c.lender_id, c.application_id FROM app.sanction s
+         LEFT JOIN app.lender_case c ON c.tenant_id = s.tenant_id AND c.id = s.lender_case_id
+        WHERE s.tenant_id = $1 ORDER BY s.created_at DESC LIMIT $2`,
       [tenantId, limit],
     );
     return withDateOnly(res.rows);

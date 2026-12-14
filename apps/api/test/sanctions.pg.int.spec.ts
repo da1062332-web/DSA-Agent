@@ -550,4 +550,33 @@ describe('Module 19 — Sanction and Disbursement PostgreSQL Integration (Real D
       await adminClient.query('ROLLBACK');
     }
   });
+
+  it('PG-SND-009 the approval lists name the application and banking partner of each approval', async () => {
+    const sncId = `snc_pg_app_${runId}`;
+    await adminClient.query('BEGIN');
+    try {
+      await adminClient.query(
+        `INSERT INTO app.sanction (
+          id, tenant_id, lender_case_id, version, amount, tenure_months, rate_value, rate_type,
+          sanction_date, valid_until, status, source, created_by, updated_by
+        ) VALUES ($1, $2, $3, 8, 2500000, 240, 8.50, 'FLOATING', CURRENT_DATE, CURRENT_DATE + 90, 'ACTIVE', 'MANUAL', 'tester', 'tester')`,
+        [sncId, tenantA, caseId],
+      );
+      const tx = { query: (text: string, values: unknown[]) => adminClient.query(text, values) } as never;
+      const repo = new SqlSanctionRepository();
+      const lists = [
+        await repo.listAllSanctions(tx, tenantA, { limit: 200 }),
+        await repo.listAllSanctions(tx, tenantA, { status: 'ACTIVE', limit: 200 }),
+        await repo.listSanctionsByCase(tx, tenantA, caseId),
+      ];
+      for (const rows of lists) {
+        expect(rows.find((r) => r.id === sncId)).toMatchObject({
+          lender_id: lenderId,
+          application_id: appId,
+        });
+      }
+    } finally {
+      await adminClient.query('ROLLBACK');
+    }
+  });
 });

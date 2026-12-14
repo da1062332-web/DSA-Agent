@@ -9,6 +9,9 @@ export interface Sanction {
   id: string;
   tenantId: string;
   lenderCaseId: string;
+  /** Sent by the approval lists only. */
+  lenderId?: string | null;
+  applicationId?: string | null;
   version: number;
   amount: number;
   tenureMonths: number;

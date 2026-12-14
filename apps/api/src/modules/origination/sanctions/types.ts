@@ -31,6 +31,9 @@ export interface SanctionRow {
   created_by: string;
   updated_at: string;
   updated_by: string;
+  /** Joined from the banking partner case by the approval lists only. */
+  lender_id?: string | null;
+  application_id?: string | null;
 }
 
 export interface DisbursementTrancheRow {
@@ -88,6 +91,9 @@ export function toSanctionDto(row: SanctionRow): SanctionDto {
     createdBy: row.created_by,
     updatedAt: row.updated_at,
     updatedBy: row.updated_by,
+    ...(row.lender_id !== undefined
+      ? { lenderId: row.lender_id, applicationId: row.application_id ?? null }
+      : {}),
   };
 }
 
