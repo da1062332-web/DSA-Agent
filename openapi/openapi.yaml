@@ -63989,7 +63989,7 @@ paths:
                   maxLength: 120
                 accountNumber:
                   type: string
-                  pattern: ^[0-9]{9,18}$
+                  pattern: ^\d{9,18}$
                 ifscCode:
                   type: string
                 accountType:
