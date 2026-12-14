@@ -430,6 +430,21 @@ describe('TEST-LEM inbound lender email', () => {
       appliedStatus: 'QUERY_RAISED',
     });
     expect(await caseRow(caseId)).toMatchObject({ status: 'QUERY_RAISED', status_source: 'EMAIL_PARSED' });
+    // The question itself is saved, with a task, so it can be answered: a bare status move left nothing to respond to.
+    const asked = (await q(`select * from app.lender_query where lender_case_id = $1`, [caseId])).rows;
+    expect(asked).toHaveLength(1);
+    expect(asked[0]).toMatchObject({ text: row.excerpt_masked, responded_at: null });
+    expect(asked[0].task_id).not.toBeNull();
+    await q(
+      `insert into app.consent_record (id, tenant_id, subject_type, subject_id, purpose, purpose_target, notice_version, channel, captured_by, captured_at)
+       values ('cnst_lemint_share', $1, 'CUSTOMER', $2, 'SHARE_WITH_LENDER', $3, 'V1.0', 'IN_PERSON', $4, now())`,
+      [env.A.tenantId, S.cust, S.lender, env.A.userIds[0]],
+    );
+    const answered = await request(ops)
+      .post(`/v1/lender-queries/${asked[0].id}/responses`)
+      .send({ text: 'Synthetic answer sent', documentReferences: [] });
+    expect(answered.status, JSON.stringify(answered.body)).toBe(200);
+    expect((await caseRow(caseId)).status).toBe('QUERY_RESPONDED');
     const again = await request(ops)
       .post(`/v1/lender-emails/${row.id}/accept`)
       .set('If-Match', `"${accepted.body.version}"`)
@@ -450,6 +465,41 @@ describe('TEST-LEM inbound lender email', () => {
       .send({});
     expect(rejected.status).toBe(200);
     expect(rejected.body).toMatchObject({ state: 'REJECTED', outcome: 'REJECTED_BY_REVIEW' });
+  });
+
+  it('TEST-LEM-113 a query applied automatically is saved as a question; on a case that cannot take one it waits in the queue', async () => {
+    const send = async (messageId: string, reference: string) => {
+      await post({
+        messageId,
+        from: 'credit@lenderx.example.com',
+        subject: `Application ${reference} query raised`,
+        text: 'Please send the latest salary slip.',
+        authentication: DKIM_PASS,
+      });
+      const stored = await emailRow(messageId);
+      await deliver(stored.id);
+      return emailRow(messageId);
+    };
+
+    const open = await seedCase('LX-7001');
+    expect(await send('<m-7001@x>', 'LX-7001')).toMatchObject({
+      state: 'APPLIED',
+      outcome: 'APPLIED_AUTOMATICALLY',
+    });
+    const asked = (await q(`select text from app.lender_query where lender_case_id = $1`, [open])).rows;
+    expect(asked).toHaveLength(1);
+    expect(asked[0].text).toContain('latest salary slip');
+    expect(await caseRow(open)).toMatchObject({ status: 'QUERY_RAISED', status_source: 'EMAIL_PARSED' });
+
+    const approved = await seedCase('LX-7002', 'SANCTIONED');
+    expect(await send('<m-7002@x>', 'LX-7002')).toMatchObject({
+      state: 'PENDING',
+      outcome: 'TRANSITION_REFUSED',
+    });
+    const none = await q(`select count(*)::int as n from app.lender_query where lender_case_id = $1`, [
+      approved,
+    ]);
+    expect(none.rows[0].n).toBe(0);
   });
 
   it('TEST-LEM-107 a rule that is not automatic sends even a confident match to the queue', async () => {
