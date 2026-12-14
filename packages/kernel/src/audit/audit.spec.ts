@@ -145,3 +145,12 @@ describe('ADR-4D-10 S3 data embedded in free text', () => {
     expect(r.items[0]!.comment).toBe('see [REDACTED]');
   });
 });
+
+describe('record IDs in audit payloads', () => {
+  it('TEST-AUD-ID keeps a record ID whose random part looks like a PAN, and still masks a PAN in text', () => {
+    // Synthetic: the ID's random part spells the shape AAAAA9999A.
+    const id = 'fdc_01M9SFT5WWNF4DNGYK6754M93Z';
+    expect(redactSensitivePayload({ disclosureId: id })).toEqual({ disclosureId: id });
+    expect(redactSensitivePayload('Verified ABCDE1234F today')).toBe('Verified [REDACTED] today');
+  });
+});
