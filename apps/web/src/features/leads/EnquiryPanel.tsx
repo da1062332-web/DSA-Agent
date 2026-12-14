@@ -2,6 +2,7 @@
 // Not interested with its reason, Follow up with its time) and lets a lead.update holder record a new one (API-LEAD-004): Not
 // interested needs a reason from the tenant's list, Follow up a date and time in India time. Below it, the follow-up thread
 // (API-LEAD-018): every recorded outcome and disqualification, newest first, with the reason as it was picked (marked if retired since).
+// Not shown on the lead page since 2026-12-14, at the project owner's request: outcomes are recorded with "Log call".
 import {
   Alert,
   Box,

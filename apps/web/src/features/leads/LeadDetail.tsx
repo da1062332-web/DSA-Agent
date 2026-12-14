@@ -49,7 +49,6 @@ import { isStaleRecordText, plainErrorMessage } from '../../api/client';
 import { canLogActivityOnLead, isEligibleLeadAssignee, leadActions, offerHandover } from './lead-actions';
 import { duplicateFlagLabel, moneyLabel, productLabel, sentenceCase, sourceLabel } from './lead-labels';
 import { LeadFollowUps } from './LeadFollowUps';
-import { EnquiryPanel } from './EnquiryPanel';
 import { LeadEditDialog } from './LeadEditDialog';
 import { groupedLabel, istDateTime, pickableReasons, reasonText } from './enquiry';
 import { useReasonMasters } from './useReasonMasters';
@@ -1116,11 +1115,6 @@ export function LeadDetail() {
         {/* P4-14: Call button with live status, and the call log with recordings */}
         <Grid item xs={12}>
           <CallPanel subjectType="LEAD" subjectId={lead.id} />
-        </Grid>
-
-        {/* Enquiry outcome and follow-up thread (P4-01) */}
-        <Grid item xs={12}>
-          <EnquiryPanel lead={lead} etag={etag ?? `"${lead.lockVersion}"`} />
         </Grid>
 
         {/* Activity and follow-up tasks (QA Modules 06, 07) */}
