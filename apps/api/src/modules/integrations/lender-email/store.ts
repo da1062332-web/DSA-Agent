@@ -182,6 +182,8 @@ export async function applyEmailStatus(
     lenderId: string;
     status: LenderEmailStatus;
     emailId: string;
+    /** The email's masked excerpt: kept as the lender's question when the status is QUERY_RAISED. */
+    queryText: string;
     declineReasonCode?: DeclineReasonCode;
   },
 ): Promise<ApplyResult> {
@@ -192,6 +194,18 @@ export async function applyEmailStatus(
   if (!current || current.lenderId !== input.lenderId) return { applied: false, outcome: 'NO_CASE' };
   if (current.status === input.status) return { applied: false, outcome: 'ALREADY_IN_STATUS' };
   try {
+    // A query is more than a status: it is saved as the lender's question, so it can be answered and the relationship manager gets a task.
+    // A bare status move left the case in QUERY_RAISED with nothing to respond to.
+    if (input.status === 'QUERY_RAISED') {
+      await casePort.recordQuery(
+        tx,
+        ctx,
+        input.caseId,
+        { text: input.queryText, statusSource: 'EMAIL_PARSED' },
+        current.lockVersion,
+      );
+      return { applied: true, status: 'QUERY_RAISED' };
+    }
     const moved = await statusPort.applyStatus(
       tx,
       ctx,
@@ -207,7 +221,9 @@ export async function applyEmailStatus(
     return { applied: true, status: moved.status };
   } catch (e) {
     if (!(e instanceof AppError)) throw e;
-    if (e.code === 'INVALID_TRANSITION') return { applied: false, outcome: 'TRANSITION_REFUSED' };
+    // Recording a query refuses a case in the wrong stage as INVALID_STATE; to the reviewer it is the same refused move.
+    if (e.code === 'INVALID_TRANSITION' || (input.status === 'QUERY_RAISED' && e.code === 'INVALID_STATE'))
+      return { applied: false, outcome: 'TRANSITION_REFUSED' };
     // A person accepting from the queue must see a permission or branch refusal as it is, not as a quiet outcome.
     if ((e.code === 'FORBIDDEN' || e.code === 'NOT_FOUND') && ctx.principal.kind !== 'SERVICE') throw e;
     return { applied: false, outcome: 'APPLY_FAILED' };

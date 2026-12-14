@@ -333,6 +333,7 @@ export function registerLenderEmailRoutes(router: Router, deps: ApiDeps): void {
         lenderId: String(row.lender_id),
         status,
         emailId: id,
+        queryText: String(row.excerpt_masked),
         ...(input.declineReasonCode ? { declineReasonCode: input.declineReasonCode } : {}),
       });
       if (!result.applied) {
