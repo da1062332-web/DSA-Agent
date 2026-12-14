@@ -1,7 +1,9 @@
 import { ErrorEnvelope } from '@dsa/contracts';
+import pino from 'pino';
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
-import { createTestApp, fakeAuth, testPrincipal } from './support/fake-auth';
+import { createApp } from '../src/app';
+import { createTestApp, fakeAuth, testDeps, testPrincipal } from './support/fake-auth';
 
 describe('app skeleton', () => {
   it('TEST-KRN-005 GET /health is 200 without a token', async () => {
@@ -68,5 +70,26 @@ describe('app skeleton', () => {
     // P4-13 9.3.1: the public answer never carries the driver message (host, port, user)
     expect(res.body).toEqual({ status: 'unhealthy', database: 'disconnected' });
     expect(JSON.stringify(res.body)).not.toMatch(/ECONNREFUSED|db\.internal|dsa_api/);
+  });
+
+  it('TEST-KRN-005 a successful health check writes no log line; other requests and a failed check still do', async () => {
+    const lines: string[] = [];
+    const logger = pino({ level: 'info' }, { write: (line: string) => void lines.push(line) });
+    const failingTxRunner = {
+      withTenantTx: async () => {
+        throw new Error('down');
+      },
+    };
+    const app = createApp({
+      logger,
+      corsAllowedOrigins: [],
+      deps: testDeps({ txRunner: failingTxRunner as any }),
+    });
+    await request(app).get('/health');
+    expect(lines).toEqual([]);
+    await request(app).get('/health/ready');
+    await request(app).get('/v1/anything');
+    expect(lines.join('')).toContain('GET /health/ready 503');
+    expect(lines.join('')).toContain('GET /v1/anything 401');
   });
 });

@@ -104,9 +104,11 @@ export function createApp(opts: CreateAppOptions): Express {
           `${req.method} ${redactRequestPath(req.url ?? '')} ${res.statusCode} ${Math.round(ms)}ms${req.id ? ` [${req.id}]` : ''}`,
         customErrorMessage: (req, res, err) =>
           `${req.method} ${redactRequestPath(req.url ?? '')} ${res.statusCode} ${err.message}${req.id ? ` [${req.id}]` : ''}`,
-        customLogLevel: (_req, res, err) => {
+        customLogLevel: (req, res, err) => {
           if (err || res.statusCode >= 500 || res.statusCode === 401) return 'error';
           if (res.statusCode >= 400) return 'warn';
+          // Every open web tab asks /health every 10 seconds: a successful answer is not logged, a failed one still is.
+          if (req.url?.startsWith('/health')) return 'silent';
           return 'info';
         },
         // Method, path and status only: no headers, query strings or bodies (Contracts §12).
