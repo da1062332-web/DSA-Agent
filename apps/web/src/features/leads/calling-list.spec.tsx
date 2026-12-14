@@ -6,7 +6,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as useMeModule from '../../api/useMe';
 import { visibleGroups } from '../../shell/Sidebar';
-import { CallingListPage, uploadSummary } from './CallingListPage';
+import { CallingListPage, SAMPLE_CSV, uploadSummary } from './CallingListPage';
 import { CallQueuePage } from './CallQueuePage';
 import { outcomeBody, outcomeProblem, type EntryOutcomeForm } from './EntryOutcomeDialog';
 import { outcomeNotice, ToCallPanel } from './ToCallPanel';
@@ -119,6 +119,8 @@ describe('TEST-CALL-W calling-list screens', () => {
       qc.setQueryData(['calling-lists'], { pages: [page([])], pageParams: [undefined] }),
     );
     expect(empty).toContain('data-testid="leads.calling-list.file"');
+    expect(empty).toContain('download="calling-list-sample.csv"');
+    expect(SAMPLE_CSV.split('\r\n')[0]).toBe('name,mobile');
     expect(empty).toContain('No calling list yet');
     const list = {
       addedCount: 3,

@@ -41,6 +41,16 @@ import { ENTRY_STATUS_LABELS } from './ToCallPanel';
 
 const MAX_FILE_BYTES = 2 * 1024 * 1024;
 
+/** A file in the right shape to fill in or try out. Made-up people: the numbers are not to be dialled. */
+export const SAMPLE_CSV = [
+  'name,mobile',
+  'Test Asha,9000000001',
+  'Test Bharat,9000000002',
+  'Test Chitra,9000000003',
+  'Test Deepak,9000000004',
+  '',
+].join('\r\n');
+
 export const SKIP_LABELS: Record<CallingSkipReason, string> = {
   INVALID_NAME: 'no usable name',
   INVALID_MOBILE: 'not a mobile number',
@@ -118,6 +128,16 @@ function UploadCard({ onUploaded }: { onUploaded: (list: CreatedCallingList) => 
             A CSV file with a header row and two columns: name and mobile. No lead is created until a
             telecaller records that the person is interested.
           </Typography>
+          <Button
+            variant="text"
+            component="a"
+            href={`data:text/csv;charset=utf-8,${encodeURIComponent(SAMPLE_CSV)}`}
+            download="calling-list-sample.csv"
+            sx={{ alignSelf: 'flex-start' }}
+            data-testid="leads.calling-list.sample"
+          >
+            Download sample file
+          </Button>
           {upload.isError && <Alert severity="error">{errorText(upload.error)}</Alert>}
           {fileProblem && <Alert severity="error">{fileProblem}</Alert>}
           {result && (
