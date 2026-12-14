@@ -166,5 +166,6 @@
   "20261001000190_small_dsa_role_preset_trim.sql": "2323449113ba8ef2bea639608894e6c91531792d88e23aa6d22e2ca55855686e",
   "20261001000191_incentive_own_not_for_compliance_policy.sql": "32a501e36fb96f22a5291fceceded5b823039f462ebda27f738983f351ac8f38",
   "20261001000192_lender_policy_owner_self_approval.sql": "dd1ea727bf3073cf6fcd5c193ae0afd7ebd6bb70e8bfafb910413a1631446edc",
+  "20261001000193_customer_bank_account.sql": "c9444fba09b71fd8835f8e705c88b33c4e5127b7872862cb0fe2060a544d16b1",
   "20261001000194_compliance_evidence_export.sql": "16cb98b44283e7ab44c2936f634dd78de68cf8b8a69e69ec220fc62d4b41a3e9"
 }

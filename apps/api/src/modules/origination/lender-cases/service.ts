@@ -6,6 +6,7 @@ import {
   type BuildPackageInput,
   type ApplicationPort,
   type ApplicationRollUpCommand,
+  type BorrowerFinancialsPort,
   type ConsentPort,
   type CreateLenderCaseInput,
   type LenderCaseResource,
@@ -48,6 +49,7 @@ export interface LenderCaseServiceDeps {
   consentPort?: ConsentPort;
   /** Required for packages: the checklist and document hashes come from the applications module (MOD-DOC). */
   applicationPort?: ApplicationPort;
+  borrowerFinancialsPort?: BorrowerFinancialsPort;
   taskPort?: TaskPort;
 }
 
@@ -671,6 +673,16 @@ export class LenderCaseService {
       throw AppError.of('NOT_FOUND', `Application '${row.application_id}' not found.`);
     }
     this.checkBranchScope(ctx, 'lender_case.submit', app.branch_id);
+    if (this.deps.borrowerFinancialsPort) {
+      const [fin] = await this.deps.borrowerFinancialsPort.getFinancials(tx, [app.customer_id]);
+      if (!fin?.hasBankAccount) {
+        throw AppError.of(
+          'COMPLETENESS_FAILED',
+          'Customer bank account details are required before building a banking partner package.',
+          [{ field: 'bankAccount', issue: 'BANK_ACCOUNT_REQUIRED' }],
+        );
+      }
+    }
     const consentId = await this.requireShareConsent(tx, app.customer_id, row.lender_id);
 
     if (!this.deps.applicationPort) {
@@ -817,6 +829,16 @@ export class LenderCaseService {
       throw AppError.of('NOT_FOUND', `Application '${row.application_id}' not found.`);
     }
     this.checkBranchScope(ctx, 'lender_case.submit', app.branch_id);
+    if (this.deps.borrowerFinancialsPort) {
+      const [fin] = await this.deps.borrowerFinancialsPort.getFinancials(tx, [app.customer_id]);
+      if (!fin?.hasBankAccount) {
+        throw AppError.of(
+          'COMPLETENESS_FAILED',
+          'Customer bank account details are required before submitting to a banking partner.',
+          [{ field: 'bankAccount', issue: 'BANK_ACCOUNT_REQUIRED' }],
+        );
+      }
+    }
 
     // Consent is checked again at submission: it may have been withdrawn since the package was built.
     const consentId = await this.requireShareConsent(tx, app.customer_id, row.lender_id);
@@ -1132,7 +1154,7 @@ export class LenderCaseService {
     // P4-11: a query that arrives from a lender's API is recorded by a service principal, so the follow-up task goes to the person it names
     // (the application's sales owner) and not to the service. Absent, the task is owned by the caller, as before.
     // F-05: a query read from a lender's email says so (statusSource EMAIL_PARSED); absent, the case's source is left as it was.
-    options?: { taskOwnerUserId?: string | null; statusSource?: StatusSource },
+    options?: { taskOwnerUserId?: string | null; statusSource?: StatusSource; lenderReference?: string },
   ): Promise<{ query: LenderQueryResource; case: LenderCaseResource }> {
     const tenantId = ctx.principal.tenantId;
     this.requirePermission(ctx, 'lender_case.update_status');
@@ -1199,6 +1221,7 @@ export class LenderCaseService {
       last_status_at: now,
       updated_by: ctx.principal.id,
       ...(options?.statusSource ? { status_source: options.statusSource } : {}),
+      ...(options?.lenderReference ? { lender_reference: options.lenderReference } : {}),
     });
 
     if (!updatedCase) {

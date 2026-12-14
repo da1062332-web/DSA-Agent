@@ -49,6 +49,7 @@ import {
   rejectLenderEmail,
   setInboxActive,
 } from './api';
+import { EmailCase, LenderCasePicker } from './EmailCase';
 
 type StateFilter = 'PENDING' | 'APPLIED' | 'REJECTED' | 'ALL';
 
@@ -221,6 +222,8 @@ function AcceptDialog({ email, onClose }: { email: InboundLenderEmail; onClose: 
       }),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['lender-emails'] });
+      void qc.invalidateQueries({ queryKey: ['lender-case'] });
+      void qc.invalidateQueries({ queryKey: ['lender-cases'] });
       onClose();
     },
   });
@@ -243,17 +246,15 @@ function AcceptDialog({ email, onClose }: { email: InboundLenderEmail; onClose: 
           </Alert>
         )}
         <Stack spacing={2}>
-          <TextField
-            label="Banking partner case ID"
+          <LenderCasePicker
+            lenderId={email.lenderId ?? ''}
             value={caseId}
-            onChange={(e) => setCaseId(e.target.value)}
-            placeholder="lcs_…"
+            onChange={setCaseId}
             helperText={
               email.matchedCaseId
-                ? 'Suggested from the reference in the email'
-                : 'Find the case of this banking partner and paste its ID'
+                ? 'Found by the number in the email'
+                : 'No case has the number in this email. Choose the loan file it is about.'
             }
-            inputProps={{ 'data-testid': 'lenderEmails.accept.caseId' }}
           />
           <TextField
             select
@@ -392,13 +393,8 @@ export function LenderEmailsPage() {
           },
           {
             id: 'case',
-            header: 'Case',
-            render: (e) =>
-              e.matchedCaseId ? (
-                <RouterLink to={`/lender-cases/${e.matchedCaseId}`}>Open case</RouterLink>
-              ) : (
-                '—'
-              ),
+            header: 'Customer and case',
+            render: (e) => (e.matchedCaseId ? <EmailCase caseId={e.matchedCaseId} /> : '—'),
           },
           {
             id: 'excerpt',

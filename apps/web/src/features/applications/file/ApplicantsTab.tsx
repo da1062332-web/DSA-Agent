@@ -38,7 +38,9 @@ const NON_WORKING_EMPLOYMENT = new Set(['RETIRED', 'HOMEMAKER', 'STUDENT']);
 function ProfileCard({ party }: { party: Party }) {
   const profile = useResource<CustomerProfileView>(`/v1/customers/${party.customerId}/profile`);
   const p = profile.data;
-  const missing = p ? missingProfileFields(p, party.partyType) : [];
+  const missing = p
+    ? missingProfileFields(p, party.partyType, { requireBankAccount: party.role === 'PRIMARY' })
+    : [];
   const nonWorking = Boolean(p?.employmentType && NON_WORKING_EMPLOYMENT.has(p.employmentType));
   const net =
     p?.monthlyIncome && p.monthlyObligations
@@ -107,6 +109,9 @@ function ProfileCard({ party }: { party: Party }) {
             <Row label="Monthly EMIs">
               {p?.monthlyObligations ? formatInr(p.monthlyObligations.amount) : 'Not recorded'}
             </Row>
+            {party.role === 'PRIMARY' && (
+              <Row label="Bank account">{p?.hasBankAccount ? 'Recorded' : 'Not recorded (required)'}</Row>
+            )}
             {net && <Row label="Income after EMIs">{formatInr(Number(net) < 0 ? '0.00' : net)}</Row>}
           </>
         )}

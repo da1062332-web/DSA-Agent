@@ -125,6 +125,7 @@ export function LenderCasePanel({ applicationId: propAppId }: LenderCasePanelPro
   const [newStatus, setNewStatus] = useState<LenderCaseStatus>('UNDER_PROCESSING');
   const [declineReason, setDeclineReason] = useState<DeclineReasonCode>('POLICY');
   const [reasonText, setReasonText] = useState('');
+  const [statusReference, setStatusReference] = useState('');
 
   const [queryDialogOpen, setQueryDialogOpen] = useState(false);
   const [queryText, setQueryText] = useState('');
@@ -165,6 +166,7 @@ export function LenderCasePanel({ applicationId: propAppId }: LenderCasePanelPro
     setActiveCase(caseItem);
     setNewStatus(status);
     setReasonText('');
+    setStatusReference(caseItem.lenderReference ?? '');
     setStatusDialogOpen(true);
   };
 
@@ -248,6 +250,7 @@ export function LenderCasePanel({ applicationId: propAppId }: LenderCasePanelPro
           toStatus: newStatus,
           declineReasonCode: newStatus === 'REJECTED' ? declineReason : undefined,
           reasonText: reasonText || undefined,
+          lenderReference: statusReference.trim() || undefined,
         },
         `"${activeCase.lockVersion}"`,
       );
@@ -459,11 +462,8 @@ export function LenderCasePanel({ applicationId: propAppId }: LenderCasePanelPro
                       <Button
                         size="small"
                         variant="outlined"
-                        onClick={() => {
-                          setActiveCase(c);
-                          setNewStatus('UNDER_PROCESSING');
-                          setStatusDialogOpen(true);
-                        }}
+                        onClick={() => openStatusDialog(c, 'UNDER_PROCESSING')}
+                        data-testid="lender-case.update-status"
                       >
                         Update Status
                       </Button>
@@ -502,11 +502,7 @@ export function LenderCasePanel({ applicationId: propAppId }: LenderCasePanelPro
                         size="small"
                         variant="outlined"
                         color="success"
-                        onClick={() => {
-                          setActiveCase(c);
-                          setNewStatus('DISBURSED');
-                          setStatusDialogOpen(true);
-                        }}
+                        onClick={() => openStatusDialog(c, 'DISBURSED')}
                       >
                         Loan payout
                       </Button>
@@ -609,6 +605,7 @@ export function LenderCasePanel({ applicationId: propAppId }: LenderCasePanelPro
                 value={submitReference}
                 onChange={(e) => setSubmitReference(e.target.value)}
                 placeholder="e.g. HDFC-APP-2026-9901"
+                helperText="Leave empty if they have not given it yet: add it later in Update Status."
                 fullWidth
               />
             </Stack>
@@ -665,6 +662,15 @@ export function LenderCasePanel({ applicationId: propAppId }: LenderCasePanelPro
                   </Select>
                 </FormControl>
               )}
+
+              <TextField
+                label="Banking Partner Reference / Application Number"
+                value={statusReference}
+                onChange={(e) => setStatusReference(e.target.value)}
+                helperText="Their number for this file. Their status emails find the case by it."
+                inputProps={{ maxLength: 100, 'data-testid': 'lender-case.status.reference' }}
+                fullWidth
+              />
 
               <TextField
                 label="Reason / Remarks Note"

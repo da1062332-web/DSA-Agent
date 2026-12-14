@@ -13,6 +13,7 @@ export type AutoReviewCheckCode =
   | 'NOT_ON_HOLD'
   | 'DOCUMENTS_COMPLETE'
   | 'BORROWER_INCOME'
+  | 'BORROWER_BANK_ACCOUNT'
   | 'PROPERTY_PLEDGED'
   | 'ELIGIBLE_LENDER';
 
@@ -34,6 +35,8 @@ export interface AutoReviewFacts {
   mandatoryItems: { status: string }[];
   /** The borrower's monthly income is on record (on the application or the customer profile). */
   borrowerIncome: boolean;
+  /** The borrower's bank account details are on record. */
+  hasBankAccount?: boolean;
   liveCollateral: number;
   /** The latest lender match run, or null when none has been run. */
   latestMatch: { eligibleCount: number; requestedAmount: string | null; tenureMonths: number | null } | null;
@@ -53,6 +56,7 @@ export function plannedChecks(productCategory: string): { code: AutoReviewCheckC
     { code: 'NOT_ON_HOLD', label: 'The file is not on hold' },
     { code: 'DOCUMENTS_COMPLETE', label: 'Every mandatory document is accepted' },
     { code: 'BORROWER_INCOME', label: "The borrower's monthly income is on record" },
+    { code: 'BORROWER_BANK_ACCOUNT', label: "The borrower's bank account details are on record" },
     ...(secured ? [{ code: 'PROPERTY_PLEDGED' as const, label: 'The property pledged is on the file' }] : []),
     { code: 'ELIGIBLE_LENDER', label: 'At least one lender is eligible for the current request' },
   ];
@@ -79,6 +83,10 @@ export function runCheck(code: AutoReviewCheckCode, f: AutoReviewFacts): AutoRev
     }
     case 'BORROWER_INCOME':
       return f.borrowerIncome ? pass() : fail("Record the borrower's monthly income on their profile.");
+    case 'BORROWER_BANK_ACCOUNT':
+      return f.hasBankAccount !== false
+        ? pass()
+        : fail("Record the borrower's bank account details on their customer profile.");
     case 'PROPERTY_PLEDGED':
       return f.liveCollateral > 0
         ? pass(`${f.liveCollateral} property(ies) on the file.`)

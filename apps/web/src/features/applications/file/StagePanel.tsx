@@ -92,18 +92,24 @@ export function useFileFacts(app: Application): FileFacts {
   const primaryQuery = profileQueries[0];
   let borrowerIncome: boolean | null;
   let applicantProfileComplete: boolean | null;
+  let applicantBankAccountComplete: boolean | null;
   let applicantProfileMissing: string[] = [];
 
   if (primaryQuery?.error) {
     borrowerIncome = onApplication || inputs.error ? (onApplication ? true : null) : false;
     applicantProfileComplete = null;
+    applicantBankAccountComplete = null;
   } else if (primaryQuery?.data) {
-    applicantProfileMissing = missingProfileFields(primaryQuery.data, primaryPartyType);
+    applicantProfileMissing = missingProfileFields(primaryQuery.data, primaryPartyType, {
+      requireBankAccount: true,
+    });
     applicantProfileComplete = applicantProfileMissing.length === 0;
+    applicantBankAccountComplete = Boolean(primaryQuery.data.hasBankAccount);
     borrowerIncome = !!(onApplication || primaryQuery.data.monthlyIncome);
   } else {
     borrowerIncome = onApplication ? true : false;
     applicantProfileComplete = false;
+    applicantBankAccountComplete = null;
   }
 
   let coApplicantProfilesComplete: boolean | null = true;
@@ -148,6 +154,7 @@ export function useFileFacts(app: Application): FileFacts {
     borrowerIncome,
     applicantProfileComplete,
     applicantProfileMissing,
+    applicantBankAccountComplete,
     coApplicants: coApplicantParties.length,
     coApplicantProfilesComplete,
     coApplicantProfileMissing,

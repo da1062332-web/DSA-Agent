@@ -15,13 +15,16 @@ import {
   assertKnownPincode,
   CustomerAddressCreate,
   CustomerAddressUpdate,
+  CustomerBankAccountUpsert,
   CustomerIdentityUpsert,
   CustomerProfileUpsert,
   CustomerRevealRequest,
   ageOn,
   isRealDate,
+  maskAccountNumber,
   maskPan,
   type CustomerAddressView,
+  type CustomerBankAccountView,
   type CustomerIdentityView,
   type CustomerProfileView,
   type Money,
@@ -61,7 +64,11 @@ const money = (amount: unknown, currency: unknown): Money | null =>
     ? null
     : { amount: Number(amount).toFixed(2), currency: String(currency ?? 'INR') };
 
-function toProfile(customerId: string, r: Row | undefined): CustomerProfileView {
+function toProfile(
+  customerId: string,
+  r: Row | undefined,
+  hasBankAccount: boolean,
+): CustomerProfileView {
   return {
     customerId,
     constitution: (r?.constitution as CustomerProfileView['constitution']) ?? null,
@@ -74,6 +81,28 @@ function toProfile(customerId: string, r: Row | undefined): CustomerProfileView 
     udyamNumber: (r?.udyam_number as string | null) ?? null,
     monthlyIncome: money(r?.monthly_income, r?.currency),
     monthlyObligations: money(r?.monthly_obligations, r?.currency),
+    hasBankAccount,
+    lockVersion: r ? Number(r.lock_version) : 0,
+    updatedAt: isoOrNull(r?.updated_at),
+  };
+}
+
+function toBankAccount(customerId: string, r: Row | undefined): CustomerBankAccountView {
+  return {
+    customerId,
+    accountHolderName: (r?.account_holder_name as string | null) ?? null,
+    bankName: (r?.bank_name as string | null) ?? null,
+    accountNumberMasked: (r?.account_number_masked as string | null) ?? null,
+    hasAccountNumber: Boolean(r?.account_number_ciphertext),
+    ifscCode: (r?.ifsc_code as string | null) ?? null,
+    accountType: (r?.account_type as CustomerBankAccountView['accountType']) ?? null,
+    isComplete: Boolean(
+      r?.account_holder_name &&
+        r?.bank_name &&
+        r?.account_number_ciphertext &&
+        r?.ifsc_code &&
+        r?.account_type,
+    ),
     lockVersion: r ? Number(r.lock_version) : 0,
     updatedAt: isoOrNull(r?.updated_at),
   };
@@ -178,6 +207,17 @@ async function identityRow(tx: Tx, tenantId: string, customerId: string, forUpda
   return r.rows[0];
 }
 
+async function bankAccountRow(tx: Tx, tenantId: string, customerId: string, forUpdate = false) {
+  const r = forUpdate
+    ? await sql<Row>`select * from customer_bank_account where tenant_id = ${tenantId} and customer_id = ${customerId} for update`.execute(
+        tx,
+      )
+    : await sql<Row>`select * from customer_bank_account where tenant_id = ${tenantId} and customer_id = ${customerId}`.execute(
+        tx,
+      );
+  return r.rows[0];
+}
+
 export function registerCustomerProfileRoutes(router: Router, deps: ApiDeps, repo: CustomerRepository): void {
   // ---- Profile ------------------------------------------------------------------------------------------------------------------
 
@@ -190,7 +230,8 @@ export function registerCustomerProfileRoutes(router: Router, deps: ApiDeps, rep
         select * from customer_profile where tenant_id = ${ctx.principal.tenantId} and customer_id = ${customer.id}`.execute(
         tx,
       );
-      return toProfile(customer.id, r.rows[0]);
+      const bank = await bankAccountRow(tx, ctx.principal.tenantId, customer.id);
+      return toProfile(customer.id, r.rows[0], Boolean(bank));
     });
     sendWithEtag(res, 200, body);
   });
@@ -258,8 +299,95 @@ export function registerCustomerProfileRoutes(router: Router, deps: ApiDeps, rep
         permissionUsed: 'customer.update',
       });
       await emit(deps, tx, ctx, 'customer.updated', customer.id, { section: 'PROFILE', fields: changed });
-      return toProfile(customer.id, r.rows[0]);
+      const bank = await bankAccountRow(tx, tenantId, customer.id);
+      return toProfile(customer.id, r.rows[0], Boolean(bank));
     });
+    sendWithEtag(res, 200, body);
+  });
+
+  // ---- Bank Account -------------------------------------------------------------------------------------------------------------
+
+  router.get('/customers/:id/bank-account', async (req, res) => {
+    const ctx = requireCtx(req);
+    const body = await deps.txRunner.withTenantTx(ctx, async (tx) => {
+      const tenantId = ctx.principal.tenantId;
+      const customer = await repo.findCustomerById(tx, tenantId, req.params.id);
+      requireCustomerAccess(ctx, 'customer.read', customer);
+      const r = await bankAccountRow(tx, tenantId, customer.id);
+      return toBankAccount(customer.id, r);
+    });
+    res.set('Cache-Control', 'no-store');
+    sendWithEtag(res, 200, body);
+  });
+
+  router.put('/customers/:id/bank-account', async (req, res) => {
+    const ctx = requireCtx(req);
+    const expected = ifMatchVersion(req);
+    const input = CustomerBankAccountUpsert.parse(req.body);
+    const body = await deps.txRunner.withTenantTx(ctx, async (tx) => {
+      const tenantId = ctx.principal.tenantId;
+      const customer = await repo.findCustomerByIdForUpdate(tx, tenantId, req.params.id);
+      requireCustomerAccess(ctx, 'customer.update', customer);
+      assertActive(customer);
+      const cur = await bankAccountRow(tx, tenantId, customer.id, true);
+      assertVersion(expected, cur ? Number(cur.lock_version) : 0);
+
+      if (!cur && !input.accountNumber) {
+        throw AppError.of('VALIDATION_ERROR', 'Account number is required.', [
+          { field: 'accountNumber', issue: 'REQUIRED' },
+        ]);
+      }
+
+      const accountCipher = input.accountNumber
+        ? encryptIdentityField(tenantId, customer.id, 'BANK_ACCOUNT_NUMBER', input.accountNumber)
+        : (cur!.account_number_ciphertext as Buffer);
+      const accountMasked = input.accountNumber
+        ? maskAccountNumber(input.accountNumber)
+        : String(cur!.account_number_masked);
+
+      const r = cur
+        ? await sql<Row>`
+            update customer_bank_account
+               set account_holder_name = ${input.accountHolderName},
+                   bank_name = ${input.bankName},
+                   account_number_ciphertext = ${accountCipher},
+                   account_number_masked = ${accountMasked},
+                   ifsc_code = ${input.ifscCode},
+                   account_type = ${input.accountType},
+                   lock_version = lock_version + 1,
+                   updated_at = ${ctx.now},
+                   updated_by = ${ctx.principal.id}
+             where tenant_id = ${tenantId} and customer_id = ${customer.id}
+             returning *`.execute(tx)
+        : await sql<Row>`
+            insert into customer_bank_account (
+              tenant_id, customer_id, account_holder_name, bank_name, account_number_ciphertext,
+              account_number_masked, ifsc_code, account_type, lock_version, created_at, created_by, updated_at, updated_by
+            )
+            values (
+              ${tenantId}, ${customer.id}, ${input.accountHolderName}, ${input.bankName}, ${accountCipher},
+              ${accountMasked}, ${input.ifscCode}, ${input.accountType}, 1, ${ctx.now}, ${ctx.principal.id}, ${ctx.now}, ${ctx.principal.id}
+            )
+            returning *`.execute(tx);
+
+      const fields = [
+        'accountHolderName',
+        'bankName',
+        ...(input.accountNumber ? ['accountNumber'] : []),
+        'ifscCode',
+        'accountType',
+      ];
+      await deps.audit.record(tx, ctx, {
+        action: 'customer.bank_account_updated',
+        entityType: 'CUSTOMER',
+        entityId: customer.id,
+        after: { fields },
+        permissionUsed: 'customer.update',
+      });
+      await emit(deps, tx, ctx, 'customer.updated', customer.id, { section: 'BANK_ACCOUNT', fields });
+      return toBankAccount(customer.id, r.rows[0]);
+    });
+    res.set('Cache-Control', 'no-store');
     sendWithEtag(res, 200, body);
   });
 

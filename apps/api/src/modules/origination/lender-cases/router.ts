@@ -78,6 +78,7 @@ export function createRouter(deps: ApiDeps): Router {
     repository,
     consentPort: deps.consentPort,
     applicationPort: deps.applicationPort,
+    borrowerFinancialsPort: deps.borrowerFinancialsPort,
     taskPort: deps.taskPort,
   });
 
