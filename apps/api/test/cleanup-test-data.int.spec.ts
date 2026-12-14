@@ -33,7 +33,8 @@ beforeAll(async () => {
   await admin.query('CREATE DATABASE cleanup_base');
   const base = await connectTo('cleanup_base');
   for (const f of readdirSync(DIR)
-    .filter((x) => x.endsWith('.sql'))
+    // The script under test is a one-off written for the database as it stood before the 27 November cleanup (M-109).
+    .filter((x) => x.endsWith('.sql') && x < '20261001000103')
     .sort()) {
     await base.query(readFileSync(path.join(DIR, f), 'utf8'));
     if (f.startsWith('20261001000001_')) await base.query(fixture('hosted-test-fixtures.early.sql'));

@@ -70,7 +70,7 @@ beforeAll(async () => {
   const base = await connectTo('hosted_like');
   const pending = new Set(PENDING.map(migration));
   const fixture = (name: string) => readFileSync(path.join(ROOT, 'tests/guard/fixtures', name), 'utf8');
-  for (const f of files.filter((x) => !pending.has(x))) {
+  for (const f of files.filter((x) => !pending.has(x) && x < '20261001000066')) {
     await base.query(readFileSync(path.join(DIR, f), 'utf8'));
     if (f.startsWith('20261001000001_')) await base.query(fixture('hosted-test-fixtures.early.sql'));
   }

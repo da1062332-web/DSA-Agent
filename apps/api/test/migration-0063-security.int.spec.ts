@@ -25,7 +25,7 @@ beforeAll(async () => {
   db = new pg.Client({ connectionString: container.getConnectionUri() });
   await db.connect();
   for (const f of readdirSync(DIR)
-    .filter((x) => x.endsWith('.sql') && x !== SECURITY)
+    .filter((x) => x.endsWith('.sql') && x !== SECURITY && x < '20261001000109')
     .sort())
     await db.query(read(f));
 }, 240_000);

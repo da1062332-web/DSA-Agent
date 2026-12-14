@@ -147,7 +147,7 @@ export function registerPaths(registry: OpenAPIRegistry): void {
       'Show the full mobile number of an open lead to the person about to call it; audited, no-store (lead.update, contact consent)',
     tag,
   });
-  // Calling lists (calling-list.ts, migration 0194).
+  // Calling lists (calling-list.ts, migration 0195).
   registerOperation(registry, {
     method: 'post',
     path: '/v1/calling-lists',

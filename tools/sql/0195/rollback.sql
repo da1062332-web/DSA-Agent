@@ -1,4 +1,4 @@
--- Roll back migration 0194 (calling lists). WRITES. Run inside the one-transaction wrapper.
+-- Roll back migration 0195 (calling lists). WRITES. Run inside the one-transaction wrapper.
 -- Refuses while any calling list exists, so no number or outcome (including "do not call") is lost. Removes the two role grants and the
 -- two tables; the catalogue rows stay. Then re-run 0190 to restore the previous Small DSA starter function. Idempotent.
 BEGIN;
@@ -8,7 +8,7 @@ DO $$
 BEGIN
   IF to_regclass('app.calling_list') IS NOT NULL THEN
     IF EXISTS (SELECT 1 FROM app.calling_list) THEN
-      RAISE EXCEPTION 'calling_list has rows; rollback 0194 refused';
+      RAISE EXCEPTION 'calling_list has rows; rollback 0195 refused';
     END IF;
   END IF;
 END $$;

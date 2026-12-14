@@ -1,5 +1,5 @@
--- Verify migration 0194 (calling lists). Read-only. Every row is PASS or FAIL, never an error.
--- Run with: npm run apply:hosted -w @dsa/tools -- 0194 (dry run; the wrapper sets the search_path too).
+-- Verify migration 0195 (calling lists). Read-only. Every row is PASS or FAIL, never an error.
+-- Run with: npm run apply:hosted -w @dsa/tools -- 0195 (dry run; the wrapper sets the search_path too).
 SET search_path = app, extensions, public;
 
 SELECT 'table: calling_list and calling_list_entry exist' AS check_name,

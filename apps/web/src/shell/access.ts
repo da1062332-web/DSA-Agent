@@ -122,7 +122,7 @@ export const NAV_GROUPS: NavGroup[] = [
         anyOf: ['lead.update'],
         notForRoles: NOT_FOR_OWNER_OR_RM,
       },
-      // Calling lists (M-194): the owner uploads names and numbers and gives them to telecallers, who call them from the Call queue.
+      // Calling lists (M-195): the owner uploads names and numbers and gives them to telecallers, who call them from the Call queue.
       { label: 'Calling list', to: '/leads/calling-list', anyOf: ['calling_list.manage'] },
       { label: 'Customers', to: '/customers', anyOf: ['customer.read'] },
       { label: 'Messaging', to: '/messaging', anyOf: ['message.send', ...opens('message_template.manage')] },

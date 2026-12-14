@@ -152,7 +152,8 @@ describe('Module MOD-RPT — PostgreSQL Integration (Real Tables & RLS)', () => 
     );
     expect(rolePermRes.rows.length).toBeGreaterThanOrEqual(1);
     const roleCodes = rolePermRes.rows.map((r: { role_code: string }) => r.role_code);
-    expect(roleCodes).toContain('ROLE-TENANT-ADMIN');
+    // M-183 merged the tenant administrator into the Owner.
+    expect(roleCodes).toContain('ROLE-ORG-OWNER');
   });
 
   it('PG-RPT-005 verifies formula JSONB, grain, and versioning on metric_definition (ENT-094)', async () => {

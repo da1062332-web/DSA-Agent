@@ -93,6 +93,7 @@ describe('TEST-SEC-001 customer status link: tenants never cross', () => {
     ]);
     expect(Object.keys(view.body).sort()).toEqual([
       'application',
+      'businessName', // the firm's own name, shown to its customer
       'expiresAt',
       'lastUpdated',
       'pendingDocuments',

@@ -23,7 +23,7 @@ const SCREENS: { to: string; label: string; title: string; feature: string }[] =
   { to: '/leads', label: 'Leads', title: 'Leads', feature: 'Lead capture and qualification' },
   { to: '/customers', label: 'Customers', title: 'Customers', feature: 'Customer profiles' },
   { to: '/messaging', label: 'Messaging', title: 'Messaging', feature: 'Messaging and templates' },
-  { to: '/complaints', label: 'Grievances', title: 'Complaints', feature: 'Grievances' },
+  { to: '/complaints', label: 'Complaints', title: 'Complaints', feature: 'Grievances' },
   { to: '/applications', label: 'Applications', title: 'Applications', feature: 'Loan applications' },
   { to: '/documents', label: 'Documents', title: 'Documents', feature: 'Document checklist and storage' },
   {
@@ -39,26 +39,29 @@ const SCREENS: { to: string; label: string; title: string; feature: string }[] =
     title: 'Verification Workbench',
     feature: 'Verification workbench',
   },
-  { to: '/lender-cases', label: 'Lender cases', title: 'Lender Cases', feature: 'Lender cases' },
+  {
+    to: '/lender-cases',
+    label: 'Banking partner cases',
+    title: 'Banking Partner Cases',
+    feature: 'Lender cases',
+  },
   {
     to: '/sanctions',
-    label: 'Sanction and disbursement',
-    title: 'Sanctions & Disbursements',
+    label: 'Loan approvals and payouts',
+    title: 'Loan approvals and payouts',
     feature: 'Sanction and disbursement',
   },
-  { to: '/eligibility', label: 'Eligibility', title: 'Eligibility', feature: 'Eligibility checks' },
-  { to: '/lenders', label: 'Lenders', title: 'Lender Directory', feature: 'Lender directory' },
-  { to: '/products', label: 'Products', title: 'Loan Product Catalogue', feature: 'Product catalogue' },
-  { to: '/commission', label: 'Commission', title: 'Commission Management Hub', feature: 'Commission' },
-  { to: '/payouts', label: 'Payouts', title: 'Payouts & Settlement Hub', feature: 'Payouts' },
-  { to: '/ledger', label: 'Ledger', title: 'Ledger Management', feature: 'Ledger' },
-  { to: '/invoices', label: 'Invoices', title: 'Invoices & Statements', feature: 'Invoices' },
   {
-    to: '/reconciliation',
-    label: 'Reconciliation',
-    title: 'Reconciliation Management',
-    feature: 'Reconciliation',
+    to: '/lenders',
+    label: 'Banking partners',
+    title: 'Banking Partner Directory',
+    feature: 'Lender directory',
   },
+  { to: '/products', label: 'Products', title: 'Loan products', feature: 'Product catalogue' },
+  { to: '/commission', label: 'Commission', title: 'Commission Management Hub', feature: 'Commission' },
+  { to: '/payouts', label: 'Payouts', title: 'Payouts', feature: 'Payouts' },
+  { to: '/invoices', label: 'Invoices', title: 'Invoices & Statements', feature: 'Invoices' },
+  { to: '/reconciliation', label: 'Payment matching', title: 'Payment matching', feature: 'Reconciliation' },
   { to: '/connectors', label: 'Connectors', title: 'Connectors', feature: 'Connector onboarding' },
   {
     to: '/workforce',
@@ -85,7 +88,7 @@ const SCREENS: { to: string; label: string; title: string; feature: string }[] =
     title: 'Performance Leaderboards',
     feature: 'Leaderboard',
   },
-  { to: '/reports', label: 'Reports & Catalogue', title: 'Reports and Analytics', feature: 'Reports' },
+  { to: '/reports', label: 'Reports', title: 'Reports and Analytics', feature: 'Reports' },
   { to: '/rules', label: 'Rule sets', title: 'Business Rule Engine', feature: 'Rule sets' },
   {
     to: '/decisions',
@@ -123,12 +126,44 @@ const SCREENS: { to: string; label: string; title: string; feature: string }[] =
     title: 'Privacy & Consent Governance',
     feature: 'Privacy and consent',
   },
-  { to: '/integrations', label: 'Integrations', title: 'Integration Management', feature: 'Integrations' },
+  {
+    to: '/integrations',
+    label: 'Integrations',
+    title: 'Integration Management & Adapter Framework',
+    feature: 'Integrations',
+  },
   {
     to: '/admin/import-export',
     label: 'Import and export',
     title: 'Import and Export',
     feature: 'Import and export',
+  },
+  { to: '/visits', label: 'Field visits', title: 'Field visits', feature: 'Field visits' },
+  { to: '/my-incentives', label: 'My incentives', title: 'My incentives', feature: 'My incentives' },
+  { to: '/support', label: 'My support tickets', title: 'My support tickets', feature: 'Support tickets' },
+  { to: '/support-desk', label: 'Support desk', title: 'Support desk', feature: 'Support desk' },
+  { to: '/leads/calls', label: 'Call queue', title: 'Call queue', feature: 'Telecaller call queue' },
+  {
+    to: '/lender-emails',
+    label: 'Banking partner emails',
+    title: 'Banking partner emails',
+    feature: 'Banking partner emails',
+  },
+  {
+    to: '/staff-incentives',
+    label: 'Staff incentives',
+    title: 'Staff incentives',
+    feature: 'Staff incentives',
+  },
+  { to: '/feedback', label: 'Customer feedback', title: 'Customer feedback', feature: 'Customer feedback' },
+  { to: '/fraud/negative-list', label: 'Negative list', title: 'Negative list', feature: 'Negative list' },
+  { to: '/settings/lead-sources', label: 'Lead sources', title: 'Lead sources', feature: 'Lead sources' },
+  { to: '/settings/telephony', label: 'Telephony', title: 'Telephony', feature: 'Telephony settings' },
+  {
+    to: '/settings/partner-portal',
+    label: 'Partner portal',
+    title: 'Partner portal',
+    feature: 'Partner portal settings',
   },
 ];
 
@@ -192,14 +227,20 @@ test.describe('Feature x role matrix (all customer-tenant roles)', () => {
     }) => {
       const auth = new AuthPage(page);
       await stubEmptyApi(page);
-      await auth.loginAs(persona, '/');
+      // Not the home page: its dashboard cards cannot draw from the empty stub. Every role may open notifications.
+      await auth.loginAs(persona, '/notifications');
 
       const sidebar = page.getByTestId('shell.sidebar');
       await expect(sidebar).toBeVisible();
 
       const shown = new Set(
-        visibleGroups(false, can)
-          .flatMap((g) => g.items)
+        visibleGroups(false, can, false, false, [], [persona.roleCode])
+          .flatMap((g) =>
+            // The side menu keeps only the rule screens of this group; the others are reached through Settings.
+            g.title === 'Governance & Administration'
+              ? g.items.filter((i) => ['/rules', '/decisions', '/automations'].includes(i.to ?? ''))
+              : g.items,
+          )
           .filter((i) => i.to)
           .map((i) => i.label),
       );

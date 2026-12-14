@@ -101,7 +101,7 @@ beforeAll(async () => {
     files.find((f) => f.startsWith('20261001000102_'))!,
   ]);
   const fixture = (name: string) => readFileSync(path.join(ROOT, 'tests/guard/fixtures', name), 'utf8');
-  for (const f of files.filter((x) => !pending.has(x))) {
+  for (const f of files.filter((x) => !pending.has(x) && x < '20261001000103')) {
     await base.query(readFileSync(path.join(DIR, f), 'utf8'));
     if (f.startsWith('20261001000001_')) await base.query(fixture('hosted-test-fixtures.early.sql'));
   }

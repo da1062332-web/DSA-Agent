@@ -99,6 +99,8 @@ export interface BorrowerFinancials {
   birthYear: number | null;
   /** The live CURRENT address's pincode, else OFFICE, else PERMANENT. */
   pincode: string | null;
+  /** True when the customer has a saved bank account record. */
+  hasBankAccount?: boolean;
 }
 
 export interface BorrowerFinancialsPort {

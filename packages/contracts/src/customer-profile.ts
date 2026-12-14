@@ -2,6 +2,7 @@
 // the web app. PAN and date of birth are accepted only on the identity endpoint, stored encrypted, and returned masked; the clear value
 // leaves the API only through the reveal endpoint (reason + step-up). Aadhaar is never accepted.
 import { z } from 'zod';
+import { BANK_ACCOUNT_NUMBER_PATTERN, IFSC_PATTERN } from './masters';
 import { MoneySchema } from './money';
 import { freeTextNoS3 } from './s3-text';
 
@@ -33,6 +34,7 @@ export const EMPLOYMENT_TYPES = [
 export const ADDRESS_TYPES = ['CURRENT', 'PERMANENT', 'OFFICE'] as const;
 export const ADDRESS_OWNERSHIPS = ['OWNED', 'RENTED', 'FAMILY_OWNED', 'COMPANY_PROVIDED', 'OTHER'] as const;
 export const REVEALABLE_FIELDS = ['PAN', 'DATE_OF_BIRTH'] as const;
+export const BANK_ACCOUNT_TYPES = ['SAVINGS', 'CURRENT'] as const;
 
 /** Free text that must not carry a PAN, Aadhaar or account number (P1-01 guard). */
 const safeText = (min: number, max: number) =>
@@ -82,10 +84,42 @@ export const CustomerProfile = z.object({
   udyamNumber: z.string().nullable(),
   monthlyIncome: MoneySchema.nullable(),
   monthlyObligations: MoneySchema.nullable(),
+  hasBankAccount: z.boolean().optional(),
   lockVersion: z.number().int(),
   updatedAt: z.string().nullable(),
 });
 export type CustomerProfileView = z.infer<typeof CustomerProfile>;
+
+// ---- Bank Account -----------------------------------------------------------------------------------------------------------------
+
+export const CustomerBankAccountUpsert = z
+  .object({
+    accountHolderName: safeText(2, 150),
+    bankName: safeText(2, 120),
+    accountNumber: z
+      .string()
+      .trim()
+      .regex(BANK_ACCOUNT_NUMBER_PATTERN, 'Account number must be 9 to 18 digits')
+      .optional(),
+    ifscCode: upper(IFSC_PATTERN, 'must be a valid IFSC code (e.g. HDFC0001234)'),
+    accountType: z.enum(BANK_ACCOUNT_TYPES),
+  })
+  .strict();
+export type CustomerBankAccountUpsertInput = z.input<typeof CustomerBankAccountUpsert>;
+
+export const CustomerBankAccount = z.object({
+  customerId: z.string(),
+  accountHolderName: z.string().nullable(),
+  bankName: z.string().nullable(),
+  accountNumberMasked: z.string().nullable(),
+  hasAccountNumber: z.boolean(),
+  ifscCode: z.string().nullable(),
+  accountType: z.enum(BANK_ACCOUNT_TYPES).nullable(),
+  isComplete: z.boolean(),
+  lockVersion: z.number().int(),
+  updatedAt: z.string().nullable(),
+});
+export type CustomerBankAccountView = z.infer<typeof CustomerBankAccount>;
 
 // ---- Identity (S3) ----------------------------------------------------------------------------------------------------------------
 

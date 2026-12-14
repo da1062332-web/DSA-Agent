@@ -6,6 +6,7 @@ import {
   type BuildPackageInput,
   type ApplicationPort,
   type ApplicationRollUpCommand,
+  type BorrowerFinancialsPort,
   type ConsentPort,
   type CreateLenderCaseInput,
   type LenderCaseResource,
@@ -48,6 +49,7 @@ export interface LenderCaseServiceDeps {
   consentPort?: ConsentPort;
   /** Required for packages: the checklist and document hashes come from the applications module (MOD-DOC). */
   applicationPort?: ApplicationPort;
+  borrowerFinancialsPort?: BorrowerFinancialsPort;
   taskPort?: TaskPort;
 }
 
@@ -671,6 +673,16 @@ export class LenderCaseService {
       throw AppError.of('NOT_FOUND', `Application '${row.application_id}' not found.`);
     }
     this.checkBranchScope(ctx, 'lender_case.submit', app.branch_id);
+    if (this.deps.borrowerFinancialsPort) {
+      const [fin] = await this.deps.borrowerFinancialsPort.getFinancials(tx, [app.customer_id]);
+      if (!fin?.hasBankAccount) {
+        throw AppError.of(
+          'COMPLETENESS_FAILED',
+          'Customer bank account details are required before building a banking partner package.',
+          [{ field: 'bankAccount', issue: 'BANK_ACCOUNT_REQUIRED' }],
+        );
+      }
+    }
     const consentId = await this.requireShareConsent(tx, app.customer_id, row.lender_id);
 
     if (!this.deps.applicationPort) {
@@ -817,6 +829,16 @@ export class LenderCaseService {
       throw AppError.of('NOT_FOUND', `Application '${row.application_id}' not found.`);
     }
     this.checkBranchScope(ctx, 'lender_case.submit', app.branch_id);
+    if (this.deps.borrowerFinancialsPort) {
+      const [fin] = await this.deps.borrowerFinancialsPort.getFinancials(tx, [app.customer_id]);
+      if (!fin?.hasBankAccount) {
+        throw AppError.of(
+          'COMPLETENESS_FAILED',
+          'Customer bank account details are required before submitting to a banking partner.',
+          [{ field: 'bankAccount', issue: 'BANK_ACCOUNT_REQUIRED' }],
+        );
+      }
+    }
 
     // Consent is checked again at submission: it may have been withdrawn since the package was built.
     const consentId = await this.requireShareConsent(tx, app.customer_id, row.lender_id);

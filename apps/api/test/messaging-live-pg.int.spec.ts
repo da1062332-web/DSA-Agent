@@ -488,7 +488,8 @@ describeLivePg('Module 11 (MOD-MSG): Live PostgreSQL Verification', () => {
       `.execute(adminDb);
       const roles = grantRows.rows.map((r) => r.role_code);
       expect(roles).toContain('ROLE-ORG-OWNER');
-      expect(roles).toContain('ROLE-TENANT-ADMIN');
+      // M-183 merged the tenant administrator into the Owner.
+      expect(roles).not.toContain('ROLE-TENANT-ADMIN');
       expect(roles).toContain('ROLE-BRANCH-MGR');
       expect(roles).toContain('ROLE-LOAN-OPS');
     } finally {

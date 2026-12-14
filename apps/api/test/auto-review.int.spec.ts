@@ -44,6 +44,11 @@ async function file(id: string, opts: { docsAccepted: boolean; match: boolean; i
     );
   }
   await q(
+    `insert into app.customer_bank_account (tenant_id, customer_id, account_holder_name, bank_name, account_number_ciphertext, account_number_masked, ifsc_code, account_type, lock_version, created_by, updated_by)
+     values ($1, $2, 'Auto Review Borrower', 'HDFC Bank', '\\x0201', '********9012', 'HDFC0001234', 'SAVINGS', 1, $3, $3)`,
+    [a.tenantId, cust, u],
+  );
+  await q(
     `insert into app.loan_application (id, tenant_id, branch_id, customer_id, product_category, requested_amount, tenure_months,
         applicant_type, status, product_version_id, sales_owner_id, created_by, updated_by)
      values ($1, $2, $3, $4, 'PL', 500000.00, 46, 'SALARIED', 'DRAFT', null, $5, $5, $5)`,

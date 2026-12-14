@@ -81,6 +81,12 @@ const S3_GLOBAL_PATTERNS: readonly RegExp[] = [PAN_IN_TEXT, AADHAAR_IN_TEXT, DOB
 );
 
 /**
+ * A record ID on its own (prefix and ULID). Its random part can happen to spell five letters, four digits and a letter, which the
+ * PAN pattern would then cut out of the audit entry, leaving a record that no longer says what it was about.
+ */
+const RECORD_ID = /^[a-z]{2,8}_[0-9A-HJKMNP-TV-Z]{26}$/;
+
+/**
  * Redacts credentials, tokens, secrets, OTPs and sensitive identity patterns
  * from audit payloads before persistence.
  */
@@ -88,6 +94,7 @@ export function redactSensitivePayload(val: unknown): unknown {
   if (val === null || val === undefined) return val;
   if (typeof val === 'string') {
     if (CREDENTIAL_PATTERNS.some((pattern) => pattern.test(val))) return REDACTED;
+    if (RECORD_ID.test(val)) return val;
     // Each occurrence is replaced in place, so the rest of the sentence survives and the audit entry stays readable.
     return S3_GLOBAL_PATTERNS.reduce<string>((text, pattern) => text.replace(pattern, REDACTED), val);
   }

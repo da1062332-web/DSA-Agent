@@ -111,6 +111,13 @@ export function stepProblems(input: {
       break;
     }
     case 'documents':
+      if (facts.applicantBankAccountComplete === false) {
+        out.push({
+          field: 'income',
+          message:
+            'Add bank account details on the primary applicant’s customer profile before going to the next step.',
+        });
+      }
       if (!fileIsPast && facts.checklist && !facts.checklist.complete) {
         out.push({
           field: 'documents',
@@ -122,6 +129,13 @@ export function stepProblems(input: {
       }
       break;
     case 'review':
+      if (facts.applicantBankAccountComplete === false) {
+        out.push({
+          field: 'income',
+          message:
+            'Add bank account details on the primary applicant’s customer profile before going to the next step.',
+        });
+      }
       if (!fileIsPast && input.canMatch && (facts.eligibleLenders ?? 0) === 0) {
         out.push({
           field: 'eligibility',

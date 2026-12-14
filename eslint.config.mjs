@@ -40,6 +40,9 @@ export default tseslint.config(
       '**/node_modules/**',
       '**/dist/**',
       '**/coverage/**',
+      // Other checkouts of this repository kept inside the folder.
+      '.claude/**',
+      'DSA-Agent/**',
       '**/scratch/**',
       'scratch/**',
       'openapi/**',

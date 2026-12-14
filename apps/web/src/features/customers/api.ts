@@ -4,6 +4,8 @@ import type {
   CustomerAddressCreateInput,
   CustomerAddressUpdateInput,
   CustomerAddressView,
+  CustomerBankAccountUpsertInput,
+  CustomerBankAccountView,
   CustomerIdentityView,
   CustomerProfileUpsertInput,
   CustomerProfileView,
@@ -137,6 +139,26 @@ export async function saveCustomerProfile(
     body: JSON.stringify(payload),
   });
   return { profile: data, etag: next };
+}
+
+export async function getCustomerBankAccount(
+  id: string,
+): Promise<{ bankAccount: CustomerBankAccountView; etag?: string }> {
+  const { data, etag } = await request<CustomerBankAccountView>(`/v1/customers/${id}/bank-account`);
+  return { bankAccount: data, etag };
+}
+
+export async function saveCustomerBankAccount(
+  id: string,
+  payload: CustomerBankAccountUpsertInput,
+  etag: string,
+): Promise<{ bankAccount: CustomerBankAccountView; etag?: string }> {
+  const { data, etag: next } = await request<CustomerBankAccountView>(`/v1/customers/${id}/bank-account`, {
+    method: 'PUT',
+    ifMatch: etag,
+    body: JSON.stringify(payload),
+  });
+  return { bankAccount: data, etag: next };
 }
 
 export async function getCustomerIdentity(

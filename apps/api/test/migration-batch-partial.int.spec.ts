@@ -103,7 +103,7 @@ beforeAll(async () => {
     path.join(ROOT, 'tests/guard/fixtures/0053-as-applied-on-hosted.sql'),
     'utf8',
   );
-  for (const f of files.filter((x) => !pending.has(x))) {
+  for (const f of files.filter((x) => !pending.has(x) && x < '20261001000066')) {
     await base.query(
       f.startsWith('20261001000053_') ? original0053 : readFileSync(path.join(DIR, f), 'utf8'),
     );

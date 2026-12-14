@@ -203,7 +203,7 @@ export const PERMISSION_CODES = [
   // Added 2026-12-04 (additive; migration M-117, P4-14 telephony dialler, owner Bhushan).
   'telephony.call',
   'call_recording.read',
-  // Added 2026-12-14 (additive; migration M-194, calling lists, owner Bhushan).
+  // Added 2026-12-14 (additive; migration M-195, calling lists, owner Bhushan).
   'calling_list.manage',
   'calling_list.work',
 ] as const;

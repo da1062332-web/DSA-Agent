@@ -473,9 +473,9 @@ export const ROLE_GRANT_TRIMS: Record<string, string[]> = {
   // M-104 also trimmed ROLE-COMMISSION-APPROVER, which M-105 retired and M-119 deleted: the seed has no such role.
 };
 
-// M-194 (calling lists, 2026-12-14): the DSA owner shares lists out and the telecaller works their own entries. TEST-PERM-M194 compares
+// M-195 (calling lists, 2026-12-14): the DSA owner shares lists out and the telecaller works their own entries. TEST-PERM-M195 compares
 // this list with the migration, verify and rollback.
-export const ROLE_GRANTS_M194: Record<string, string[]> = {
+export const ROLE_GRANTS_M195: Record<string, string[]> = {
   'ROLE-ORG-OWNER': ['calling_list.manage'],
   'ROLE-SALES-EXEC': ['calling_list.work'],
 };
@@ -507,7 +507,7 @@ export const ROLES: RoleSeed[] = BASE_ROLES.map((r) => ({
       ...(ROLE_GRANTS_M175[r.code] ?? []),
       ...(ROLE_GRANTS_M180[r.code] ?? []),
       ...(ROLE_GRANTS_M181[r.code] ?? []),
-      ...(ROLE_GRANTS_M194[r.code] ?? []),
+      ...(ROLE_GRANTS_M195[r.code] ?? []),
     ]),
   ]
     .filter((p) => !(ROLE_GRANT_TRIMS[r.code] ?? []).includes(p))

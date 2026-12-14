@@ -1,6 +1,6 @@
--- Migration: 20261001000194_calling_list.sql
+-- Migration: 20261001000195_calling_list.sql
 -- Owner: Bhushan (crm/leads). Calling lists, asked for by the project owner on 2026-12-14. 0193 is taken by the renumbered compliance
---   evidence export on another working copy, so this is 0194.
+--   evidence export, so this is 0195.
 -- Why: the Owner has names and mobile numbers for telecallers to call. A CSV "Leads" import makes a lead of every row, before anyone has
 --   spoken to the person. A calling list holds the rows instead; a lead is created only when a telecaller records "interested".
 --
@@ -11,7 +11,7 @@
 --
 -- Permissions: calling_list.manage (Owner: upload, share out, see every list) and calling_list.work (Telecaller: own entries only).
 -- The Small DSA starter (M-189, M-190) is replaced so new tenants' Telecallers hold calling_list.work. RLS on the tenant; dsa_app
--- SELECT, INSERT, UPDATE, no DELETE. Additive and idempotent. Verify: tools/sql/0194/verify.sql. Rollback: tools/sql/0194/rollback.sql.
+-- SELECT, INSERT, UPDATE, no DELETE. Additive and idempotent. Verify: tools/sql/0195/verify.sql. Rollback: tools/sql/0195/rollback.sql.
 
 SET search_path = app, extensions, public;
 
@@ -87,8 +87,8 @@ GRANT SELECT, INSERT, UPDATE ON calling_list, calling_list_entry TO dsa_app;
 -- ---- permissions ----------------------------------------------------------------------------------------------------------------------
 
 INSERT INTO app.permission (code, description, introduced_in) VALUES
-  ('calling_list.manage', 'Upload a calling list, share its entries out to telecallers and see every list', 'M-194'),
-  ('calling_list.work', 'Work the calling-list entries given to you: see the number and record the call outcome', 'M-194')
+  ('calling_list.manage', 'Upload a calling list, share its entries out to telecallers and see every list', 'M-195'),
+  ('calling_list.work', 'Work the calling-list entries given to you: see the number and record the call outcome', 'M-195')
 ON CONFLICT DO NOTHING;
 
 INSERT INTO app.role_permission (tenant_id, role_id, permission_code)
@@ -117,7 +117,7 @@ BEGIN
   IF NOT EXISTS (SELECT 1 FROM tenant WHERE id = p_tenant_id AND tenant_type <> 'PLATFORM') THEN
     RAISE EXCEPTION 'Tenant not found.' USING ERRCODE = 'P0001', HINT = 'INVALID_STATE';
   END IF;
-  -- The Owner is paid no staff incentive (M-187) and shares calling lists out without working them (M-194). The provisioning function
+  -- The Owner is paid no staff incentive (M-187) and shares calling lists out without working them (M-195). The provisioning function
   -- gives the Owner every tenant permission in the catalogue; take these two back for both presets.
   DELETE FROM role_permission rp USING role ro
    WHERE rp.role_id = ro.id AND ro.tenant_id = p_tenant_id AND ro.code = 'ROLE-ORG-OWNER'

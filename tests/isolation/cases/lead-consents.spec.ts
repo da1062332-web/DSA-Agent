@@ -20,9 +20,9 @@ beforeAll(async () => {
     [LEAD_A, a.tenantId, a.branchId, u],
   );
   await env.admin.query(
-    `insert into app.consent_record (id, tenant_id, subject_type, subject_id, purpose, notice_version, channel, captured_by,
-                                     captured_at, status)
-     values ('cnst_iso_lcn_a1', $1, 'LEAD', $2, 'VERIFICATION_CHECK', 'LEAD-V1', 'IN_PERSON', $3, now(), 'ACTIVE')`,
+    `insert into app.consent_record (id, tenant_id, subject_type, subject_id, purpose, purpose_target, notice_version, channel,
+                                     captured_by, captured_at, status)
+     values ('cnst_iso_lcn_a1', $1, 'LEAD', $2, 'VERIFICATION_CHECK', 'CIBIL', 'LEAD-V1', 'IN_PERSON', $3, now(), 'ACTIVE')`,
     [a.tenantId, LEAD_A, u],
   );
 }, 240_000);

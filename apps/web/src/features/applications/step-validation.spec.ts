@@ -118,6 +118,32 @@ describe('TEST-WEB-STEPV step validation', () => {
       });
     expect(fields(review(0, true))).toEqual(['eligibility']);
     expect(review(2, true)).toEqual([]);
+    expect(
+      fields(
+        stepProblems({
+          stage: 'documents',
+          status: 'DOCUMENTS_PENDING',
+          facts: facts({
+            applicantBankAccountComplete: false,
+            checklist: { total: 6, outstandingMandatory: 0, complete: true },
+          }),
+          canMatch: false,
+        }),
+      ),
+    ).toEqual(['income']);
+    expect(
+      fields(
+        stepProblems({
+          stage: 'review',
+          status: 'UNDER_REVIEW',
+          facts: facts({
+            applicantBankAccountComplete: false,
+            eligibleLenders: 2,
+          }),
+          canMatch: true,
+        }),
+      ),
+    ).toEqual(['income']);
     expect(review(null, false)).toEqual([]);
   });
 

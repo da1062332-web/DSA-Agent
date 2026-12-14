@@ -21,6 +21,8 @@ export class CustomerConsentPage extends BasePage {
   }
 
   async withdrawConsent(): Promise<void> {
+    // Withdrawing asks the user to confirm first.
+    this.page.once('dialog', (d) => void d.accept());
     await this.click(this.withdrawBtn, 1500);
   }
 }

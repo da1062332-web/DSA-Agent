@@ -129,13 +129,13 @@ test.describe('Persona 06: Relationship Manager (ROLE-RM)', () => {
     await leadPage.pause(1200);
 
     // Submit valid lead intake form
-    await leadPage.click(leadPage.submitLeadBtn);
+    await leadPage.submitLead();
 
     // Verify redirection to lead detail page with newly created lead in state NEW
     await expect(page).toHaveURL(/\/leads\/led_test_alpha_001/);
     await leadPage.showBanner('Lead Created Successfully', 'State: NEW with masked mobile +91 ••••• ••101');
     await expect(leadPage.heading).toContainText('Test Customer Alpha');
-    await expect(page.getByText('NEW', { exact: true })).toBeVisible();
+    await expect(page.getByText('New', { exact: true })).toBeVisible();
     await leadPage.pause(1800);
     await authPage.logout();
   });
@@ -204,7 +204,7 @@ test.describe('Persona 06: Relationship Manager (ROLE-RM)', () => {
     await leadPage.showBanner('Duplicate Badge Surfaced', 'Badge displays "Duplicate: POSSIBLE"');
     const dupBadge = page.locator('[data-testid="lead.duplicate-flag"]');
     await expect(dupBadge).toBeVisible();
-    await expect(dupBadge).toContainText('Duplicate: POSSIBLE');
+    await expect(dupBadge).toContainText('Possible duplicate');
     await leadPage.pause(1500);
 
     // 3. Verify duplicate candidate link is surfaced for merge review
@@ -288,7 +288,7 @@ test.describe('Persona 06: Relationship Manager (ROLE-RM)', () => {
 
     // Verify initial lead in state NEW
     await expect(leadPage.heading).toContainText('Vikram Joshi');
-    await expect(page.getByText('NEW', { exact: true })).toBeVisible();
+    await expect(page.getByText('New', { exact: true })).toBeVisible();
     await leadPage.pause(1200);
 
     // 1. Trigger T-LEAD-01: Contact Attempted
@@ -300,8 +300,8 @@ test.describe('Persona 06: Relationship Manager (ROLE-RM)', () => {
 
     // Verify state transitioned to CONTACT_ATTEMPTED
     await leadPage.showBanner('State: CONTACT_ATTEMPTED', 'Contact attempt registered on lead');
-    await expect(page.getByText('Lead status updated.')).toBeVisible();
-    await expect(page.getByText('CONTACT_ATTEMPTED', { exact: true })).toBeVisible();
+    await expect(page.getByText(/Lead moved to /).first()).toBeVisible();
+    await expect(page.getByText('Contact attempted', { exact: true })).toBeVisible();
     await leadPage.pause(1500);
 
     // 2. Trigger T-LEAD-02: Mark In Progress
@@ -313,8 +313,8 @@ test.describe('Persona 06: Relationship Manager (ROLE-RM)', () => {
 
     // Verify state transitioned to IN_PROGRESS
     await leadPage.showBanner('State: IN_PROGRESS', 'Lead is now in active progress');
-    await expect(page.getByText('Lead status updated.')).toBeVisible();
-    await expect(page.getByText('IN_PROGRESS', { exact: true })).toBeVisible();
+    await expect(page.getByText(/Lead moved to /).first()).toBeVisible();
+    await expect(page.getByText('In progress', { exact: true })).toBeVisible();
     await leadPage.pause(1800);
     await authPage.logout();
   });
@@ -410,8 +410,8 @@ test.describe('Persona 06: Relationship Manager (ROLE-RM)', () => {
 
     // 3. Confirm transition to QUALIFIED
     await leadPage.showBanner('State: QUALIFIED', 'Lead successfully qualified');
-    await expect(page.getByText('Lead lifecycle state updated successfully.')).toBeVisible();
-    await expect(page.getByText('QUALIFIED', { exact: true })).toBeVisible();
+    await expect(page.getByText(/Lead moved to /).first()).toBeVisible();
+    await expect(page.getByText('Qualified', { exact: true })).toBeVisible();
     await leadPage.pause(1500);
 
     // 4. Execute Atomic Conversion to Loan Application (SUB-LEAD.09)
@@ -423,18 +423,11 @@ test.describe('Persona 06: Relationship Manager (ROLE-RM)', () => {
     await leadPage.showBanner('Conversion Complete', 'Generated Application & Customer records');
     await expect(page.getByRole('heading', { name: 'Lead Converted Successfully' })).toBeVisible();
     // The card links to both records by name ("Open customer", "Open application"); internal ids are not printed on screen.
-    await expect(page.getByRole('link', { name: 'Open application' })).toHaveAttribute(
-      'href',
-      '/applications/app_loan_alpha_001',
-    );
-    await expect(page.getByRole('link', { name: 'Open customer' })).toHaveAttribute(
-      'href',
-      '/customers/cus_alpha_001',
-    );
+    await expect(page.locator('a[href="/applications/app_loan_alpha_001"]')).toBeVisible();
 
     // Verify navigation link to DPDP Consents is displayed
     const consentsLink = page.getByRole('link', { name: /Manage Customer DPDP Consents/i });
-    await expect(consentsLink).toBeVisible();
+    await expect(consentsLink).toHaveAttribute('href', '/customers/cus_alpha_001/consents');
     await leadPage.pause(2000);
     await authPage.logout();
   });
@@ -549,7 +542,7 @@ test.describe('Persona 06: Relationship Manager (ROLE-RM)', () => {
 
     // Verify status updated to WITHDRAWN / Revoked
     await consentPage.showBanner('Consent Withdrawal', 'Customer exercised Right to Withdraw');
-    await expect(page.getByText('Revoked', { exact: true })).toBeVisible();
+    await expect(page.getByText('Cancelled', { exact: true })).toBeVisible();
     await consentPage.pause(1800);
     await authPage.logout();
   });

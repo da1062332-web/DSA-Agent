@@ -88,7 +88,9 @@ function PartyRow({
 }) {
   const profile = useResource<CustomerProfileView>(`/v1/customers/${party.customerId}/profile`);
   const p = profile.data;
-  const missing = p ? missingProfileFields(p, party.partyType) : [];
+  const missing = p
+    ? missingProfileFields(p, party.partyType, { requireBankAccount: party.role === 'PRIMARY' })
+    : [];
   const requiredRole = party.role !== 'GUARANTOR';
 
   return (
