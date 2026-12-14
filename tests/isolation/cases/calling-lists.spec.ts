@@ -7,8 +7,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ALL_ADMIN, startIsolationEnv, type IsolationEnv } from '../harness';
 
 let env: IsolationEnv;
-const LIST_A = 'cls_iso_a';
-const ENTRY_A = 'cle_iso_a';
+const LIST_A = `cls_${'0'.repeat(25)}A`;
+const ENTRY_A = `cle_${'0'.repeat(25)}A`;
 const MOBILE_A = '+919876502201';
 const codes: PermissionCode[] = [
   ...ALL_ADMIN,

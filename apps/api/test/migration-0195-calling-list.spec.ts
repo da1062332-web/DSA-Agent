@@ -48,6 +48,6 @@ describe('migration 0195 calling lists (static)', () => {
       expect(sql).toMatch(new RegExp(`enable_tenant_rls\\('app\\.${table}'`));
     }
     expect(sql).not.toMatch(/GRANT[^;]*\bDELETE\b[^;]*calling_list/i);
-    expect(sql).toMatch(/CREATE UNIQUE INDEX[^;]*mobile_hash[^;]*WHERE status IN \('PENDING', 'CALLBACK'\)/);
+    expect(sql).toMatch(/CREATE UNIQUE INDEX[^;]*mobile_hash[^;]*WHERE status IN \('PENDING', ?'CALLBACK'\)/);
   });
 });

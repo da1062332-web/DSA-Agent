@@ -296,7 +296,11 @@ function ListEntries({ list }: { list: CallingList }) {
               onClick={() => setGiving(true)}
               data-testid="leads.calling-list.assign"
             >
-              {chosen.length ? `Give ${chosen.length} chosen` : `Give out ${unassigned} not yet given`}
+              {chosen.length
+                ? `Give ${chosen.length} chosen`
+                : unassigned
+                  ? `Give out ${unassigned} not yet given`
+                  : 'All given out'}
             </Button>
           </Stack>
           {notice && (
