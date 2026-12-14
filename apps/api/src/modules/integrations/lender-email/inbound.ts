@@ -179,6 +179,8 @@ export async function applyInboundEmail(
     lenderId: String(row.lender_id),
     status: row.parsed_status as never,
     emailId,
+    queryText: String(row.excerpt_masked),
+    reference: row.parsed_reference ? String(row.parsed_reference) : null,
   });
   if (result.applied) {
     await sql`

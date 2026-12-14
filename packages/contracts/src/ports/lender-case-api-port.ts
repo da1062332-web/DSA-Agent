@@ -58,12 +58,19 @@ export interface LenderCaseApiPort {
   /**
    * Records a question the lender raised and moves the case to QUERY_RAISED. A follow-up task is created for the application's sales owner (the
    * relationship manager) when there is one; `taskId` is null when no task could be created. Throws AppError for a refused move.
+   * `lenderReference` is kept on the case (2026-12-14, additive, F-05: a case submitted before the lender gave its number).
+   * `statusSource` says where the question came from (2026-12-14, additive, F-05: EMAIL_PARSED); without it the case's source is left as it was.
    */
   recordQuery(
     tx: Tx,
     ctx: RequestContext,
     caseId: string,
-    input: { text: string; lenderDueDate?: string | null },
+    input: {
+      text: string;
+      lenderDueDate?: string | null;
+      statusSource?: StatusSource;
+      lenderReference?: string;
+    },
     ifMatch: number,
   ): Promise<{ queryId: string; taskId: string | null }>;
 }

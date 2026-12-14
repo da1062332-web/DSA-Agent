@@ -12,7 +12,7 @@ import {
   type Tx,
 } from '@dsa/contracts';
 import { describe, expect, it } from 'vitest';
-import { InMemoryInvoiceRepository } from '../src/modules/invoices/repository';
+import { InMemoryInvoiceRepository, toIsoDate } from '../src/modules/invoices/repository';
 import { financialYearLabel, InvoiceService } from '../src/modules/invoices/service';
 import { testPrincipal } from './support/fake-auth';
 
@@ -203,5 +203,15 @@ describe('P2-01 monthly commission invoice', () => {
     await expect(
       service.buildLenderCommissionInvoice(tx, viewer, { lenderId: LENDER, month: '2026-11' }),
     ).rejects.toThrowError(/invoice\.manage/);
+  });
+});
+
+describe('invoice dates read from the database', () => {
+  it('TEST-INV-DATE keeps the stored day in whatever time zone the server runs', () => {
+    // node-postgres hands a `date` over as local midnight.
+    expect(toIsoDate(new Date(2026, 11, 31))).toBe('2026-12-31');
+    expect(toIsoDate(new Date(2027, 0, 1))).toBe('2027-01-01');
+    expect(toIsoDate('2026-12-31')).toBe('2026-12-31');
+    expect(toIsoDate(null)).toBeNull();
   });
 });

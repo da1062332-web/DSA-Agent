@@ -156,6 +156,13 @@ async function send<T>(path: string, req: ApiRequest): Promise<{ data: T; etag?:
 export const ACCESS_DENIED_TEXT =
   "You don't have access to this. Ask your administrator to grant you the permission.";
 
+/**
+ * Shown when payouts, approvals and role changes are refused because the project's authenticator sign-in is off. It is a
+ * FORBIDDEN too, but no permission is missing, so ACCESS_DENIED_TEXT would send the reader to the wrong fix.
+ */
+export const SECOND_FACTOR_OFF_TEXT =
+  'This is switched off because authenticator-app sign-in is turned off for this system. Your permission is fine: an administrator has to turn that sign-in on first.';
+
 /** Shown when the API refuses a request because the tenant does not have the module (MODULE_NOT_ENABLED). */
 export const MODULE_NOT_ENABLED_TEXT =
   'This feature is not enabled for your organisation. Ask your administrator if you need it.';
@@ -176,7 +183,10 @@ export const staleLeadStepText = (state: string): string =>
 
 /** The message a person reads for an API error code and message: plain words for the codes that have them, otherwise the API's message. */
 export function plainErrorMessage(code: string, message: string): string {
-  if (code === 'FORBIDDEN') return ACCESS_DENIED_TEXT;
+  // The wording is the API's, in apps/api/src/http/financial-step-up.ts.
+  if (code === 'FORBIDDEN') {
+    return message.includes('the project has no second factor') ? SECOND_FACTOR_OFF_TEXT : ACCESS_DENIED_TEXT;
+  }
   if (code === 'MODULE_NOT_ENABLED') return MODULE_NOT_ENABLED_TEXT;
   if (code === 'VERSION_CONFLICT') return VERSION_CONFLICT_TEXT;
   const stale = code === 'INVALID_TRANSITION' ? STALE_LEAD_STEP.exec(message) : null;

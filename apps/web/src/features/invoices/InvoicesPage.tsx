@@ -41,10 +41,17 @@ import {
 } from './api';
 import { ConnectorSelect } from '../connectors/ConnectorSelect';
 import { LenderSelect } from '../../shell/selectors';
-import { ConnectorName, UserName } from '../../shell/display';
+import { ConnectorName, LenderName, UserName } from '../../shell/display';
 import type { CreateInvoiceInput, InvoiceDirection, InvoiceRecord, InvoiceStatus } from './types';
 import { NotSet } from '../../ui/NotSet';
 import { RowAction } from '../../shell/RowAction';
+
+/** A commission invoice to a banking partner is saved without a name, so the name is read from the partner list. */
+function PartyName({ invoice, fallback = 'Not named' }: { invoice: InvoiceRecord; fallback?: string }) {
+  if (invoice.partyName) return <>{invoice.partyName}</>;
+  if (invoice.direction !== 'TO_LENDER') return <>{fallback}</>;
+  return <LenderName id={invoice.partyId} fallback={fallback} typographyProps={{ variant: 'inherit' }} />;
+}
 
 export function InvoicesPage() {
   const queryClient = useQueryClient();
@@ -356,7 +363,7 @@ export function InvoicesPage() {
       render: (inv) => (
         <Box>
           <Typography variant="body2" fontWeight={600}>
-            {inv.partyName || 'Not named'}
+            <PartyName invoice={inv} />
           </Typography>
         </Box>
       ),
@@ -853,9 +860,10 @@ export function InvoicesPage() {
           <DialogContent dividers>
             <Stack spacing={2} sx={{ mt: 1 }}>
               <Alert severity="info">
-                Every commission earned from this banking partner in the month is billed on one invoice. The amount,
-                the tax and the invoice number are worked out by the system, so there is nothing to type here
-                but the banking partner and the month — and a month already billed is refused rather than billed twice.
+                Every commission earned from this banking partner in the month is billed on one invoice. The
+                amount, the tax and the invoice number are worked out by the system, so there is nothing to
+                type here but the banking partner and the month — and a month already billed is refused rather
+                than billed twice.
               </Alert>
               <LenderSelect
                 required
@@ -1097,9 +1105,7 @@ export function InvoicesPage() {
                   Counterparty
                 </Typography>
                 <Typography variant="body2" fontWeight={600}>
-                  {detailsInvoice.partyName
-                    ? `${detailsInvoice.partyName} (${detailsInvoice.partyId})`
-                    : detailsInvoice.partyId}
+                  <PartyName invoice={detailsInvoice} /> ({detailsInvoice.partyId})
                 </Typography>
               </Box>
 

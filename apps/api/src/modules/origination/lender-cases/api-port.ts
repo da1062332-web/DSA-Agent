@@ -154,7 +154,11 @@ export function createLenderCaseApiPort(deps: LenderCaseServiceDeps): LenderCase
           ...(input.lenderDueDate ? { lenderDueDate: `${input.lenderDueDate}T00:00:00.000Z` } : {}),
         },
         ifMatch,
-        { taskOwnerUserId: owner },
+        {
+          taskOwnerUserId: owner,
+          ...(input.statusSource ? { statusSource: input.statusSource } : {}),
+          ...(input.lenderReference ? { lenderReference: input.lenderReference } : {}),
+        },
       );
       return { queryId: query.id, taskId: query.taskId ?? null };
     },

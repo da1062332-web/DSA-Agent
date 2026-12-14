@@ -333,6 +333,8 @@ export function registerLenderEmailRoutes(router: Router, deps: ApiDeps): void {
         lenderId: String(row.lender_id),
         status,
         emailId: id,
+        queryText: String(row.excerpt_masked),
+        reference: row.parsed_reference ? String(row.parsed_reference) : null,
         ...(input.declineReasonCode ? { declineReasonCode: input.declineReasonCode } : {}),
       });
       if (!result.applied) {
@@ -370,6 +372,7 @@ export function registerLenderEmailRoutes(router: Router, deps: ApiDeps): void {
           state: 'APPLIED',
           caseId,
           status: result.status,
+          ...(result.referenceSaved ? { referenceSaved: true } : {}),
           ...(result.status === 'REJECTED' ? { declineReasonCode: input.declineReasonCode ?? 'OTHER' } : {}),
         },
         permissionUsed: 'lender_case.update_status',

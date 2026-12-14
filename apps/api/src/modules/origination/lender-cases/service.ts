@@ -14,6 +14,7 @@ import {
   type LenderCaseStatusHistoryResource,
   type LenderQueryResource,
   type PermissionCode,
+  type StatusSource,
   type RecordLenderQueryInput,
   type RecordQueryResponseInput,
   type RequestContext,
@@ -168,7 +169,10 @@ export class LenderCaseService {
       purposeTarget: lenderId,
     });
     if (!active) {
-      throw AppError.of('CONSENT_REQUIRED', 'Active SHARE_WITH_LENDER consent for this banking partner is required.');
+      throw AppError.of(
+        'CONSENT_REQUIRED',
+        'Active SHARE_WITH_LENDER consent for this banking partner is required.',
+      );
     }
     return active.consentId;
   }
@@ -324,7 +328,10 @@ export class LenderCaseService {
       throw AppError.of('NOT_FOUND', `Banking partner '${input.lenderId}' not found.`);
     }
     if (lender.status === 'PAUSED') {
-      throw AppError.of('LENDER_PAUSED', `Banking partner '${lender.name}' is paused for new case placements.`);
+      throw AppError.of(
+        'LENDER_PAUSED',
+        `Banking partner '${lender.name}' is paused for new case placements.`,
+      );
     }
     if (lender.status !== 'ACTIVE') {
       throw AppError.of('VALIDATION_ERROR', `Banking partner '${lender.name}' is not active.`);
@@ -623,7 +630,10 @@ export class LenderCaseService {
     this.requireAnyPermission(ctx, withLegacy('lender_case.read'));
     const row = await this.loadCaseInScope(tx, ctx, id);
     if (!row.package_id) {
-      throw AppError.of('NOT_FOUND', 'No submission package has been built for this banking partner case yet.');
+      throw AppError.of(
+        'NOT_FOUND',
+        'No submission package has been built for this banking partner case yet.',
+      );
     }
     const pkg = await this.deps.repository.findPackageById(tx, tenantId, row.package_id);
     if (!pkg) {
@@ -1143,7 +1153,8 @@ export class LenderCaseService {
     ifMatch?: number | null,
     // P4-11: a query that arrives from a lender's API is recorded by a service principal, so the follow-up task goes to the person it names
     // (the application's sales owner) and not to the service. Absent, the task is owned by the caller, as before.
-    options?: { taskOwnerUserId?: string | null },
+    // F-05: a query read from a lender's email says so (statusSource EMAIL_PARSED); absent, the case's source is left as it was.
+    options?: { taskOwnerUserId?: string | null; statusSource?: StatusSource; lenderReference?: string },
   ): Promise<{ query: LenderQueryResource; case: LenderCaseResource }> {
     const tenantId = ctx.principal.tenantId;
     this.requirePermission(ctx, 'lender_case.update_status');
@@ -1209,6 +1220,8 @@ export class LenderCaseService {
       status: 'QUERY_RAISED',
       last_status_at: now,
       updated_by: ctx.principal.id,
+      ...(options?.statusSource ? { status_source: options.statusSource } : {}),
+      ...(options?.lenderReference ? { lender_reference: options.lenderReference } : {}),
     });
 
     if (!updatedCase) {
@@ -1221,7 +1234,7 @@ export class LenderCaseService {
       lender_case_id: id,
       from_status: row.status,
       to_status: 'QUERY_RAISED',
-      status_source: 'MANUAL',
+      status_source: options?.statusSource ?? 'MANUAL',
       reason_text: `Lender query raised: ${input.text}`,
       actor: ctx.principal.id,
       occurred_at: now,
@@ -1282,7 +1295,10 @@ export class LenderCaseService {
         .reverse()
         .find((q) => !q.responded_at);
       if (!openQuery) {
-        throw AppError.of('NOT_FOUND', `No pending banking partner query found for banking partner case '${queryId}'.`);
+        throw AppError.of(
+          'NOT_FOUND',
+          `No pending banking partner query found for banking partner case '${queryId}'.`,
+        );
       }
       targetQueryId = openQuery.id;
     }

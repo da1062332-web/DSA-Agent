@@ -159,7 +159,7 @@ export const lenderEmailContext = (
 // ---- applying a status --------------------------------------------------------------------------------------------------------------
 
 export type ApplyResult =
-  | { applied: true; status: LenderCaseStatus }
+  | { applied: true; status: LenderCaseStatus; referenceSaved: boolean }
   | {
       applied: false;
       outcome: Extract<
@@ -182,6 +182,10 @@ export async function applyEmailStatus(
     lenderId: string;
     status: LenderEmailStatus;
     emailId: string;
+    /** The email's masked excerpt: kept as the lender's question when the status is QUERY_RAISED. */
+    queryText: string;
+    /** The lender's reference read from the email: kept on a case that has none yet, so the lender's next email finds it. */
+    reference: string | null;
     declineReasonCode?: DeclineReasonCode;
   },
 ): Promise<ApplyResult> {
@@ -191,7 +195,31 @@ export async function applyEmailStatus(
   const current = await casePort.findById(tx, input.caseId);
   if (!current || current.lenderId !== input.lenderId) return { applied: false, outcome: 'NO_CASE' };
   if (current.status === input.status) return { applied: false, outcome: 'ALREADY_IN_STATUS' };
+  // A case is often submitted before the lender gives its number. Never overwrites a reference, and never gives one number to two cases.
+  const lenderReference =
+    input.reference &&
+    !current.lenderReference &&
+    !(await casePort.findByReference(tx, input.lenderId, input.reference))
+      ? input.reference
+      : undefined;
+  const referenceSaved = lenderReference !== undefined;
   try {
+    // A query is more than a status: it is saved as the lender's question, so it can be answered and the relationship manager gets a task.
+    // A bare status move left the case in QUERY_RAISED with nothing to respond to.
+    if (input.status === 'QUERY_RAISED') {
+      await casePort.recordQuery(
+        tx,
+        ctx,
+        input.caseId,
+        {
+          text: input.queryText,
+          statusSource: 'EMAIL_PARSED',
+          ...(lenderReference ? { lenderReference } : {}),
+        },
+        current.lockVersion,
+      );
+      return { applied: true, status: 'QUERY_RAISED', referenceSaved };
+    }
     const moved = await statusPort.applyStatus(
       tx,
       ctx,
@@ -200,14 +228,17 @@ export async function applyEmailStatus(
         toStatus: input.status,
         statusSource: 'EMAIL_PARSED',
         reasonText: `Status read from the lender's email (${input.emailId}).`,
+        ...(lenderReference ? { lenderReference } : {}),
         ...(input.status === 'REJECTED' ? { declineReasonCode: input.declineReasonCode ?? 'OTHER' } : {}),
       },
       current.lockVersion,
     );
-    return { applied: true, status: moved.status };
+    return { applied: true, status: moved.status, referenceSaved };
   } catch (e) {
     if (!(e instanceof AppError)) throw e;
-    if (e.code === 'INVALID_TRANSITION') return { applied: false, outcome: 'TRANSITION_REFUSED' };
+    // Recording a query refuses a case in the wrong stage as INVALID_STATE; to the reviewer it is the same refused move.
+    if (e.code === 'INVALID_TRANSITION' || (input.status === 'QUERY_RAISED' && e.code === 'INVALID_STATE'))
+      return { applied: false, outcome: 'TRANSITION_REFUSED' };
     // A person accepting from the queue must see a permission or branch refusal as it is, not as a quiet outcome.
     if ((e.code === 'FORBIDDEN' || e.code === 'NOT_FOUND') && ctx.principal.kind !== 'SERVICE') throw e;
     return { applied: false, outcome: 'APPLY_FAILED' };
