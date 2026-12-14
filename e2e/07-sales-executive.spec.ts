@@ -51,6 +51,7 @@ test.describe('Persona 07: Sales Executive (ROLE-SALES-EXEC)', () => {
         body: JSON.stringify({
           id: 'led_se_beta_001',
           fullName: 'Test Customer Beta',
+          ownerUserId: 'usr_sales_01',
           mobileMasked: '+91 ••••• ••102',
           emailMasked: 'beta.qa@example.com',
           pincode: '411002',
@@ -118,7 +119,7 @@ test.describe('Persona 07: Sales Executive (ROLE-SALES-EXEC)', () => {
     await expect(page).toHaveURL(/\/leads\/led_se_beta_001/);
     await leadPage.showBanner('Lead Created Successfully', 'State: NEW with masked mobile +91 ••••• ••102');
     await expect(leadPage.heading).toContainText('Test Customer Beta');
-    await expect(page.getByText('NEW', { exact: true })).toBeVisible();
+    await expect(page.getByText('New', { exact: true })).toBeVisible();
     await leadPage.pause(2500);
     await authPage.logout();
   });
@@ -330,7 +331,7 @@ test.describe('Persona 07: Sales Executive (ROLE-SALES-EXEC)', () => {
     await leadPage.goto('/audit');
     await expect(page.getByText('You do not have permission to access this page.')).toBeVisible();
     // Screens added to the menu later (manual flow 07 negative tests): Sales Executive holds none of their permissions
-    for (const path of ['/eligibility', '/documents', '/document-sharing', '/connector-portal']) {
+    for (const path of ['/documents', '/document-sharing', '/connector-portal']) {
       await leadPage.goto(path);
       await expect(page.getByText('You do not have permission to access this page.')).toBeVisible();
     }

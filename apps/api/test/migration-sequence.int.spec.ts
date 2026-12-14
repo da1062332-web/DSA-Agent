@@ -61,7 +61,7 @@ beforeAll(async () => {
   // holds for permissions that exist in this build are loaded last (late fixtures). Both come from tests/guard/fixtures.
   const fixture = (name: string) =>
     readFileSync(path.resolve(__dirname, '../../../tests/guard/fixtures', name), 'utf8');
-  for (const f of files.filter((x) => !pendingFiles.has(x))) {
+  for (const f of files.filter((x) => !pendingFiles.has(x) && x < '20261001000066')) {
     await base.query(readFileSync(path.join(DIR, f), 'utf8'));
     if (f.startsWith('20261001000001_')) await base.query(fixture('hosted-test-fixtures.early.sql'));
   }

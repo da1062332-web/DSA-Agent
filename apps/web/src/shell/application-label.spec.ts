@@ -31,7 +31,7 @@ describe('application picker label (CMP-01)', () => {
       src.indexOf('export function ApplicationSelect'),
       src.indexOf('// 6. CUSTOMER SELECTOR'),
     );
-    expect(picker).toContain("useLookupItems<CustomerItem>('/v1/customers')");
+    expect(picker).toMatch(/useLookupItems<CustomerItem>\(\s*'\/v1\/customers'/);
     expect(picker).toContain('applicationLabel(');
     expect(picker).not.toContain('App #');
   });

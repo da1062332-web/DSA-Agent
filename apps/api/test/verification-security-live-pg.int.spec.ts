@@ -48,7 +48,7 @@ describeLivePg('Module 22 (MOD-VER): Live PostgreSQL Security & Isolation Verifi
 
     // The tests below attach verifications to this application and consent record, so they have to exist. They are created
     // here as synthetic data in the throwaway database (tests/guard refuses any non-local connection), not taken from hosted.
-    const admin = createDb(resolveLocalTestDatabaseUrl('VERIFY_DATABASE_URL') || dbUrl, { poolMax: 1 });
+    const admin = createDb(resolveLocalTestDatabaseUrl('VERIFY_DATABASE_URL') || dbUrl!, { poolMax: 1 });
     try {
       await sql`
         INSERT INTO app.customer (id, tenant_id, party_type, full_name, home_branch_id, created_by, updated_by)
@@ -85,41 +85,32 @@ describeLivePg('Module 22 (MOD-VER): Live PostgreSQL Security & Isolation Verifi
     expect(rows[0]?.rolbypassrls).toBe(false);
   });
 
-  it('PG-VRF-SEC-002: verifies the document verifier role holds the verification permissions and ROLE-VERIFIER is retired (M-103)', async () => {
-    const ctxA = makeCtx(TENANT_A, USER_A);
-
-    const roles = await txRunner.withTenantTx(ctxA, async (tx) => {
-      const { rows } = await sql<{ code: string; name: string }>`
-        SELECT code, name FROM app.role
-        WHERE code IN ('ROLE-DOC-VERIFIER', 'ROLE-VERIFIER')
-        ORDER BY code
-      `.execute(tx);
-      return rows;
-    });
-
-    const roleCodes = roles.map((r) => r.code);
-    expect(roleCodes).toContain('ROLE-DOC-VERIFIER');
-
-    // Verify role permissions
-    const perms = await txRunner.withTenantTx(ctxA, async (tx) => {
+  it('PG-VRF-SEC-002: Loan operations holds the verification permissions and the verifier roles are retired (M-103, M-105)', async () => {
+    // Read across all tenants with the owner connection: the demo tenant was seeded with no Loan operations role.
+    const admin = createDb(resolveLocalTestDatabaseUrl('VERIFY_DATABASE_URL') || dbUrl!, { poolMax: 1 });
+    try {
       const { rows } = await sql<{ code: string; permission_code: string }>`
         SELECT r.code, rp.permission_code
         FROM app.role r
         JOIN app.role_permission rp ON rp.role_id = r.id AND rp.tenant_id = r.tenant_id
-        WHERE r.code IN ('ROLE-DOC-VERIFIER', 'ROLE-VERIFIER')
-        ORDER BY rp.permission_code
-      `.execute(tx);
-      return rows;
-    });
+        WHERE r.code IN ('ROLE-LOAN-OPS', 'ROLE-DOC-VERIFIER', 'ROLE-VERIFIER')
+      `.execute(admin);
 
-    // M-103 retired ROLE-VERIFIER: whatever row is left of it holds no permission.
-    expect(perms.filter((p) => p.code === 'ROLE-VERIFIER')).toEqual([]);
-    const grantedCodes = new Set(perms.map((p) => p.permission_code));
-    expect(grantedCodes.has('verification.read')).toBe(true);
-    expect(grantedCodes.has('verification.perform')).toBe(true);
-    expect(grantedCodes.has('verification.create')).toBe(true);
-    expect(grantedCodes.has('verification.complete')).toBe(true);
-    expect(grantedCodes.has('document.review')).toBe(true);
+      // Whatever row is left of a retired role holds no permission.
+      expect(rows.filter((p) => p.code !== 'ROLE-LOAN-OPS')).toEqual([]);
+      const granted = rows.map((p) => p.permission_code);
+      expect(granted).toEqual(
+        expect.arrayContaining([
+          'verification.update',
+          'verification.perform',
+          'verification.create',
+          'verification.complete',
+          'document.review',
+        ]),
+      );
+    } finally {
+      await admin.destroy();
+    }
   });
 
   it('PG-VRF-SEC-003: verifies read-only verification permissions for Compliance and RM (no perform or complete)', async () => {

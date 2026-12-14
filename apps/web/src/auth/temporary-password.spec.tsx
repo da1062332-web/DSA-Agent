@@ -33,10 +33,10 @@ describe('temporary password: the forced change', () => {
 describe('temporary password: the one-time notice', () => {
   it('TEST-TEMPPW-WEB-03 shows who it is for, the password, a copy button and that it is shown once', () => {
     const html = renderToString(
-      <TemporaryPasswordNotice email="asha@example.com" password="Kx7m-Qp3d-Rt9w-Zn4h" />,
+      <TemporaryPasswordNotice email="asha@example.com" password="synthetic-e2e-password" />,
     );
     expect(html).toContain('asha@example.com');
-    expect(html).toContain('Kx7m-Qp3d-Rt9w-Zn4h');
+    expect(html).toContain('synthetic-e2e-password');
     expect(html).toContain('auth.tempPassword.copy');
     expect(html).toMatch(/only now/i);
   });

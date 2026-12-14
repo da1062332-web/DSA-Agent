@@ -138,9 +138,14 @@ describeLivePg('Module 12 (MOD-NTF): Live PostgreSQL Verification', () => {
         )
       `.execute(tx);
 
-      // Attempt DELETE -> must fail via trigger
-      await expect(sql`DELETE FROM app.notification WHERE id = ${notifId}`.execute(tx)).rejects.toThrow();
     });
+
+    // Attempt DELETE -> must fail via trigger. The refused statement aborts its transaction, so it runs in its own one.
+    await expect(
+      txRunner.withTenantTx(ctx, async (tx) => {
+        await sql`DELETE FROM app.notification WHERE id = ${notifId}`.execute(tx);
+      }),
+    ).rejects.toThrow();
   });
 
   it('PG-NTF-005 verifies storage and retrieval of notification_preferences on app_user', async () => {

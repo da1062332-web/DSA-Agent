@@ -52,9 +52,13 @@ beforeAll(async () => {
   commHolder = u4;
 
   await exec(`
-    INSERT INTO app.app_user (id, tenant_id, email, phone, display_name, status, user_type, created_by) VALUES
-      ('${u3}', '${A}', 'rule.approver@iso.local', '+919876543221', 'Rule Approver User', 'ACTIVE', 'STAFF', 'iso'),
-      ('${u4}', '${A}', 'comm.approver@iso.local', '+919876543222', 'Commission Approver User', 'ACTIVE', 'STAFF', 'iso')
+    INSERT INTO app.app_user
+      (id, tenant_id, idp_subject, email, mobile_e164, display_name, status, user_type, primary_branch_id, created_by, updated_by)
+    SELECT v.id, u.tenant_id, v.id, v.email, v.mobile, v.name, 'ACTIVE', 'STAFF', u.primary_branch_id, 'iso', 'iso'
+      FROM app.app_user u,
+           (VALUES ('${u3}', 'rule.approver@iso.local', '+919876543221', 'Rule Approver User'),
+                   ('${u4}', 'comm.approver@iso.local', '+919876543222', 'Commission Approver User')) AS v(id, email, mobile, name)
+     WHERE u.id = '${env.A.userIds[0]}'
     ON CONFLICT (id) DO NOTHING;
 
     INSERT INTO app.role (id, tenant_id, code, name, is_template, created_by) VALUES

@@ -1227,7 +1227,23 @@ async function sealUnmockedApiCalls(context: BrowserContext): Promise<void> {
       const req = route.request();
       const url = new URL(req.url());
       const last = url.pathname.split('/').filter(Boolean).pop() ?? '';
-      const isRecord = /^[a-z]+_[A-Za-z0-9_]+$/.test(last);
+      // The forms look every pincode up on the India Post list and refuse an unknown one.
+      if (req.method() === 'GET' && /\/v1\/masters\/pincodes\/[1-9][0-9]{5}$/.test(url.pathname)) {
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            dataset: 'pincodes',
+            code: last,
+            name: 'Test pincode',
+            active: true,
+            attributes: { district: 'Pune', state: 'Maharashtra' },
+          }),
+        });
+        return;
+      }
+      // A report is one object: an empty list would crash the card drawing it, a 404 only shows it as unavailable.
+      const isRecord = url.pathname.includes('/v1/reporting/') || /^[a-z]+_[A-Za-z0-9_]+$/.test(last);
       console.warn(
         `[e2e] unmocked API call answered by the safety net: ${req.method()} ${url.pathname}${url.search}`,
       );
@@ -1235,7 +1251,12 @@ async function sealUnmockedApiCalls(context: BrowserContext): Promise<void> {
         await route.fulfill({
           status: 200,
           contentType: 'application/json',
-          body: JSON.stringify({ data: [], meta: { nextCursor: null, limit: 50 } }),
+          // The task list names its page block `pagination`; the other lists name it `meta`.
+          body: JSON.stringify({
+            data: [],
+            meta: { nextCursor: null, limit: 50 },
+            pagination: { nextCursor: null, limit: 50 },
+          }),
         });
         return;
       }
