@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   canLogActivityOnLead,
+  convertsInsteadOfCall,
   isEligibleLeadAssignee,
+  isInterestedLead,
   leadActions,
   logBlockedCaption,
   offerHandover,
@@ -112,6 +114,49 @@ describe('leadActions: qualify and disqualify need contact first (TC-LEAD-WF2-01
 
   it('still needs lead.qualify permission', () => {
     expect(leadActions('IN_PROGRESS', () => false).qualify).toBe(false);
+  });
+});
+
+describe('an interested lead converts instead of being called (2026-12-15)', () => {
+  const allowed = () => true;
+  const applyLink = { source: 'WEBSITE', subSource: 'APPLY_LINK', enquiryOutcome: null };
+
+  it('TEST-LEAD-CONVNOW-01 an apply-link lead and a lead marked Interested are interested; others are not', () => {
+    expect(isInterestedLead(applyLink)).toBe(true);
+    expect(
+      isInterestedLead({ source: 'PHONE', subSource: 'CALLING_LIST', enquiryOutcome: 'INTERESTED' }),
+    ).toBe(true);
+    expect(isInterestedLead({ source: 'WEBSITE', subSource: 'CONTACT_FORM', enquiryOutcome: null })).toBe(
+      false,
+    );
+    expect(isInterestedLead({ source: 'PHONE', subSource: null, enquiryOutcome: 'FOLLOW_UP' })).toBe(false);
+  });
+
+  it('TEST-LEAD-CONVNOW-02 convertNow is offered on a New, contacted or in-progress lead, with all three permissions', () => {
+    for (const state of ['NEW', 'CONTACT_ATTEMPTED', 'IN_PROGRESS']) {
+      expect(leadActions(state, allowed).convertNow).toBe(true);
+    }
+    expect(leadActions('QUALIFIED', allowed).convertNow).toBe(false);
+    expect(leadActions('CONVERTED', allowed).convertNow).toBe(false);
+    for (const missing of ['lead.update', 'lead.qualify', 'application.create']) {
+      expect(leadActions('NEW', (code) => code !== missing).convertNow).toBe(false);
+    }
+  });
+
+  it('TEST-LEAD-CONVNOW-03 Call gives way to Convert only for an interested lead the user can convert', () => {
+    expect(convertsInsteadOfCall(applyLink, leadActions('NEW', allowed))).toBe(true);
+    expect(convertsInsteadOfCall(applyLink, leadActions('QUALIFIED', allowed))).toBe(true);
+    // No application.create: the user cannot convert, so the lead keeps its Call button.
+    expect(
+      convertsInsteadOfCall(
+        applyLink,
+        leadActions('NEW', (c) => c !== 'application.create'),
+      ),
+    ).toBe(false);
+    // Not interested: Call stays.
+    expect(convertsInsteadOfCall({ source: 'WALK_IN', subSource: null }, leadActions('NEW', allowed))).toBe(
+      false,
+    );
   });
 });
 

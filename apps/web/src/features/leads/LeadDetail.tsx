@@ -46,12 +46,21 @@ import {
   ApiError,
 } from './api';
 import { isStaleRecordText, plainErrorMessage } from '../../api/client';
-import { canLogActivityOnLead, isEligibleLeadAssignee, leadActions, offerHandover } from './lead-actions';
+import {
+  canLogActivityOnLead,
+  convertsInsteadOfCall,
+  isCallableLeadState,
+  isEligibleLeadAssignee,
+  leadActions,
+  offerHandover,
+} from './lead-actions';
+import { ConvertNowDialog } from './ConvertNowDialog';
 import { duplicateFlagLabel, moneyLabel, productLabel, sentenceCase, sourceLabel } from './lead-labels';
 import { LeadFollowUps } from './LeadFollowUps';
 import { LeadEditDialog } from './LeadEditDialog';
 import { groupedLabel, istDateTime, pickableReasons, reasonText } from './enquiry';
 import { useReasonMasters } from './useReasonMasters';
+import { ShowNumberButton } from './ShowNumberButton';
 import { TelecallerActions } from './TelecallerActions';
 import { CallPanel } from '../telephony/CallPanel'; // P4-14
 import { useToast } from '../../shell/toast';
@@ -134,6 +143,7 @@ export function LeadDetail() {
   const [restoreReason, setRestoreReason] = useState('');
 
   const [conversionResult, setConversionResult] = useState<ConversionResponse | null>(null);
+  const [convertNowOpen, setConvertNowOpen] = useState(false);
 
   const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['lead', id],
@@ -216,36 +226,42 @@ export function LeadDetail() {
     },
   });
 
+  // Shared by Convert (a qualified lead) and the Convert dialog of an interested lead (convert-now.ts).
+  const onConverted = (result: ConversionResponse) => {
+    // The conversion card below names the customer and the application; the toast only confirms.
+    setConversionResult(result);
+    toast.success('Lead converted to an application.');
+    setSuccessMessage(null);
+    setErrorMessage(null);
+    setConvertNowOpen(false);
+    // The lead is CONVERTED as soon as the call succeeds: show that at once, so the Convert and Disqualify buttons go away without a
+    // reload (manual test report 2026-12-02, DEF-16), then read the lead again for its new version.
+    queryClient.setQueryData<{ lead: LeadResource; etag: string }>(['lead', id], (old) =>
+      old
+        ? {
+            ...old,
+            lead: {
+              ...old.lead,
+              state: 'CONVERTED',
+              customerId: result.customerId,
+              applicationId: result.applicationId,
+            },
+          }
+        : old,
+    );
+    queryClient.invalidateQueries({ queryKey: ['lead', id] });
+    queryClient.invalidateQueries({ queryKey: ['leads'] });
+    queryClient.invalidateQueries({ queryKey: ['timeline', 'LEAD', id] });
+    queryClient.invalidateQueries({ queryKey: ['tasks'] });
+  };
+
   const convertMutation = useMutation({
     meta: { handled: true },
     mutationFn: () => {
       if (!id || !etag) throw new Error('Missing lead ID or ETag');
       return convertLead(id, etag);
     },
-    onSuccess: (result) => {
-      // The conversion card below names the customer and the application; the toast only confirms.
-      setConversionResult(result);
-      toast.success('Lead converted to an application.');
-      setSuccessMessage(null);
-      setErrorMessage(null);
-      // The lead is CONVERTED as soon as the call succeeds: show that at once, so the Convert and Disqualify buttons go away without a
-      // reload (manual test report 2026-12-02, DEF-16), then read the lead again for its new version.
-      queryClient.setQueryData<{ lead: LeadResource; etag: string }>(['lead', id], (old) =>
-        old
-          ? {
-              ...old,
-              lead: {
-                ...old.lead,
-                state: 'CONVERTED',
-                customerId: result.customerId,
-                applicationId: result.applicationId,
-              },
-            }
-          : old,
-      );
-      queryClient.invalidateQueries({ queryKey: ['lead', id] });
-      queryClient.invalidateQueries({ queryKey: ['leads'] });
-    },
+    onSuccess: onConverted,
     onError: (err) => {
       if (err instanceof ApiError) {
         setErrorMessage(plainErrorMessage(err.code, err.message));
@@ -324,6 +340,8 @@ export function LeadDetail() {
   const applicationId = conversionResult?.applicationId ?? lead.applicationId ?? null;
   // The state decides which actions apply; the user's permissions decide which of those are offered (audit F-12).
   const actions = leadActions(lead.state, (code) => hasPermission(me.data, code));
+  // A lead that has already said yes is not called again: Convert to Loan Application takes the place of Call and Qualify.
+  const skipCall = convertsInsteadOfCall(lead, actions);
   const latestAssignment =
     assignmentsQuery.data && assignmentsQuery.data.length > 0 ? assignmentsQuery.data[0] : null;
 
@@ -405,6 +423,7 @@ export function LeadDetail() {
                   lead={lead}
                   etag={etag}
                   canLogCall={!!lead.ownerUserId}
+                  showCall={!skipCall}
                   canHandOver={offerHandover({
                     ownerUserId: lead.ownerUserId,
                     me: me.data,
@@ -446,7 +465,7 @@ export function LeadDetail() {
               </Can>
             )}
 
-            {actions.qualify && (
+            {actions.qualify && !skipCall && (
               <Can permission="lead.qualify">
                 <AppButton
                   variant="success"
@@ -499,6 +518,18 @@ export function LeadDetail() {
                   Convert to Loan Application
                 </AppButton>
               </Can>
+            )}
+
+            {/* An interested lead that is not qualified yet: applicant type and amount, then mark in progress, qualify and convert. */}
+            {skipCall && actions.convertNow && etag && (
+              <AppButton
+                variant="primary"
+                disabled={isTransitionPending}
+                onClick={() => setConvertNowOpen(true)}
+                data-testid="lead.action.convert-now"
+              >
+                Convert to Loan Application
+              </AppButton>
             )}
 
             {actions.restore && (
@@ -1103,9 +1134,23 @@ export function LeadDetail() {
           </Grid>
         )}
 
-        {/* P4-14: Call button with live status, and the call log with recordings */}
+        {/* P4-14: the call log with recordings. No calling system is connected, so the panel offers Show number (the lead's number, to
+            dial from the agent's own phone) for a lead that is still called, and says so for one that is not. */}
         <Grid item xs={12}>
-          <CallPanel subjectType="LEAD" subjectId={lead.id} />
+          <CallPanel
+            subjectType="LEAD"
+            subjectId={lead.id}
+            action={
+              isCallableLeadState(lead.state) && hasPermission(me.data, 'lead.update') ? (
+                <ShowNumberButton lead={lead} />
+              ) : undefined
+            }
+            note={
+              isCallableLeadState(lead.state)
+                ? undefined
+                : `This lead is ${lead.state.toLowerCase().replace(/_/g, ' ')}, so it is not called from here.`
+            }
+          />
         </Grid>
 
         {/* Activity and follow-up tasks (QA Modules 06, 07) */}
@@ -1177,6 +1222,21 @@ export function LeadDetail() {
             const latest = await refetch();
             return latest.isError ? undefined : latest.data;
           }}
+        />
+      )}
+
+      {convertNowOpen && etag && (
+        <ConvertNowDialog
+          lead={lead}
+          etag={etag}
+          open
+          onClose={() => setConvertNowOpen(false)}
+          onStep={(step) => {
+            // Each step moves the lead: show it at once so a retry after a failure starts from its real state and version.
+            queryClient.setQueryData(['lead', id], step);
+            void queryClient.invalidateQueries({ queryKey: ['lead-enquiry-history', id] });
+          }}
+          onConverted={onConverted}
         />
       )}
 

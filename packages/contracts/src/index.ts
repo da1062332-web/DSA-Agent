@@ -112,6 +112,7 @@ export * from './product-variant'; // P4-04 (Dipanshu)
 export * from './support-ticket'; // P4-12 (Dipanshu)
 export * from './dedupe'; // P4-03 (Bhushan)
 export * from './partner-tax'; // F-01 (tax on partner payouts)
+export * from './document-settings'; // MOD-DOC: auto-accept of staff uploads (Bhushan)
 export type * from './ports/partner-tax-ports'; // F-01
 export * from './staff-incentives'; // F-04 (Devyani; built by Bhushan)
 export type * from './ports/staff-performance-port'; // F-04

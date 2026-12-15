@@ -9,7 +9,14 @@
 //   API-CFG-006 GET  /v1/picklists/{category}     API-CFG-007 POST /v1/picklists/{category}/values   Idempotency-Key.
 //   API-CFG-008 POST /v1/config-bundles/export    Idempotency-Key; the tenant's settings, labels, calendars and picklists.
 //   API-CFG-009 POST /v1/config-bundles/import    validated and kept as a draft (config_bundle_draft); nothing is applied.
-import { AppError, withLegacy, type PermissionCode, type RequestContext, type Tx } from '@dsa/contracts';
+import {
+  AppError,
+  DOCUMENT_AUTO_ACCEPT_SETTING,
+  withLegacy,
+  type PermissionCode,
+  type RequestContext,
+  type Tx,
+} from '@dsa/contracts';
 import { withIdempotency } from '@dsa/kernel';
 import type { Router } from 'express';
 import { sql } from 'kysely';
@@ -50,6 +57,12 @@ export const SETTING_KEYS: Record<string, { schema: ZodTypeAny; default: unknown
     schema: z.enum(['LOW', 'MEDIUM', 'HIGH']),
     default: 'MEDIUM',
     description: 'New task priority',
+  },
+  // MOD-DOC: a staff upload that scans clean is accepted without a second person (document-auto-accept.ts). Off = every upload waits for review.
+  [DOCUMENT_AUTO_ACCEPT_SETTING]: {
+    schema: z.boolean(),
+    default: true,
+    description: 'Accept a file that staff upload automatically once it scans clean',
   },
   // F-01: tax on partner payouts. Seeded per tenant by migration 0148 with the statutory values at the time (confirm them with
   // the accountant). A null default means "not set": finance refuses to tax a payout until each is set at TENANT scope.
@@ -260,7 +273,16 @@ export function registerConfigurationRoutes(router: Router, deps: ApiDeps): void
             break;
           }
         }
-        return { key, value, origin, locked, description: def.description };
+        // The version of the TENANT-level row (0 when the tenant has not set the key): what a screen sends as If-Match when it saves there.
+        const tenantRow = rows.rows.find((r) => r.key === key && r.scope_type === 'TENANT');
+        return {
+          key,
+          value,
+          origin,
+          locked,
+          description: def.description,
+          tenantVersion: tenantRow ? Number(tenantRow.lock_version) : 0,
+        };
       });
     });
     res.json({ data, meta: { nextCursor: null, limit: data.length } });

@@ -290,7 +290,8 @@ export function RevealNumberDialog({
   reveal: () => Promise<{ mobile: string; telUri: string }>;
   hint: string;
   onClose: () => void;
-  onLogOutcome: () => void;
+  /** Leaves out the Log outcome button, for a place that shows the number but is not where the call is logged. */
+  onLogOutcome?: () => void;
 }) {
   const [copied, setCopied] = useState(false);
   const reveal = useMutation({ mutationFn: revealNumber, meta: { silent: true } });
@@ -348,14 +349,16 @@ export function RevealNumberDialog({
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose}>Close</Button>
-        <Button
-          variant="contained"
-          disabled={!phone}
-          onClick={onLogOutcome}
-          data-testid="leads.call-dialog.log-outcome"
-        >
-          Log outcome
-        </Button>
+        {onLogOutcome && (
+          <Button
+            variant="contained"
+            disabled={!phone}
+            onClick={onLogOutcome}
+            data-testid="leads.call-dialog.log-outcome"
+          >
+            Log outcome
+          </Button>
+        )}
       </DialogActions>
     </Dialog>
   );
@@ -370,7 +373,7 @@ export function CallLeadDialog({
   lead: LeadResource;
   open: boolean;
   onClose: () => void;
-  onLogOutcome: () => void;
+  onLogOutcome?: () => void;
 }) {
   return (
     <RevealNumberDialog
@@ -378,7 +381,11 @@ export function CallLeadDialog({
       name={lead.fullName}
       open={open}
       reveal={() => revealLeadPhone(lead.id)}
-      hint="Dial from your phone. When the call ends, log the outcome so the lead moves on."
+      hint={
+        onLogOutcome
+          ? 'Dial from your phone. When the call ends, log the outcome so the lead moves on.'
+          : 'Dial from your phone. Log the outcome with the Call button at the top of the page.'
+      }
       onClose={onClose}
       onLogOutcome={onLogOutcome}
     />
@@ -394,6 +401,7 @@ export function TelecallerActions({
   onError,
   canHandOver = true,
   canLogCall = true,
+  showCall = true,
 }: {
   lead: LeadResource;
   etag: string;
@@ -404,6 +412,8 @@ export function TelecallerActions({
   canHandOver?: boolean;
   /** False until the lead has an owner: a call cannot be logged on an unassigned lead (TC-LEAD-WF2-020). */
   canLogCall?: boolean;
+  /** False for a lead that already said yes: the page offers Convert to Loan Application instead of Call. */
+  showCall?: boolean;
 }) {
   const [dialogOpen, setDialogOpen] = useState(false);
   // TC-LEAD-WF2-015: handing over moves the lead out of the telecaller's view, so it is confirmed first.
@@ -420,15 +430,17 @@ export function TelecallerActions({
   if (!OPEN_STATES.includes(lead.state)) return null;
   return (
     <>
-      <Button
-        variant="contained"
-        disabled={!canLogCall}
-        onClick={() => setCallOpen(true)}
-        data-testid="leads.action.call"
-      >
-        Call
-      </Button>
-      {!canLogCall && (
+      {showCall && (
+        <Button
+          variant="contained"
+          disabled={!canLogCall}
+          onClick={() => setCallOpen(true)}
+          data-testid="leads.action.call"
+        >
+          Call
+        </Button>
+      )}
+      {showCall && !canLogCall && (
         <Typography variant="caption" color="text.secondary" data-testid="leads.call-needs-owner">
           Assign the lead before calling.
         </Typography>

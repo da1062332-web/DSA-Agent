@@ -512,7 +512,11 @@ export function VerificationDetailPage() {
                   <Typography variant="caption" color="text.secondary">
                     Item ID: {item.id} • Party: {item.partyId}
                     {item.attestationNote ? ` • Note: ${item.attestationNote}` : ''}
-                    {item.reviewedBy ? ' • Reviewed by staff' : ''}
+                    {item.reviewedBy
+                      ? item.reviewedBy.startsWith('SYSTEM:')
+                        ? ' • Accepted automatically'
+                        : ' • Reviewed by staff'
+                      : ''}
                   </Typography>
                 </Box>
                 <Stack direction="row" spacing={1.5} alignItems="center">
