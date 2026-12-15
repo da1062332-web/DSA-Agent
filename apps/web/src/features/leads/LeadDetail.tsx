@@ -577,16 +577,7 @@ export function LeadDetail() {
                 </Menu>
               </>
             )}
-
-            {canComplain && (
-              <AppButton
-                variant="outlined"
-                to={`/complaints?complainantType=LEAD&complainantId=${lead.id}`}
-                data-testid="lead.action.grievance"
-              >
-                Complaint
-              </AppButton>
-            )}
+            {/* The Complaint link is not repeated here: the "Customer complaints" card lower on the page has it (2026-12-15). */}
           </Stack>
         }
       />

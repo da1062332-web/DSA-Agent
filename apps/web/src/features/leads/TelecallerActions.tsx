@@ -1,4 +1,5 @@
-// Telecaller actions on a lead (owner: Bhushan; task P3-01). "Log call" opens the call outcome dialog (API-LEAD-015): outcome, note,
+// Telecaller actions on a lead (owner: Bhushan; task P3-01). The call outcome dialog (API-LEAD-015) opens from "Log outcome" in the Call
+// dialog (the lead page has no separate "Log call" button since 2026-12-15, at the project owner's request): outcome, note,
 // reason (Not interested picks it from the tenant's list, P4-01; Wrong number and Other take short text), and for a callback the date
 // and time in India time, which becomes a reminder task. "Hand over to RM" (API-LEAD-016) gives
 // the lead to a relationship manager of its branch with one follow-up task due tomorrow; its Idempotency-Key is fixed per lead version,
@@ -384,7 +385,7 @@ export function CallLeadDialog({
   );
 }
 
-/** "Call", "Log call" and "Hand over to RM" for an open lead. The caller wraps it in its lead.update check. */
+/** "Call" (which leads on to the outcome dialog) and "Hand over to RM" for an open lead. The caller wraps it in its lead.update check. */
 export function TelecallerActions({
   lead,
   etag,
@@ -427,17 +428,9 @@ export function TelecallerActions({
       >
         Call
       </Button>
-      <Button
-        variant="outlined"
-        disabled={!canLogCall}
-        onClick={() => setDialogOpen(true)}
-        data-testid="leads.action.log-call"
-      >
-        Log call
-      </Button>
       {!canLogCall && (
         <Typography variant="caption" color="text.secondary" data-testid="leads.call-needs-owner">
-          Assign the lead before logging a call.
+          Assign the lead before calling.
         </Typography>
       )}
       {canHandOver && (

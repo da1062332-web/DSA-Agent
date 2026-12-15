@@ -82,7 +82,7 @@ describe('TEST-LEAD-P301-W1 call queue rendering', () => {
     expect(html).toContain('Nothing to call right now.');
   });
 
-  it('TEST-LEAD-P301-W13 an open lead shows Log call and Hand over to RM; a converted one shows neither', () => {
+  it('TEST-LEAD-P301-W13 an open lead shows Call and Hand over to RM but no separate Log call; a converted one shows none', () => {
     const noop = () => undefined;
     const open = render(
       <TelecallerActions
@@ -93,7 +93,8 @@ describe('TEST-LEAD-P301-W1 call queue rendering', () => {
         onError={noop}
       />,
     );
-    expect(open).toContain('data-testid="leads.action.log-call"');
+    expect(open).toContain('data-testid="leads.action.call"');
+    expect(open).not.toContain('data-testid="leads.action.log-call"');
     expect(open).toContain('Hand over to RM');
     const closed = render(
       <TelecallerActions
