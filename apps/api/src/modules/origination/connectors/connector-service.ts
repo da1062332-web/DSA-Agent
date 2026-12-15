@@ -229,7 +229,7 @@ async function assertConnectorVerification(
   connectorId: string,
   verificationId: string,
   purpose: 'ACTIVATION' | 'BANK_ACCOUNT' = 'BANK_ACCOUNT',
-): Promise<void> {
+): Promise<{ selfVerified: boolean }> {
   const r = await sql<{
     result: string;
     subject_type: string;
@@ -265,14 +265,19 @@ async function assertConnectorVerification(
       { field: 'verificationId', issue: 'VERIFICATION_EXPIRED' },
     ]);
   }
-  // Separation of duties (FIN-05): the user who recorded the verification cannot also activate on it.
-  if (purpose === 'ACTIVATION' && row.performed_by === ctx.principal.id) {
+  // Separation of duties (FIN-05): the user who recorded the verification cannot also activate on it. Owner decision 2026-12-15:
+  // the firm's administrator (the Owner, user.manage at tenant scope) may, as a one-person firm has no second person; the audit
+  // record of the activation says so.
+  const ownVerification = purpose === 'ACTIVATION' && row.performed_by === ctx.principal.id;
+  const administrator = ctx.principal.grants.some((g) => g.code === 'user.manage' && g.scope === 'TENANT');
+  if (ownVerification && !administrator) {
     throw AppError.of(
       'SOD_VIOLATION',
       'The user who recorded the verification cannot activate the connector on it.',
       [{ field: 'verificationId', issue: 'VERIFIER_CANNOT_ACTIVATE' }],
     );
   }
+  return { selfVerified: ownVerification };
 }
 
 // =========================================================================
@@ -939,7 +944,13 @@ export class ConnectorService {
           }
 
           // The verification must be a VERIFIED record about this connector (app.verification, ENT-064; migration 0101).
-          await assertConnectorVerification(tx, ctx, id, input.verificationId, 'ACTIVATION');
+          const { selfVerified } = await assertConnectorVerification(
+            tx,
+            ctx,
+            id,
+            input.verificationId,
+            'ACTIVATION',
+          );
           // RBI 101F (from 2027-01-01): a signed undertaking and an agreement in force before the connector may source (migration 0173).
           await assertConnectorCompliantForActivation(tx, ctx, id);
 
@@ -956,7 +967,7 @@ export class ConnectorService {
             action: 'connector.activated',
             entityType: 'connector',
             entityId: id,
-            after: { verificationId: input.verificationId, remarks: input.remarks },
+            after: { verificationId: input.verificationId, remarks: input.remarks, selfVerified },
           });
 
           const updated = await this.readConnector(tx, ctx, id, false);
@@ -1634,11 +1645,9 @@ export class ConnectorService {
         async () => {
           const connector = await this.readConnector(tx, ctx, connectorId);
           if (connector.status === 'TERMINATED') {
-            throw AppError.of(
-              'INVALID_STATE',
-              'Compliance records cannot be added to an ended connector.',
-              [{ field: 'status', issue: 'CONNECTOR_TERMINATED' }],
-            );
+            throw AppError.of('INVALID_STATE', 'Compliance records cannot be added to an ended connector.', [
+              { field: 'status', issue: 'CONNECTOR_TERMINATED' },
+            ]);
           }
           const id = `ccr_${nextUlid()}`;
           const u = parsed.kind === 'UNDERTAKING' ? parsed : null;

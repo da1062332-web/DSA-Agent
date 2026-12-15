@@ -44,7 +44,7 @@ const as = (id: string, grants: PermissionCode[], overrides: Partial<Principal> 
     ),
   });
 const manager = () => as(MANAGER, ['connector.manage', 'connector.read']);
-// FIN-05: the user who recorded a verification cannot activate on it, so activation is done by a second manager.
+// FIN-05: the user who recorded a verification cannot activate on it (the Owner may), so activation is done by a second manager.
 const activator = () => as('usr_cv_activator', ['connector.manage', 'connector.read']);
 
 beforeAll(async () => {
@@ -285,5 +285,23 @@ describe('connector verification (TEST-CVER)', () => {
     expect(res.body.error.details?.[0]).toMatchObject({ issue: 'VERIFIER_CANNOT_ACTIVATE' });
     const after = await env.admin.query(`select status from app.connector where id = $1`, [CV_B]);
     expect(after.rows[0]).toEqual(before.rows[0]);
+  });
+
+  it('TEST-CVER-12 the firm’s administrator (the Owner) may activate on a verification they recorded, and the audit record says so', async () => {
+    await seedActivationCompliance(env.admin, env.A.tenantId, CV_B);
+    const administrator = as(MANAGER, ['connector.manage', 'connector.read', 'user.manage']);
+    const res = await request(administrator)
+      .post(`/v1/connectors/${CV_B}/activation`)
+      .set('Idempotency-Key', 'cver_act_000012')
+      .set('If-Match', '"0"')
+      .send({ verificationId: V_B });
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    const row = await env.admin.query(`select status from app.connector where id = $1`, [CV_B]);
+    expect(row.rows[0].status).toBe('ACTIVE');
+    const audit = await env.admin.query(
+      `select after from app.audit_event where action = 'connector.activated' and entity_id = $1`,
+      [CV_B],
+    );
+    expect(audit.rows[0].after).toMatchObject({ verificationId: V_B, selfVerified: true });
   });
 });
