@@ -1,5 +1,6 @@
 // MOD-LEAD apply links, duplicate reviews, reroute, bulk assignment and restore against a real database (M-074), with the
 // production wiring. Synthetic data only.
+import crypto from 'node:crypto';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startIsolationEnv, type IsolationEnv } from '../../../tests/isolation/harness';
@@ -80,6 +81,57 @@ describe('TEST-LEAD-EXT-INT lead extras', () => {
       .post('/public/v1/apply/not-a-real-token')
       .send({ fullName: 'X Y', mobile: '+919876500303', consentGiven: true });
     expect(bad.status).toBe(404);
+  });
+
+  it('TEST-LEAD-EXT-INT-01b a partner link in a branch with no intake queue gives the lead to the partner relationship manager, not a database error', async () => {
+    const q = (text: string, values: unknown[] = []) => env.admin.query(text, values);
+    const rm = env.A.userIds[0]!;
+    const sha = (v: string) => crypto.createHash('sha256').update(v).digest();
+    await q(
+      `insert into app.connector (id, tenant_id, connector_type, legal_name, contact_person, mobile_e164, mobile_hash, email, email_hash,
+                                  encrypted_pan, pan_hash, pan_masked, primary_branch_id, relationship_owner_user_id, status, created_by, updated_by)
+       values ('con_ext_noq', $1, 'INDIVIDUAL', 'Synthetic Partner', 'Synthetic Partner', '+919876500311', $2, 'noq@example.com', $3, $4, $5,
+               'XXXXX1234X', $6, $7, 'ACTIVE', 'iso', 'iso')`,
+      [
+        env.A.tenantId,
+        sha('m-noq'),
+        sha('e-noq'),
+        Buffer.from('synthetic'),
+        sha('p-noq'),
+        env.A.branchId,
+        rm,
+      ],
+    );
+    await q(
+      `insert into app.partner_portal_setting (tenant_id, enabled, sections)
+       values ($1, true, '{"submitLeads": true}'::jsonb)
+       on conflict (tenant_id) do update set enabled = true, sections = '{"submitLeads": true}'::jsonb`,
+      [env.A.tenantId],
+    );
+    const link = await request(env.appAs(env.A, [...STAFF, 'connector.read', 'connector.manage']))
+      .post('/v1/apply-links')
+      .set('Idempotency-Key', key('noq'))
+      .send({
+        branchId: env.A.branchId,
+        productCategory: 'PL',
+        noticeVersion: 'v1',
+        expiresAt: '2030-01-01T00:00:00Z',
+      });
+    expect(link.status, JSON.stringify(link.body)).toBe(201);
+    await q(`update app.apply_link set connector_id = 'con_ext_noq' where id = $1`, [link.body.id]);
+    await q(`update app.work_queue set active = false where tenant_id = $1`, [env.A.tenantId]);
+    try {
+      const res = await request(env.anonymousApp())
+        .post(link.body.url)
+        .send({ fullName: 'Partner Enquirer', mobile: '+919876500312', consentGiven: true });
+      expect(res.status, JSON.stringify(res.body)).toBe(201);
+      const lead = await q(
+        `select owner_user_id, connector_id from app.lead where full_name = 'Partner Enquirer'`,
+      );
+      expect(lead.rows[0]).toMatchObject({ owner_user_id: rm, connector_id: 'con_ext_noq' });
+    } finally {
+      await q(`update app.work_queue set active = true where tenant_id = $1`, [env.A.tenantId]);
+    }
   });
 
   it('TEST-LEAD-EXT-INT-02 API-LEAD-008/009 a duplicate is queued for review; merging marks the newer lead MERGED', async () => {

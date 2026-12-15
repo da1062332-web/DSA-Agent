@@ -177,6 +177,21 @@ export class LeadService {
       if (ctx.principal.kind === 'SERVICE') {
         const queueId = (await queueOf('INTAKE')) ?? (await queueOf('UNASSIGNED'));
         if (queueId) return { ownerUserId: null, ownerQueueId: queueId, decisionRecordId };
+        // No intake queue in the branch (a branch set up without queues): a partner's own link goes to the partner's relationship manager.
+        if (input.connectorId) {
+          const rm = await sql<{ id: string }>`
+            SELECT u.id FROM app.connector c JOIN app.app_user u ON u.id = c.relationship_owner_user_id AND u.tenant_id = c.tenant_id
+             WHERE c.tenant_id = ${ctx.principal.tenantId} AND c.id = ${input.connectorId} AND u.status = 'ACTIVE' AND u.user_type = 'STAFF'`.execute(
+            tx,
+          );
+          if (rm.rows[0]) return { ownerUserId: rm.rows[0].id, ownerQueueId: null, decisionRecordId };
+        }
+        // A service cannot own a lead, so with nowhere to send it the request is refused plainly, not with a database error.
+        throw AppError.of(
+          'INVALID_STATE',
+          'This branch has no intake queue to receive new leads. Ask your administrator to set one up.',
+          [{ field: 'branchId', issue: 'NO_INTAKE_QUEUE' }],
+        );
       }
       return { ownerUserId: ctx.principal.id, ownerQueueId: null, decisionRecordId };
     };
