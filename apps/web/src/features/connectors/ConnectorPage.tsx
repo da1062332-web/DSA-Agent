@@ -86,6 +86,7 @@ import type {
 import { NotSet } from '../../ui/NotSet';
 import { RowAction } from '../../shell/RowAction';
 import { canPerformAction } from '../../shell/access';
+import { normaliseMobile } from '../partner-portal/signup-model';
 
 const STATUS_COLORS: Record<
   string,
@@ -101,6 +102,11 @@ const STATUS_COLORS: Record<
   OPEN: 'error',
   UNDER_REVIEW: 'info',
 };
+
+/** A 10-digit Indian mobile gets +91; anything else is left as typed, for the server to judge. */
+export function withCountryCode(mobile: string): string {
+  return normaliseMobile(mobile) ?? mobile;
+}
 
 /** An individual agent has no separate entity name or contact person: the one name entered is saved as both. */
 export function connectorNames(input: Partial<CreateConnectorInput>) {
@@ -1917,11 +1923,14 @@ export function ConnectorPage() {
                 <TextField
                   size="small"
                   fullWidth
-                  label="Mobile (E.164)"
-                  placeholder="+919876543210"
+                  label="Mobile"
+                  placeholder="9876543210"
                   required
                   value={newConnector.mobileE164}
                   onChange={(e) => setNewConnector({ ...newConnector, mobileE164: e.target.value })}
+                  onBlur={(e) =>
+                    setNewConnector({ ...newConnector, mobileE164: withCountryCode(e.target.value) })
+                  }
                 />
               </Grid>
               <Grid item xs={6}>
@@ -1996,6 +2005,9 @@ export function ConnectorPage() {
                   label="Portal user's mobile (optional)"
                   value={initialInvite.mobileE164 ?? ''}
                   onChange={(e) => setInitialInvite({ ...initialInvite, mobileE164: e.target.value })}
+                  onBlur={(e) =>
+                    setInitialInvite({ ...initialInvite, mobileE164: withCountryCode(e.target.value) })
+                  }
                   error={!!invitationErrors(initialInvite).mobileE164}
                 />
               </>

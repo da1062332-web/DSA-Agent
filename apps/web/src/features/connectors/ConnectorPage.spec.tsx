@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderToString } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { connectorNames, ConnectorPage } from './ConnectorPage';
+import { connectorNames, ConnectorPage, withCountryCode } from './ConnectorPage';
 import * as useMeModule from '../../api/useMe';
 
 vi.mock('../../api/useMe', async () => {
@@ -110,5 +110,14 @@ describe('TEST-CON-WEB-NAME connector name fields', () => {
         contactPerson: 'Synthetic Person',
       }),
     ).toEqual({ legalName: 'Synthetic Loans', contactPerson: 'Synthetic Person' });
+  });
+});
+
+describe('TEST-CON-WEB-MOBILE connector mobile number', () => {
+  it('TEST-CON-WEB-MOBILE-01 a 10-digit mobile gets +91; other input is left as typed', () => {
+    expect(withCountryCode('9876500000')).toBe('+919876500000');
+    expect(withCountryCode('98765 00000')).toBe('+919876500000');
+    expect(withCountryCode('+919876500000')).toBe('+919876500000');
+    expect(withCountryCode('12345')).toBe('12345');
   });
 });
