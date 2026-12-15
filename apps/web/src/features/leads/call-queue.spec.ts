@@ -35,7 +35,7 @@ describe('TEST-LEAD-P301-W call queue', () => {
     expect(ordered.map((l) => l.id)).toEqual(['due', 'new-high', 'new-old', 'later', 'tried']);
   });
 
-  it('TEST-LEAD-P301-W02 only open leads the telecaller owns or that wait in their queues', () => {
+  it('TEST-LEAD-P301-W02 only open leads the telecaller owns or that wait in their queues, without the not interested ones', () => {
     const mine = myCallLeads(
       [
         lead('own'),
@@ -43,6 +43,7 @@ describe('TEST-LEAD-P301-W call queue', () => {
         lead('other-queue', { ownerUserId: null, ownerQueueId: 'wq_ta' }),
         lead('someone-else', { ownerUserId: 'usr_amit' }),
         lead('converted', { state: 'CONVERTED' }),
+        lead('not-interested', { state: 'IN_PROGRESS', enquiryOutcome: 'NOT_INTERESTED' }),
       ],
       { id: 'usr_sneha', queueIds: ['wq_mr'] },
     );

@@ -7,6 +7,7 @@
 //     Records a CALL activity with the outcome (ActivityPort), counts the attempt, moves NEW to CONTACT_ATTEMPTED when the
 //     customer was not reached (T-LEAD-01) or NEW/CONTACT_ATTEMPTED to IN_PROGRESS when they were (T-LEAD-02), and for
 //     CALLBACK_REQUESTED sets the lead's next follow-up and creates one CALL reminder task due at the chosen time (TaskPort).
+//     Any other outcome clears a follow-up that had already come due.
 //   API-LEAD-016 POST /v1/leads/{id}/handover        lead.update on the lead; If-Match; Idempotency-Key
 //     Assigns the lead to a relationship manager of its branch (the one named, or the next in turn), records
 //     a lead_assignment row, cancels the previous owner's open tasks on the lead (TaskPort.cancelOpenTasks), and creates exactly
@@ -222,10 +223,15 @@ export async function applyCallOutcome(
   });
 
   const move = stateAfterCall(lead.state, input.outcomeCode);
+  // A callback that had come due is done once the lead is called again, so it stops heading the call queue. A later one stays.
+  const callbackDone =
+    !callbackAt &&
+    !!lead.next_follow_up_at &&
+    new Date(lead.next_follow_up_at).getTime() <= ctx.now.getTime();
   const updated = await repo.updateLead(tx, ctx.principal.tenantId, lead.id, lead.lock_version, {
     contact_attempts: (lead.contact_attempts ?? 0) + 1,
     ...(move ? { state: move.state } : {}),
-    ...(callbackAt ? { next_follow_up_at: callbackAt } : {}),
+    ...(callbackAt ? { next_follow_up_at: callbackAt } : callbackDone ? { next_follow_up_at: null } : {}),
     ...(enquiryOutcome ? { enquiry_outcome: enquiryOutcome, reason_id: reason?.id ?? null } : {}),
     updated_by: ctx.principal.id,
   });

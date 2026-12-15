@@ -80,11 +80,12 @@ export function orderCallQueue(leads: LeadResource[], now: Date): LeadResource[]
   });
 }
 
-/** Own leads and leads waiting in one of the caller's queues, open ones only. */
+/** Own leads and leads waiting in one of the caller's queues, open ones only. One marked not interested is not called again. */
 export function myCallLeads(leads: LeadResource[], me: { id: string; queueIds: string[] }): LeadResource[] {
   return leads.filter(
     (l) =>
       OPEN_STATES.includes(l.state) &&
+      l.enquiryOutcome !== 'NOT_INTERESTED' &&
       (l.ownerUserId === me.id || (l.ownerQueueId !== null && me.queueIds.includes(l.ownerQueueId))),
   );
 }
@@ -292,7 +293,9 @@ export function CallQueuePage() {
             setNotice(
               result.callOutcome.callbackDueAt
                 ? `Call logged for ${result.fullName}. Callback at ${ist(result.callOutcome.callbackDueAt)}.`
-                : `Call logged for ${result.fullName}.`,
+                : result.enquiryOutcome === 'NOT_INTERESTED'
+                  ? `Call logged for ${result.fullName}. Not interested, so the lead is off your call queue.`
+                  : `Call logged for ${result.fullName}.`,
             );
             // Show the lead as the server now has it straight away, then refresh the rest in the background.
             const { callOutcome: _logged, ...updated } = result;

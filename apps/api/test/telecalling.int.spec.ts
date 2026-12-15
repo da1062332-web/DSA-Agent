@@ -206,6 +206,30 @@ describe('TEST-LEAD-P301 telecaller flow', () => {
     expect(past.body.error.message).toMatch(/already passed/);
   });
 
+  it('TEST-LEAD-P301-04b a callback that had come due is cleared by the next call, a later one is kept', async () => {
+    const lead = await createLead({ preferredLanguage: 'MR', pincode: '411045' });
+    const sneha = telecallerApp(SNEHA, [MARATHI_QUEUE]);
+    const log = (version: number, body: Record<string, unknown>) =>
+      request(sneha)
+        .post(`/v1/leads/${lead.id}/call-outcomes`)
+        .set('If-Match', `"${version}"`)
+        .set('Idempotency-Key', key('due'))
+        .send(body);
+    const later = new Date(Date.now() + 2 * 86_400_000).toISOString();
+    const asked = await log(lead.lockVersion, { outcomeCode: 'CALLBACK_REQUESTED', callbackAt: later });
+    expect(asked.status, JSON.stringify(asked.body)).toBe(200);
+    const early = await log(asked.body.lockVersion, { outcomeCode: 'NO_ANSWER' });
+    expect(early.body.nextFollowUpAt).toBe(later);
+
+    await env.admin.query(`update app.lead set next_follow_up_at = now() - interval '1 hour' where id = $1`, [
+      lead.id,
+    ]);
+    const reread = await request(sneha).get(`/v1/leads/${lead.id}`);
+    const due = await log(reread.body.lockVersion, { outcomeCode: 'NO_ANSWER' });
+    expect(due.status, JSON.stringify(due.body)).toBe(200);
+    expect(due.body.nextFollowUpAt).toBeNull();
+  });
+
   it('TEST-LEAD-P301-05 INTERESTED, then Handover: the branch RM whose turn it is gets the lead and exactly one task due tomorrow', async () => {
     // Raj has just been given a lead and Riya never has, so it is Riya's turn.
     const rajs = await createLead({ preferredLanguage: 'HI' });
