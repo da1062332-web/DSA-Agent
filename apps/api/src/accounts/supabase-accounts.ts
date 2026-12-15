@@ -117,6 +117,35 @@ export function createSupabaseAccountProvisioner(opts: SupabaseAccountsOptions):
       return { temporaryPassword };
     },
 
+    async changeEmail({ subject, tenantId, currentPassword, newEmail }) {
+      const current = await call('GET', `/auth/v1/admin/users/${encodeURIComponent(subject)}`);
+      if (current.status === 404) throw AppError.of('NOT_FOUND', 'The sign-in account was not found.');
+      if (current.status !== 200) throw unavailable(current.status);
+      if (toFound(current.json)?.tenantId !== tenantId) throw notAvailable();
+      const oldEmail = (current.json as { email?: unknown } | null)?.email;
+      if (typeof oldEmail !== 'string') throw unavailable();
+      // The current password is checked with a real sign-in at the sign-in service, so a stolen session alone cannot move the account.
+      const check = await call('POST', '/auth/v1/token?grant_type=password', {
+        email: oldEmail,
+        password: currentPassword,
+      });
+      if (check.status === 400 || check.status === 401 || check.status === 422) {
+        throw AppError.of('VALIDATION_ERROR', 'The current password is not correct.', [
+          { field: 'currentPassword', issue: 'INCORRECT' },
+        ]);
+      }
+      if (check.status !== 200) throw unavailable(check.status);
+      if (oldEmail.toLowerCase() === newEmail.toLowerCase()) return;
+      const taken = await findByEmail(newEmail);
+      if (taken && taken.id !== subject) throw notAvailable();
+      const r = await call('PUT', `/auth/v1/admin/users/${encodeURIComponent(subject)}`, {
+        email: newEmail,
+        email_confirm: true,
+      });
+      if (r.status === 422 || r.status === 409) throw notAvailable();
+      if (r.status >= 300) throw unavailable(r.status);
+    },
+
     async deleteAccount(subject) {
       const r = await call('DELETE', `/auth/v1/admin/users/${encodeURIComponent(subject)}`);
       if (r.status >= 300 && r.status !== 404) throw unavailable(r.status);

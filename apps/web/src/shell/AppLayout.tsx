@@ -53,6 +53,17 @@ const TOPBAR_HEIGHT = 56;
 const shellIn = keyframes`from { opacity: 0; } to { opacity: 1; }`;
 /** The only page a connector portal login uses (features/connectors/routes.tsx). */
 const CONNECTOR_PORTAL_PATH = '/connector-portal';
+
+/** The pages a connector portal login may open: the portal (and its statements and disputes views) and its own account pages. */
+export function connectorMayOpen(pathname: string): boolean {
+  return (
+    pathname === CONNECTOR_PORTAL_PATH ||
+    pathname === `${CONNECTOR_PORTAL_PATH}/statements` ||
+    pathname === `${CONNECTOR_PORTAL_PATH}/disputes` ||
+    pathname === '/account/profile' ||
+    pathname === '/account/security'
+  );
+}
 // Top bar palette (Brand Swatch Guide): deep navy (BG/700) with white text and a tangerine accent line.
 const TOPBAR_BG = '#215988';
 const TOPBAR_ACCENT = '#F89344';
@@ -310,7 +321,7 @@ export function AppLayout() {
 
   // A connector portal login holds no role, so no permission opens a page for it. It uses the connector portal page only, where the
   // portal API decides what it sees from its identity and linked connector; every internal page would answer 403.
-  if (isConnectorLogin && location.pathname !== CONNECTOR_PORTAL_PATH)
+  if (isConnectorLogin && !connectorMayOpen(location.pathname))
     return <Navigate to={CONNECTOR_PORTAL_PATH} replace />;
 
   // The role picked in the dashboard switcher when the person holds it, otherwise their highest-priority role (DEF-13: the header kept
@@ -482,6 +493,15 @@ export function AppLayout() {
                   />
                 </MenuItem>
                 <Divider />
+                <MenuItem
+                  data-testid="shell.profile"
+                  onClick={() => {
+                    setMenu(null);
+                    navigate('/account/profile');
+                  }}
+                >
+                  Profile settings
+                </MenuItem>
                 <MenuItem
                   onClick={() => {
                     setMenu(null);

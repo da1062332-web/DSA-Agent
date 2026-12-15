@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import {
   Alert,
   Box,
@@ -51,6 +52,11 @@ import {
 } from './portal-eligibility';
 import type { PartnerPortalSections } from '@dsa/contracts';
 
+const PORTAL_TAB_PATHS = ['/connector-portal', '/connector-portal/statements', '/connector-portal/disputes'];
+/** Which portal tab a path opens: 0 referrals, 1 statements, 2 disputes. */
+export const portalTabOfPath = (pathname: string): number =>
+  Math.max(0, PORTAL_TAB_PATHS.indexOf(pathname.replace(/\/+$/, '')));
+
 const STATEMENT_TONE: Record<string, 'success' | 'info' | 'neutral'> = {
   PAID: 'success',
   ELIGIBLE: 'info',
@@ -71,7 +77,10 @@ const errorText = (err: unknown) =>
 export function ConnectorPortalPage() {
   const queryClient = useQueryClient();
   const toast = useToast();
-  const [activeTab, setActiveTab] = useState(0);
+  // The tab is the page the sidebar opened: /connector-portal, /connector-portal/statements or /connector-portal/disputes.
+  const location = useLocation();
+  const navigate = useNavigate();
+  const activeTab = portalTabOfPath(location.pathname);
 
   // Referral state
   const [newReferralOpen, setNewReferralOpen] = useState(false);
@@ -499,7 +508,11 @@ export function ConnectorPortalPage() {
           </Alert>
         )}
         {tabs.length > 0 && (
-          <Tabs value={shownTab} onChange={(_, val) => setActiveTab(val)} sx={{ mb: 2 }}>
+          <Tabs
+            value={shownTab}
+            onChange={(_, val) => navigate(PORTAL_TAB_PATHS[val] ?? PORTAL_TAB_PATHS[0]!)}
+            sx={{ mb: 2 }}
+          >
             {tabs.map((t) => (
               <Tab key={t.value} value={t.value} label={t.label} data-testid={`cpt.tab.${t.section}`} />
             ))}

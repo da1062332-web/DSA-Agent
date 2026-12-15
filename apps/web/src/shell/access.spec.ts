@@ -445,22 +445,34 @@ describe('Settings Hub RBAC filtering (visibleSettings)', () => {
 
 // A connector portal login holds no role, so no permission rule applies to it. It must see the portal and nothing else, in the menu
 // and in search, whatever the staff rules would show a user with no grants (TEST-CONLOGIN).
+const PORTAL_SCREENS = [
+  '/connector-portal',
+  '/connector-portal/statements',
+  '/connector-portal/disputes',
+  '/account/profile',
+  '/account/security',
+];
 describe('connector portal login menu (TEST-CONLOGIN)', () => {
-  it('TEST-CONLOGIN-01 the menu offers only the Connector Portal, with no staff screens and no Settings', () => {
+  it('TEST-CONLOGIN-01 the menu offers only the portal and its own account pages, with no staff screens and no Settings', () => {
     const groups = visibleGroups(false, NONE, false, true);
     const items = groups.flatMap((g) => g.items);
-    expect(items.map((i) => i.to)).toEqual(['/connector-portal']);
+    expect(items.map((i) => i.to)).toEqual(PORTAL_SCREENS);
   });
 
   it('TEST-CONLOGIN-02 the menu for a connector login ignores grants: none of the staff items appear, even with every permission', () => {
     const everything = () => true;
     const items = visibleGroups(true, everything, false, true).flatMap((g) => g.items.map((i) => i.to));
-    expect(items).toEqual(['/connector-portal']);
+    expect(items).toEqual(PORTAL_SCREENS);
   });
 
   it('TEST-CONLOGIN-03 search for a connector login returns the portal only, and never a staff screen', () => {
     const results = getSearchableItems(false, NONE, false, true);
-    expect(results.map((r) => r.to)).toEqual(['/connector-portal']);
+    expect(results.map((r) => r.to)).toEqual([
+      '/connector-portal',
+      '/connector-portal/statements',
+      '/connector-portal/disputes',
+      '/account/profile',
+    ]);
   });
 
   it('TEST-CONLOGIN-04 a staff user with no grants still sees the staff items as before (no regression)', () => {

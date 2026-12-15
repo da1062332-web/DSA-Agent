@@ -30,6 +30,17 @@ export interface AccountProvisionerPort {
     subject: string;
     tenantId: string;
   }): Promise<{ temporaryPassword: string }>;
+  /**
+   * Changes the sign-in e-mail of the person's own account, after checking their current password. The new address is marked confirmed
+   * (no e-mail is sent: delivery is unreliable, and the person is signed in and has just proved their password). Refused when another
+   * account already uses the address.
+   */
+  changeEmail(input: {
+    subject: string;
+    tenantId: string;
+    currentPassword: string;
+    newEmail: string;
+  }): Promise<void>;
   /** Deletes an account (used to undo a creation whose database step failed). A missing account counts as deleted. */
   deleteAccount(subject: string): Promise<void>;
 }

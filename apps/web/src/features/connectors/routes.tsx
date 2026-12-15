@@ -6,4 +6,6 @@ import { ConnectorPortalPage } from './ConnectorPortalPage';
 export const routes: RouteObject[] = [
   { path: '/connectors', element: <ConnectorPage /> },
   { path: '/connector-portal', element: <ConnectorPortalPage /> },
+  { path: '/connector-portal/statements', element: <ConnectorPortalPage /> },
+  { path: '/connector-portal/disputes', element: <ConnectorPortalPage /> },
 ];

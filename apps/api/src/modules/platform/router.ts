@@ -46,6 +46,7 @@ import { requireSensitiveStepUp } from '../../http/financial-step-up';
 import { decodeCursor, encodeCursor } from '../../http/request';
 import type { ApiDeps } from '../types';
 import { readOperationalSettings, writeOperationalSettings } from './operational-settings';
+import { registerMyAccountRoutes } from './my-account';
 import { registerOrganisationRoutes } from './organisation';
 import { registerQueueRoutes } from './queues';
 import { registerTeamRoutes } from './teams';
@@ -2078,6 +2079,7 @@ export function createRouter(deps: ApiDeps): Router {
   registerOrganisationRoutes(router, deps);
   registerTeamRoutes(router, deps);
   registerUserLifecycleRoutes(router, deps);
+  registerMyAccountRoutes(router, deps);
   registerDeadLetterRoutes(router, deps);
   registerOrgChartRoutes(router, deps);
   registerConfigurationRoutes(router, deps);

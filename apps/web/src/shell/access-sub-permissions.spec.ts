@@ -218,7 +218,12 @@ describe('roles after the role matrix is applied (Notion Roles §6)', () => {
       'document.waive',
     ]);
     expect(shown).toEqual(
-      expect.arrayContaining(['Applications', 'Banking partner cases', 'Loan approvals and payouts', 'Documents']),
+      expect.arrayContaining([
+        'Applications',
+        'Banking partner cases',
+        'Loan approvals and payouts',
+        'Documents',
+      ]),
     );
     for (const hidden of ['Commission', 'Payouts', 'Invoices', 'Payment matching', 'Privacy and consent'])
       expect(shown, hidden).not.toContain(hidden);
@@ -287,12 +292,22 @@ describe('tenant module entitlements', () => {
 
 describe('connector portal logins', () => {
   it('TEST-SUBPERM-05 a connector login is offered its own portal and nothing else, even when a module is switched off', () => {
-    expect(labelsFor([], { connectorLogin: true })).toEqual(['Connector Portal']);
-    expect(labelsFor([], { connectorLogin: true, disabledModules: ['MOD-CPT'] })).toEqual([
+    const PORTAL_MENU = [
       'Connector Portal',
-    ]);
+      'Commission statements',
+      'Disputes',
+      'Profile settings',
+      'Security',
+    ];
+    expect(labelsFor([], { connectorLogin: true })).toEqual(PORTAL_MENU);
+    expect(labelsFor([], { connectorLogin: true, disabledModules: ['MOD-CPT'] })).toEqual(PORTAL_MENU);
     const found = getSearchableItems(false, () => false, false, true).map((i) => i.to);
-    expect(found).toEqual(['/connector-portal']);
+    expect(found).toEqual([
+      '/connector-portal',
+      '/connector-portal/statements',
+      '/connector-portal/disputes',
+      '/account/profile',
+    ]);
   });
 
   it('TEST-SUBPERM-05 staff never see the connector portal, even with connector.read', () => {

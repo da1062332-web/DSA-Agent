@@ -70,7 +70,10 @@ function getMainCategoryIcon(title: string, size: number = 24): ReactNode {
     case 'Policy & Rules':
     case 'Governance & Administration':
       return <AdminPanelSettingsIcon sx={sx} />;
+    case 'Partner':
+      return <HubIcon sx={sx} />;
     case 'Settings':
+    case 'Account':
       return <SettingsIcon sx={sx} />;
     default:
       return <DashboardIcon sx={sx} />;
@@ -248,6 +251,7 @@ export function SidebarContent({
     location.pathname.startsWith('/audit') ||
     location.pathname.startsWith('/privacy') ||
     location.pathname.startsWith('/account/security') ||
+    location.pathname.startsWith('/account/profile') ||
     location.pathname.startsWith('/platform-admin');
 
   const query = searchQuery.trim().toLowerCase();

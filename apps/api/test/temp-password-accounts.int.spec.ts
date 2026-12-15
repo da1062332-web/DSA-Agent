@@ -35,6 +35,7 @@ function fakeProvisioner() {
       reset.push({ subject, password: temporaryPassword });
       return { temporaryPassword };
     },
+    async changeEmail() {},
     async deleteAccount(subject) {
       deleted.push(subject);
     },

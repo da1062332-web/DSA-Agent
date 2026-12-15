@@ -350,7 +350,21 @@ const PLATFORM_PATHS = ['/platform-admin', '/platform-console'];
  * rule are open to every staff user) does not apply to it.
  */
 export const CONNECTOR_LOGIN_GROUPS: NavGroup[] = [
-  { title: 'Partner', items: [{ label: 'Connector Portal', to: '/connector-portal' }] },
+  {
+    title: 'Partner',
+    items: [
+      { label: 'Connector Portal', to: '/connector-portal' },
+      { label: 'Commission statements', to: '/connector-portal/statements' },
+      { label: 'Disputes', to: '/connector-portal/disputes' },
+    ],
+  },
+  {
+    title: 'Account',
+    items: [
+      { label: 'Profile settings', to: '/account/profile' },
+      { label: 'Security', to: '/account/security' },
+    ],
+  },
 ];
 
 /**
@@ -1029,6 +1043,14 @@ export function getSearchableItems(
   if (connectorLogin) {
     return [
       { id: 'connector-portal', label: 'Connector Portal', category: 'Partner', to: '/connector-portal' },
+      {
+        id: 'connector-statements',
+        label: 'Commission statements',
+        category: 'Partner',
+        to: '/connector-portal/statements',
+      },
+      { id: 'connector-disputes', label: 'Disputes', category: 'Partner', to: '/connector-portal/disputes' },
+      { id: 'profile-settings', label: 'Profile settings', category: 'Account', to: '/account/profile' },
     ];
   }
   return ALL_SEARCHABLE_ITEMS.filter((item) => {

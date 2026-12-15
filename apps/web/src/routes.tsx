@@ -5,6 +5,7 @@ import { Navigate, type RouteObject } from 'react-router-dom';
 import { AcceptInvitationPage } from './auth/AcceptInvitationPage';
 import { LoginPage, MfaRedirect } from './auth/LoginPage';
 import { ForgotPasswordPage, ResetPasswordPage } from './auth/PasswordPages';
+import { ProfileSettingsPage } from './auth/ProfileSettingsPage';
 import { SecurityPage } from './auth/SecurityPage';
 import { PublicUploadPage } from './features/document-sharing/PublicUploadPage';
 import { PartnerSignupPage } from './features/partner-portal/PartnerSignupPage'; // F-09 (Bhushan)
@@ -60,6 +61,7 @@ export const routes: RouteObject[] = [
         children: [
           { path: '/', element: <RoleDashboardRouter /> },
           { path: '/account/security', element: <SecurityPage /> },
+          { path: '/account/profile', element: <ProfileSettingsPage /> },
           // DEF-R11-13: the dashboard is the home page; /dashboard (named in the workflow guide and in old links) goes there.
           { path: '/dashboard', element: <Navigate to="/" replace /> },
           ...featureRoutes,
