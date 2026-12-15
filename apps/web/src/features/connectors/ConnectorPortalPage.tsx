@@ -333,7 +333,7 @@ export function ConnectorPortalPage() {
       render: (ref) => new Date(ref.submittedAt).toLocaleDateString('en-IN'),
     },
     {
-      // A referral opens only from its View button, as on the CRM's own lists (no row click).
+      // The referral's progress (approved steps and requested documents) opens only from this button, not on a row click.
       id: 'actions',
       header: 'Actions',
       align: 'right',
@@ -342,9 +342,10 @@ export function ConnectorPortalPage() {
           size="small"
           variant="outlined"
           onClick={() => setDetailLeadId(ref.id)}
-          data-testid={`cpt.referral.view.${ref.id}`}
+          sx={{ whiteSpace: 'nowrap' }}
+          data-testid={`cpt.referral.track.${ref.id}`}
         >
-          View
+          Track progress
         </Button>
       ),
     },
