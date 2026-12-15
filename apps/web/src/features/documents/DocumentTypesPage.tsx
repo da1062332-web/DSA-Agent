@@ -22,6 +22,7 @@ import { AppButton, DataTable, PageHeader, StatusBadge } from '../../ui';
 import { NotSet } from '../../ui/NotSet';
 import { useCommand, useLookup } from '../admin/api';
 import { ErrorAlert, Loading } from '../admin/components';
+import { AutoAcceptCard } from './AutoAcceptCard';
 import { documentTypeProblem } from './model';
 
 const SENSITIVITIES = ['S1', 'S2', 'S3'] as const;
@@ -53,6 +54,7 @@ export function DocumentTypesPage() {
           ) : undefined
         }
       />
+      <AutoAcceptCard />
       <ErrorAlert error={types.error} />
       {types.isPending ? (
         <Loading />

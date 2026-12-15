@@ -2,6 +2,8 @@
 // the like, holding document.upload) uploads for a checklist item is accepted as soon as it scans CLEAN, with no second person. Files from a
 // customer link, the connector portal, a partner API or a provider still wait for a person holding document.review, and so does a DigiLocker
 // pull (its origin is not STAFF). This replaces, for staff uploads only, the maker-checker rule that the uploader cannot accept its own file.
+// The tenant can switch it off (setting document.autoAcceptStaffUploads, read through DocumentSettingsPort): then a staff upload waits for
+// a second person like any other, and items already accepted by rule stay accepted.
 //
 // How it is recorded: the version is ACCEPTED, the checklist item is ACCEPTED with reviewed_by = AUTO_ACCEPT_ACTOR (the table requires a
 // reviewer; this is a system actor, shown as "System", never a person), and the audit trail has `document.auto_accepted` naming the uploader.

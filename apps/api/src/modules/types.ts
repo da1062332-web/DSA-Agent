@@ -9,6 +9,7 @@ import type {
   ConnectorPayoutAccountPort,
   ConnectorTaxPort,
   PartnerTaxConfigPort,
+  DocumentSettingsPort,
   PartnerGstInvoicePort,
   MigrationImportHandler,
   MigrationLookupPort,
@@ -80,6 +81,8 @@ export interface ApiDeps {
    * whether the partner has invoiced (invoices). Without the first two a payout pays its gross, as before F-01 (unit tests only). */
   connectorTaxPort?: ConnectorTaxPort;
   partnerTaxConfigPort?: PartnerTaxConfigPort;
+  /** MOD-DOC: the tenant's auto-accept setting for staff uploads (platform answers; when absent, staff uploads are accepted automatically). */
+  documentSettingsPort?: DocumentSettingsPort;
   partnerGstInvoicePort?: PartnerGstInvoicePort;
   /** F-02: the four import targets of a DSA's existing data, each implemented by the module that owns its records, and the master
    * data their rows name (customers, lenders, products, empanelments, applications). Without them those targets are refused. */

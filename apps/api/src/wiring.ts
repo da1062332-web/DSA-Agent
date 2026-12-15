@@ -50,6 +50,7 @@ import { createConnectorSharePort } from './modules/origination/connectors/share
 import { createConnectorPayoutAccountPort } from './modules/origination/connectors/payout-account-port';
 import { createConnectorTaxPort } from './modules/origination/connectors/tax-port';
 import { createPartnerTaxConfigPort } from './modules/platform/partner-tax-config-port';
+import { createDocumentSettingsPort } from './modules/platform/document-settings-port';
 import { createPartnerGstInvoicePort } from './modules/invoices/gst-invoice-port';
 import { createConnectorImportHandler } from './modules/origination/connectors/import-target';
 import { createApplicationImportHandler } from './modules/origination/applications/import-target';
@@ -145,6 +146,7 @@ export function createProductionDeps(
     // F-01: finance taxes a partner's payout (TDS, GST) through these three, owned by connectors, platform and invoices.
     connectorTaxPort: createConnectorTaxPort(),
     partnerTaxConfigPort: createPartnerTaxConfigPort(),
+    documentSettingsPort: createDocumentSettingsPort(),
     partnerGstInvoicePort: createPartnerGstInvoicePort(),
     migrationImportHandlers: [
       createConnectorImportHandler({ audit }),

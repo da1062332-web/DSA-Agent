@@ -447,7 +447,9 @@ export async function registerVersion(
   await sql`
     update document_version set review_status = 'SUPERSEDED'
      where document_id = ${doc.id} and review_status in ('PENDING', 'ACCEPTED')`.execute(tx);
-  const autoAccepted = autoAcceptsUpload(v);
+  // A staff upload that scans clean is accepted by rule unless the tenant switched that off (document.autoAcceptStaffUploads).
+  const autoAccepted =
+    autoAcceptsUpload(v) && ((await deps.documentSettingsPort?.autoAcceptStaffUploads(tx, ctx)) ?? true);
   const versionId = deps.ids.next('dvr');
   await sql`
     insert into document_version (id, tenant_id, document_id, version_no, object_key, file_name, sha256, size_bytes,

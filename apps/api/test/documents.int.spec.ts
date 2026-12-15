@@ -19,6 +19,8 @@ const PARTY = 'pty_doc_int_1';
 const ITEM = 'chk_doc_int_pan';
 const ITEM_2 = 'chk_doc_int_bank';
 const ITEM_3 = 'chk_doc_int_pan_2'; // not mandatory: used for a file that waits for review
+const ITEM_4 = 'chk_doc_int_pan_3'; // not mandatory: uploaded while auto-accept is switched off
+const ITEM_5 = 'chk_doc_int_pan_4'; // not mandatory: uploaded once it is switched back on
 const PDF = Buffer.from('%PDF-1.4\n1 0 obj << /Type /Catalog >> endobj\ntrailer << >>\n%%EOF\n');
 const sha = (b: Buffer) => crypto.createHash('sha256').update(b).digest('hex');
 
@@ -63,6 +65,17 @@ beforeAll(async () => {
      values ($1, $2, $3, $4, 'PAN_CARD', 2, false, 'dr_doc_int', $5, $5)`,
     [ITEM_3, a.tenantId, APP, PARTY, a.userIds[0]],
   );
+  for (const [id, ordinal] of [
+    [ITEM_4, 3],
+    [ITEM_5, 4],
+  ] as const) {
+    await q(
+      `insert into app.checklist_item (id, tenant_id, application_id, party_id, document_type_code, ordinal, mandatory,
+                                       source_decision_id, created_by, updated_by)
+       values ($1, $2, $3, $4, 'PAN_CARD', $5, false, 'dr_doc_int', $6, $6)`,
+      [id, a.tenantId, APP, PARTY, ordinal, a.userIds[0]],
+    );
+  }
 }, 240_000);
 afterAll(async () => {
   await env?.stop();
@@ -366,5 +379,68 @@ describe('TEST-DOC-INT documents', () => {
         sha256: sha(PDF),
       });
     expect(refused.status).toBe(409);
+  });
+
+  it('TEST-DOC-INT-11 the tenant can switch auto-accept off: a staff upload then waits for a second person; switched back on, it is accepted again', async () => {
+    const app = env.appAs(env.A, STAFF);
+    const setting = (value: boolean, version: number) =>
+      request(app)
+        .put('/v1/settings/TENANT/document.autoAcceptStaffUploads')
+        .set('If-Match', `"${version}"`)
+        .send({ value });
+    const effective = async () =>
+      (await request(app).get('/v1/settings/effective')).body.data.find(
+        (s: { key: string }) => s.key === 'document.autoAcceptStaffUploads',
+      );
+
+    // Not set: on by default, nothing saved yet.
+    expect(await effective()).toMatchObject({ value: true, tenantVersion: 0 });
+
+    const off = await setting(false, 0);
+    expect(off.status, JSON.stringify(off.body)).toBe(200);
+    expect(await effective()).toMatchObject({ value: false, tenantVersion: off.body.version });
+
+    // Off: the upload waits for review, the audit trail has no automatic acceptance, and the uploader cannot accept it.
+    const waiting = await uploadAsStaff(app, ITEM_4, 'switched-off');
+    const item = await env.admin.query(`select status, reviewed_by from app.checklist_item where id = $1`, [
+      ITEM_4,
+    ]);
+    expect(item.rows[0]).toEqual({ status: 'SUBMITTED', reviewed_by: null });
+    const version = await env.admin.query(`select review_status from app.document_version where id = $1`, [
+      waiting.versionId,
+    ]);
+    expect(version.rows[0].review_status).toBe('PENDING');
+    expect(
+      (
+        await env.admin.query(
+          `select 1 from app.audit_event where action = 'document.auto_accepted' and entity_id = $1`,
+          [waiting.versionId],
+        )
+      ).rows,
+    ).toEqual([]);
+    const own = await request(app)
+      .post(`/v1/document-versions/${waiting.versionId}/reviews`)
+      .set('Idempotency-Key', key('review-off-own'))
+      .send({ decision: 'ACCEPT', validUntil: '2030-12-31' });
+    expect(own.status, JSON.stringify(own.body)).toBe(403);
+    expect(own.body.error.code).toBe('SOD_VIOLATION');
+    const second = await request(env.appAs(env.A, STAFF, 1))
+      .post(`/v1/document-versions/${waiting.versionId}/reviews`)
+      .set('Idempotency-Key', key('review-off-other'))
+      .send({ decision: 'ACCEPT', validUntil: '2030-12-31' });
+    expect(second.status, JSON.stringify(second.body)).toBe(200);
+
+    // A stale version is refused; the current one switches it back on.
+    expect((await setting(true, 0)).status).toBe(409);
+    const on = await setting(true, off.body.version);
+    expect(on.status, JSON.stringify(on.body)).toBe(200);
+    const again = await uploadAsStaff(app, ITEM_5, 'switched-on');
+    const accepted = await env.admin.query(`select review_status from app.document_version where id = $1`, [
+      again.versionId,
+    ]);
+    expect(accepted.rows[0].review_status).toBe('ACCEPTED');
+    expect(
+      (await env.admin.query(`select reviewed_by from app.checklist_item where id = $1`, [ITEM_5])).rows[0],
+    ).toEqual({ reviewed_by: 'SYSTEM:auto-accept-staff-upload' });
   });
 });

@@ -117,6 +117,25 @@ export interface ItemActions {
 
 const CLOSED: ChecklistStatus[] = ['ACCEPTED', 'WAIVED', 'NOT_APPLICABLE'];
 
+// ---- Automatic acceptance of staff uploads (the tenant setting; apps/api .../document-auto-accept.ts) ----
+export const AUTO_ACCEPT_SETTING = 'document.autoAcceptStaffUploads';
+
+export interface EffectiveSetting {
+  key: string;
+  value: unknown;
+  /** The version of the tenant's own row for the key (0 when not set): sent as If-Match when saving. */
+  tenantVersion?: number;
+}
+
+/** Whether staff uploads are accepted automatically, and the version to save against. On unless the tenant switched it off. */
+export function autoAcceptState(settings: readonly EffectiveSetting[] | undefined): {
+  on: boolean;
+  version: number;
+} {
+  const s = settings?.find((x) => x.key === AUTO_ACCEPT_SETTING);
+  return { on: s?.value !== false, version: s?.tenantVersion ?? 0 };
+}
+
 /** The reviewer the API records when it accepts a staff upload by rule (apps/api .../document-auto-accept.ts). */
 export const AUTO_ACCEPT_ACTOR = 'SYSTEM:auto-accept-staff-upload';
 
