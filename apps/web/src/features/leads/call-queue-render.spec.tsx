@@ -107,4 +107,20 @@ describe('TEST-LEAD-P301-W1 call queue rendering', () => {
     );
     expect(closed).not.toContain('Hand over to RM');
   });
+
+  it('TEST-LEAD-CONVNOW-30 an interested lead shows no Call button but keeps Hand over to RM', () => {
+    const noop = () => undefined;
+    const html = render(
+      <TelecallerActions
+        lead={lead('lead_z')}
+        etag={'"0"'}
+        onLogged={noop}
+        onHandedOver={noop}
+        onError={noop}
+        showCall={false}
+      />,
+    );
+    expect(html).not.toContain('data-testid="leads.action.call"');
+    expect(html).toContain('Hand over to RM');
+  });
 });

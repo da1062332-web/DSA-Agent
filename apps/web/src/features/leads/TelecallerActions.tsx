@@ -394,6 +394,7 @@ export function TelecallerActions({
   onError,
   canHandOver = true,
   canLogCall = true,
+  showCall = true,
 }: {
   lead: LeadResource;
   etag: string;
@@ -404,6 +405,8 @@ export function TelecallerActions({
   canHandOver?: boolean;
   /** False until the lead has an owner: a call cannot be logged on an unassigned lead (TC-LEAD-WF2-020). */
   canLogCall?: boolean;
+  /** False for a lead that already said yes: the page offers Convert to Loan Application instead of Call. */
+  showCall?: boolean;
 }) {
   const [dialogOpen, setDialogOpen] = useState(false);
   // TC-LEAD-WF2-015: handing over moves the lead out of the telecaller's view, so it is confirmed first.
@@ -420,15 +423,17 @@ export function TelecallerActions({
   if (!OPEN_STATES.includes(lead.state)) return null;
   return (
     <>
-      <Button
-        variant="contained"
-        disabled={!canLogCall}
-        onClick={() => setCallOpen(true)}
-        data-testid="leads.action.call"
-      >
-        Call
-      </Button>
-      {!canLogCall && (
+      {showCall && (
+        <Button
+          variant="contained"
+          disabled={!canLogCall}
+          onClick={() => setCallOpen(true)}
+          data-testid="leads.action.call"
+        >
+          Call
+        </Button>
+      )}
+      {showCall && !canLogCall && (
         <Typography variant="caption" color="text.secondary" data-testid="leads.call-needs-owner">
           Assign the lead before calling.
         </Typography>

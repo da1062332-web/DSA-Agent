@@ -13,6 +13,8 @@ export interface LeadActions {
   archive: boolean; // T-LEAD-07, needs lead.archive (SUB-LEAD.10)
   restore: boolean; // API-LEAD-014 from ARCHIVED, needs lead.archive
   convert: boolean; // API-LEAD-007 from QUALIFIED, needs application.create
+  // A lead not yet qualified: mark in progress (T-LEAD-02), qualify (T-LEAD-04) and convert in one go, so it needs all three permissions.
+  convertNow: boolean;
   assign: boolean; // API-LEAD-006 on a lead that is still worked, needs lead.assign
   reroute: boolean; // API-LEAD-012 re-runs DK-lead.assignment on an open lead, needs lead.assign
 }
@@ -131,6 +133,29 @@ export function logBlockedCaption(queueOwned: boolean): string {
     : 'Assign the lead before logging an activity.';
 }
 
+/**
+ * A lead that has already said yes: the customer applied through an apply link (source WEBSITE, sub-source APPLY_LINK; this includes a
+ * partner's referral link) or a call recorded "Interested". Such a lead is not called again, so the page offers Convert to Loan
+ * Application in place of Call (2026-12-15, project owner).
+ */
+export function isInterestedLead(lead: {
+  source?: string | null;
+  subSource?: string | null;
+  enquiryOutcome?: string | null;
+}): boolean {
+  return (
+    lead.enquiryOutcome === 'INTERESTED' || (lead.source === 'WEBSITE' && lead.subSource === 'APPLY_LINK')
+  );
+}
+
+/** True when an interested lead can be converted from this page by this user, so Call (and Qualify) are not shown. */
+export function convertsInsteadOfCall(
+  lead: Parameters<typeof isInterestedLead>[0],
+  actions: Pick<LeadActions, 'convert' | 'convertNow'>,
+): boolean {
+  return isInterestedLead(lead) && (actions.convert || actions.convertNow);
+}
+
 export function leadActions(state: string, can: (code: string) => boolean): LeadActions {
   const early = state === 'NEW' || state === 'CONTACT_ATTEMPTED';
   const contacted = state === 'CONTACT_ATTEMPTED' || state === 'IN_PROGRESS';
@@ -148,6 +173,11 @@ export function leadActions(state: string, can: (code: string) => boolean): Lead
     archive: !CLOSED.includes(state) && can('lead.archive'),
     restore: state === 'ARCHIVED' && can('lead.archive'),
     convert: state === 'QUALIFIED' && can('application.create'),
+    convertNow:
+      (early || state === 'IN_PROGRESS') &&
+      can('lead.update') &&
+      can('lead.qualify') &&
+      can('application.create'),
     assign: !CLOSED.includes(state) && can('lead.assign'),
     reroute: OPEN.includes(state) && can('lead.assign'),
   };
