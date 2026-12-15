@@ -32975,7 +32975,7 @@ paths:
   /v1/applications/{id}/lender-matches/latest:
     get:
       operationId: API-APP-LMR-003
-      summary: The most recent lender match run with its ranked results; 404 NO_MATCH_RUN before the first run (lender_match.run)
+      summary: The most recent lender match run with its ranked results; 204 (no body) before the first run (lender_match.run)
       tags:
         - MOD-APP Loan Applications
       parameters:
@@ -33304,6 +33304,8 @@ paths:
                   - eligibleCount
                   - results
                   - createdBy
+        "204":
+          description: The application is in the caller scope and has had no match run yet (no body)
         "401":
           description: Not authenticated
           content:
@@ -119575,7 +119577,7 @@ paths:
   /v1/customers/{id}/credit-reports/latest:
     get:
       operationId: API-CRP-002
-      summary: GET /v1/customers/{id}/credit-reports/latest
+      summary: "GET /v1/customers/{id}/credit-reports/latest: the newest report; 204 (no body) when none has been pulled yet"
       tags:
         - MOD-VER Verification
       parameters:
@@ -119713,6 +119715,8 @@ paths:
                   - pulledAt
                   - lockVersion
                   - createdAt
+        "204":
+          description: The customer is in the caller scope and no report has been pulled yet (no body)
         "401":
           description: Not authenticated
           content:

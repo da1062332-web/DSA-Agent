@@ -81,6 +81,10 @@ describe('TEST-SEC-001 lender matches: tenants never cross', () => {
     const b = env.appAs(env.B, ['lender_match.run']);
     expect((await request(b).get(`/v1/applications/${appA}/lender-matches/inputs`)).status).toBe(404);
     expect((await request(b).get(`/v1/applications/${appA}/lender-matches/latest`)).status).toBe(404);
+    // An application with no run yet is 204 for its own tenant and still 404 for another, so "no run yet" never shows who owns an id.
+    expect((await request(b).get(`/v1/applications/${appB}/lender-matches/latest`)).status).toBe(204);
+    const a = env.appAs(env.A, ['lender_match.run']);
+    expect((await request(a).get(`/v1/applications/${appB}/lender-matches/latest`)).status).toBe(404);
   });
 
   it('P1-04: tenant B cannot run a match on a tenant A application, and nothing is stored', async () => {

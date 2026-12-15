@@ -38,9 +38,10 @@ export function registerLenderMatchOpenApi(registry: OpenAPIRegistry): void {
     path: '/v1/applications/:id/lender-matches/latest',
     operationId: 'API-APP-LMR-003',
     summary:
-      'The most recent lender match run with its ranked results; 404 NO_MATCH_RUN before the first run (lender_match.run)',
+      'The most recent lender match run with its ranked results; 204 (no body) before the first run (lender_match.run)',
     tag,
     response: LenderMatchRunSchema,
+    emptyDescription: 'The application is in the caller scope and has had no match run yet (no body)',
   });
   registerOperation(registry, {
     method: 'post',

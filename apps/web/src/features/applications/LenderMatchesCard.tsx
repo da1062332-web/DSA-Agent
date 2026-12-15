@@ -33,7 +33,8 @@ import {
 } from '@dsa/contracts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ApiError, apiFetch, errorText, newIdempotencyKey } from '../../api/client';
+import { apiFetch, errorText, newIdempotencyKey } from '../../api/client';
+import { fetchLatestLenderMatch } from './latest-match';
 import { hasPermission, useMe } from '../../api/useMe';
 import { createLenderCase, fetchLenderCases } from '../lender-cases/api';
 import type { Empanelment } from '../lenders/types';
@@ -117,12 +118,8 @@ export function LenderMatchesCard({
   });
   const latest = useQuery({
     queryKey: [base, 'latest'],
-    // No run yet is 404 NO_MATCH_RUN: an empty state, not an error.
-    queryFn: () =>
-      apiFetch<LenderMatchRun>(`${base}/latest`).catch((e: unknown) => {
-        if (e instanceof ApiError && e.httpStatus === 404) return null;
-        throw e;
-      }),
+    // No run yet is 204 (null here): an empty state, not an error.
+    queryFn: () => fetchLatestLenderMatch(base),
     enabled: canRun,
   });
 

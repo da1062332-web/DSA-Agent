@@ -1,11 +1,12 @@
 // The work of one stage of a loan file (owner: Bhushan, 2026-11-28). The stepper above picks the stage; this shows what the stage is
 // for, a "to finish this step" checklist ticked from the file's own data, the action that moves the file on (only on the stage the
 // file is at), and the cards for that stage's work. A finished stage stays open to look back at; an upcoming one says what it needs.
-import type { CollateralView, CustomerProfileView, LenderMatchRun } from '@dsa/contracts';
+import type { CollateralView, CustomerProfileView } from '@dsa/contracts';
 import { Alert, Box, Chip, Stack, Typography } from '@mui/material';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { useEffect, useState, type ReactNode } from 'react';
-import { ApiError, apiFetch } from '../../../api/client';
+import { apiFetch } from '../../../api/client';
+import { fetchLatestLenderMatch } from '../latest-match';
 import { hasPermission, useMe } from '../../../api/useMe';
 import { AppButton } from '../../../ui';
 import { useLookup, useResource } from '../../admin/api';
@@ -78,11 +79,7 @@ export function useFileFacts(app: Application): FileFacts {
   const matchBase = `/v1/applications/${app.id}/lender-matches`;
   const match = useQuery({
     queryKey: [matchBase, 'latest'],
-    queryFn: () =>
-      apiFetch<LenderMatchRun>(`${matchBase}/latest`).catch((e: unknown) => {
-        if (e instanceof ApiError && e.httpStatus === 404) return null;
-        throw e;
-      }),
+    queryFn: () => fetchLatestLenderMatch(matchBase),
     enabled: canMatch,
   });
   const canCases = hasPermission(me.data, 'lender_case.read');

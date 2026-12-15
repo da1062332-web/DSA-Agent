@@ -123,6 +123,18 @@ describe('TEST-SEC-001 origination/verifications credit reports: tenants never c
     expect(JSON.stringify(a.body)).not.toContain(PAN);
   });
 
+  it('API-CRP-002: a tenant A customer with no report yet is 204 for tenant A and still 404 for tenant B, so "none yet" never shows who owns an id', async () => {
+    await seedCustomer(env.A, 'cust_iso_crp_a5', consentId('01JCRPA5'));
+
+    const a = await request(env.appAs(env.A, CRP)).get('/v1/customers/cust_iso_crp_a5/credit-reports/latest');
+    const b = await request(env.appAs(env.B, CRP)).get('/v1/customers/cust_iso_crp_a5/credit-reports/latest');
+
+    expect(a.status).toBe(204);
+    expect(a.text).toBe('');
+    expect(b.status).toBe(404);
+    expect(b.body.error.code).toBe('NOT_FOUND');
+  });
+
   it('API-CRP-003: tenant B cannot list the reports of a tenant A customer (404), while tenant A lists its own (control)', async () => {
     const consent = consentId('01JCRPA3');
     await seedCustomer(env.A, 'cust_iso_crp_a3', consent);

@@ -716,12 +716,11 @@ describeLivePg('P1-05 credit reports: live PostgreSQL', () => {
     );
 
     const latest = await service.latest(newCtx(), customerId, {});
-    expect([latest.bureau, latest.score]).toEqual(['CIBIL', 720]);
-    expect((await service.latest(newCtx(), customerId, { bureau: 'CRIF' })).score).toBe(710);
-    await expect(service.latest(newCtx(), empty, {})).rejects.toMatchObject({ code: 'NOT_FOUND' });
-    await expect(service.latest(newCtx(), customerId, { bureau: 'EXPERIAN' })).rejects.toMatchObject({
-      code: 'NOT_FOUND',
-    });
+    expect([latest?.bureau, latest?.score]).toEqual(['CIBIL', 720]);
+    expect((await service.latest(newCtx(), customerId, { bureau: 'CRIF' }))?.score).toBe(710);
+    // None pulled yet (or none from that bureau) is null, which the route answers 204; the customer itself is known and in scope.
+    expect(await service.latest(newCtx(), empty, {})).toBeNull();
+    expect(await service.latest(newCtx(), customerId, { bureau: 'EXPERIAN' })).toBeNull();
 
     const all = await service.list(newCtx(), customerId, { limit: 50 });
     expect(all.data.map((r) => r.score)).toEqual([720, 710, 700]);
