@@ -4,6 +4,7 @@ import { renderToString } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { connectorNames, ConnectorPage, withCountryCode } from './ConnectorPage';
+import { PortalPasswordDialog } from './ConnectorPortalUsers';
 import * as useMeModule from '../../api/useMe';
 
 vi.mock('../../api/useMe', async () => {
@@ -119,5 +120,12 @@ describe('TEST-CON-WEB-MOBILE connector mobile number', () => {
     expect(withCountryCode('98765 00000')).toBe('+919876500000');
     expect(withCountryCode('+919876500000')).toBe('+919876500000');
     expect(withCountryCode('12345')).toBe('12345');
+  });
+});
+
+describe('TEST-CTPW-WEB portal login password dialog', () => {
+  it('TEST-CTPW-WEB-01 the dialog is closed until a password was issued, and never carries one on its own', () => {
+    const html = renderToString(<PortalPasswordDialog issued={null} onClose={() => undefined} />);
+    expect(html).not.toContain('auth.tempPassword');
   });
 });

@@ -30,6 +30,7 @@ import {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ConnectorPortalUser, ConnectorResource } from '@dsa/contracts';
 import { apiFetch, errorText } from '../../api/client';
+import { TemporaryPasswordNotice } from '../../auth/TemporaryPasswordNotice';
 import { hasPermission, useMe } from '../../api/useMe';
 import { canPerformAction } from '../../shell/access';
 
@@ -62,12 +63,45 @@ export function invitationErrors(input: PortalInviteInput): Partial<Record<keyof
   return errors;
 }
 
+/** A portal login's answer when temporary passwords are on: the one-time password, shown once and never stored. */
+export type IssuedPortalUser = ConnectorPortalUser & { temporaryPassword?: string };
+
+/** The one-time password of a new or re-issued portal login. It closes only on purpose: it cannot be read again. */
+export function PortalPasswordDialog({
+  issued,
+  onClose,
+}: {
+  issued: { email: string; password: string } | null;
+  onClose: () => void;
+}) {
+  return (
+    <Dialog
+      open={!!issued}
+      onClose={(_event, reason) => {
+        if (reason !== 'backdropClick') onClose();
+      }}
+      maxWidth="sm"
+      fullWidth
+    >
+      <DialogTitle>Portal login ready</DialogTitle>
+      <DialogContent>
+        {issued && <TemporaryPasswordNotice email={issued.email} password={issued.password} />}
+      </DialogContent>
+      <DialogActions>
+        <Button variant="contained" onClick={onClose} data-testid="connectors.portal.password.close">
+          I have noted it
+        </Button>
+      </DialogActions>
+    </Dialog>
+  );
+}
+
 export const newIdempotencyKey = (prefix: string) =>
   `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
 
 /** Invites a portal login. The same key for a retried request returns the same login instead of creating a second one. */
 export function invitePortalUser(connectorId: string, input: PortalInviteInput, idempotencyKey: string) {
-  return apiFetch<ConnectorPortalUser>(`/v1/connectors/${connectorId}/users`, {
+  return apiFetch<IssuedPortalUser>(`/v1/connectors/${connectorId}/users`, {
     method: 'POST',
     headers: { 'Idempotency-Key': idempotencyKey },
     body: JSON.stringify({
@@ -142,6 +176,7 @@ export function ConnectorPortalUsers({
   const [inviteKey, setInviteKey] = useState('');
   const [touched, setTouched] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [issued, setIssued] = useState<{ email: string; password: string } | null>(null);
   const [pending, setPending] = useState<{ kind: ActionKind; user: ConnectorPortalUser } | null>(null);
   const [reason, setReason] = useState('');
 
@@ -152,9 +187,14 @@ export function ConnectorPortalUsers({
       invitePortalUser(connector.id, input, key),
     onSuccess: (user) => {
       setInviteOpen(false);
-      setNotice(
-        `Invitation for ${user.email} is queued. The e-mail is sent shortly; the person becomes active after setting a password.`,
-      );
+      if (user.temporaryPassword) {
+        setIssued({ email: user.email, password: user.temporaryPassword });
+        setNotice(`Portal login for ${user.email} is ready. Give them the temporary password shown once.`);
+      } else {
+        setNotice(
+          `Invitation for ${user.email} is queued. The e-mail is sent shortly; the person becomes active after setting a password.`,
+        );
+      }
       onFailedInviteResolved?.();
       void refresh();
     },
@@ -162,11 +202,16 @@ export function ConnectorPortalUsers({
 
   const resendMutation = useMutation({
     mutationFn: (user: ConnectorPortalUser) =>
-      apiFetch<ConnectorPortalUser>(`/v1/connectors/${connector.id}/users/${user.id}/invitation/resend`, {
+      apiFetch<IssuedPortalUser>(`/v1/connectors/${connector.id}/users/${user.id}/invitation/resend`, {
         method: 'POST',
       }),
     onSuccess: (user) => {
-      setNotice(`A new invitation e-mail for ${user.email} is queued.`);
+      if (user.temporaryPassword) {
+        setIssued({ email: user.email, password: user.temporaryPassword });
+        setNotice(`A new temporary password for ${user.email} is ready. It is shown once.`);
+      } else {
+        setNotice(`A new invitation e-mail for ${user.email} is queued.`);
+      }
       void refresh();
     },
   });
@@ -372,6 +417,7 @@ export function ConnectorPortalUsers({
       </CardContent>
 
       {/* Invite dialog: no password is ever asked for here; the invitee sets one from the e-mail. */}
+      <PortalPasswordDialog issued={issued} onClose={() => setIssued(null)} />
       <Dialog
         open={inviteOpen}
         onClose={() => !inviteMutation.isPending && setInviteOpen(false)}

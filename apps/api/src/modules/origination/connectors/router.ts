@@ -430,9 +430,16 @@ export function createRouter(deps: ApiDeps, serviceOverride?: ConnectorService):
       const id = String(req.params.id);
       const idemKey = requireIdempotencyKey(req);
       const input = InviteConnectorUserSchema.parse(req.body);
-      const { user, isReplayed } = await service.inviteConnectorUser(ctx, id, input, idemKey);
+      const { user, isReplayed, temporaryPassword } = await service.inviteConnectorUser(
+        ctx,
+        id,
+        input,
+        idemKey,
+      );
       if (isReplayed) res.setHeader('Idempotent-Replayed', 'true');
-      res.status(isReplayed ? 200 : 201).json(user);
+      // The one-time password is shown once: never cached, never stored.
+      if (temporaryPassword) res.setHeader('Cache-Control', 'no-store');
+      res.status(isReplayed ? 200 : 201).json(temporaryPassword ? { ...user, temporaryPassword } : user);
     } catch (err) {
       next(err);
     }
@@ -460,6 +467,7 @@ export function createRouter(deps: ApiDeps, serviceOverride?: ConnectorService):
           String(req.params.id),
           String(req.params.userId),
         );
+        if (user.temporaryPassword) res.setHeader('Cache-Control', 'no-store');
         res.status(202).json(user);
       } catch (err) {
         next(err);

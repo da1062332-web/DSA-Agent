@@ -50,7 +50,14 @@ import { withIdempotency } from '@dsa/kernel';
 import { sql, type RawBuilder } from 'kysely';
 import { monotonicFactory } from 'ulid';
 import type { ApiDeps } from '../../types';
-import { invitationExpiry, invitationState, resendRefusal, unboundSubject } from '../../platform/invitations';
+import { TEMP_PASSWORD_TTL_MS } from '../../../accounts/port';
+import {
+  invitationExpiry,
+  invitationState,
+  isUnboundSubject,
+  resendRefusal,
+  unboundSubject,
+} from '../../platform/invitations';
 import { assertMayBecomeActive } from '../../platform/user-lifecycle';
 import { requireAnyPermission } from '../../../http/permissions';
 
@@ -1818,21 +1825,123 @@ export class ConnectorService {
     connectorId: string,
     input: InviteConnectorUserInput,
     idempotencyKey: string,
-  ): Promise<{ user: ConnectorPortalUser; isReplayed?: boolean }> {
+  ): Promise<{ user: ConnectorPortalUser; isReplayed?: boolean; temporaryPassword?: string }> {
     requireAnyPermission(this.deps.authz, ctx, withLegacy('connector.portal_user_manage'));
 
+    // With ACCOUNT_PROVISIONING=TEMP_PASSWORD the login gets its sign-in account now, and the one-time password is returned to show once
+    // (never stored; a replay of this idempotency key carries none).
+    let temporaryPassword: string | undefined;
     return this.deps.txRunner.withTenantTx(ctx, async (tx) => {
       const result = await withIdempotency(
         tx,
         ctx,
         { key: idempotencyKey, method: 'POST', path: `/v1/connectors/${connectorId}/users`, body: input },
         async () => {
-          const user = await this.inviteConnectorUserInTx(tx, ctx, connectorId, input);
+          let user = await this.inviteConnectorUserInTx(tx, ctx, connectorId, input);
+          if (this.deps.accounts) {
+            temporaryPassword = await this.issueTemporaryLogin(tx, ctx, connectorId, user.id);
+            user = await this.readPortalUser(tx, ctx, connectorId, user.id);
+          }
           return { status: 201, body: user, resourceRef: user.id };
         },
       );
-      return { user: result.body as ConnectorPortalUser, isReplayed: result.replayed };
+      return {
+        user: result.body as ConnectorPortalUser,
+        isReplayed: result.replayed,
+        ...(temporaryPassword && !result.replayed ? { temporaryPassword } : {}),
+      };
     });
+  }
+
+  /**
+   * ACCOUNT_PROVISIONING=TEMP_PASSWORD (deps.accounts): gives an INVITED portal login its sign-in account with a random one-time password,
+   * the same steps as for a staff member (platform/user-lifecycle.ts). A login that never signed in is the only one that can be given one,
+   * so an active account cannot be taken over this way. The password goes back to the caller to show once: it is not stored, logged or
+   * audited. The login becomes ACTIVE at its first password sign-in, as always.
+   */
+  private async issueTemporaryLogin(
+    tx: Tx,
+    ctx: RequestContext,
+    connectorId: string,
+    userId: string,
+  ): Promise<string> {
+    const accounts = this.deps.accounts;
+    if (!accounts) {
+      throw AppError.of('DEPENDENCY_UNAVAILABLE', 'Temporary passwords are not turned on for this system.');
+    }
+    const tenantId = ctx.principal.tenantId;
+    const person = (
+      await sql<{ status: string; idp_subject: string; email: string; display_name: string }>`
+        SELECT status, idp_subject, email::text AS email, display_name FROM app.app_user
+         WHERE tenant_id = ${tenantId} AND id = ${userId} AND connector_id = ${connectorId} AND user_type = 'CONNECTOR'
+         FOR UPDATE`.execute(tx)
+    ).rows[0];
+    if (!person) throw AppError.of('NOT_FOUND', 'Portal user not found.');
+    if (person.status !== 'INVITED') {
+      throw AppError.of(
+        'INVALID_STATE',
+        'Only a portal user who has not yet signed in can be given a temporary password.',
+      );
+    }
+    let createdSubject: string | undefined;
+    try {
+      let temporaryPassword: string;
+      if (isUnboundSubject(person.idp_subject)) {
+        const account = await accounts.createWithTemporaryPassword({
+          email: person.email.toLowerCase(),
+          displayName: person.display_name,
+          tenantId,
+        });
+        if (!account.reused) createdSubject = account.subject;
+        const taken = await sql`
+          SELECT 1 FROM app.app_user WHERE idp_subject = ${account.subject} AND id <> ${userId}`.execute(tx);
+        if (taken.rows.length) {
+          createdSubject = undefined; // not ours to delete
+          throw AppError.of('VALIDATION_ERROR', 'This e-mail address cannot be used for a new account.', [
+            { field: 'email', issue: 'EMAIL_NOT_AVAILABLE' },
+          ]);
+        }
+        await sql`UPDATE app.app_user SET idp_subject = ${account.subject} WHERE id = ${userId}`.execute(tx);
+        temporaryPassword = account.temporaryPassword;
+      } else {
+        temporaryPassword = (await accounts.resetTemporaryPassword({ subject: person.idp_subject, tenantId }))
+          .temporaryPassword;
+      }
+      const expiry = new Date(ctx.now.getTime() + TEMP_PASSWORD_TTL_MS);
+      const current = (
+        await sql<{ id: string }>`
+          SELECT id FROM app.staff_invitation WHERE user_id = ${userId} AND status IN ('PENDING', 'EXPIRED')
+           ORDER BY requested_at DESC LIMIT 1 FOR UPDATE`.execute(tx)
+      ).rows[0];
+      if (current) {
+        await sql`
+          UPDATE app.staff_invitation
+             SET status = 'PENDING', delivery_state = 'SENT', requested_at = ${ctx.now}::timestamptz,
+                 sent_at = ${ctx.now}::timestamptz, expires_at = ${expiry}::timestamptz, resend_count = resend_count + 1,
+                 last_failure = null, claimed_at = null, claimed_by = null, updated_by = ${ctx.principal.id}
+           WHERE id = ${current.id}`.execute(tx);
+      } else {
+        await sql`
+          INSERT INTO app.staff_invitation (id, tenant_id, user_id, status, delivery_state, requested_at, next_attempt_at, sent_at,
+                                            expires_at, created_by, updated_by)
+          VALUES (${this.deps.ids.next('inv')}, ${tenantId}, ${userId}, 'PENDING', 'SENT', ${ctx.now}::timestamptz,
+                  ${ctx.now}::timestamptz, ${ctx.now}::timestamptz, ${expiry}::timestamptz, ${ctx.principal.id}, ${ctx.principal.id})`.execute(
+          tx,
+        );
+      }
+      await this.deps.audit.record(tx, ctx, {
+        action: 'connector.portal_temporary_password_issued',
+        entityType: 'USER',
+        entityId: userId,
+        after: { connectorId, status: 'INVITED', delivery: 'TEMP_PASSWORD' },
+        permissionUsed: 'connector.portal_user_manage',
+      });
+      return temporaryPassword;
+    } catch (err) {
+      // The database step failed after the account was made: remove the account so no login exists without its user.
+      if (createdSubject) await accounts.deleteAccount(createdSubject).catch(() => undefined);
+      throw err;
+    }
   }
 
   /**
@@ -1912,7 +2021,7 @@ export class ConnectorService {
     ctx: RequestContext,
     connectorId: string,
     userId: string,
-  ): Promise<ConnectorPortalUser> {
+  ): Promise<ConnectorPortalUser & { temporaryPassword?: string }> {
     requireAnyPermission(this.deps.authz, ctx, withLegacy('connector.portal_user_manage'));
     return this.deps.txRunner.withTenantTx(ctx, async (tx) => {
       await assertVisible(tx, ctx, connectorId);
@@ -1922,6 +2031,11 @@ export class ConnectorService {
           'INVALID_STATE',
           'Only a portal user who has not yet set a password can be sent a new invitation.',
         );
+      }
+      // With temporary passwords on there is no e-mail to resend: the login gets a new one-time password, shown once.
+      if (this.deps.accounts) {
+        const temporaryPassword = await this.issueTemporaryLogin(tx, ctx, connectorId, userId);
+        return { ...(await this.readPortalUser(tx, ctx, connectorId, userId)), temporaryPassword };
       }
       const current = (
         await sql<{

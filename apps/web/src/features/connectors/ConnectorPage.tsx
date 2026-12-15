@@ -36,6 +36,7 @@ import {
   invitationErrors,
   invitePortalUser,
   newIdempotencyKey,
+  PortalPasswordDialog,
   type PortalInviteInput,
 } from './ConnectorPortalUsers';
 import { hasPermission, useMe } from '../../api/useMe';
@@ -140,6 +141,8 @@ export function ConnectorPage() {
     mobileE164: '',
   });
   const [initialInviteKey, setInitialInviteKey] = useState('');
+  // The one-time password of a portal login made together with the connector (temporary passwords on): shown once.
+  const [issuedLogin, setIssuedLogin] = useState<{ email: string; password: string } | null>(null);
   const [failedInvite, setFailedInvite] = useState<{
     connectorId: string;
     input: PortalInviteInput;
@@ -376,8 +379,10 @@ export function ConnectorPage() {
       }
       setActiveConnectorTab('portal');
       try {
-        await invitePortalUser(created.id, initialInvite, initialInviteKey);
+        const invited = await invitePortalUser(created.id, initialInvite, initialInviteKey);
         setFailedInvite(null);
+        if (invited.temporaryPassword)
+          setIssuedLogin({ email: invited.email, password: invited.temporaryPassword });
       } catch (err) {
         // The connector stays saved; the Portal Access tab offers a retry with the same invitation key.
         setFailedInvite({
@@ -579,6 +584,7 @@ export function ConnectorPage() {
   if (selectedConnector) {
     return (
       <Box>
+        <PortalPasswordDialog issued={issuedLogin} onClose={() => setIssuedLogin(null)} />
         {/* Navigation Breadcrumbs & Back Button */}
         <Stack direction="row" alignItems="center" spacing={2} sx={{ mb: 2 }}>
           <Button
