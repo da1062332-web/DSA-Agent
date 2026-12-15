@@ -89,6 +89,37 @@ function page(seed: LeadResource, codes: string[] = ALL) {
   );
 }
 
+describe('TEST-LEAD-CALLS-5 the Calls panel on the lead page (no calling system is connected)', () => {
+  it('TEST-LEAD-CALLS-50 a converted lead has no Call button; the panel says it is not called from here', () => {
+    const html = page(lead({ state: 'CONVERTED', customerId: 'cus_x' }));
+    expect(html).toContain('data-testid="telephony.panel"');
+    expect(html).not.toContain('data-testid="telephony.call"');
+    expect(html).not.toContain('data-testid="leads.show-number"');
+    expect(html).toContain('This lead is converted, so it is not called from here.');
+    expect(html).not.toContain('Your phone');
+    expect(html).not.toContain('not set up for calling');
+  });
+
+  it('TEST-LEAD-CALLS-51 an open lead gets Show number in the panel, and still no click-to-call', () => {
+    const html = page(lead({ source: 'WALK_IN', subSource: null, state: 'IN_PROGRESS' }));
+    expect(html).toContain('data-testid="leads.show-number"');
+    expect(html).not.toContain('data-testid="telephony.call"');
+    expect(html).not.toContain('is not called from here');
+  });
+
+  it('TEST-LEAD-CALLS-52 an interested lead (Convert instead of Call at the top) still shows its number in the panel', () => {
+    const html = page(lead());
+    expect(html).toContain('data-testid="lead.action.convert-now"');
+    expect(html).toContain('data-testid="leads.show-number"');
+  });
+
+  it('TEST-LEAD-CALLS-53 without lead.update there is no Show number, since the number is not revealed to that user', () => {
+    const html = page(lead({ state: 'IN_PROGRESS' }), ['lead.read']);
+    expect(html).not.toContain('data-testid="leads.show-number"');
+    expect(html).not.toContain('data-testid="telephony.call"');
+  });
+});
+
 describe('TEST-LEAD-CONVNOW-4 lead page for an interested lead', () => {
   it('TEST-LEAD-CONVNOW-40 an apply-link lead in New shows Convert to Loan Application, with no Call, Log call or Qualify', () => {
     const html = page(lead());

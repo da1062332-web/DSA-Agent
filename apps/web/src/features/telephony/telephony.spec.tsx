@@ -1,6 +1,7 @@
 // P4-14 telephony dialler screens (owner: Bhushan). Synthetic data only.
 import type { TelephonyCallDto } from '@dsa/contracts';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import type { ReactNode } from 'react';
 import { renderToString } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
@@ -39,14 +40,18 @@ const call = (over: Partial<TelephonyCallDto> = {}): TelephonyCallDto => ({
   ...over,
 });
 
-function render(calls: TelephonyCallDto[], mine = { numberMasked: '+91 ****** 0001', configured: true }) {
+function render(
+  calls: TelephonyCallDto[],
+  mine = { numberMasked: '+91 ****** 0001', configured: true },
+  props: { clickToCall?: boolean; action?: ReactNode; note?: string } = { clickToCall: true },
+) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false, enabled: false } } });
   qc.setQueryData(['telephony', 'calls', 'LEAD', LEAD], { data: calls });
   qc.setQueryData(['telephony', 'me'], mine);
   return renderToString(
     <QueryClientProvider client={qc}>
       <MemoryRouter>
-        <CallPanel subjectType="LEAD" subjectId={LEAD} />
+        <CallPanel subjectType="LEAD" subjectId={LEAD} {...props} />
       </MemoryRouter>
     </QueryClientProvider>,
   );
@@ -95,6 +100,27 @@ describe('P4-14 call panel', () => {
     const html = render([], { numberMasked: null as unknown as string, configured: false });
     expect(html).toContain('data-testid="telephony.not-mapped"');
     expect(html).toContain('data-testid="telephony.empty"');
+  });
+});
+
+describe('P4-14 call panel with no calling system connected', () => {
+  it('TEST-TEL-WEB-05 by default there is no Call button, no "rings first" line and no "not set up" notice, only the log', () => {
+    const html = render([call()], { numberMasked: null as unknown as string, configured: false }, {});
+    expect(html).not.toContain('data-testid="telephony.call"');
+    expect(html).not.toContain('telephony.my-number');
+    expect(html).not.toContain('telephony.not-mapped');
+    expect(html).toContain('data-testid="telephony.log"');
+  });
+
+  it('TEST-TEL-WEB-06 the page can put its own action in the header and a note under it', () => {
+    const html = render([], undefined, {
+      action: <button data-testid="page.action">Show number</button>,
+      note: 'This lead is converted, so it is not called from here.',
+    });
+    expect(html).toContain('data-testid="page.action"');
+    expect(html).toContain('data-testid="telephony.note"');
+    expect(html).toContain('This lead is converted, so it is not called from here.');
+    expect(html).not.toContain('data-testid="telephony.call"');
   });
 });
 

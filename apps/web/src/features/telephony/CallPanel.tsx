@@ -1,7 +1,9 @@
-// Call button and call log on a lead or a customer (task P4-14, owner: Bhushan). "Call" rings the agent's registered phone first and then
-// bridges the customer (API-TEL-001); the live status is polled every three seconds until the call ends (API-TEL-005). The log
-// (API-TEL-004) lists outgoing, incoming and missed calls with masked numbers; "Play recording" asks for a five-minute link (API-TEL-003,
-// audited) and opens it in a new tab. Numbers are shown masked only.
+// Call log, and a Call button, on a lead or a customer (task P4-14, owner: Bhushan). The log (API-TEL-004) lists outgoing, incoming and
+// missed calls with masked numbers; "Play recording" asks for a five-minute link (API-TEL-003, audited) and opens it in a new tab.
+// Numbers are shown masked only. The panel has no Call button of its own until a calling system is connected (2026-12-15: none is):
+// the page passes `action`, for example Show number, and `note` when the lead is no longer called. With `clickToCall` it offers the
+// provider's Call: it rings the agent's registered phone first and then bridges the customer (API-TEL-001), and the live status is polled
+// every three seconds until the call ends (API-TEL-005).
 import {
   Alert,
   Box,
@@ -18,7 +20,7 @@ import {
 } from '@mui/material';
 import type { TelephonyCallDto } from '@dsa/contracts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { ApiError, newIdempotencyKey, plainErrorMessage } from '../../api/client';
 import { hasPermission, useMe } from '../../api/useMe';
 import { DetailCard } from '../../ui';
@@ -48,9 +50,24 @@ const when = (iso: string) =>
     timeStyle: 'short',
   });
 
-export function CallPanel({ subjectType, subjectId }: { subjectType: CallSubjectType; subjectId: string }) {
+export function CallPanel({
+  subjectType,
+  subjectId,
+  clickToCall = false,
+  action,
+  note,
+}: {
+  subjectType: CallSubjectType;
+  subjectId: string;
+  /** Offer the calling system's Call button (needs a connected provider and an agent phone in Settings > Telephony). Off by default. */
+  clickToCall?: boolean;
+  /** What the page offers in place of Call, such as Show number. Ignored with clickToCall. */
+  action?: ReactNode;
+  /** A line under the title, for example why this lead is no longer called. */
+  note?: string;
+}) {
   const me = useMe();
-  const canCall = hasPermission(me.data, 'telephony.call');
+  const canCall = clickToCall && hasPermission(me.data, 'telephony.call');
   const canHear = hasPermission(me.data, 'call_recording.read');
   const qc = useQueryClient();
   const logKey = ['telephony', 'calls', subjectType, subjectId];
@@ -111,7 +128,9 @@ export function CallPanel({ subjectType, subjectId }: { subjectType: CallSubject
       title="Calls"
       dataTestId="telephony.panel"
       actions={
-        canCall ? (
+        !clickToCall ? (
+          action
+        ) : canCall ? (
           <Button
             variant="contained"
             size="small"
@@ -125,6 +144,11 @@ export function CallPanel({ subjectType, subjectId }: { subjectType: CallSubject
       }
     >
       <Stack spacing={1.5}>
+        {note && (
+          <Typography variant="body2" color="text.secondary" data-testid="telephony.note">
+            {note}
+          </Typography>
+        )}
         {canCall && mine.data?.configured && (
           <Typography variant="body2" color="text.secondary" data-testid="telephony.my-number">
             Your phone {mine.data.numberMasked} rings first, then the customer is connected.

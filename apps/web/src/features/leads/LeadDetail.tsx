@@ -49,6 +49,7 @@ import { isStaleRecordText, plainErrorMessage } from '../../api/client';
 import {
   canLogActivityOnLead,
   convertsInsteadOfCall,
+  isCallableLeadState,
   isEligibleLeadAssignee,
   leadActions,
   offerHandover,
@@ -59,6 +60,7 @@ import { LeadFollowUps } from './LeadFollowUps';
 import { LeadEditDialog } from './LeadEditDialog';
 import { groupedLabel, istDateTime, pickableReasons, reasonText } from './enquiry';
 import { useReasonMasters } from './useReasonMasters';
+import { ShowNumberButton } from './ShowNumberButton';
 import { TelecallerActions } from './TelecallerActions';
 import { CallPanel } from '../telephony/CallPanel'; // P4-14
 import { useToast } from '../../shell/toast';
@@ -1132,9 +1134,23 @@ export function LeadDetail() {
           </Grid>
         )}
 
-        {/* P4-14: Call button with live status, and the call log with recordings */}
+        {/* P4-14: the call log with recordings. No calling system is connected, so the panel offers Show number (the lead's number, to
+            dial from the agent's own phone) for a lead that is still called, and says so for one that is not. */}
         <Grid item xs={12}>
-          <CallPanel subjectType="LEAD" subjectId={lead.id} />
+          <CallPanel
+            subjectType="LEAD"
+            subjectId={lead.id}
+            action={
+              isCallableLeadState(lead.state) && hasPermission(me.data, 'lead.update') ? (
+                <ShowNumberButton lead={lead} />
+              ) : undefined
+            }
+            note={
+              isCallableLeadState(lead.state)
+                ? undefined
+                : `This lead is ${lead.state.toLowerCase().replace(/_/g, ' ')}, so it is not called from here.`
+            }
+          />
         </Grid>
 
         {/* Activity and follow-up tasks (QA Modules 06, 07) */}

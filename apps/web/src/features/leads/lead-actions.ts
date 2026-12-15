@@ -182,3 +182,12 @@ export function leadActions(state: string, can: (code: string) => boolean): Lead
     reroute: OPEN.includes(state) && can('lead.assign'),
   };
 }
+
+/** The states in which a lead is still worked by phone; the server (telecalling.ts OPEN_STATES) refuses to show the number or call outside them. */
+export const CALLABLE_LEAD_STATES: readonly string[] = [
+  'NEW',
+  'CONTACT_ATTEMPTED',
+  'IN_PROGRESS',
+  'QUALIFIED',
+];
+export const isCallableLeadState = (state: string): boolean => CALLABLE_LEAD_STATES.includes(state);
