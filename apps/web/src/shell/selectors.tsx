@@ -39,15 +39,12 @@ function useLookupItems<T>(
   return useQuery({
     queryKey: [path, query],
     queryFn: async () => {
-      try {
-        const res = await apiFetch<any>(path, { query: { limit: 100, ...query } });
-        if (Array.isArray(res)) return res as T[];
-        if (Array.isArray(res?.items)) return res.items as T[];
-        if (Array.isArray(res?.data)) return res.data as T[];
-        return [] as T[];
-      } catch {
-        return [] as T[];
-      }
+      // A failed load is left as an error, not an empty list: an empty list reads as "there is nobody" and would stay cached.
+      const res = await apiFetch<any>(path, { query: { limit: 100, ...query } });
+      if (Array.isArray(res)) return res as T[];
+      if (Array.isArray(res?.items)) return res.items as T[];
+      if (Array.isArray(res?.data)) return res.data as T[];
+      return [] as T[];
     },
     enabled,
     retry: false,
@@ -139,6 +136,15 @@ export function isInternalStaff(user: Pick<UserItem, 'userType'>): boolean {
   return user.userType === 'STAFF';
 }
 
+export const USER_LOAD_ERROR = 'The names could not be loaded. Open the list again to retry.';
+
+/** What the user picker says under an empty list and under the field: a failed load is not "No options". */
+export function userListText(isError: boolean, helperText?: string) {
+  return isError
+    ? { noOptions: USER_LOAD_ERROR, helper: USER_LOAD_ERROR }
+    : { noOptions: 'No options', helper: helperText };
+}
+
 export function UserSelect({
   value,
   onChange,
@@ -159,10 +165,13 @@ export function UserSelect({
   staffOnly?: boolean;
   /** Offer only users who hold this role. */ roleCode?: string;
 }) {
-  const { data: loaded = [], isLoading } = useLookupItems<UserItem>('/v1/users', {
-    status: 'ACTIVE',
-    roleCode,
-  });
+  const {
+    data: loaded = [],
+    isLoading,
+    isError,
+    refetch,
+  } = useLookupItems<UserItem>('/v1/users', { status: 'ACTIVE', roleCode });
+  const text = userListText(isError, helperText);
   // A relationship owner must be internal staff: a partner portal login is offered only where staffOnly is off.
   const users = staffOnly ? loaded.filter(isInternalStaff) : loaded;
 
@@ -179,6 +188,10 @@ export function UserSelect({
       fullWidth={fullWidth}
       disabled={disabled}
       loading={isLoading}
+      noOptionsText={text.noOptions}
+      onOpen={() => {
+        if (isError) void refetch();
+      }}
       options={users}
       value={selectedOption}
       filterOptions={filter}
@@ -211,8 +224,8 @@ export function UserSelect({
           label={label}
           placeholder={placeholder}
           required={required}
-          error={error}
-          helperText={helperText}
+          error={error || isError}
+          helperText={text.helper}
           data-testid={testId}
           InputProps={{
             ...params.InputProps,
