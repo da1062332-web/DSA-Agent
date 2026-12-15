@@ -332,6 +332,22 @@ export function ConnectorPortalPage() {
       header: 'Submitted',
       render: (ref) => new Date(ref.submittedAt).toLocaleDateString('en-IN'),
     },
+    {
+      // A referral opens only from its View button, as on the CRM's own lists (no row click).
+      id: 'actions',
+      header: 'Actions',
+      align: 'right',
+      render: (ref) => (
+        <Button
+          size="small"
+          variant="outlined"
+          onClick={() => setDetailLeadId(ref.id)}
+          data-testid={`cpt.referral.view.${ref.id}`}
+        >
+          View
+        </Button>
+      ),
+    },
   ];
 
   const statementColumns: ColumnDef<PortalStatementLine>[] = [
@@ -524,7 +540,6 @@ export function ConnectorPortalPage() {
         {shownTab === 0 && (
           <DataTable<PortalReferral>
             dataTestId="cpt.table.referrals"
-            onRowClick={(ref) => setDetailLeadId(ref.id)}
             data={referrals}
             columns={referralColumns}
             keyExtractor={(ref) => ref.id}
