@@ -102,6 +102,12 @@ const STATUS_COLORS: Record<
   UNDER_REVIEW: 'info',
 };
 
+/** An individual agent has no separate entity name or contact person: the one name entered is saved as both. */
+export function connectorNames(input: Partial<CreateConnectorInput>) {
+  const { connectorType, legalName, contactPerson } = input;
+  return { legalName, contactPerson: connectorType === 'INDIVIDUAL' ? legalName : contactPerson };
+}
+
 export function ConnectorPage() {
   const queryClient = useQueryClient();
   const me = useMe();
@@ -1146,7 +1152,8 @@ export function ConnectorPage() {
               </Stack>
 
               <Alert severity="info" sx={{ mb: 2 }}>
-                The first person to refer a customer keeps the credit, unless a referral change request is approved.
+                The first person to refer a customer keeps the credit, unless a referral change request is
+                approved.
               </Alert>
             </CardContent>
           </Card>
@@ -1887,18 +1894,24 @@ export function ConnectorPage() {
             </FormControl>
             <TextField
               size="small"
-              label="Legal Entity Name"
+              label={
+                newConnector.connectorType === 'INDIVIDUAL' ? 'Full name (as on PAN)' : 'Legal Entity Name'
+              }
               required
               value={newConnector.legalName}
               onChange={(e) => setNewConnector({ ...newConnector, legalName: e.target.value })}
+              inputProps={{ 'data-testid': 'connectors.create.legal-name' }}
             />
-            <TextField
-              size="small"
-              label="Contact Person"
-              required
-              value={newConnector.contactPerson}
-              onChange={(e) => setNewConnector({ ...newConnector, contactPerson: e.target.value })}
-            />
+            {newConnector.connectorType !== 'INDIVIDUAL' && (
+              <TextField
+                size="small"
+                label="Contact Person"
+                required
+                value={newConnector.contactPerson}
+                onChange={(e) => setNewConnector({ ...newConnector, contactPerson: e.target.value })}
+                inputProps={{ 'data-testid': 'connectors.create.contact-person' }}
+              />
+            )}
             <Grid container spacing={2}>
               <Grid item xs={6}>
                 <TextField
@@ -2005,6 +2018,7 @@ export function ConnectorPage() {
               // The relationship manager is chosen, never defaulted to whoever opens the form: the server requires an active staff owner.
               createConnectorMutation.mutate({
                 ...newConnector,
+                ...connectorNames(newConnector),
                 ...sharePayload(newShare),
                 primaryBranchId: newConnector.primaryBranchId || me.data?.primaryBranchId,
               } as CreateConnectorInput);

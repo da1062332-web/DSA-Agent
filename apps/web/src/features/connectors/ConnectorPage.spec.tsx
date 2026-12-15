@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderToString } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { ConnectorPage } from './ConnectorPage';
+import { connectorNames, ConnectorPage } from './ConnectorPage';
 import * as useMeModule from '../../api/useMe';
 
 vi.mock('../../api/useMe', async () => {
@@ -92,5 +92,23 @@ describe('Module 27 — ConnectorPage Component Rendering & Action Guarding', ()
     expect(html).toContain('>Directory<');
     expect(html).not.toContain('Referral requests');
     expect(html).not.toContain('Disputes &amp; Duplicate Referrals');
+  });
+});
+
+describe('TEST-CON-WEB-NAME connector name fields', () => {
+  it('TEST-CON-WEB-NAME-01 an individual agent’s one name is saved as legal name and contact person; a firm keeps both', () => {
+    expect(
+      connectorNames({ connectorType: 'INDIVIDUAL', legalName: 'Synthetic Agent', contactPerson: '' }),
+    ).toEqual({
+      legalName: 'Synthetic Agent',
+      contactPerson: 'Synthetic Agent',
+    });
+    expect(
+      connectorNames({
+        connectorType: 'PVT_LTD',
+        legalName: 'Synthetic Loans',
+        contactPerson: 'Synthetic Person',
+      }),
+    ).toEqual({ legalName: 'Synthetic Loans', contactPerson: 'Synthetic Person' });
   });
 });
