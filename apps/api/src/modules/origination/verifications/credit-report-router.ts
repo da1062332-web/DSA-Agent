@@ -62,6 +62,11 @@ export function createCreditReportRouter(deps: ApiDeps, serviceOverride?: Credit
       const query = LatestCreditReportQuerySchema.parse(req.query);
 
       const report = await service.latest(ctx, customerId, query);
+      // None pulled yet (for this bureau) is 204, not 404; an unknown or out-of-scope customer is still 404 in the service.
+      if (!report) {
+        res.status(204).end();
+        return;
+      }
 
       res.setHeader('ETag', `"${report.lockVersion}"`);
       res.status(200).json(report);

@@ -241,12 +241,12 @@ describe('P1-04 lender matching against PostgreSQL', () => {
     expect(prefill.body.inputs.bureauScore).toBe(742);
   });
 
-  it('TEST-LMR-INT-006 before the first run, latest is 404 NO_MATCH_RUN; without figures, the prefill leaves them empty', async () => {
+  it('TEST-LMR-INT-006 before the first run, latest is 204 with no body; without figures, the prefill leaves them empty', async () => {
     const latest = await request(env.appAs(env.A, RUN)).get(
       `/v1/applications/${bareAppId}/lender-matches/latest`,
     );
-    expect(latest.status).toBe(404);
-    expect(latest.body.error.details[0].issue).toBe('NO_MATCH_RUN');
+    expect(latest.status).toBe(204);
+    expect(latest.text).toBe('');
     const prefill = await request(env.appAs(env.A, RUN)).get(
       `/v1/applications/${bareAppId}/lender-matches/inputs`,
     );

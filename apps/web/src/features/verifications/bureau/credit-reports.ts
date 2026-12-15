@@ -102,13 +102,18 @@ export function pullCreditReport(
   return apiFetch<CreditReport>(base(customerId), { method: 'POST', body, idempotencyKey });
 }
 
-/** The newest report of a bureau, or null when none has been pulled (the API answers 404). Any other error is thrown. */
+/**
+ * The newest report of a bureau, or null when none has been pulled. The API answers 204 with no body, which the shared client returns as
+ * undefined (a query must never return that); a 404 from an API not yet updated is read the same way. Any other error is thrown.
+ */
 export async function fetchLatestCreditReport(
   customerId: string,
   bureau: CreditBureau,
 ): Promise<CreditReport | null> {
   try {
-    return await apiFetch<CreditReport>(`${base(customerId)}/latest`, { query: { bureau } });
+    return (
+      (await apiFetch<CreditReport | undefined>(`${base(customerId)}/latest`, { query: { bureau } })) ?? null
+    );
   } catch (err) {
     if (err instanceof ApiError && err.httpStatus === 404) return null;
     throw err;

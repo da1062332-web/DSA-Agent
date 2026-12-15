@@ -229,3 +229,20 @@ export async function removeCustomerAddress(id: string, address: CustomerAddress
     ifMatch: `"${address.lockVersion}"`,
   });
 }
+
+export interface CustomerPhone {
+  customerId: string;
+  /** E.164, e.g. +919876530104. Shown only on screen for the call; never cached. */
+  mobile: string;
+  telUri: string;
+  revealedAt: string;
+}
+
+/** The full primary mobile of an active customer, for the person about to dial it (customer.update; audited; no-store). */
+export async function revealCustomerPhone(id: string): Promise<CustomerPhone> {
+  const { data } = await request<CustomerPhone>(`/v1/customers/${encodeURIComponent(id)}/phone-reveal`, {
+    method: 'POST',
+    body: JSON.stringify({}),
+  });
+  return data;
+}

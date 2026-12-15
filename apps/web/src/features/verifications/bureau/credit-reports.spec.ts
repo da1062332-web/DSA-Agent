@@ -154,6 +154,10 @@ describe('P1-05 bureau pull: the calls', () => {
       query: { bureau: 'CIBIL' },
     });
 
+    // 204 has no body, which the client returns as undefined.
+    apiFetch.mockResolvedValueOnce(undefined);
+    expect(await fetchLatestCreditReport('cust_1', 'CIBIL')).toBeNull();
+    // A 404 from an API not yet updated reads the same way.
     apiFetch.mockRejectedValueOnce(new ApiError('NOT_FOUND', 404, 'none'));
     expect(await fetchLatestCreditReport('cust_1', 'CIBIL')).toBeNull();
 

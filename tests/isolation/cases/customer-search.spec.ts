@@ -42,3 +42,18 @@ describe('TEST-SEC-001 customer search: tenants never cross', () => {
     }
   });
 });
+
+describe('TEST-SEC-001 customer phone reveal: tenants never cross', () => {
+  it('CUST-POST-CUSTOMERS-BY-ID-PHONE-REVEAL: tenant B cannot see the number of a tenant A customer (404, nothing audited)', async () => {
+    const res = await request(env.appAs(env.B, [...ALL_ADMIN, ...CODES, 'customer.update']))
+      .post(`/v1/customers/${aId}/phone-reveal`)
+      .send({});
+    expect(res.status).toBe(404);
+    expect(JSON.stringify(res.body)).not.toContain('9876500077');
+    const audit = await env.admin.query(
+      `select count(*)::int as n from app.audit_event where entity_id = $1 and action = 'customer.phone_revealed'`,
+      [aId],
+    );
+    expect(audit.rows[0].n).toBe(0);
+  });
+});

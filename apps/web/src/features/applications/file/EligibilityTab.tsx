@@ -7,7 +7,7 @@
 // already cover what a DSA needs on this step. It stays available on the Eligibility page (/eligibility).
 // The figures come from GET /v1/applications/{id}/lender-matches/inputs, which the lender matching also uses, so the working and the
 // lender answers never disagree.
-import type { LenderMatchPrefill, LenderMatchRun } from '@dsa/contracts';
+import type { LenderMatchPrefill } from '@dsa/contracts';
 import {
   Alert,
   Box,
@@ -21,7 +21,8 @@ import {
   Typography,
 } from '@mui/material';
 import { useQuery } from '@tanstack/react-query';
-import { ApiError, apiFetch } from '../../../api/client';
+import { apiFetch } from '../../../api/client';
+import { fetchLatestLenderMatch } from '../latest-match';
 import { hasPermission, useMe } from '../../../api/useMe';
 import { CustomerName } from '../../../shell/display';
 import type { Application } from '../ApplicationsPage';
@@ -59,11 +60,7 @@ function IncomeWorking({ app }: { app: Application }) {
   // TC-WF3-016: an age typed into the lender match is kept on that run. The card shows it, so it does not read as missing.
   const latestRun = useQuery({
     queryKey: [base, 'latest'],
-    queryFn: () =>
-      apiFetch<LenderMatchRun>(`${base}/latest`).catch((e: unknown) => {
-        if (e instanceof ApiError && e.httpStatus === 404) return null;
-        throw e;
-      }),
+    queryFn: () => fetchLatestLenderMatch(base),
     enabled: canMatch,
   });
   const prefill = useQuery({

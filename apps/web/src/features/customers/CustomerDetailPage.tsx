@@ -28,6 +28,7 @@ import {
 import { getCustomer, updateCustomer, ApiError } from './api';
 import { plainErrorMessage } from '../../api/client';
 import { CustomerProfileTabs } from './CustomerProfileTabs';
+import { ShowNumberButton } from './ShowNumberButton';
 import { BureauCard } from '../verifications/bureau/BureauCard';
 import { WhatsAppThread } from '../messaging/WhatsAppThread';
 import { Can } from '../../shell/Can';
@@ -311,6 +312,12 @@ export function CustomerDetailPage() {
                 <Typography variant="body1" fontWeight={500}>
                   {displayMobile(customer.primaryMobileMasked) || <NotSet />}
                 </Typography>
+                {/* No calling system is connected: the number is shown for the call, audited, and forgotten on close. */}
+                {customer.primaryMobileMasked &&
+                  customer.status === 'ACTIVE' &&
+                  hasPermission(me.data, 'customer.update') && (
+                    <ShowNumberButton customerId={customer.id} name={customer.fullName} />
+                  )}
               </Box>
               <Box>
                 <Typography variant="caption" color="text.secondary">

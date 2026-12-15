@@ -67,10 +67,12 @@ export function registerPaths(registry: OpenAPIRegistry): void {
     method: 'get',
     path: '/v1/customers/:id/credit-reports/latest',
     operationId: 'API-CRP-002',
-    summary: 'GET /v1/customers/{id}/credit-reports/latest',
+    summary:
+      'GET /v1/customers/{id}/credit-reports/latest: the newest report; 204 (no body) when none has been pulled yet',
     tag,
     query: LatestCreditReportQuerySchema,
     response: CreditReportSchema,
+    emptyDescription: 'The customer is in the caller scope and no report has been pulled yet (no body)',
   });
   registerOperation(registry, {
     method: 'get',

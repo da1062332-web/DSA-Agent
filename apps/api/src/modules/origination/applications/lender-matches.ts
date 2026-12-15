@@ -319,7 +319,10 @@ export async function loadRun(tx: Tx, port: LenderPolicyPort, run: Row): Promise
 /** The port, or 503: matching never guesses which policies apply. */
 function policyPort(deps: ApiDeps): LenderPolicyPort {
   if (!deps.lenderPolicyPort) {
-    throw AppError.of('DEPENDENCY_UNAVAILABLE', 'Banking partner policies are not available, so matching cannot run.');
+    throw AppError.of(
+      'DEPENDENCY_UNAVAILABLE',
+      'Banking partner policies are not available, so matching cannot run.',
+    );
   }
   return deps.lenderPolicyPort;
 }
@@ -413,13 +416,12 @@ export function registerLenderMatchRoutes(router: Router, deps: ApiDeps): void {
       const r = await sql<Row>`
         select * from lender_match_run where application_id = ${String(app.id)}
          order by evaluated_at desc, id desc limit 1`.execute(tx);
-      if (!r.rows[0]) {
-        throw AppError.of('NOT_FOUND', 'No banking partner match has been run for this application yet.', [
-          { field: 'id', issue: 'NO_MATCH_RUN' },
-        ]);
-      }
+      // An application the caller may see that has had no run yet is 204, not 404: nothing is missing, there is just nothing to show.
+      // An unknown, other-tenant or out-of-scope application is still 404 above, so the answer does not reveal who owns an id.
+      if (!r.rows[0]) return null;
       return loadRun(tx, port, r.rows[0]);
     });
+    if (!body) return res.status(204).end();
     res.status(200).json(body);
   });
 

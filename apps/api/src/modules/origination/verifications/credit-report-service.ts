@@ -277,12 +277,15 @@ export class CreditReportService {
     });
   }
 
-  /** GET /v1/customers/{id}/credit-reports/latest: the newest report, of one bureau when `bureau` is given. 404 when there is none. */
+  /**
+   * GET /v1/customers/{id}/credit-reports/latest: the newest report, of one bureau when `bureau` is given. Null when none has been pulled
+   * (the route answers 204: nothing is missing, there is just nothing to show). An unknown, other-tenant or out-of-scope customer is 404.
+   */
   async latest(
     ctx: RequestContext,
     customerId: string,
     query: LatestCreditReportQuery,
-  ): Promise<CreditReport> {
+  ): Promise<CreditReport | null> {
     this.deps.authz.requirePermission(ctx, 'credit_report.read');
     return this.deps.txRunner.withTenantTx(ctx, async (tx) => {
       await this.requireCustomer(tx, ctx, customerId, 'credit_report.read');
@@ -293,8 +296,7 @@ export class CreditReportService {
          ORDER BY pulled_at DESC, id DESC
          LIMIT 1`.execute(tx);
       const row = found.rows[0];
-      if (!row) throw AppError.of('NOT_FOUND', 'No credit report has been pulled for this customer.');
-      return toReport(row);
+      return row ? toReport(row) : null;
     });
   }
 

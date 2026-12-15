@@ -234,4 +234,68 @@ describe('TEST-UI-CUST-P102 customer profile tabs', () => {
     expect(html).toContain('customer.profile.save');
     expect(html).not.toContain('customer.profile.readonly-reason');
   });
+
+  const profileOf = (employmentType: string | null, over: object = {}) => ({
+    profile: {
+      customerId: ID,
+      constitution: null,
+      employmentType,
+      employerName: null,
+      businessName: null,
+      vintageMonths: null,
+      gstin: null,
+      udyamNumber: null,
+      monthlyIncome: null,
+      monthlyObligations: null,
+      lockVersion: 0,
+      updatedAt: null,
+      ...over,
+    },
+    etag: '"0"',
+  });
+  const renderProfile = (employmentType: string | null) => {
+    grant(['customer.read', 'customer.update']);
+    return render(<ProfileTab customerId={ID} readOnly={false} />, (c) =>
+      c.setQueryData(['customer-profile', ID], profileOf(employmentType)),
+    );
+  };
+
+  it('TEST-UI-CUST-EMP-01 a salaried customer is asked for the company and months in the job, and not for business name, GSTIN or Udyam', () => {
+    const html = renderProfile('SALARIED');
+    expect(html).toContain('customer.profile.employerName');
+    expect(html).toContain('Company name (employer)');
+    expect(html).toContain('Months with this employer');
+    expect(html).toContain('Monthly salary, take-home');
+    expect(html).not.toContain('customer.profile.businessName');
+    expect(html).not.toContain('customer.profile.gstin');
+    expect(html).not.toContain('customer.profile.udyamNumber');
+    expect(html).toContain('customer.profile.monthlyObligations');
+    expect(html).not.toContain('customer.profile.employment-hint');
+  });
+
+  it('TEST-UI-CUST-EMP-02 a self-employed business owner is asked for business name, GSTIN and Udyam, and not for an employer', () => {
+    const html = renderProfile('SELF_EMPLOYED_BUSINESS');
+    for (const id of ['businessName', 'vintageMonths', 'gstin', 'udyamNumber'])
+      expect(html, id).toContain(`customer.profile.${id}`);
+    expect(html).not.toContain('customer.profile.employerName');
+    expect(html).toContain('Months in this business');
+  });
+
+  it('TEST-UI-CUST-EMP-03 retired and student customers are asked for income and EMIs only', () => {
+    for (const type of ['RETIRED', 'STUDENT']) {
+      const html = renderProfile(type);
+      for (const id of ['employerName', 'businessName', 'vintageMonths', 'gstin', 'udyamNumber'])
+        expect(html, `${type} ${id}`).not.toContain(`customer.profile.${id}`);
+      expect(html).toContain('customer.profile.monthlyIncome');
+      expect(html).toContain('customer.profile.monthlyObligations');
+    }
+  });
+
+  it('TEST-UI-CUST-EMP-04 with no employment type chosen the form says to choose one instead of showing every job and business field', () => {
+    const html = renderProfile(null);
+    expect(html).toContain('customer.profile.employment-hint');
+    expect(html).not.toContain('customer.profile.employerName');
+    expect(html).not.toContain('customer.profile.gstin');
+    expect(html).toContain('customer.profile.employmentType');
+  });
 });

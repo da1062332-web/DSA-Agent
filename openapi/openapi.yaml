@@ -32975,7 +32975,7 @@ paths:
   /v1/applications/{id}/lender-matches/latest:
     get:
       operationId: API-APP-LMR-003
-      summary: The most recent lender match run with its ranked results; 404 NO_MATCH_RUN before the first run (lender_match.run)
+      summary: The most recent lender match run with its ranked results; 204 (no body) before the first run (lender_match.run)
       tags:
         - MOD-APP Loan Applications
       parameters:
@@ -33304,6 +33304,8 @@ paths:
                   - eligibleCount
                   - results
                   - createdBy
+        "204":
+          description: The application is in the caller scope and has had no match run yet (no body)
         "401":
           description: Not authenticated
           content:
@@ -62724,6 +62726,236 @@ paths:
                   - field
                   - value
                   - revealedAt
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "403":
+          description: Missing permission
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "404":
+          description: Not found, or outside the caller tenant or scope
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "409":
+          description: Conflict (version, state or idempotency)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+        "422":
+          description: Validation failed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      httpStatus:
+                        type: integer
+                      correlationId:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                            issue:
+                              type: string
+                            meta:
+                              type: object
+                              additionalProperties: {}
+                          required:
+                            - issue
+                      retryable:
+                        type: boolean
+                    required:
+                      - code
+                      - message
+                      - httpStatus
+                      - correlationId
+                      - retryable
+                required:
+                  - error
+  /v1/customers/{id}/phone-reveal:
+    post:
+      operationId: CUST-POST-CUSTOMERS-BY-ID-PHONE-REVEAL
+      summary: Show the full primary mobile number of an active customer to the person about to call it; audited, no-store (customer.update, contact consent, contact hours)
+      tags:
+        - MOD-CUST Customers
+      parameters:
+        - schema:
+            type: string
+          required: true
+          name: id
+          in: path
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
         "401":
           description: Not authenticated
           content:
@@ -119345,7 +119577,7 @@ paths:
   /v1/customers/{id}/credit-reports/latest:
     get:
       operationId: API-CRP-002
-      summary: GET /v1/customers/{id}/credit-reports/latest
+      summary: "GET /v1/customers/{id}/credit-reports/latest: the newest report; 204 (no body) when none has been pulled yet"
       tags:
         - MOD-VER Verification
       parameters:
@@ -119483,6 +119715,8 @@ paths:
                   - pulledAt
                   - lockVersion
                   - createdAt
+        "204":
+          description: The customer is in the caller scope and no report has been pulled yet (no body)
         "401":
           description: Not authenticated
           content:

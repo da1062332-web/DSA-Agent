@@ -2,9 +2,9 @@
 // "Complete application" (a draft) or "Continue application", which opens the step-by-step form on the current step. Below, the
 // borrowers, the loan, the security, the documents and the eligibility on one screen; each "open" link jumps to its step. Read-only:
 // changes happen in the steps.
-import type { CollateralView, CustomerProfileView, LenderMatchRun } from '@dsa/contracts';
+import type { CollateralView, CustomerProfileView } from '@dsa/contracts';
 import { useQuery } from '@tanstack/react-query';
-import { ApiError, apiFetch } from '../../../api/client';
+import { fetchLatestLenderMatch } from '../latest-match';
 import { hasPermission, useMe } from '../../../api/useMe';
 import { Box, LinearProgress, Link, Stack, Typography } from '@mui/material';
 import { CustomerName } from '../../../shell/display';
@@ -152,11 +152,7 @@ export function OverviewPanel({
   const matchBase = `/v1/applications/${app.id}/lender-matches`;
   const match = useQuery({
     queryKey: [matchBase, 'latest'],
-    queryFn: () =>
-      apiFetch<LenderMatchRun>(`${matchBase}/latest`).catch((e: unknown) => {
-        if (e instanceof ApiError && e.httpStatus === 404) return null;
-        throw e;
-      }),
+    queryFn: () => fetchLatestLenderMatch(matchBase),
     enabled: canMatch,
   });
   const eligibleLenders = (match.data?.results ?? []).filter((r) => r.outcome === 'ELIGIBLE');

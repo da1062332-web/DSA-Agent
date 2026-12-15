@@ -53,6 +53,7 @@ import {
   saveCustomerProfile,
   updateCustomerAddress,
 } from './api';
+import { incomeLabelFor, profilePlanFor, type ProfileFieldKey } from './profile-fields';
 
 const label = (code: string) => code.charAt(0) + code.slice(1).toLowerCase().replace(/_/g, ' ');
 const errorText = (err: unknown) =>
@@ -119,9 +120,7 @@ export function CustomerProfileTabs({
           label={
             <Stack direction="row" spacing={0.75} alignItems="center">
               <span>Bank Account</span>
-              {bankMissing && (
-                <Chip size="small" label="Required" color="warning" variant="outlined" />
-              )}
+              {bankMissing && <Chip size="small" label="Required" color="warning" variant="outlined" />}
             </Stack>
           }
           data-testid="customer.tab.bank-account"
@@ -129,11 +128,7 @@ export function CustomerProfileTabs({
       </Tabs>
       <CardContent>
         {tab === 0 && (
-          <ProfileTab
-            customerId={customerId}
-            readOnly={readOnly}
-            onOpenBankAccount={() => setTab(3)}
-          />
+          <ProfileTab customerId={customerId} readOnly={readOnly} onOpenBankAccount={() => setTab(3)} />
         )}
         {tab === 1 && <IdentityTab customerId={customerId} readOnly={readOnly} />}
         {tab === 2 && <AddressesTab customerId={customerId} readOnly={readOnly} />}
@@ -201,16 +196,24 @@ export function ProfileTab({
 
   const set = (k: string) => (e: { target: { value: string } }) =>
     setForm((f) => ({ ...f, [k]: e.target.value }));
+  // Until the form is filled from the saved profile (one render after it loads), the saved type decides, so the right fields never flash.
+  const employmentType = form.employmentType ?? q.data?.profile.employmentType;
+  const plan = profilePlanFor(employmentType);
   const onSave = () => {
     const text = (k: string) => (form[k]?.trim() ? form[k]!.trim() : null);
+    // Only the fields this employment type asks for are sent. One that is not shown is left out, so the API keeps what is stored and
+    // changing the type never wipes (or revalidates) a business name, GSTIN or employer the person is no longer asked about.
+    const asked = (k: ProfileFieldKey) => plan.fields.includes(k);
     const payload = {
       constitution: text('constitution'),
       employmentType: text('employmentType'),
-      employerName: text('employerName'),
-      businessName: text('businessName'),
-      vintageMonths: form.vintageMonths?.trim() ? Number(form.vintageMonths) : null,
-      gstin: text('gstin'),
-      udyamNumber: text('udyamNumber'),
+      ...(asked('employerName') ? { employerName: text('employerName') } : {}),
+      ...(asked('businessName') ? { businessName: text('businessName') } : {}),
+      ...(asked('vintageMonths')
+        ? { vintageMonths: form.vintageMonths?.trim() ? Number(form.vintageMonths) : null }
+        : {}),
+      ...(asked('gstin') ? { gstin: text('gstin') } : {}),
+      ...(asked('udyamNumber') ? { udyamNumber: text('udyamNumber') } : {}),
       monthlyIncome: toMoney(form.monthlyIncome ?? ''),
       monthlyObligations: toMoney(form.monthlyObligations ?? ''),
     };
@@ -287,23 +290,48 @@ export function ProfileTab({
         <Grid item xs={12} md={6}>
           {select('employmentType', 'Employment type', EMPLOYMENT_TYPES)}
         </Grid>
+        {/* The questions follow the employment type (profile-fields.ts): a salaried customer is asked about the company, a business
+            owner about the business, GSTIN and Udyam. */}
+        {plan.fields.includes('employerName') && (
+          <Grid item xs={12} md={6}>
+            {field('employerName', plan.labels.employerName ?? 'Employer name', {
+              placeholder: 'e.g. Acme Technologies Pvt Ltd',
+            })}
+          </Grid>
+        )}
+        {plan.fields.includes('businessName') && (
+          <Grid item xs={12} md={6}>
+            {field('businessName', plan.labels.businessName ?? 'Business name')}
+          </Grid>
+        )}
+        {plan.fields.includes('vintageMonths') && (
+          <Grid item xs={12} md={plan.fields.length > 3 ? 4 : 6}>
+            {field('vintageMonths', plan.labels.vintageMonths ?? 'Months in job or business', {
+              type: 'number',
+            })}
+          </Grid>
+        )}
+        {plan.fields.includes('gstin') && (
+          <Grid item xs={12} md={plan.fields.length > 3 ? 4 : 6}>
+            {field('gstin', plan.labels.gstin ?? 'GSTIN', { placeholder: '27ABCDE1234F1Z5' })}
+          </Grid>
+        )}
+        {plan.fields.includes('udyamNumber') && (
+          <Grid item xs={12} md={4}>
+            {field('udyamNumber', plan.labels.udyamNumber ?? 'Udyam number', {
+              placeholder: 'UDYAM-MH-01-0001234',
+            })}
+          </Grid>
+        )}
+        {plan.hint && (
+          <Grid item xs={12}>
+            <Typography variant="body2" color="text.secondary" data-testid="customer.profile.employment-hint">
+              {plan.hint}
+            </Typography>
+          </Grid>
+        )}
         <Grid item xs={12} md={6}>
-          {field('employerName', 'Employer name')}
-        </Grid>
-        <Grid item xs={12} md={6}>
-          {field('businessName', 'Business name')}
-        </Grid>
-        <Grid item xs={12} md={4}>
-          {field('vintageMonths', 'Months in job or business', { type: 'number' })}
-        </Grid>
-        <Grid item xs={12} md={4}>
-          {field('gstin', 'GSTIN', { placeholder: '27ABCDE1234F1Z5' })}
-        </Grid>
-        <Grid item xs={12} md={4}>
-          {field('udyamNumber', 'Udyam number', { placeholder: 'UDYAM-MH-01-0001234' })}
-        </Grid>
-        <Grid item xs={12} md={6}>
-          {field('monthlyIncome', 'Monthly income (₹)', { type: 'number' })}
+          {field('monthlyIncome', incomeLabelFor(employmentType), { type: 'number' })}
         </Grid>
         <Grid item xs={12} md={6}>
           {field('monthlyObligations', 'Monthly EMIs and other payments (₹)', { type: 'number' })}
@@ -881,7 +909,11 @@ export function BankAccountTab({ customerId, readOnly }: { customerId: string; r
             data-testid="customer.bank-account.masked"
           />
           <Chip size="small" variant="outlined" label={`${bank.bankName} · ${bank.ifscCode}`} />
-          <Chip size="small" variant="outlined" label={bank.accountType === 'CURRENT' ? 'Current' : 'Savings'} />
+          <Chip
+            size="small"
+            variant="outlined"
+            label={bank.accountType === 'CURRENT' ? 'Current' : 'Savings'}
+          />
         </Stack>
       )}
       {message && <Alert severity={message.ok ? 'success' : 'error'}>{message.text}</Alert>}

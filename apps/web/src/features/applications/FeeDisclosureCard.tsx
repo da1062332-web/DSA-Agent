@@ -19,10 +19,11 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import type { FeeDisclosure, LenderMatchRun } from '@dsa/contracts';
+import type { FeeDisclosure } from '@dsa/contracts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { ApiError, apiFetch, errorText, newIdempotencyKey } from '../../api/client';
+import { apiFetch, errorText, newIdempotencyKey } from '../../api/client';
+import { fetchLatestLenderMatch } from './latest-match';
 import { hasPermission, useMe } from '../../api/useMe';
 import { LenderSelect } from '../../shell/selectors';
 import { UserName } from '../../shell/display';
@@ -54,11 +55,7 @@ export function FeeDisclosureCard({ applicationId }: { applicationId: string }) 
   // The same query key as the lender matches card, so both read one cached run.
   const latest = useQuery({
     queryKey: [matchBase, 'latest'],
-    queryFn: () =>
-      apiFetch<LenderMatchRun>(`${matchBase}/latest`).catch((e: unknown) => {
-        if (e instanceof ApiError && (e.httpStatus === 404 || e.httpStatus === 403)) return null;
-        throw e;
-      }),
+    queryFn: () => fetchLatestLenderMatch(matchBase, [403]),
   });
   const offered = matchedLenders(latest.data);
   const names = new Map((latest.data?.results ?? []).map((r) => [r.lenderId, r.lenderName]));
