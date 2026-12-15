@@ -1951,8 +1951,9 @@ export function ConnectorPage() {
                 setNewConnector({ ...newConnector, relationshipOwnerUserId: id ?? undefined })
               }
               label="Relationship manager (internal staff)"
-              helperText="The internal person who answers for this partner. A partner portal login cannot be chosen."
+              helperText="The relationship manager who answers for this partner."
               staffOnly
+              roleCode="ROLE-RM"
               required
               data-testid="connector-form.owner"
             />

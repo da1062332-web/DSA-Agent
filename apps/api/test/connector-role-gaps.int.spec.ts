@@ -253,6 +253,23 @@ describe('finance executive: reads connectors and approves bank accounts (TEST-C
 });
 
 describe('names on the connector overview (TEST-CRG-NAME)', () => {
+  it('TEST-CRG-NAME-02 roleCode lists only the users who hold that role', async () => {
+    const list = async (query: string) => {
+      const res = await request(relationshipManager()).get(`/v1/users?limit=100${query}`);
+      expect(res.status, JSON.stringify(res.body)).toBe(200);
+      return ((res.body.items ?? res.body.data) as { id: string }[]).map((u) => u.id);
+    };
+    const held = await env.admin.query(
+      `select distinct a.user_id from app.user_role_assignment a join app.role r on r.id = a.role_id
+        where a.tenant_id = $1 and r.code = 'ROLE-RM' and a.effective_range @> now()`,
+      [env.A.tenantId],
+    );
+    const rms = held.rows.map((r) => r.user_id as string);
+    expect((await list('&roleCode=ROLE-RM')).sort()).toEqual(rms.sort());
+    expect((await list('')).length).toBeGreaterThan(rms.length);
+    expect(await list('&roleCode=ROLE-NOBODY')).toEqual([]);
+  });
+
   it('TEST-CRG-NAME-01 the relationship manager, finance and compliance logins resolve the branch and the owner to names, with no e-mail or mobile', async () => {
     for (const app of [relationshipManager(), financeExecutive(), complianceOfficer()]) {
       const users = await request(app).get('/v1/users?limit=100');

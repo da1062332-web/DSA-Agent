@@ -153,9 +153,16 @@ export function UserSelect({
   helperText,
   sx,
   staffOnly = false,
+  roleCode,
   'data-testid': testId,
-}: BaseSelectorProps & { staffOnly?: boolean }) {
-  const { data: loaded = [], isLoading } = useLookupItems<UserItem>('/v1/users', { status: 'ACTIVE' });
+}: BaseSelectorProps & {
+  staffOnly?: boolean;
+  /** Offer only users who hold this role. */ roleCode?: string;
+}) {
+  const { data: loaded = [], isLoading } = useLookupItems<UserItem>('/v1/users', {
+    status: 'ACTIVE',
+    roleCode,
+  });
   // A relationship owner must be internal staff: a partner portal login is offered only where staffOnly is off.
   const users = staffOnly ? loaded.filter(isInternalStaff) : loaded;
 
@@ -581,7 +588,11 @@ export function CustomerSelect({
   'data-testid': testId,
 }: BaseSelectorProps) {
   const canReadCustomers = hasPermission(useMe().data, 'customer.read');
-  const { data: customers = [], isLoading } = useLookupItems<CustomerItem>('/v1/customers', undefined, canReadCustomers);
+  const { data: customers = [], isLoading } = useLookupItems<CustomerItem>(
+    '/v1/customers',
+    undefined,
+    canReadCustomers,
+  );
 
   const filter = createFilterOptions<CustomerItem>({
     stringify: (c) => `${c.fullName ?? ''} ${c.primaryPhoneMasked ?? ''} ${c.emailMasked ?? ''} ${c.id}`,

@@ -1498,6 +1498,7 @@ export function createRouter(deps: ApiDeps): Router {
       const str = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : undefined);
       const statusFilter = str(req.query.status);
       const branchFilter = str(req.query.branchId);
+      const roleFilter = str(req.query.roleCode);
       const search = (str(req.query.search) ?? str(req.query.q))?.toLowerCase();
       const after = decodeCursor(str(req.query.cursor));
       // Deleted accounts: "include" (the default, so names on old records still resolve), "exclude" (the staff directory) or "only".
@@ -1527,6 +1528,14 @@ export function createRouter(deps: ApiDeps): Router {
           WHERE u.tenant_id = ${ctx.principal.tenantId}
             ${statusFilter ? sql`AND u.status = ${statusFilter}` : sql``}
             ${branchFilter ? sql`AND u.primary_branch_id = ${branchFilter}` : sql``}
+            ${
+              roleFilter
+                ? sql`AND EXISTS (SELECT 1 FROM app.user_role_assignment ra
+                                    JOIN app.role rr ON rr.id = ra.role_id AND rr.tenant_id = u.tenant_id
+                                   WHERE ra.user_id = u.id AND ra.tenant_id = u.tenant_id
+                                     AND ra.effective_range @> now() AND rr.code = ${roleFilter})`
+                : sql``
+            }
             ${deletedFilter === 'exclude' ? sql`AND u.email::text NOT LIKE ${deletedPattern}` : sql``}
             ${deletedFilter === 'only' ? sql`AND u.email::text LIKE ${deletedPattern}` : sql``}
             ${

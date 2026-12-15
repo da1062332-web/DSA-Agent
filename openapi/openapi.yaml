@@ -4528,6 +4528,12 @@ paths:
           in: query
         - schema:
             type: string
+            maxLength: 40
+          required: false
+          name: roleCode
+          in: query
+        - schema:
+            type: string
             maxLength: 100
           required: false
           name: q

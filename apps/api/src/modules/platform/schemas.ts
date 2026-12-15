@@ -265,6 +265,8 @@ export const UserList = listResponse(UserSummary);
 export const UserListQuery = CursorQuery.extend({
   status: z.enum(['INVITED', 'ACTIVE', 'SUSPENDED', 'DEACTIVATED']).optional(),
   branchId: z.string().optional(),
+  /** Only users who hold this role now, e.g. ROLE-RM. */
+  roleCode: z.string().max(40).optional(),
   q: z.string().trim().max(100).optional(),
   /** Deleted accounts: include (default), exclude (the staff directory) or only. */
   deleted: z.enum(['include', 'exclude', 'only']).optional(),
