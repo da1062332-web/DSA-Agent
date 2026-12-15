@@ -27,7 +27,7 @@ const grant = (codes: string[]) =>
     },
   } as never);
 
-function render(seedStatus: 'ACTIVE' | 'INACTIVE' = 'ACTIVE') {
+function render(seedStatus: 'ACTIVE' | 'INACTIVE' = 'ACTIVE', over: Record<string, unknown> = {}) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
   client.setQueryData(['customer', ID], {
     customer: {
@@ -37,6 +37,7 @@ function render(seedStatus: 'ACTIVE' | 'INACTIVE' = 'ACTIVE') {
       homeBranchId: null,
       createdAt: '2026-11-27T00:00:00.000Z',
       updatedAt: '2026-11-27T00:00:00.000Z',
+      ...over,
     },
     etag: '"1"',
   } as never);
@@ -77,6 +78,24 @@ describe('TC-WF3-005 customer page: Edit Profile', () => {
     const html = render();
     expect(html).not.toContain('customer.edit-profile');
     expect(html).not.toContain('customer.edit-name-branch');
+  });
+
+  it('TEST-CUST-PHONE-WEB-01 a user with customer.update sees Show number beside the masked mobile, and the page never holds the full number', () => {
+    grant(['customer.read', 'customer.update']);
+    const html = render('ACTIVE', { primaryMobileMasked: '+91 ******3210' });
+    expect(html).toContain('data-testid="customer.show-number"');
+    expect(html).toContain('Show number');
+    expect(html).not.toMatch(/\d{10}/);
+  });
+
+  it('TEST-CUST-PHONE-WEB-02 without customer.update, without a mobile, or for a customer that is not active, there is no Show number', () => {
+    grant(['customer.read']);
+    expect(render('ACTIVE', { primaryMobileMasked: '+91 ******3210' })).not.toContain('customer.show-number');
+    grant(['customer.read', 'customer.update']);
+    expect(render('ACTIVE')).not.toContain('customer.show-number');
+    expect(render('INACTIVE', { primaryMobileMasked: '+91 ******3210' })).not.toContain(
+      'customer.show-number',
+    );
   });
 
   it('removes the Calls / call log panel from Customer Profile and keeps the Bank Account jump link', () => {

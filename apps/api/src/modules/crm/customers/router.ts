@@ -7,6 +7,7 @@ import { Router, type Request, type Response } from 'express';
 import type { ZodError } from 'zod';
 import type { ApiDeps } from '../../types';
 import { registerCustomerExtraRoutes } from './customer-extras';
+import { registerCustomerPhoneRoutes } from './customer-phone';
 import { registerCustomerProfileRoutes } from './customer-profile';
 import { CustomerService } from './customer-service';
 import { SqlCustomerRepository, type CustomerRepository } from './repository';
@@ -79,6 +80,8 @@ export function createRouter(
   registerCustomerExtraRoutes(router, deps, repository);
   // P1-02 profile, encrypted identity, API-CUST-006 reveal and addresses (customer-profile.ts).
   registerCustomerProfileRoutes(router, deps, repository);
+  // Phone reveal for a call (customer-phone.ts).
+  registerCustomerPhoneRoutes(router, deps, repository);
 
   // POST /v1/customers/search — find an existing customer by mobile or name (2026-11-28; the term travels in the body, not the URL).
   router.post('/customers/search', async (req: Request, res: Response) => {

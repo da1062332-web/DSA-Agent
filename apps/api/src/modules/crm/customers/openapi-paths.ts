@@ -41,6 +41,14 @@ export function registerPaths(registry: OpenAPIRegistry): void {
     response: CustomerRevealResponse,
   });
   registerOperation(registry, {
+    method: 'post',
+    path: '/v1/customers/:id/phone-reveal',
+    operationId: 'CUST-POST-CUSTOMERS-BY-ID-PHONE-REVEAL',
+    summary:
+      'Show the full primary mobile number of an active customer to the person about to call it; audited, no-store (customer.update, contact consent, contact hours)',
+    tag,
+  });
+  registerOperation(registry, {
     method: 'get',
     path: '/v1/customers/:id/profile',
     operationId: 'CUST-GET-CUSTOMERS-BY-ID-PROFILE',
@@ -71,8 +79,7 @@ export function registerPaths(registry: OpenAPIRegistry): void {
     method: 'put',
     path: '/v1/customers/:id/bank-account',
     operationId: 'CUST-PUT-CUSTOMERS-BY-ID-BANK-ACCOUNT',
-    summary:
-      'Save customer bank account details with encrypted account number (customer.update)',
+    summary: 'Save customer bank account details with encrypted account number (customer.update)',
     tag,
     body: CustomerBankAccountUpsert,
     response: CustomerBankAccount,
