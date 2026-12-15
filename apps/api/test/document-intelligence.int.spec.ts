@@ -681,7 +681,9 @@ describe('P4-07 scanning a stored file again', () => {
     const file = await upload('PAN_CARD', PNG);
     expect((await extract(file.versionId)).status).toBe(200);
     const first = await versionRow(file.versionId);
-    expect((await itemStatus(file.checklistItem)).status).toBe('SUBMITTED');
+    // A staff upload that scans clean is accepted by rule (2026-12-15).
+    expect((await itemStatus(file.checklistItem)).status).toBe('ACCEPTED');
+    expect((await versionRow(file.versionId)).review_status).toBe('ACCEPTED');
 
     clamd.mode = 'FOUND';
     const infected = await rescan(file.versionId);
@@ -693,6 +695,8 @@ describe('P4-07 scanning a stored file again', () => {
       reject_reason: 'OTHER',
     });
     expect((await versionRow(file.versionId)).object_key).toBe(first.object_key);
+    // The acceptance goes with the file's standing: a file that passes again waits for a person.
+    expect((await versionRow(file.versionId)).review_status).toBe('PENDING');
     expect(
       (await request(staff()).post(`/v1/document-versions/${file.versionId}/download-url`).send({})).status,
     ).toBe(409);

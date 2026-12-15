@@ -26,6 +26,7 @@ import { DocumentTypesPage } from './DocumentTypesPage';
 import {
   documentTypeProblem,
   groupByParty,
+  isAutoAccepted,
   itemActions,
   nextAction,
   progressText,
@@ -189,6 +190,26 @@ describe('checklist row actions (CMP-DOC.03.1, CMP-DOC.05.1, API-APP-009)', () =
     expect(itemActions(received, can('document.view')).download).toBe(false);
     expect(itemActions(item({ status: 'PENDING' }), can('document.download')).download).toBe(false);
   });
+
+  it('TEST-UI-DOC-17 an item the system accepted from a staff upload can take a replacement file; one a person accepted cannot', () => {
+    const all = can('document.upload', 'document.view', 'document.review', 'document.waive');
+    const byRule = item({
+      status: 'ACCEPTED',
+      documentId: 'doc_1',
+      reviewedBy: 'SYSTEM:auto-accept-staff-upload',
+    });
+    expect(isAutoAccepted(byRule)).toBe(true);
+    expect(itemActions(byRule, all)).toEqual({
+      upload: true,
+      view: true,
+      download: false,
+      review: false,
+      waive: false,
+    });
+    const byPerson = item({ status: 'ACCEPTED', documentId: 'doc_1', reviewedBy: 'usr_reviewer' });
+    expect(isAutoAccepted(byPerson)).toBe(false);
+    expect(itemActions(byPerson, all).upload).toBe(false);
+  });
 });
 
 describe('document types (TEST-UI-DOC-15 and 16)', () => {
@@ -251,10 +272,13 @@ describe('ChecklistCard party labels', () => {
         complete: false,
       },
     });
-    qc.setQueryData(['/v1/applications/app_1/parties', 'lookup', {}], [
-      { id: 'pty_co_1', customerId: 'cust_co', role: 'CO_APPLICANT', removedAt: null },
-      { id: 'pty_pri_1', customerId: 'cust_pri', role: 'PRIMARY', removedAt: null },
-    ]);
+    qc.setQueryData(
+      ['/v1/applications/app_1/parties', 'lookup', {}],
+      [
+        { id: 'pty_co_1', customerId: 'cust_co', role: 'CO_APPLICANT', removedAt: null },
+        { id: 'pty_pri_1', customerId: 'cust_pri', role: 'PRIMARY', removedAt: null },
+      ],
+    );
     const html = renderToString(
       <QueryClientProvider client={qc}>
         <MemoryRouter>

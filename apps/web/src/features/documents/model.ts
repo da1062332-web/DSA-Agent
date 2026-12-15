@@ -117,12 +117,22 @@ export interface ItemActions {
 
 const CLOSED: ChecklistStatus[] = ['ACCEPTED', 'WAIVED', 'NOT_APPLICABLE'];
 
+/** The reviewer the API records when it accepts a staff upload by rule (apps/api .../document-auto-accept.ts). */
+export const AUTO_ACCEPT_ACTOR = 'SYSTEM:auto-accept-staff-upload';
+
+/** An item the system accepted from a staff upload: it was not reviewed by a person and may still take a replacement file. */
+export function isAutoAccepted(
+  item: Pick<ChecklistItem, 'status'> & { reviewedBy?: string | null },
+): boolean {
+  return item.status === 'ACCEPTED' && item.reviewedBy === AUTO_ACCEPT_ACTOR;
+}
+
 export function itemActions(
-  item: Pick<ChecklistItem, 'status' | 'documentId'>,
+  item: Pick<ChecklistItem, 'status' | 'documentId'> & { reviewedBy?: string | null },
   can: (code: string) => boolean,
 ): ItemActions {
   return {
-    upload: !CLOSED.includes(item.status) && can('document.upload'),
+    upload: (!CLOSED.includes(item.status) || isAutoAccepted(item)) && can('document.upload'),
     view: !!item.documentId && can('document.view'),
     download: !!item.documentId && can('document.download'),
     review: item.status === 'SUBMITTED' && !!item.documentId && can('document.review'),

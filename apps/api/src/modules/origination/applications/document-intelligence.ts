@@ -75,10 +75,12 @@ export async function rescanVersion(
          where id = ${String(v.checklist_item_id)} and status in ('PENDING', 'REJECTED')`.execute(tx);
     }
   } else if (changed && from === 'CLEAN') {
-    // What was read from a file that is no longer clean goes with it.
-    await sql`update document_version set scan_status = ${to}, extracted = null, extracted_at = null where id = ${String(v.id)}`.execute(
-      tx,
-    );
+    // What was read from a file that is no longer clean goes with it, and so does its acceptance: a file that passes again waits for a
+    // person (a staff upload was accepted by rule, see document-auto-accept.ts; without this it would sit ACCEPTED with its item back at
+    // SUBMITTED, and no reviewer could act on it).
+    await sql`update document_version set scan_status = ${to}, extracted = null, extracted_at = null,
+                     review_status = case when review_status = 'ACCEPTED' then 'PENDING' else review_status end
+               where id = ${String(v.id)}`.execute(tx);
     if (isCurrent) {
       await sql`
         update checklist_item set status = 'REJECTED', reject_reason = 'OTHER', reviewed_by = ${ctx.principal.id}, reviewed_at = ${ctx.now},

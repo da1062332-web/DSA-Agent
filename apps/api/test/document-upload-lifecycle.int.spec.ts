@@ -197,7 +197,8 @@ describe('TEST-LC document upload lifecycle', () => {
     expect(store.files.has(version.object_key)).toBe(true);
 
     const item = await env.admin.query('select status from app.checklist_item where id = $1', [ITEM(3)]);
-    expect(item.rows[0].status).toBe('SUBMITTED');
+    // A staff upload that scans clean is accepted by rule (2026-12-15), so the item is ACCEPTED, not left SUBMITTED for review.
+    expect(item.rows[0].status).toBe('ACCEPTED');
     const link = await request(staff())
       .post(`/v1/document-versions/${done.body.versionId}/view-url`)
       .send({});

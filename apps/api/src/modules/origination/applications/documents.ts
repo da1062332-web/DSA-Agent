@@ -44,6 +44,7 @@ import { advanceForChecklistItem, advanceWhenDocumentsComplete, isComplete } fro
 import { partnerDocumentStatus } from '../../partner-view/partner-progress';
 import { portalMe } from '../../partner-view/portal-standing';
 import { EncryptedDocumentObjectStore } from './document-backends';
+import { AUTO_ACCEPT_ACTOR, acceptedAutomatically, autoAcceptsUpload } from './document-auto-accept';
 import { applicationScope } from './applications';
 import { iso, type Row } from './db';
 import {
@@ -237,7 +238,11 @@ export function assertAcceptsDocuments(app: Row, item: Row): void {
   if (['CANCELLED', 'CLOSED', 'REJECTED', 'WITHDRAWN', 'DISBURSED'].includes(String(app.status))) {
     throw AppError.of('INVALID_STATE', `Documents cannot be added while the application is ${app.status}.`);
   }
-  if (['ACCEPTED', 'WAIVED', 'NOT_APPLICABLE'].includes(String(item.status))) {
+  // An item the system accepted from a staff upload may take another one, so a wrong file can be replaced (document-auto-accept.ts).
+  if (
+    ['ACCEPTED', 'WAIVED', 'NOT_APPLICABLE'].includes(String(item.status)) &&
+    !acceptedAutomatically(item)
+  ) {
     throw AppError.of('INVALID_STATE', `The checklist item is already ${item.status}.`);
   }
 }
@@ -438,24 +443,35 @@ export async function registerVersion(
       tx,
     )
   ).rows[0]!.n;
+  // A version the system accepted from a staff upload is superseded too, when its item takes a replacement (document-auto-accept.ts).
   await sql`
     update document_version set review_status = 'SUPERSEDED'
-     where document_id = ${doc.id} and review_status = 'PENDING'`.execute(tx);
+     where document_id = ${doc.id} and review_status in ('PENDING', 'ACCEPTED')`.execute(tx);
+  const autoAccepted = autoAcceptsUpload(v);
   const versionId = deps.ids.next('dvr');
   await sql`
     insert into document_version (id, tenant_id, document_id, version_no, object_key, file_name, sha256, size_bytes,
-                                  detected_mime, scan_status, uploaded_by, uploaded_via)
+                                  detected_mime, scan_status, review_status, uploaded_by, uploaded_via)
     values (${versionId}, ${ctx.principal.tenantId}, ${String(doc.id)}, ${Number(next)}, ${v.objectKey},
             ${v.fileName}, ${v.sha256}, ${v.sizeBytes}, ${v.mimeType},
-            ${v.scanStatus}, ${ctx.principal.id}, ${v.via})`.execute(tx);
+            ${v.scanStatus}, ${autoAccepted ? 'ACCEPTED' : 'PENDING'}, ${ctx.principal.id}, ${v.via})`.execute(
+    tx,
+  );
   await sql`update document set current_version_id = ${versionId}, updated_by = ${ctx.principal.id} where id = ${doc.id}`.execute(
     tx,
   );
   if (v.scanStatus === 'CLEAN') {
-    await sql`
-      update checklist_item set status = 'SUBMITTED', document_id = ${String(doc.id)}, reviewed_by = null,
-             reviewed_at = null, reject_reason = null, updated_by = ${ctx.principal.id}
-       where id = ${v.checklistItemId}`.execute(tx);
+    if (autoAccepted) {
+      await sql`
+        update checklist_item set status = 'ACCEPTED', document_id = ${String(doc.id)}, reviewed_by = ${AUTO_ACCEPT_ACTOR},
+               reviewed_at = ${ctx.now}, reject_reason = null, updated_by = ${ctx.principal.id}
+         where id = ${v.checklistItemId}`.execute(tx);
+    } else {
+      await sql`
+        update checklist_item set status = 'SUBMITTED', document_id = ${String(doc.id)}, reviewed_by = null,
+               reviewed_at = null, reject_reason = null, updated_by = ${ctx.principal.id}
+         where id = ${v.checklistItemId}`.execute(tx);
+    }
   }
   await deps.audit.record(tx, ctx, {
     action: 'document.uploaded',
@@ -476,6 +492,24 @@ export async function registerVersion(
     versionId,
     scanStatus: v.scanStatus,
   });
+  if (autoAccepted) {
+    // The acceptance is the system's, by rule, so it has its own audit action: the uploader is the actor, nobody else reviewed it.
+    await deps.audit.record(tx, ctx, {
+      action: 'document.auto_accepted',
+      entityType: 'DOCUMENT_VERSION',
+      entityId: versionId,
+      after: { decision: 'ACCEPT', rule: 'STAFF_UPLOAD', checklistItemId: v.checklistItemId },
+      permissionUsed: 'document.upload',
+    });
+    await emit(deps, tx, ctx, 'document.reviewed', String(doc.id), {
+      documentId: doc.id,
+      versionId,
+      decision: 'ACCEPT',
+      automatic: true,
+    });
+    // As after a person's acceptance: the last mandatory document moves a DOCUMENTS_PENDING file to UNDER_REVIEW.
+    await advanceForChecklistItem(tx, ctx, deps, v.checklistItemId);
+  }
   return { documentId: String(doc.id), versionId, versionNo: Number(next) };
 }
 
@@ -897,11 +931,17 @@ export function createPartnerUploadRouter(deps: ApiDeps): Router {
       const connectorId = await activeConnectorOf(tx, ctx);
       // A new referral has no application yet, so it has no checklist. That is not "not found": the referral is the partner's own, and the
       // answer is an empty list that says why. A referral that is not the partner's is still not found.
-      const owned = await sql<Row>`select id from lead where id = ${leadId} and connector_id = ${connectorId}`.execute(tx);
+      const owned =
+        await sql<Row>`select id from lead where id = ${leadId} and connector_id = ${connectorId}`.execute(
+          tx,
+        );
       if (!owned.rows[0]) throw AppError.of('NOT_FOUND', 'Referral not found.');
-      const application = await sql<Row>`select * from loan_application where lead_id = ${leadId}`.execute(tx);
+      const application = await sql<Row>`select * from loan_application where lead_id = ${leadId}`.execute(
+        tx,
+      );
       const app = application.rows[0];
-      if (!app) return { uploadAvailable: false, unavailableReason: 'NO_APPLICATION_YET' as const, items: [] };
+      if (!app)
+        return { uploadAvailable: false, unavailableReason: 'NO_APPLICATION_YET' as const, items: [] };
       const rows = (
         await sql<Row>`
           select c.id, c.status, t.name, t.allowed_mime, t.max_size_bytes
