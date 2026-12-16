@@ -350,7 +350,7 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
       setExceptionReason('');
       await fetchSanctions();
     } catch (err: any) {
-      setError(err.message ?? 'Failed to approve exception');
+      setExceptionError(err.message ?? 'Failed to approve exception');
     }
   };
 
@@ -358,6 +358,11 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
     if (!selectedTranche) return;
     if (!voidReason || voidReason.trim().length < 5) {
       setVoidError('The reason must be at least 5 characters.');
+      return;
+    }
+    // A ticked replacement with no amount or date would cancel the payout and record nothing in its place.
+    if (createReplacement && !(Number(replacementAmount) > 0 && replacementDisbursedOn)) {
+      setVoidError('Enter the replacement amount and payout date, or untick the replacement.');
       return;
     }
     try {
@@ -380,7 +385,8 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
       setCreateReplacement(false);
       await fetchSanctions();
     } catch (err: any) {
-      setError(err.message ?? 'Could not cancel payout');
+      // Inside the dialog: an error on the panel behind it is never seen.
+      setVoidError(err.message ?? 'Could not cancel payout');
     }
   };
 

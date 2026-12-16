@@ -618,6 +618,41 @@ describe('Module 19 — Sanction and Disbursement (MOD-SND)', () => {
       expect(voidRes.body.replacementTranche).toBeDefined();
       expect(voidRes.body.replacementTranche.trancheNo).toBe(2);
     });
+
+    it('replaces a payout that used the whole approval, and still refuses a replacement above it', async () => {
+      const opsApp = getApp(userOps);
+      const sRes = await request(opsApp)
+        .post(`/v1/lender-cases/${caseId}/sanctions`)
+        .send(validSanctionPayload);
+      const sanctionId = sRes.body.id;
+
+      const tRes = await request(opsApp)
+        .post(`/v1/sanctions/${sanctionId}/tranches`)
+        .set('Idempotency-Key', `it-${randomUUID()}`)
+        .send({ amount: validSanctionPayload.amount, disbursedOn: DISBURSED_ON });
+      const trancheId = tRes.body.tranche.id;
+      const voidWith = (amount: number) =>
+        request(opsApp)
+          .post(`/v1/tranches/${trancheId}/void`)
+          .send({
+            reason: 'Wrong payout date was entered',
+            createReplacement: true,
+            replacement: { amount, disbursedOn: DISBURSED_NEXT_DAY },
+          });
+
+      // More than the approval is refused, and the original stays as it was.
+      const over = await voidWith(validSanctionPayload.amount + 1);
+      expect(over.status).toBe(422);
+      expect(over.body.error.code).toBe('EXCEEDS_SANCTION');
+      expect((await request(opsApp).get(`/v1/tranches/${trancheId}`)).body.status).toBe('RECORDED');
+
+      // The whole amount again: the payout being cancelled no longer counts against the limit.
+      const res = await voidWith(validSanctionPayload.amount);
+      expect(res.status).toBe(200);
+      expect(res.body.voidedTranche.status).toBe('VOIDED');
+      expect(res.body.replacementTranche.status).toBe('RECORDED');
+      expect(res.body.replacementTranche.amount).toBe(validSanctionPayload.amount);
+    });
   });
 
   describe('Multi-Tenant Isolation', () => {

@@ -429,6 +429,9 @@ export class SanctionService {
     ctx: RequestContext,
     sanctionId: string,
     req: RecordTrancheRequest,
+    // The payout this one replaces (voidTranche). It is marked VOIDED in the same transaction, after the replacement is
+    // recorded, so the limit check below leaves its amount out.
+    replacingTrancheId?: string,
   ): Promise<{ tranche: DisbursementTrancheDto; remainingSanctionAmount: number }> {
     this.checkPermission(ctx, 'disbursement.record');
     const tenantId = ctx.principal.tenantId;
@@ -453,7 +456,7 @@ export class SanctionService {
       // Remaining sanction limit calculation
       const existingTranches = await this.repo.listTranchesBySanction(tx, tenantId, sanctionId);
       const activeTotal = existingTranches
-        .filter((t) => t.status === 'RECORDED' || t.status === 'VERIFIED')
+        .filter((t) => t.id !== replacingTrancheId && (t.status === 'RECORDED' || t.status === 'VERIFIED'))
         .reduce((sum, t) => sum + Number(t.amount), 0);
 
       const sanctionAmount = Number(sanction.amount);
@@ -809,8 +812,13 @@ export class SanctionService {
       // needs, so the replacement could commit while the void below fails, leaving a replacement whose original is
       // still RECORDED and whose replaced_by_tranche_id was never set.
       if (req.createReplacement && req.replacement) {
-        // Voiding this tranche frees up its amount from active calculation
-        const result = await this.recordTrancheInTx(tx, ctx, tranche.sanction_id, req.replacement);
+        const result = await this.recordTrancheInTx(
+          tx,
+          ctx,
+          tranche.sanction_id,
+          req.replacement,
+          tranche.id,
+        );
         replacementDto = result.tranche;
       }
 

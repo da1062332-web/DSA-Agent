@@ -1297,6 +1297,114 @@ test.describe('Persona 08: Loan Operations (ROLE-LOAN-OPS)', () => {
   // covers an overdue item being visible, a condition being closed, a document being tracked, and the mandate
   // being recorded.
   // =========================================================================
+  test('TC-LO-09B: a refused payout cancellation says why inside the dialog', async ({ page }) => {
+    const authPage = new AuthPage(page);
+    const answersJson = (body: unknown, status = 200) => ({
+      status,
+      contentType: 'application/json',
+      body: JSON.stringify(body),
+    });
+    await page.route('**/v1/lender-cases/lcs_case_001/sanctions', (route) =>
+      route.fulfill(
+        answersJson({
+          data: [
+            {
+              id: 'snc_001',
+              lenderCaseId: 'lcs_case_001',
+              version: 1,
+              amount: 400000,
+              tenureMonths: 36,
+              rateValue: 12.5,
+              rateType: 'FIXED',
+              status: 'ACTIVE',
+              conditions: [],
+              sanctionDate: '2026-12-01',
+              validUntil: '2027-03-01',
+              createdAt: new Date().toISOString(),
+            },
+          ],
+        }),
+      ),
+    );
+    await page.route('**/v1/sanctions/snc_001/tranches', (route) =>
+      route.fulfill(
+        answersJson({
+          data: [
+            {
+              id: 'trn_001',
+              sanctionId: 'snc_001',
+              trancheNo: 1,
+              amount: 400000,
+              currency: 'INR',
+              disbursedOn: '2026-12-16',
+              status: 'RECORDED',
+              recordedBy: 'usr_rm_01',
+              lockVersion: 0,
+              createdAt: new Date().toISOString(),
+            },
+          ],
+        }),
+      ),
+    );
+    await page.route('**/v1/sanctions/snc_001/post-sanction', (route) =>
+      route.fulfill(
+        answersJson({
+          state: {
+            sanctionId: 'snc_001',
+            mandateStatus: 'NOT_STARTED',
+            mandateReference: null,
+            esignStatus: 'NOT_STARTED',
+            esignCompletedAt: null,
+            lockVersion: 0,
+          },
+          offer: null,
+          conditions: [],
+          items: [],
+        }),
+      ),
+    );
+    const sent: unknown[] = [];
+    await page.route('**/v1/tranches/trn_001/void', async (route) => {
+      sent.push(route.request().postDataJSON());
+      await route.fulfill(
+        answersJson(
+          {
+            error: {
+              code: 'EXCEEDS_SANCTION',
+              message: 'Payout amount (500000) exceeds remaining approval limit (400000.00)',
+              httpStatus: 422,
+              correlationId: 'e2e',
+              details: [],
+              retryable: false,
+            },
+          },
+          422,
+        ),
+      );
+    });
+
+    await authPage.loginAs(PERSONAS.loanOps!, '/sanctions/lcs_case_001');
+    await page.getByTestId('void-tranche-btn-trn_001').click();
+    const dialog = page.getByRole('dialog', { name: 'Cancel Loan Payout #1' });
+    await page.getByTestId('void-reason-input').fill('Wrong payout date was entered');
+    await page.getByTestId('create-replacement-checkbox').click();
+
+    // A ticked replacement with no amount sends nothing: it would cancel the payout and record nothing in its place.
+    const amount = dialog.getByRole('spinbutton', { name: 'Replacement Amount (₹)' });
+    await amount.fill('');
+    await page.getByTestId('confirm-void-btn').click();
+    await expect(dialog).toContainText('Enter the replacement amount and payout date');
+    expect(sent).toHaveLength(0);
+
+    await amount.fill('500000');
+    await page.getByTestId('confirm-void-btn').click();
+    await expect(dialog).toContainText('exceeds remaining approval limit');
+    await expect(dialog).toBeVisible();
+    expect(sent).toHaveLength(1);
+    await dialog.getByRole('button', { name: 'Dismiss' }).click();
+    await authPage.logout();
+  });
+
   test('TC-LO-09: Loan Operations tracks post-sanction conditions, documents and the eNACH mandate', async ({
     page,
   }) => {
