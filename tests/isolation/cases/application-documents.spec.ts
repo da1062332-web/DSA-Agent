@@ -199,6 +199,10 @@ describe('TEST-SEC-001 application documents: tenants never cross', () => {
     const logBefore = (
       await one(`select count(*)::int as n from app.document_access_log where version_id = $1`, [versionId])
     ).n;
+    // Whatever tenant A's upload left the item at (a clean staff upload is accepted at once), tenant B must not move it.
+    const itemStatus = async () =>
+      (await one(`select status from app.checklist_item where id = $1`, [ITEM_DONE])).status;
+    const itemBefore = await itemStatus();
     expect((await request(b).get(`/v1/documents/${documentId}`)).status).toBe(404);
     expect((await request(b).post(`/v1/document-versions/${versionId}/view-url`).send({})).status).toBe(404);
     expect((await request(b).post(`/v1/document-versions/${versionId}/download-url`).send({})).status).toBe(
@@ -217,9 +221,7 @@ describe('TEST-SEC-001 application documents: tenants never cross', () => {
     expect(
       (await one(`select review_status from app.document_version where id = $1`, [versionId])).review_status,
     ).not.toBe('REJECTED');
-    expect((await one(`select status from app.checklist_item where id = $1`, [ITEM_DONE])).status).toBe(
-      'SUBMITTED',
-    );
+    expect(await itemStatus()).toBe(itemBefore);
   });
 
   it('API-DOC-001-PUT API-DOC-004-GET: a signed link reaches only the record it was issued for; a forged one reaches nothing', async () => {
