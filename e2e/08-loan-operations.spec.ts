@@ -746,6 +746,35 @@ test.describe('Persona 08: Loan Operations (ROLE-LOAN-OPS)', () => {
     await authPage.logout();
   });
 
+  test('TC-LO-04E: the Submit dialog fills the reference with the application number and sends it as it stands', async ({
+    page,
+  }) => {
+    const authPage = new AuthPage(page);
+    const casePage = new LenderCasePage(page);
+    const state: CaseState = {
+      status: 'PACKAGE_READY',
+      lockVersion: 2,
+      submittedAt: null,
+      lenderReference: null,
+    };
+    await mockApplicationWorkspace(page, state);
+    await mockPack(page);
+    const bodies = await submitsOk(page, state, 'APP-QA_001');
+
+    await authPage.loginAs(PERSONAS.loanOps, `/applications/${APP_ID}`);
+    await casePage.openStage('ready');
+    await casePage.openSubmitDialog();
+    await expect(casePage.lenderReferenceInput).toHaveValue('APP-QA_001');
+    // Left alone, the filled number is what the case is submitted with; the package download follows as for any file channel.
+    const downloading = page.waitForEvent('download', { timeout: 60_000 });
+    await casePage.confirmSubmissionAsFilled();
+    await downloading;
+    await expect(casePage.panel).toContainText('Banking partner case successfully submitted.');
+    expect(bodies).toHaveLength(1);
+    expect(bodies[0]).toMatchObject({ channel: 'PORTAL', lenderReference: 'APP-QA_001' });
+    await authPage.logout();
+  });
+
   test('TC-LO-04C: Download package in the row menu saves the full package of a submitted case', async ({
     page,
   }) => {

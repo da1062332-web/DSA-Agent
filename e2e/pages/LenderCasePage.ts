@@ -75,6 +75,11 @@ export class LenderCasePage extends BasePage {
     await this.click(this.page.getByRole('option', { name }), 600);
   }
 
+  /** Confirms with the reference field left as the dialog filled it. */
+  async confirmSubmissionAsFilled(): Promise<void> {
+    await this.click(this.confirmSubmissionBtn, 1500);
+  }
+
   async confirmSubmission(lenderReference: string): Promise<void> {
     await this.type(this.lenderReferenceInput, lenderReference);
     await this.click(this.confirmSubmissionBtn, 1500);
