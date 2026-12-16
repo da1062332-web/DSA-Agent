@@ -14,15 +14,23 @@ export class LenderCasePage extends BasePage {
   readonly raiseQueryMenuItem = this.page.getByRole('menuitem', { name: 'Raise Query' });
   readonly respondBtn = this.panel.getByRole('button', { name: 'Respond to Query' });
 
-  readonly submitDialog = this.page.getByRole('dialog', { name: 'Submit Package to Lender' });
-  readonly lenderReferenceInput = this.submitDialog.getByLabel('Lender Reference / Application Number');
-  readonly confirmSubmissionBtn = this.submitDialog.getByRole('button', { name: 'Confirm Submission' });
+  readonly downloadPackageMenuItem = this.page.getByRole('menuitem', { name: 'Download package' });
 
-  readonly queryDialog = this.page.getByRole('dialog', { name: 'Raise Lender Query' });
+  readonly submitDialog = this.page.getByRole('dialog', { name: 'Submit Package to Banking partner' });
+  // The dialog's only dropdown. Its label is not linked to it, so it has no accessible name to find it by.
+  readonly channelSelect = this.submitDialog.getByRole('combobox');
+  /** The note that says the full package downloads on confirm; shown for a portal, an email and a branch docket, not for the API. */
+  readonly packageNote = this.submitDialog.getByTestId('lender-case.submit.package-note');
+  readonly lenderReferenceInput = this.submitDialog.getByLabel(
+    'Banking Partner Reference / Application Number',
+  );
+  readonly confirmSubmissionBtn = this.submitDialog.getByRole('button', { name: /Confirm Submission/ });
+
+  readonly queryDialog = this.page.getByRole('dialog', { name: 'Raise Banking Partner Query' });
   readonly queryTextInput = this.queryDialog.getByLabel(/Query Description/);
   readonly raiseQueryBtn = this.queryDialog.getByRole('button', { name: 'Raise Query' });
 
-  readonly responseDialog = this.page.getByRole('dialog', { name: 'Respond to Lender Query' });
+  readonly responseDialog = this.page.getByRole('dialog', { name: 'Respond to Banking Partner Query' });
   readonly responseTextInput = this.responseDialog.getByLabel(/Response Details/);
   readonly submitResponseBtn = this.responseDialog.getByRole('button', { name: 'Submit Response' });
 
@@ -51,10 +59,33 @@ export class LenderCasePage extends BasePage {
     await this.click(this.buildPackageMenuItem, 1500);
   }
 
-  async openSubmission(lenderReference: string): Promise<void> {
+  /** Opens the Submit dialog (a draft case is bundled and locked first, when it is confirmed). */
+  async openSubmitDialog(): Promise<void> {
     await this.click(this.submitBtn, 1200);
+    await this.submitDialog.waitFor({ state: 'visible' });
+  }
+
+  /** Picks the submission channel by the name the dialog shows, for example "Direct Banking partner API". */
+  async chooseChannel(name: string): Promise<void> {
+    await this.click(this.channelSelect, 600);
+    await this.click(this.page.getByRole('option', { name }), 600);
+  }
+
+  async confirmSubmission(lenderReference: string): Promise<void> {
     await this.type(this.lenderReferenceInput, lenderReference);
     await this.click(this.confirmSubmissionBtn, 1500);
+  }
+
+  /** Opens the dialog and confirms with the default channel (the banking partner's portal). */
+  async openSubmission(lenderReference: string): Promise<void> {
+    await this.openSubmitDialog();
+    await this.confirmSubmission(lenderReference);
+  }
+
+  /** The row menu's Download package: the application and the locked documents as one file. */
+  async downloadPackageFromMenu(): Promise<void> {
+    await this.click(this.moreActionsBtn, 600);
+    await this.click(this.downloadPackageMenuItem, 1200);
   }
 
   async raiseQuery(text: string): Promise<void> {
