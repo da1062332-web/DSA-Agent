@@ -332,6 +332,23 @@ export function ConnectorPortalPage() {
       header: 'Submitted',
       render: (ref) => new Date(ref.submittedAt).toLocaleDateString('en-IN'),
     },
+    {
+      // The referral's progress (approved steps and requested documents) opens only from this button, not on a row click.
+      id: 'actions',
+      header: 'Actions',
+      align: 'right',
+      render: (ref) => (
+        <Button
+          size="small"
+          variant="outlined"
+          onClick={() => setDetailLeadId(ref.id)}
+          sx={{ whiteSpace: 'nowrap' }}
+          data-testid={`cpt.referral.track.${ref.id}`}
+        >
+          Track progress
+        </Button>
+      ),
+    },
   ];
 
   const statementColumns: ColumnDef<PortalStatementLine>[] = [
@@ -524,7 +541,6 @@ export function ConnectorPortalPage() {
         {shownTab === 0 && (
           <DataTable<PortalReferral>
             dataTestId="cpt.table.referrals"
-            onRowClick={(ref) => setDetailLeadId(ref.id)}
             data={referrals}
             columns={referralColumns}
             keyExtractor={(ref) => ref.id}

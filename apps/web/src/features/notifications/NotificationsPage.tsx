@@ -19,6 +19,7 @@ import type { NotificationCategory, NotificationRecord } from '@dsa/contracts';
 import { apiFetch, errorText } from '../../api/client';
 import { PageHeader, StatCard, StatCardGrid, AppButton, PageContainer } from '../../ui';
 import { NotificationPreferencesDialog } from './NotificationPreferencesDialog';
+import { canOpenNotification, notificationOpenLabel } from './notification-link';
 
 const CATEGORY_COLORS: Record<
   NotificationCategory,
@@ -162,26 +163,36 @@ export function NotificationsPage() {
                 <Typography variant="subtitle1" sx={{ fontWeight: notif.readAt ? 500 : 700 }}>
                   {notif.title}
                 </Typography>
-                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mt: 1.5 }}>
-                  {notif.deepLink ? (
-                    <Button
-                      size="small"
-                      onClick={() => {
-                        if (!notif.readAt) handleMarkAsRead([notif.id]);
-                        navigate(notif.deepLink);
-                      }}
-                    >
-                      Open Link
-                    </Button>
-                  ) : (
-                    <span />
-                  )}
-                  {!notif.readAt && (
-                    <Button size="small" color="inherit" onClick={() => handleMarkAsRead([notif.id])}>
-                      Mark Read
-                    </Button>
-                  )}
-                </Box>
+                {(canOpenNotification(notif.deepLink) || !notif.readAt) && (
+                  <Stack direction="row" spacing={1} justifyContent="flex-end" sx={{ mt: 1.5 }}>
+                    {!notif.readAt && (
+                      <Button
+                        size="small"
+                        variant="text"
+                        color="inherit"
+                        onClick={() => handleMarkAsRead([notif.id])}
+                        data-testid={`notifications.mark-read.${notif.id}`}
+                      >
+                        Mark as read
+                      </Button>
+                    )}
+                    {canOpenNotification(notif.deepLink) && (
+                      <Button
+                        size="small"
+                        variant="contained"
+                        disableElevation
+                        onClick={() => {
+                          if (!notif.readAt) handleMarkAsRead([notif.id]);
+                          navigate(notif.deepLink!);
+                        }}
+                        sx={{ whiteSpace: 'nowrap' }}
+                        data-testid={`notifications.open.${notif.id}`}
+                      >
+                        {notificationOpenLabel(notif.deepLink!)}
+                      </Button>
+                    )}
+                  </Stack>
+                )}
               </CardContent>
             </Card>
           ))}

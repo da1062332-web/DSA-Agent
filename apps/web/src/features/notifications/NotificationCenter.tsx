@@ -23,6 +23,7 @@ import { useNavigate } from 'react-router-dom';
 import type { NotificationCategory, NotificationRecord } from '@dsa/contracts';
 import { ApiError, apiFetch, apiStream, errorText } from '../../api/client';
 import { NotificationPreferencesDialog } from './NotificationPreferencesDialog';
+import { canOpenNotification, notificationOpenLabel } from './notification-link';
 
 // eslint-disable-next-line @typescript-eslint/no-empty-object-type
 export interface NotificationCenterProps {}
@@ -402,10 +403,26 @@ export function NotificationCenter(_props: NotificationCenterProps) {
                       >
                         {notif.title}
                       </Typography>
-                      {notif.deepLink && (
-                        <Typography variant="caption" color="text.secondary" sx={{ mt: 0.25 }}>
-                          Link: {notif.deepLink}
-                        </Typography>
+                      {canOpenNotification(notif.deepLink) && (
+                        // The whole row opens the link; this only shows it, so it is a span styled as a button, not a nested button.
+                        <Box
+                          component="span"
+                          sx={{
+                            mt: 0.75,
+                            alignSelf: 'flex-end',
+                            px: 1.25,
+                            py: 0.25,
+                            border: 1,
+                            borderColor: 'primary.main',
+                            borderRadius: 1,
+                            color: 'primary.main',
+                            fontSize: '0.75rem',
+                            fontWeight: 600,
+                            whiteSpace: 'nowrap',
+                          }}
+                        >
+                          {notificationOpenLabel(notif.deepLink!)}
+                        </Box>
                       )}
                     </ListItemButton>
                   </ListItem>
