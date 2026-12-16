@@ -124,7 +124,10 @@ export function TicketTable({
                       onChange={(e) =>
                         patch.mutate({ ticket: t, body: { priority: e.target.value as SupportPriority } })
                       }
-                      inputProps={{ 'data-testid': `support.row.${t.id}.priority` }}
+                      inputProps={{
+                        'aria-label': `Priority for ${t.title}`,
+                        'data-testid': `support.row.${t.id}.priority`,
+                      }}
                     >
                       {SUPPORT_PRIORITIES.map((p) => (
                         <MenuItem key={p} value={p}>

@@ -706,8 +706,9 @@ export function DocumentSharingPage() {
 
                 <Stack direction="row" spacing={2}>
                   <FormControl fullWidth>
-                    <InputLabel>Expires In</InputLabel>
+                    <InputLabel id="document-sharing-expires-in">Expires In</InputLabel>
                     <Select
+                      labelId="document-sharing-expires-in"
                       value={linkHours}
                       label="Expires In"
                       onChange={(e) => setLinkHours(Number(e.target.value))}
@@ -776,8 +777,9 @@ export function DocumentSharingPage() {
 
               <Stack direction="row" spacing={2}>
                 <FormControl fullWidth>
-                  <InputLabel>Recipient Type</InputLabel>
+                  <InputLabel id="document-sharing-recipient-type">Recipient Type</InputLabel>
                   <Select
+                    labelId="document-sharing-recipient-type"
                     value={shareRecipientType}
                     label="Recipient Type"
                     onChange={(e) => {
@@ -849,8 +851,9 @@ export function DocumentSharingPage() {
 
               <Stack direction="row" spacing={2}>
                 <FormControl fullWidth>
-                  <InputLabel>Purpose</InputLabel>
+                  <InputLabel id="document-sharing-purpose">Purpose</InputLabel>
                   <Select
+                    labelId="document-sharing-purpose"
                     value={sharePurpose}
                     label="Purpose"
                     onChange={(e) => setSharePurpose(e.target.value)}

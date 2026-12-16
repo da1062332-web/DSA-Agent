@@ -263,8 +263,9 @@ export function ProductCataloguePage() {
             </Grid>
             <Grid item xs={6} sm={3}>
               <FormControl fullWidth size="small">
-                <InputLabel>Category</InputLabel>
+                <InputLabel id="product-catalogue-category">Category</InputLabel>
                 <Select
+                  labelId="product-catalogue-category"
                   value={categoryFilter}
                   label="Category"
                   onChange={(e) => setCategoryFilter(e.target.value)}
@@ -280,8 +281,13 @@ export function ProductCataloguePage() {
             </Grid>
             <Grid item xs={6} sm={3}>
               <FormControl fullWidth size="small">
-                <InputLabel>Banking partner</InputLabel>
-                <Select value={lenderFilter} label="Banking partner" onChange={(e) => setLenderFilter(e.target.value)}>
+                <InputLabel id="product-catalogue-banking-partner">Banking partner</InputLabel>
+                <Select
+                  labelId="product-catalogue-banking-partner"
+                  value={lenderFilter}
+                  label="Banking partner"
+                  onChange={(e) => setLenderFilter(e.target.value)}
+                >
                   <MenuItem value="">All Banking partners</MenuItem>
                   {lenders.map((l) => (
                     <MenuItem key={l.id} value={l.id}>
@@ -293,8 +299,13 @@ export function ProductCataloguePage() {
             </Grid>
             <Grid item xs={6} sm={2}>
               <FormControl fullWidth size="small">
-                <InputLabel>Status</InputLabel>
-                <Select value={statusFilter} label="Status" onChange={(e) => setStatusFilter(e.target.value)}>
+                <InputLabel id="product-catalogue-status">Status</InputLabel>
+                <Select
+                  labelId="product-catalogue-status"
+                  value={statusFilter}
+                  label="Status"
+                  onChange={(e) => setStatusFilter(e.target.value)}
+                >
                   <MenuItem value="">All Statuses</MenuItem>
                   <MenuItem value="ACTIVE">Active</MenuItem>
                   <MenuItem value="INACTIVE">Inactive</MenuItem>
@@ -422,8 +433,9 @@ export function ProductCataloguePage() {
             <Grid container spacing={2} sx={{ mt: 0.5 }}>
               <Grid item xs={12} sm={6}>
                 <FormControl fullWidth required>
-                  <InputLabel>Select Banking partner</InputLabel>
+                  <InputLabel id="product-catalogue-select-banking-partner">Select Banking partner</InputLabel>
                   <Select
+                    labelId="product-catalogue-select-banking-partner"
                     value={formLenderId}
                     label="Select Banking partner"
                     onChange={(e) => setFormLenderId(e.target.value)}
@@ -448,8 +460,9 @@ export function ProductCataloguePage() {
               </Grid>
               <Grid item xs={12} sm={6}>
                 <FormControl fullWidth>
-                  <InputLabel>Product Category</InputLabel>
+                  <InputLabel id="product-catalogue-product-category">Product Category</InputLabel>
                   <Select
+                    labelId="product-catalogue-product-category"
                     value={formCategory}
                     label="Product Category"
                     onChange={(e) => setFormCategory(e.target.value as ProductCategory)}

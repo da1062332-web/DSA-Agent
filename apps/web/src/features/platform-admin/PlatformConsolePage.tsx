@@ -942,8 +942,9 @@ export function PlatformConsolePage() {
           </Typography>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, mt: 1 }}>
             <FormControl fullWidth>
-              <InputLabel>Target Tenant</InputLabel>
+              <InputLabel id="platform-console-target-tenant">Target Tenant</InputLabel>
               <Select
+                labelId="platform-console-target-tenant"
                 value={supportTenantId}
                 label="Target Tenant"
                 onChange={(e) => setSupportTenantId(e.target.value)}
@@ -1011,8 +1012,9 @@ export function PlatformConsolePage() {
         <DialogContent>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, mt: 1 }}>
             <FormControl fullWidth>
-              <InputLabel>Catalogue List</InputLabel>
+              <InputLabel id="platform-console-catalogue-list">Catalogue List</InputLabel>
               <Select
+                labelId="platform-console-catalogue-list"
                 value={importListCode}
                 label="Catalogue List"
                 onChange={(e) => setImportListCode(e.target.value)}

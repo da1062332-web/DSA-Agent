@@ -252,8 +252,9 @@ export function ImportExportPage() {
                 <Grid container spacing={2} sx={{ mb: 2 }}>
                   <Grid item xs={6}>
                     <FormControl fullWidth size="small">
-                      <InputLabel>Target Entity</InputLabel>
+                      <InputLabel id="import-export-target-entity">Target Entity</InputLabel>
                       <Select
+                        labelId="import-export-target-entity"
                         value={targetEntity}
                         label="Target Entity"
                         onChange={(e) => setTargetEntity(e.target.value as TargetEntityType)}
@@ -353,6 +354,7 @@ export function ImportExportPage() {
                           render: (col) => (
                             <Select
                               size="small"
+                              inputProps={{ 'aria-label': `Target field for column ${col}` }}
                               value={columnMapping[col] || ''}
                               onChange={(e) => setColumnMapping({ ...columnMapping, [col]: e.target.value })}
                               displayEmpty
@@ -571,8 +573,9 @@ export function ImportExportPage() {
                 </Alert>
 
                 <FormControl fullWidth size="small" sx={{ mb: 2 }}>
-                  <InputLabel>Export Entity / Dataset</InputLabel>
+                  <InputLabel id="import-export-export-entity-dataset">Export Entity / Dataset</InputLabel>
                   <Select
+                    labelId="import-export-export-entity-dataset"
                     value={exportType}
                     label="Export Entity / Dataset"
                     onChange={(e) => setExportType(e.target.value)}
@@ -585,8 +588,9 @@ export function ImportExportPage() {
                 </FormControl>
 
                 <FormControl fullWidth size="small" sx={{ mb: 2 }}>
-                  <InputLabel>File Format</InputLabel>
+                  <InputLabel id="import-export-file-format">File Format</InputLabel>
                   <Select
+                    labelId="import-export-file-format"
                     value={fileFormat}
                     label="File Format"
                     onChange={(e) => setFileFormat(e.target.value as any)}
@@ -598,8 +602,9 @@ export function ImportExportPage() {
                 </FormControl>
 
                 <FormControl fullWidth size="small" sx={{ mb: 2 }}>
-                  <InputLabel>Export Scope</InputLabel>
+                  <InputLabel id="import-export-export-scope">Export Scope</InputLabel>
                   <Select
+                    labelId="import-export-export-scope"
                     value={scopeType}
                     label="Export Scope"
                     onChange={(e) => setScopeType(e.target.value as any)}

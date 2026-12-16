@@ -112,8 +112,13 @@ export function BranchesPage() {
         onSearchChange={setSearch}
         filters={
           <FormControl size="small" sx={{ minWidth: 140 }}>
-            <InputLabel>Status</InputLabel>
-            <Select value={status} label="Status" onChange={(e) => setStatus(e.target.value)}>
+            <InputLabel id="branches-status">Status</InputLabel>
+            <Select
+              labelId="branches-status"
+              value={status}
+              label="Status"
+              onChange={(e) => setStatus(e.target.value)}
+            >
               <MenuItem value="">All</MenuItem>
               <MenuItem value="ACTIVE">Active</MenuItem>
               <MenuItem value="INACTIVE">Inactive</MenuItem>

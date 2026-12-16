@@ -345,8 +345,9 @@ export function SanctionsListPage(): React.ReactElement {
         filters={
           currentTab === 'sanctions' ? (
             <FormControl size="small" sx={{ minWidth: 160 }}>
-              <InputLabel>Status</InputLabel>
+              <InputLabel id="sanctions-list-status">Status</InputLabel>
               <Select
+                labelId="sanctions-list-status"
                 value={sanctionStatusFilter}
                 label="Status"
                 onChange={(e) => setSanctionStatusFilter(e.target.value)}
@@ -360,8 +361,9 @@ export function SanctionsListPage(): React.ReactElement {
             </FormControl>
           ) : (
             <FormControl size="small" sx={{ minWidth: 160 }}>
-              <InputLabel>Status</InputLabel>
+              <InputLabel id="sanctions-list-status-2">Status</InputLabel>
               <Select
+                labelId="sanctions-list-status-2"
                 value={trancheStatusFilter}
                 label="Status"
                 onChange={(e) => setTrancheStatusFilter(e.target.value)}

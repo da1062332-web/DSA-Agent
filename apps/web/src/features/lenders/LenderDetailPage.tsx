@@ -611,8 +611,9 @@ export function LenderDetailPage() {
                 onChange={(e) => setEditName(e.target.value)}
               />
               <FormControl fullWidth>
-                <InputLabel>Banking Partner Type</InputLabel>
+                <InputLabel id="lender-detail-banking-partner-type">Banking Partner Type</InputLabel>
                 <Select
+                  labelId="lender-detail-banking-partner-type"
                   value={editType}
                   label="Banking Partner Type"
                   onChange={(e) => setEditType(e.target.value as LenderType)}
@@ -629,8 +630,9 @@ export function LenderDetailPage() {
                 onChange={(e) => setEditRegulatorRef(e.target.value)}
               />
               <FormControl fullWidth>
-                <InputLabel>Standing Status</InputLabel>
+                <InputLabel id="lender-detail-standing-status">Standing Status</InputLabel>
                 <Select
+                  labelId="lender-detail-standing-status"
                   value={editStatus}
                   label="Standing Status"
                   onChange={(e) => setEditStatus(e.target.value as LenderStatus)}
@@ -698,8 +700,11 @@ export function LenderDetailPage() {
                 onChange={(e) => setEmpValidTo(e.target.value)}
               />
               <FormControl fullWidth>
-                <InputLabel>Permitted Product Categories</InputLabel>
+                <InputLabel id="lender-detail-permitted-product-categories">
+                  Permitted Product Categories
+                </InputLabel>
                 <Select
+                  labelId="lender-detail-permitted-product-categories"
                   multiple
                   value={empCategories}
                   label="Permitted Product Categories"
@@ -814,8 +819,9 @@ export function LenderDetailPage() {
                   </Grid>
                   <Grid item xs={12} sm={2}>
                     <FormControl fullWidth size="small">
-                      <InputLabel>Level</InputLabel>
+                      <InputLabel id={`lender-detail-level-${index}`}>Level</InputLabel>
                       <Select
+                        labelId={`lender-detail-level-${index}`}
                         value={row.escalationLevel}
                         label="Level"
                         onChange={(e) => updateContactRow(index, { escalationLevel: Number(e.target.value) })}
@@ -830,8 +836,9 @@ export function LenderDetailPage() {
                   </Grid>
                   <Grid item xs={12} sm={2}>
                     <FormControl fullWidth size="small">
-                      <InputLabel>Channel</InputLabel>
+                      <InputLabel id={`lender-detail-channel-${index}`}>Channel</InputLabel>
                       <Select
+                        labelId={`lender-detail-channel-${index}`}
                         value={row.channel}
                         label="Channel"
                         onChange={(e) => updateContactRow(index, { channel: String(e.target.value) })}
