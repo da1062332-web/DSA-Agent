@@ -935,6 +935,62 @@ test.describe('Persona 08: Loan Operations (ROLE-LOAN-OPS)', () => {
     await authPage.logout();
   });
 
+  test('TC-LO-04I: a completed file offers the full package from its banner, beside the application download', async ({
+    page,
+  }) => {
+    const authPage = new AuthPage(page);
+    const casePage = new LenderCasePage(page);
+    const state: CaseState = {
+      status: 'DISBURSED',
+      lockVersion: 6,
+      submittedAt: new Date().toISOString(),
+      lenderReference: 'LND-QA-REF-001',
+    };
+    await mockApplicationWorkspace(page, state);
+    const packRequests = await mockPack(page);
+    // Registered after the workspace, so this answer wins: the same file, paid out.
+    await page.route(`**/v1/applications/${APP_ID}`, async (route) => {
+      await route.fulfill({
+        status: 200,
+        headers: { ETag: '"9"' },
+        contentType: 'application/json',
+        body: JSON.stringify({
+          id: APP_ID,
+          customerId: 'cus_qa_001',
+          branchId: 'MUM01',
+          productCategory: 'PERSONAL_LOAN',
+          productVersionId: 'pv_qa_001',
+          requestedAmount: '300000.00',
+          currency: 'INR',
+          tenureMonths: 36,
+          purposeCode: 'PERSONAL_NEEDS',
+          applicantType: 'SALARIED',
+          status: 'DISBURSED',
+          onHold: false,
+          holdReason: null,
+          holdUntil: null,
+          salesOwnerId: 'usr_rm_01',
+          opsOwnerId: 'usr_loanops_01',
+          opsQueueId: null,
+          version: 9,
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        }),
+      });
+    });
+
+    await authPage.loginAs(PERSONAS.loanOps!, `/applications/${APP_ID}`);
+    await casePage.openStage('disbursed');
+    const button = page.getByTestId('application.download-package');
+    await expect(button).toBeVisible();
+    const download = page.waitForEvent('download', { timeout: 60_000 });
+    await button.click();
+    await expectFullPackage(await download);
+    await expect(page.getByText('was downloaded.')).toBeVisible();
+    expect(packRequests).toHaveLength(1);
+    await authPage.logout();
+  });
+
   test('TC-LO-04D: when the package cannot be downloaded the submission still stands and the panel says so', async ({
     page,
   }) => {

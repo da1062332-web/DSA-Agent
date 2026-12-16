@@ -45,7 +45,7 @@ export class LenderCasePage extends BasePage {
    * The loan file opens on its overview; "Continue application" opens the steps, one stage at a time (2026-11-28 redesign). Open
    * the steps if needed, then the stage that holds the card.
    */
-  async openStage(stage: 'draft' | 'documents' | 'review' | 'ready' | 'lender'): Promise<void> {
+  async openStage(stage: 'draft' | 'documents' | 'review' | 'ready' | 'lender' | 'disbursed'): Promise<void> {
     const continueBtn = this.page.getByTestId('application.continue');
     // Wait until the page has rendered either mode, so the check below does not race the first load.
     await continueBtn

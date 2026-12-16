@@ -24,6 +24,30 @@ export const PACKAGE_NEXT_STEP: Partial<Record<SubmissionChannel, string>> = {
   PHYSICAL: "print it and take it to the banking partner's branch.",
 };
 
+/** Lower is preferred: the case that paid out, then one that sanctioned or closed, then one still open, then a refused one. */
+const RANK: Partial<Record<LenderCaseResource['status'], number>> = {
+  DISBURSED: 0,
+  PARTIALLY_DISBURSED: 0,
+  SANCTIONED: 1,
+  CLOSED: 1,
+  REJECTED: 3,
+  WITHDRAWN: 3,
+  SANCTION_EXPIRED: 3,
+  SANCTION_CANCELLED: 3,
+};
+
+/**
+ * The case whose package stands for a completed loan, out of those with a locked package: the one that carried the loan, and the
+ * latest attempt among equals. Null when no case on the file has a locked package.
+ */
+export function completedPackageCase<
+  T extends Pick<LenderCaseResource, 'status' | 'attemptNo' | 'packageId'>,
+>(cases: readonly T[]): T | null {
+  const rank = (c: T): number => RANK[c.status] ?? 2;
+  const locked = cases.filter((c) => c.packageId);
+  return locked.sort((a, b) => rank(a) - rank(b) || b.attemptNo - a.attemptNo)[0] ?? null;
+}
+
 const slug = (text: string): string =>
   text
     .toLowerCase()
