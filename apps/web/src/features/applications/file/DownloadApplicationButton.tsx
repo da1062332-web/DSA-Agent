@@ -242,7 +242,7 @@ async function listOf<T>(path: string): Promise<T[]> {
   return Array.isArray(res) ? res : (res?.data ?? []);
 }
 
-async function gatherSnapshot(app: Application): Promise<ApplicationSummarySnapshot> {
+export async function gatherSnapshot(app: Application): Promise<ApplicationSummarySnapshot> {
   const [partiesRes, collateralRes, checklistRes, casesRes, historyRes, branchesRes, lendersRes] =
     await Promise.allSettled([
       listOf<PartyRow>(`/v1/applications/${app.id}/parties`),
@@ -279,8 +279,7 @@ async function gatherSnapshot(app: Application): Promise<ApplicationSummarySnaps
         apiFetch<{ fullName?: string }>(`/v1/customers/${p.customerId}`),
         apiFetch<CustomerProfileView>(`/v1/customers/${p.customerId}/profile`),
       ]);
-      const name =
-        (custRes.status === 'fulfilled' ? custRes.value.fullName : undefined) ?? p.customerId;
+      const name = (custRes.status === 'fulfilled' ? custRes.value.fullName : undefined) ?? p.customerId;
       const prof = profRes.status === 'fulfilled' ? profRes.value : null;
       return {
         name,
@@ -294,9 +293,7 @@ async function gatherSnapshot(app: Application): Promise<ApplicationSummarySnaps
             ? `${Math.floor(prof.vintageMonths / 12)} y ${prof.vintageMonths % 12} m`
             : 'Not recorded',
         monthlyIncome: prof?.monthlyIncome ? formatInr(prof.monthlyIncome.amount) : '—',
-        monthlyObligations: prof?.monthlyObligations
-          ? formatInr(prof.monthlyObligations.amount)
-          : '—',
+        monthlyObligations: prof?.monthlyObligations ? formatInr(prof.monthlyObligations.amount) : '—',
       };
     }),
   );

@@ -263,7 +263,10 @@ export async function apiStream(path: string, signal: AbortSignal): Promise<Resp
   return res;
 }
 
-export async function apiDownload(path: string, defaultFilename: string): Promise<void> {
+/** A file the API sends (a pack, an export): its bytes, the name the API gave it, and its content type. Nothing is saved. */
+export async function apiFetchFile(
+  path: string,
+): Promise<{ blob: Blob; filename: string | null; contentType: string }> {
   const config = readConfig();
   if (!config.success) throw new ApiError('INTERNAL_ERROR', 0, 'Web configuration is invalid.');
 
@@ -283,14 +286,18 @@ export async function apiDownload(path: string, defaultFilename: string): Promis
     throw new ApiError('INTERNAL_ERROR', res.status, `Download failed (${res.status})`);
   }
 
-  let filename = defaultFilename;
+  let filename: string | null = null;
   const disposition = res.headers.get('content-disposition');
   if (disposition && disposition.includes('filename=')) {
     const match = /filename=["']?([^"';]+)["']?/.exec(disposition);
     if (match?.[1]) filename = match[1];
   }
 
-  const blob = await res.blob();
+  return { blob: await res.blob(), filename, contentType: res.headers.get('content-type') ?? '' };
+}
+
+/** Saves bytes the browser already holds as a file the user can open. */
+export function saveBlob(blob: Blob, filename: string): void {
   const blobUrl = window.URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = blobUrl;
@@ -298,4 +305,9 @@ export async function apiDownload(path: string, defaultFilename: string): Promis
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
+}
+
+export async function apiDownload(path: string, defaultFilename: string): Promise<void> {
+  const file = await apiFetchFile(path);
+  saveBlob(file.blob, file.filename ?? defaultFilename);
 }

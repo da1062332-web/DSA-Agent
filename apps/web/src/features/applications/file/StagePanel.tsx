@@ -302,7 +302,7 @@ export function StagePanel({
           )}
           <FeeDisclosureCard applicationId={app.id} />
           <div data-slot="application.lender-cases">
-            <LenderCasePanel applicationId={app.id} />
+            <LenderCasePanel applicationId={app.id} productCategory={app.productCategory} />
           </div>
         </>
       );
@@ -328,13 +328,13 @@ export function StagePanel({
                 ) : undefined
               }
             >
-              A banking partner rejected this file. You can re-apply to another eligible banking partner on this
-              same application—go back to Step {readyIndex + 1} to pick from your eligible matches, or click{' '}
-              <b>+ New Banking Partner Attempt</b> below.
+              A banking partner rejected this file. You can re-apply to another eligible banking partner on
+              this same application—go back to Step {readyIndex + 1} to pick from your eligible matches, or
+              click <b>+ New Banking Partner Attempt</b> below.
             </Alert>
           )}
           <div data-slot="application.lender-cases">
-            <LenderCasePanel applicationId={app.id} />
+            <LenderCasePanel applicationId={app.id} productCategory={app.productCategory} />
           </div>
         </>
       );
@@ -349,12 +349,12 @@ export function StagePanel({
               sx={{ mb: 2 }}
               action={<DownloadApplicationButton app={app} variant="contained" />}
             >
-              This loan application is completed. You can download a copy of the full application or print/save it
-              as a PDF.
+              This loan application is completed. You can download a copy of the full application or
+              print/save it as a PDF.
             </Alert>
           )}
           <div data-slot="application.lender-cases">
-            <LenderCasePanel applicationId={app.id} />
+            <LenderCasePanel applicationId={app.id} productCategory={app.productCategory} />
           </div>
         </>
       );
@@ -362,7 +362,7 @@ export function StagePanel({
     default:
       work = (
         <div data-slot="application.lender-cases">
-          <LenderCasePanel applicationId={app.id} />
+          <LenderCasePanel applicationId={app.id} productCategory={app.productCategory} />
         </div>
       );
   }

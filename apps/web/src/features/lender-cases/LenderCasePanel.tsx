@@ -1,5 +1,5 @@
 import { statusTag } from '../../ui/status-words';
-import React, { useState } from 'react';
+import React, { useId, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
@@ -15,24 +15,23 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
+  Divider,
   FormControl,
   FormHelperText,
+  IconButton,
   InputLabel,
+  Menu,
   MenuItem,
   Paper,
   Select,
   Stack,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
   TextField,
+  Tooltip,
   Typography,
 } from '@mui/material';
 import { DataTable } from '../../ui';
-import { Can } from '../../shell/Can';
+import { Can, useCan } from '../../shell/Can';
+import { MoreVertIcon } from '../../shell/icons';
 import { ApplicationSelect } from '../../shell/selectors';
 import { LenderName } from '../../shell/display';
 import {
@@ -53,6 +52,8 @@ import { oldestOpenLenderQuery } from './lender-query';
 import { packageErrorText } from './package-error';
 import { NotSet } from '../../ui/NotSet';
 import { RowAction } from '../../shell/RowAction';
+import { errorText } from '../../api/client';
+import { downloadFullPackage, needsPackageFile, PACKAGE_NEXT_STEP } from './full-package';
 
 /**
  * What the panel says when the lender attempts cannot be listed. A user without lender_case.read (for example a relationship
@@ -73,6 +74,208 @@ export function lenderCasesLoadError(err: unknown): { severity: 'info' | 'error'
 
 interface LenderCasePanelProps {
   applicationId?: string;
+  productCategory?: string;
+}
+
+export type CaseActionId =
+  | 'submit'
+  | 'build_package'
+  | 'download_package'
+  | 'update_status'
+  | 'query'
+  | 'respond_query'
+  | 'payout'
+  | 'approval'
+  | 'withdraw'
+  | 'view_details';
+
+export interface CaseActionItem {
+  id: CaseActionId;
+  label: string;
+  permission?: string;
+  variant?: 'contained' | 'outlined';
+  color?: 'primary' | 'warning' | 'success' | 'error';
+  testId?: string;
+}
+
+export interface CaseActionPlan {
+  primary: CaseActionItem;
+  secondary: CaseActionItem[];
+}
+
+export interface CaseActionPermissions {
+  canSubmit: boolean;
+  canUpdateStatus: boolean;
+  canSanction: boolean;
+  canDisburse: boolean;
+}
+
+/**
+ * Picks the single next-step primary button for a banking partner attempt row and tucks secondary actions into the
+ * overflow menu so rows stay uncluttered and never overflow horizontally.
+ */
+export function buildCaseActionPlan(status: LenderCaseStatus, perms: CaseActionPermissions): CaseActionPlan {
+  const withdrawItem: CaseActionItem | null = perms.canUpdateStatus
+    ? {
+        id: 'withdraw',
+        label: 'Withdraw',
+        permission: 'lender_case.update_status',
+        color: 'error',
+        testId: 'lender-case.withdraw',
+      }
+    : null;
+  const viewDetailsItem: CaseActionItem = { id: 'view_details', label: 'View Details' };
+  // The application and its locked documents as one file, for a portal upload, an email or the branch docket.
+  const downloadItems: CaseActionItem[] = perms.canSubmit
+    ? [
+        {
+          id: 'download_package',
+          label: 'Download package',
+          permission: 'lender_case.submit',
+          testId: 'lender-case.download-package',
+        },
+      ]
+    : [];
+
+  switch (status) {
+    case 'DRAFT':
+      return {
+        primary: {
+          id: 'submit',
+          label: 'Submit',
+          permission: 'lender_case.submit',
+          variant: 'contained',
+          color: 'primary',
+        },
+        secondary: [
+          ...(perms.canSubmit
+            ? [{ id: 'build_package' as const, label: 'Build Package', permission: 'lender_case.submit' }]
+            : []),
+          viewDetailsItem,
+          ...(withdrawItem ? [withdrawItem] : []),
+        ],
+      };
+
+    case 'PACKAGE_READY':
+      return {
+        primary: {
+          id: 'submit',
+          label: 'Submit',
+          permission: 'lender_case.submit',
+          variant: 'contained',
+          color: 'primary',
+        },
+        secondary: [...downloadItems, viewDetailsItem, ...(withdrawItem ? [withdrawItem] : [])],
+      };
+
+    case 'QUERY_RAISED':
+      return {
+        primary: {
+          id: 'respond_query',
+          label: 'Respond to Query',
+          permission: 'lender_case.update_status',
+          variant: 'contained',
+          color: 'warning',
+        },
+        secondary: [...downloadItems, viewDetailsItem, ...(withdrawItem ? [withdrawItem] : [])],
+      };
+
+    case 'SUBMITTED':
+    case 'UNDER_PROCESSING':
+    case 'QUERY_RESPONDED':
+      return {
+        primary: {
+          id: 'update_status',
+          label: 'Update Status',
+          permission: 'lender_case.update_status',
+          variant: 'outlined',
+          color: 'primary',
+          testId: 'lender-case.update-status',
+        },
+        secondary: [
+          ...(perms.canUpdateStatus
+            ? [{ id: 'query' as const, label: 'Raise Query', permission: 'lender_case.update_status' }]
+            : []),
+          ...(perms.canSanction
+            ? [
+                {
+                  id: 'approval' as const,
+                  label: 'Approval',
+                  permission: 'sanction.record',
+                  testId: 'lender-case.open-sanction',
+                },
+              ]
+            : []),
+          ...downloadItems,
+          viewDetailsItem,
+          ...(withdrawItem ? [withdrawItem] : []),
+        ],
+      };
+
+    case 'SANCTIONED':
+      if (perms.canDisburse || !perms.canSanction) {
+        return {
+          primary: {
+            id: 'payout',
+            label: 'Loan payout',
+            permission: 'disbursement.record',
+            variant: 'contained',
+            color: 'success',
+          },
+          secondary: [
+            ...(perms.canSanction
+              ? [
+                  {
+                    id: 'approval' as const,
+                    label: 'Approval',
+                    permission: 'sanction.record',
+                    testId: 'lender-case.open-sanction',
+                  },
+                ]
+              : []),
+            viewDetailsItem,
+            ...(withdrawItem ? [withdrawItem] : []),
+          ],
+        };
+      }
+      return {
+        primary: {
+          id: 'approval',
+          label: 'Approval',
+          permission: 'sanction.record',
+          variant: 'outlined',
+          color: 'primary',
+          testId: 'lender-case.open-sanction',
+        },
+        secondary: [viewDetailsItem, ...(withdrawItem ? [withdrawItem] : [])],
+      };
+
+    case 'PARTIALLY_DISBURSED':
+    case 'DISBURSED':
+      if (perms.canSanction) {
+        return {
+          primary: {
+            id: 'approval',
+            label: 'Approval',
+            permission: 'sanction.record',
+            variant: 'outlined',
+            color: 'primary',
+            testId: 'lender-case.open-sanction',
+          },
+          secondary: [viewDetailsItem],
+        };
+      }
+      return {
+        primary: { id: 'view_details', label: 'View Details', variant: 'outlined' },
+        secondary: [],
+      };
+
+    default:
+      return {
+        primary: { id: 'view_details', label: 'View Details', variant: 'outlined' },
+        secondary: [],
+      };
+  }
 }
 
 const statusColors: Record<
@@ -95,7 +298,10 @@ const statusColors: Record<
   CLOSED: 'default',
 };
 
-export function LenderCasePanel({ applicationId: propAppId }: LenderCasePanelProps = {}): React.ReactElement {
+export function LenderCasePanel({
+  applicationId: propAppId,
+  productCategory,
+}: LenderCasePanelProps = {}): React.ReactElement {
   const { applicationId: paramAppId } = useParams<{ applicationId?: string }>();
   const [searchParams] = useSearchParams();
   const queryAppId = searchParams.get('applicationId');
@@ -105,8 +311,15 @@ export function LenderCasePanel({ applicationId: propAppId }: LenderCasePanelPro
 
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const menuId = useId();
+  const canSubmit = useCan('lender_case.submit');
+  const canUpdateStatus = useCan('lender_case.update_status');
+  const canSanction = useCan('sanction.record');
+  const canDisburse = useCan('disbursement.record');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [rowMenuAnchor, setRowMenuAnchor] = useState<HTMLElement | null>(null);
+  const [rowMenuCase, setRowMenuCase] = useState<LenderCaseResource | null>(null);
 
   // Dialog states
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
@@ -163,11 +376,67 @@ export function LenderCasePanel({ applicationId: propAppId }: LenderCasePanelPro
 
   /** Opens the status dialog with the target status already chosen (used by the row actions). */
   const openStatusDialog = (caseItem: LenderCaseResource, status: LenderCaseStatus) => {
+    setErrorMessage(null);
     setActiveCase(caseItem);
     setNewStatus(status);
     setReasonText('');
     setStatusReference(caseItem.lenderReference ?? '');
     setStatusDialogOpen(true);
+  };
+
+  const closeRowMenu = () => {
+    setRowMenuAnchor(null);
+    setRowMenuCase(null);
+  };
+
+  const runCaseAction = (caseItem: LenderCaseResource, actionId: CaseActionId) => {
+    closeRowMenu();
+    switch (actionId) {
+      case 'submit':
+        setErrorMessage(null);
+        setActiveCase(caseItem);
+        setSubmitChannel('PORTAL');
+        setSubmitReference('');
+        setSubmitDialogOpen(true);
+        return;
+      case 'build_package':
+        setErrorMessage(null);
+        packageMutation.mutate(caseItem);
+        return;
+      case 'download_package':
+        setErrorMessage(null);
+        setSuccessMessage(null);
+        downloadMutation.mutate(caseItem);
+        return;
+      case 'update_status':
+        openStatusDialog(caseItem, 'UNDER_PROCESSING');
+        return;
+      case 'query':
+        setErrorMessage(null);
+        setActiveCase(caseItem);
+        setQueryText('');
+        setQueryDialogOpen(true);
+        return;
+      case 'respond_query':
+        setErrorMessage(null);
+        setActiveCase(caseItem);
+        setResponseText('');
+        setResponseDocumentIds([]);
+        setResponseDialogOpen(true);
+        return;
+      case 'payout':
+        openStatusDialog(caseItem, 'DISBURSED');
+        return;
+      case 'withdraw':
+        openStatusDialog(caseItem, 'WITHDRAWN');
+        return;
+      case 'approval':
+        navigate(`/sanctions/${caseItem.id}`);
+        return;
+      case 'view_details':
+        navigate(`/lender-cases/${caseItem.id}`);
+        return;
+    }
   };
 
   // The lender's queries on the case being answered. The response goes to the oldest unanswered one.
@@ -218,22 +487,68 @@ export function LenderCasePanel({ applicationId: propAppId }: LenderCasePanelPro
     },
   });
 
+  // The application and the case's locked documents, saved as one file. The API refuses a case with no locked package.
+  const downloadMutation = useMutation({
+    mutationFn: (caseItem: LenderCaseResource) => downloadFullPackage(caseItem.applicationId, caseItem),
+    onSuccess: (fileName) => {
+      setSuccessMessage(`The full package (${fileName}) was downloaded.`);
+      setErrorMessage(null);
+    },
+    onError: (err: unknown) => {
+      setErrorMessage(`The package could not be downloaded. ${errorText(err)}`);
+    },
+  });
+
   const submitMutation = useMutation({
     meta: { successMessage: 'Case submitted to the banking partner.' },
-    mutationFn: () => {
+    mutationFn: async () => {
       if (!activeCase) throw new Error('No active case');
-      return submitLenderCase(
-        activeCase.id,
+      let targetCase = activeCase;
+      if (targetCase.status === 'DRAFT') {
+        let pkgRes: Awaited<ReturnType<typeof buildPackage>>;
+        try {
+          pkgRes = await buildPackage(targetCase.id, {}, `"${targetCase.lockVersion}"`);
+        } catch (err: unknown) {
+          throw new Error(packageErrorText((err ?? {}) as Parameters<typeof packageErrorText>[0]));
+        }
+        targetCase = pkgRes.case;
+        setActiveCase(targetCase);
+        refreshCaseViews();
+      }
+      await submitLenderCase(
+        targetCase.id,
         { channel: submitChannel, lenderReference: submitReference || undefined },
-        `"${activeCase.lockVersion}"`,
+        `"${targetCase.lockVersion}"`,
       );
+      // Submitted. A portal, an email or a branch docket needs the full package as a file, so it is saved now. If that fails the
+      // submission still stands; the row menu's Download package gets it again.
+      if (!needsPackageFile(submitChannel))
+        return { channel: submitChannel, fileName: null, downloadError: null };
+      try {
+        const fileName = await downloadFullPackage(targetCase.applicationId, targetCase);
+        return { channel: submitChannel, fileName, downloadError: null };
+      } catch (err: unknown) {
+        return { channel: submitChannel, fileName: null, downloadError: errorText(err) };
+      }
     },
-    onSuccess: () => {
+    onSuccess: (result) => {
       refreshCaseViews();
       setSubmitDialogOpen(false);
       setActiveCase(null);
-      setSuccessMessage('Banking partner case successfully submitted.');
+      setSubmitReference('');
       setErrorMessage(null);
+      if (result.fileName) {
+        setSuccessMessage(
+          `Banking partner case successfully submitted. The full package (${result.fileName}) was downloaded: ${PACKAGE_NEXT_STEP[result.channel] ?? ''}`.trim(),
+        );
+      } else {
+        setSuccessMessage('Banking partner case successfully submitted.');
+        if (result.downloadError) {
+          setErrorMessage(
+            `The package could not be downloaded. ${result.downloadError} Use Download package in the row menu to try again.`,
+          );
+        }
+      }
     },
     onError: (err: any) => {
       setErrorMessage(err.message || 'Failed to submit banking partner case.');
@@ -313,7 +628,15 @@ export function LenderCasePanel({ applicationId: propAppId }: LenderCasePanelPro
   return (
     <Card variant="outlined" sx={{ my: 2 }}>
       <CardContent>
-        <Stack direction="row" justifyContent="space-between" alignItems="center" mb={2}>
+        <Stack
+          direction="row"
+          justifyContent="space-between"
+          alignItems="center"
+          flexWrap="wrap"
+          useFlexGap
+          spacing={2}
+          mb={2}
+        >
           <Box>
             <Typography variant="h6" component="h2" fontWeight="bold">
               Banking Partner Attempts
@@ -327,7 +650,10 @@ export function LenderCasePanel({ applicationId: propAppId }: LenderCasePanelPro
               variant="contained"
               color="primary"
               disabled={!applicationId}
-              onClick={() => setCreateDialogOpen(true)}
+              onClick={() => {
+                setErrorMessage(null);
+                setCreateDialogOpen(true);
+              }}
             >
               + New Banking Partner Attempt
             </Button>
@@ -430,126 +756,93 @@ export function LenderCasePanel({ applicationId: propAppId }: LenderCasePanelPro
                 id: 'actions',
                 header: 'Actions',
                 align: 'right',
-                render: (c) => (
-                  <Stack direction="row" spacing={1} justifyContent="flex-end">
-                    <RowAction allowed={c.status === 'DRAFT'} action="lender_case.submit">
-                      <Button
-                        size="small"
-                        variant="outlined"
-                        onClick={() => packageMutation.mutate(c)}
-                        disabled={packageMutation.isPending}
-                      >
-                        Build Package
-                      </Button>
-                    </RowAction>
-                    <RowAction allowed={c.status === 'PACKAGE_READY'} action="lender_case.submit">
-                      <Button
-                        size="small"
-                        variant="contained"
-                        color="primary"
-                        onClick={() => {
-                          setActiveCase(c);
-                          setSubmitDialogOpen(true);
-                        }}
-                      >
-                        Submit
-                      </Button>
-                    </RowAction>
-                    <RowAction
-                      allowed={['SUBMITTED', 'UNDER_PROCESSING', 'QUERY_RESPONDED'].includes(c.status)}
-                      action="lender_case.update_status"
+                render: (c) => {
+                  const plan = buildCaseActionPlan(c.status, {
+                    canSubmit,
+                    canUpdateStatus,
+                    canSanction,
+                    canDisburse,
+                  });
+                  const primaryButton = (
+                    <Button
+                      size="small"
+                      variant={plan.primary.variant ?? 'outlined'}
+                      color={plan.primary.color ?? 'primary'}
+                      onClick={() => runCaseAction(c, plan.primary.id)}
+                      disabled={
+                        (plan.primary.id === 'submit' || plan.primary.id === 'build_package') &&
+                        packageMutation.isPending
+                      }
+                      data-testid={plan.primary.testId}
+                      sx={{ whiteSpace: 'nowrap' }}
                     >
-                      <Button
-                        size="small"
-                        variant="outlined"
-                        onClick={() => openStatusDialog(c, 'UNDER_PROCESSING')}
-                        data-testid="lender-case.update-status"
-                      >
-                        Update Status
-                      </Button>
-                    </RowAction>
-                    <RowAction
-                      allowed={['SUBMITTED', 'UNDER_PROCESSING', 'QUERY_RESPONDED'].includes(c.status)}
-                      action="lender_case.update_status"
-                    >
-                      <Button
-                        size="small"
-                        variant="outlined"
-                        color="warning"
-                        onClick={() => {
-                          setActiveCase(c);
-                          setQueryDialogOpen(true);
-                        }}
-                      >
-                        Query
-                      </Button>
-                    </RowAction>
-                    <RowAction allowed={c.status === 'QUERY_RAISED'} action="lender_case.update_status">
-                      <Button
-                        size="small"
-                        variant="contained"
-                        color="warning"
-                        onClick={() => {
-                          setActiveCase(c);
-                          setResponseDialogOpen(true);
-                        }}
-                      >
-                        Respond to Query
-                      </Button>
-                    </RowAction>
-                    <RowAction allowed={c.status === 'SANCTIONED'} action="disbursement.record">
-                      <Button
-                        size="small"
-                        variant="outlined"
-                        color="success"
-                        onClick={() => openStatusDialog(c, 'DISBURSED')}
-                      >
-                        Loan payout
-                      </Button>
-                    </RowAction>
-                    <RowAction
-                      allowed={[
-                        'DRAFT',
-                        'PACKAGE_READY',
-                        'SUBMITTED',
-                        'UNDER_PROCESSING',
-                        'QUERY_RAISED',
-                        'QUERY_RESPONDED',
-                        'SANCTIONED',
-                      ].includes(c.status)}
-                      action="lender_case.update_status"
-                    >
-                      <Button
-                        size="small"
-                        variant="text"
-                        color="error"
-                        onClick={() => openStatusDialog(c, 'WITHDRAWN')}
-                        data-testid="lender-case.withdraw"
-                      >
-                        Withdraw
-                      </Button>
-                    </RowAction>
-                    <RowAction
-                      allowed={['SUBMITTED', 'UNDER_PROCESSING', 'QUERY_RESPONDED', 'SANCTIONED'].includes(
-                        c.status,
+                      {plan.primary.label}
+                    </Button>
+                  );
+                  const menuOpen = Boolean(rowMenuAnchor) && rowMenuCase?.id === c.id;
+
+                  return (
+                    <Stack direction="row" spacing={0.5} justifyContent="flex-end" alignItems="center">
+                      {plan.primary.permission ? (
+                        <RowAction allowed action={plan.primary.permission}>
+                          {primaryButton}
+                        </RowAction>
+                      ) : (
+                        primaryButton
                       )}
-                      action="sanction.record"
-                    >
-                      <Button
-                        size="small"
-                        variant="outlined"
-                        onClick={() => navigate(`/sanctions/${c.id}`)}
-                        data-testid="lender-case.open-sanction"
-                      >
-                        Approval
-                      </Button>
-                    </RowAction>
-                  </Stack>
-                ),
+                      {plan.secondary.length > 0 && (
+                        <Tooltip title="More actions" arrow>
+                          <IconButton
+                            size="small"
+                            aria-label="More actions"
+                            aria-haspopup="menu"
+                            aria-expanded={menuOpen ? 'true' : 'false'}
+                            aria-controls={menuOpen ? menuId : undefined}
+                            data-testid="lender-case.more-actions"
+                            onClick={(e) => {
+                              setRowMenuAnchor(e.currentTarget);
+                              setRowMenuCase(c);
+                            }}
+                          >
+                            <MoreVertIcon fontSize="small" />
+                          </IconButton>
+                        </Tooltip>
+                      )}
+                    </Stack>
+                  );
+                },
               },
             ]}
           />
         )}
+
+        {/* Row Overflow Actions Menu */}
+        <Menu
+          id={menuId}
+          anchorEl={rowMenuAnchor}
+          open={Boolean(rowMenuAnchor && rowMenuCase)}
+          onClose={closeRowMenu}
+          anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+          transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+        >
+          {rowMenuCase &&
+            buildCaseActionPlan(rowMenuCase.status, {
+              canSubmit,
+              canUpdateStatus,
+              canSanction,
+              canDisburse,
+            }).secondary.map((item) => [
+              item.id === 'withdraw' ? <Divider key={`${item.id}-div`} /> : null,
+              <MenuItem
+                key={item.id}
+                onClick={() => runCaseAction(rowMenuCase, item.id)}
+                data-testid={item.testId}
+                sx={item.color === 'error' ? { color: 'error.main' } : undefined}
+              >
+                {item.label}
+              </MenuItem>,
+            ])}
+        </Menu>
 
         {/* Create Lender Attempt Dialog */}
         <Dialog open={createDialogOpen} onClose={() => setCreateDialogOpen(false)} maxWidth="sm" fullWidth>
@@ -561,7 +854,7 @@ export function LenderCasePanel({ applicationId: propAppId }: LenderCasePanelPro
               </Alert>
             )}
             <Box sx={{ mt: 1 }}>
-              <LenderAttemptFields value={attempt} onChange={setAttempt} />
+              <LenderAttemptFields value={attempt} onChange={setAttempt} productCategory={productCategory} />
             </Box>
           </DialogContent>
           <DialogActions>
@@ -587,6 +880,16 @@ export function LenderCasePanel({ applicationId: propAppId }: LenderCasePanelPro
           <DialogTitle>Submit Package to Banking partner</DialogTitle>
           <DialogContent>
             <Stack spacing={2} sx={{ mt: 1 }}>
+              {errorMessage && (
+                <Alert severity="error" onClose={() => setErrorMessage(null)}>
+                  {errorMessage}
+                </Alert>
+              )}
+              {activeCase?.status === 'DRAFT' && (
+                <Alert severity="info">
+                  Verified documents will be bundled and locked automatically before submitting.
+                </Alert>
+              )}
               <FormControl fullWidth>
                 <InputLabel>Submission Channel</InputLabel>
                 <Select
@@ -600,6 +903,12 @@ export function LenderCasePanel({ applicationId: propAppId }: LenderCasePanelPro
                   <MenuItem value="PHYSICAL">Physical Branch Docket</MenuItem>
                 </Select>
               </FormControl>
+              {needsPackageFile(submitChannel) && (
+                <Alert severity="info" data-testid="lender-case.submit.package-note">
+                  The full package downloads when you confirm: the application and its documents in one file.
+                  Then {PACKAGE_NEXT_STEP[submitChannel]}
+                </Alert>
+              )}
               <TextField
                 label="Banking Partner Reference / Application Number"
                 value={submitReference}
@@ -618,7 +927,11 @@ export function LenderCasePanel({ applicationId: propAppId }: LenderCasePanelPro
               onClick={() => submitMutation.mutate()}
               disabled={submitMutation.isPending}
             >
-              Confirm Submission
+              {submitMutation.isPending
+                ? needsPackageFile(submitChannel)
+                  ? 'Submitting and preparing the package…'
+                  : 'Submitting…'
+                : 'Confirm Submission'}
             </Button>
           </DialogActions>
         </Dialog>
@@ -628,6 +941,11 @@ export function LenderCasePanel({ applicationId: propAppId }: LenderCasePanelPro
           <DialogTitle>Update Case Status</DialogTitle>
           <DialogContent>
             <Stack spacing={2} sx={{ mt: 1 }}>
+              {errorMessage && (
+                <Alert severity="error" onClose={() => setErrorMessage(null)}>
+                  {errorMessage}
+                </Alert>
+              )}
               <FormControl fullWidth>
                 <InputLabel>Target Status</InputLabel>
                 <Select
@@ -635,12 +953,12 @@ export function LenderCasePanel({ applicationId: propAppId }: LenderCasePanelPro
                   label="Target Status"
                   onChange={(e) => setNewStatus(e.target.value as LenderCaseStatus)}
                 >
-                  <MenuItem value="UNDER_PROCESSING">UNDER_PROCESSING</MenuItem>
-                  <MenuItem value="SANCTIONED">SANCTIONED</MenuItem>
-                  <MenuItem value="REJECTED">REJECTED</MenuItem>
-                  <MenuItem value="PARTIALLY_DISBURSED">PARTIALLY_DISBURSED</MenuItem>
-                  <MenuItem value="DISBURSED">PAID OUT</MenuItem>
-                  <MenuItem value="WITHDRAWN">WITHDRAWN</MenuItem>
+                  <MenuItem value="UNDER_PROCESSING">Under processing</MenuItem>
+                  <MenuItem value="SANCTIONED">Approved (Sanctioned)</MenuItem>
+                  <MenuItem value="REJECTED">Rejected</MenuItem>
+                  <MenuItem value="PARTIALLY_DISBURSED">Partly paid out</MenuItem>
+                  <MenuItem value="DISBURSED">Paid out</MenuItem>
+                  <MenuItem value="WITHDRAWN">Withdrawn</MenuItem>
                 </Select>
               </FormControl>
 
@@ -699,6 +1017,11 @@ export function LenderCasePanel({ applicationId: propAppId }: LenderCasePanelPro
           <DialogTitle>Raise Banking Partner Query</DialogTitle>
           <DialogContent>
             <Stack spacing={2} sx={{ mt: 1 }}>
+              {errorMessage && (
+                <Alert severity="error" onClose={() => setErrorMessage(null)}>
+                  {errorMessage}
+                </Alert>
+              )}
               <TextField
                 label="Query Description"
                 value={queryText}
@@ -733,6 +1056,11 @@ export function LenderCasePanel({ applicationId: propAppId }: LenderCasePanelPro
           <DialogTitle>Respond to Banking Partner Query</DialogTitle>
           <DialogContent>
             <Stack spacing={2} sx={{ mt: 1 }}>
+              {errorMessage && (
+                <Alert severity="error" onClose={() => setErrorMessage(null)}>
+                  {errorMessage}
+                </Alert>
+              )}
               {openQueriesQuery.isLoading ? (
                 <CircularProgress size={24} />
               ) : openQuery ? (

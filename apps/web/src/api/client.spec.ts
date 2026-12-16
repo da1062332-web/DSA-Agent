@@ -3,6 +3,7 @@ import {
   ACCESS_DENIED_TEXT,
   ApiError,
   apiFetch,
+  apiFetchFile,
   apiStream,
   errorText,
   MODULE_NOT_ENABLED_TEXT,
@@ -53,6 +54,59 @@ describe('apiStream', () => {
       (e: unknown) => e,
     );
     expect(err).toMatchObject({ code: 'INTERNAL_ERROR', httpStatus: 502 });
+  });
+});
+
+describe('apiFetchFile', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('TEST-WEB-FILE-001 gives the file with the name and type the API sent, and sends the token', async () => {
+    const fetchMock = vi.fn(
+      async () =>
+        new Response('PK-bytes', {
+          status: 200,
+          headers: {
+            'content-type': 'application/zip',
+            'content-disposition': 'attachment; filename="lender-pack-lcs_1.zip"',
+          },
+        }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    const file = await apiFetchFile('/v1/lender-cases/lcs_1/pack');
+    expect(file.filename).toBe('lender-pack-lcs_1.zip');
+    expect(file.contentType).toBe('application/zip');
+    expect(await file.blob.text()).toBe('PK-bytes');
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [URL, { headers: Headers }];
+    expect(String(url)).toBe('http://api.test/v1/lender-cases/lcs_1/pack');
+    expect(init.headers.get('Authorization')).toBe('Bearer a.b.c');
+  });
+
+  it('TEST-WEB-FILE-002 a refusal keeps the API code and message, and no file is returned', async () => {
+    const envelope = {
+      error: {
+        code: 'INVALID_STATE',
+        message: 'The submission package is not locked yet.',
+        httpStatus: 409,
+        correlationId: 'corr-2',
+        details: [],
+        retryable: false,
+      },
+    };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(JSON.stringify(envelope), { status: 409 })),
+    );
+    const err = await apiFetchFile('/v1/lender-cases/lcs_1/pack').catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(ApiError);
+    expect(err).toMatchObject({ code: 'INVALID_STATE', httpStatus: 409 });
+  });
+
+  it('TEST-WEB-FILE-003 without a name from the API the name is left for the caller', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('x', { status: 200 })),
+    );
+    expect((await apiFetchFile('/v1/x')).filename).toBeNull();
   });
 });
 

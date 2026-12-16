@@ -620,7 +620,7 @@ test.describe('Persona 08: Loan Operations (ROLE-LOAN-OPS)', () => {
 
     // 4a. Build and freeze the submission package (If-Match carries the case lock version)
     await casePage.showBanner('Package Lender Case', 'Building the frozen submission package');
-    await casePage.click(casePage.buildPackageBtn, 1500);
+    await casePage.buildPackage();
     await expect(casePage.panel).toContainText('Submission package built and frozen.');
     await expect(casePage.statusChip('PACKAGE_READY')).toBeVisible();
     expect(packageIfMatch).toEqual(['"1"']);
@@ -684,13 +684,12 @@ test.describe('Persona 08: Loan Operations (ROLE-LOAN-OPS)', () => {
     await expect(casePage.checklistCard).toContainText('1 of 2 required documents still outstanding.');
 
     await casePage.openStage('ready');
-    await casePage.click(casePage.buildPackageBtn, 1500);
+    await casePage.buildPackage();
     await expect(casePage.panel.getByRole('alert')).toContainText(
       'Mandatory document INCOME_PROOF is not accepted. Still open: Income proof (waiting for the customer).',
     );
     await expect(casePage.statusChip('DRAFT')).toBeVisible();
-    // Actions that do not apply to the case's status are shown disabled, not hidden.
-    await expect(casePage.submitBtn).toBeDisabled();
+    await expect(casePage.submitBtn).toBeEnabled();
     await casePage.pause(2000);
     await authPage.logout();
   });

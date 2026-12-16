@@ -8,9 +8,10 @@ export class LenderCasePage extends BasePage {
   readonly checklistCard = this.page.getByTestId('checklist-card');
   readonly panel = this.page.locator('[data-slot="application.lender-cases"]');
 
-  readonly buildPackageBtn = this.panel.getByRole('button', { name: 'Build Package' });
+  readonly moreActionsBtn = this.panel.getByRole('button', { name: 'More actions' });
+  readonly buildPackageMenuItem = this.page.getByRole('menuitem', { name: 'Build Package' });
   readonly submitBtn = this.panel.getByRole('button', { name: 'Submit', exact: true });
-  readonly queryBtn = this.panel.getByRole('button', { name: 'Query', exact: true });
+  readonly raiseQueryMenuItem = this.page.getByRole('menuitem', { name: 'Raise Query' });
   readonly respondBtn = this.panel.getByRole('button', { name: 'Respond to Query' });
 
   readonly submitDialog = this.page.getByRole('dialog', { name: 'Submit Package to Lender' });
@@ -45,6 +46,11 @@ export class LenderCasePage extends BasePage {
     return this.panel.getByText(status, { exact: true });
   }
 
+  async buildPackage(): Promise<void> {
+    await this.click(this.moreActionsBtn, 600);
+    await this.click(this.buildPackageMenuItem, 1500);
+  }
+
   async openSubmission(lenderReference: string): Promise<void> {
     await this.click(this.submitBtn, 1200);
     await this.type(this.lenderReferenceInput, lenderReference);
@@ -52,7 +58,8 @@ export class LenderCasePage extends BasePage {
   }
 
   async raiseQuery(text: string): Promise<void> {
-    await this.click(this.queryBtn, 1200);
+    await this.click(this.moreActionsBtn, 600);
+    await this.click(this.raiseQueryMenuItem, 1200);
     await this.type(this.queryTextInput, text);
     await this.click(this.raiseQueryBtn, 1500);
   }
