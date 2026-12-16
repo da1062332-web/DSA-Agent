@@ -308,4 +308,39 @@ describe('TEST-PKG-PDF the application PDF as a bank form', () => {
     expect(bare).toContain('No consent recorded.');
     expect(bare).toContain('Not recorded');
   });
+
+  it('TEST-PKG-PDF-11 with the identity details read for the form it prints PAN, date of birth, mobile and email in full, under plain labels', async () => {
+    const form = fullForm();
+    form.parties[0] = {
+      ...form.parties[0]!,
+      identityShown: true,
+      pan: 'ZZZPZ9999Z',
+      dateOfBirth: '14 Mar 1988',
+      mobile: '9876543210',
+      email: 'asha.synthetic@example.com',
+    };
+    const text = pdfText(await buildApplicationPdf(form, { attemptNo: 1 }));
+    expect(text).toContain('ZZZPZ9999Z');
+    expect(text).toContain('14 Mar 1988');
+    expect(text).toContain('9876543210');
+    expect(text).toContain('asha.synthetic@example.com');
+    // The first person's labels no longer say masked; the other two still do.
+    expect(text.split('PAN (MASKED)').length - 1).toBe(2);
+    expect(text.split('DATE OF BIRTH').length - 1).toBe(1);
+    expect(text.split('YEAR OF BIRTH').length - 1).toBe(1);
+    expect(text.split('MOBILE (MASKED)').length - 1).toBe(2);
+  });
+
+  it('TEST-PKG-PDF-12 a person left masked shows the note saying why, under their details', async () => {
+    const form = fullForm();
+    form.parties[1] = {
+      ...form.parties[1]!,
+      identityNote:
+        'Identity details are shown masked: this person has not agreed to share them with this banking partner.',
+    };
+    const text = pdfText(await buildApplicationPdf(form, { attemptNo: 1 }));
+    expect(text).toContain('Identity details are shown masked');
+    expect(text).toContain('banking partner.');
+    expect(pdfText(await buildApplicationPdf(fullForm(), { attemptNo: 1 }))).not.toContain('shown masked');
+  });
 });

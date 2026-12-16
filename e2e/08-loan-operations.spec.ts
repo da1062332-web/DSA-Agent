@@ -775,6 +775,140 @@ test.describe('Persona 08: Loan Operations (ROLE-LOAN-OPS)', () => {
     await authPage.logout();
   });
 
+  /** Loan operations as an owner may be: the same person, with the permission to reveal identity details on the bank form. */
+  const loanOpsWhoMayReveal = {
+    ...PERSONAS.loanOps!,
+    permissions: [...PERSONAS.loanOps!.permissions, 'customer.reveal_sensitive'],
+  };
+
+  /** Answers the identity read for the case, and records what it was asked. */
+  const answersFormIdentity = async (page: Page, status = 200) => {
+    const bodies: Record<string, unknown>[] = [];
+    await page.route(`**/v1/lender-cases/${CASE_ID}/form-identity`, async (route) => {
+      bodies.push(JSON.parse(route.request().postData() || '{}'));
+      if (status !== 200) {
+        await route.fulfill({
+          status,
+          contentType: 'application/json',
+          body: apiErrorBody(
+            'FORBIDDEN',
+            status,
+            'Filling the form with identity details is unavailable: the project has no second factor.',
+          ),
+        });
+        return;
+      }
+      await route.fulfill({
+        status: 200,
+        headers: { 'Cache-Control': 'no-store' },
+        contentType: 'application/json',
+        body: JSON.stringify({
+          lenderCaseId: CASE_ID,
+          people: [],
+          revealedAt: new Date().toISOString(),
+        }),
+      });
+    });
+    return bodies;
+  };
+
+  test('TC-LO-04F: a person who may reveal identity details is offered them on the form, with a reason, and the read is made once', async ({
+    page,
+  }) => {
+    const authPage = new AuthPage(page);
+    const casePage = new LenderCasePage(page);
+    const state: CaseState = {
+      status: 'PACKAGE_READY',
+      lockVersion: 2,
+      submittedAt: null,
+      lenderReference: null,
+    };
+    await mockApplicationWorkspace(page, state);
+    await mockPack(page);
+    await submitsOk(page, state, 'APP-QA_001');
+    const identityReads = await answersFormIdentity(page);
+
+    await authPage.loginAs(loanOpsWhoMayReveal, `/applications/${APP_ID}`);
+    await casePage.openStage('ready');
+    await casePage.openSubmitDialog();
+    await expect(casePage.identityCheckbox).toBeChecked();
+    await expect(casePage.identityReasonInput).toHaveValue('Submission to the banking partner');
+    await casePage.identityReasonInput.fill('Branch docket for the banking partner');
+    const downloading = page.waitForEvent('download', { timeout: 60_000 });
+    await casePage.confirmSubmissionAsFilled();
+    await downloading;
+    await expect(casePage.panel).toContainText('Banking partner case successfully submitted.');
+    expect(identityReads).toEqual([{ reason: 'Branch docket for the banking partner' }]);
+    await authPage.logout();
+  });
+
+  test('TC-LO-04G: with the choice cleared, or without the permission, the identity read is never made', async ({
+    page,
+  }) => {
+    const authPage = new AuthPage(page);
+    const casePage = new LenderCasePage(page);
+    const state: CaseState = {
+      status: 'PACKAGE_READY',
+      lockVersion: 2,
+      submittedAt: null,
+      lenderReference: null,
+    };
+    await mockApplicationWorkspace(page, state);
+    await mockPack(page);
+    await submitsOk(page, state, 'APP-QA_001');
+    const identityReads = await answersFormIdentity(page);
+
+    // Without the permission the dialog does not offer it at all.
+    await authPage.loginAs(PERSONAS.loanOps!, `/applications/${APP_ID}`);
+    await casePage.openStage('ready');
+    await casePage.openSubmitDialog();
+    await expect(casePage.identityCheckbox).toHaveCount(0);
+    await expect(casePage.identityReasonInput).toHaveCount(0);
+    await authPage.logout();
+
+    // With it, clearing the choice sends nothing.
+    await authPage.loginAs(loanOpsWhoMayReveal, `/applications/${APP_ID}`);
+    await casePage.openStage('ready');
+    await casePage.openSubmitDialog();
+    await casePage.identityCheckbox.uncheck();
+    await expect(casePage.identityReasonInput).toHaveCount(0);
+    const downloading = page.waitForEvent('download', { timeout: 60_000 });
+    await casePage.confirmSubmissionAsFilled();
+    await downloading;
+    await expect(casePage.panel).toContainText('Banking partner case successfully submitted.');
+    expect(identityReads).toEqual([]);
+    await authPage.logout();
+  });
+
+  test('TC-LO-04H: when the API refuses the identity details the package still downloads and the message says the form is masked', async ({
+    page,
+  }) => {
+    const authPage = new AuthPage(page);
+    const casePage = new LenderCasePage(page);
+    const state: CaseState = {
+      status: 'PACKAGE_READY',
+      lockVersion: 2,
+      submittedAt: null,
+      lenderReference: null,
+    };
+    await mockApplicationWorkspace(page, state);
+    await mockPack(page);
+    await submitsOk(page, state, 'APP-QA_001');
+    const identityReads = await answersFormIdentity(page, 403);
+
+    await authPage.loginAs(loanOpsWhoMayReveal, `/applications/${APP_ID}`);
+    await casePage.openStage('ready');
+    await casePage.openSubmitDialog();
+    const downloading = page.waitForEvent('download', { timeout: 60_000 });
+    await casePage.confirmSubmissionAsFilled();
+    await expectFullPackage(await downloading);
+    await expect(casePage.panel).toContainText('Banking partner case successfully submitted.');
+    await expect(casePage.panel).toContainText('could not be filled in');
+    await expect(casePage.panel).toContainText('no second factor');
+    expect(identityReads).toHaveLength(1);
+    await authPage.logout();
+  });
+
   test('TC-LO-04C: Download package in the row menu saves the full package of a submitted case', async ({
     page,
   }) => {

@@ -82,6 +82,14 @@ export interface ApplicationSummarySnapshot {
     addresses: AddressLine[];
     bank: BankDetails | null;
     consents: ConsentLine[];
+    /** The application party's id, so the identity details of the bank form (form-identity.ts) can be laid over the right person. */
+    partyId?: string;
+    /** True once pan, dateOfBirth, mobile and email hold the clear values read for the bank form (lender-cases/form-identity.ts). */
+    identityShown?: boolean;
+    /** The date of birth as written on the form ('14 Mar 1988'); only set with identityShown. */
+    dateOfBirth?: string;
+    /** Why this person's details stayed masked on the form, when they did; printed under their personal details. */
+    identityNote?: string;
   }[];
   /** How the loan was asked for: a new loan, a balance transfer or a top-up. '' when the file does not say. */
   variant: string;
@@ -352,6 +360,7 @@ export async function gatherSnapshot(app: Application): Promise<ApplicationSumma
       const prof = profRes.status === 'fulfilled' ? profRes.value : null;
       const identity = mapIdentity(idRes.status === 'fulfilled' ? (idRes.value ?? null) : null);
       return {
+        partyId: p.id,
         name,
         role: ROLE_LABELS[p.role],
         partyType: p.partyType === 'ENTITY' ? 'Company or firm' : 'Individual',

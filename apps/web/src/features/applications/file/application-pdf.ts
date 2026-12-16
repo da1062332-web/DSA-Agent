@@ -323,6 +323,7 @@ export async function buildApplicationPdf(
   }
   s.parties.forEach((p) => {
     const company = p.partyType !== 'Individual';
+    const shown = p.identityShown === true;
     personBanner(p.role, p.name);
 
     subheading(company ? 'Business details' : 'Personal details');
@@ -332,11 +333,24 @@ export async function buildApplicationPdf(
       ...(p.relationship
         ? ([['Relationship to the primary applicant', p.relationship]] as [string, string][])
         : []),
-      ['PAN (masked)', p.pan],
-      ...(company ? [] : ([['Year of birth', p.birthYear]] as [string, string][])),
-      ['Mobile (masked)', p.mobile],
-      ['Email (masked)', p.email],
+      [shown ? 'PAN' : 'PAN (masked)', p.pan],
+      ...(company
+        ? []
+        : ([shown && p.dateOfBirth ? ['Date of birth', p.dateOfBirth] : ['Year of birth', p.birthYear]] as [
+            string,
+            string,
+          ][])),
+      [shown ? 'Mobile' : 'Mobile (masked)', p.mobile],
+      [shown ? 'Email' : 'Email (masked)', p.email],
     ]);
+    if (p.identityNote) {
+      y -= 4;
+      for (const line of wrap(p.identityNote, regular, 8.5, CONTENT_W - 10)) {
+        ensure(14);
+        draw(line, MARGIN + 5, regular, 8.5, MUTED);
+        y -= 11;
+      }
+    }
 
     subheading('Addresses');
     table(

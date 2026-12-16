@@ -15,6 +15,7 @@ import { registerEligibilityRoutes } from './eligibility';
 import { registerHistoryRoutes } from './history';
 import { registerFeeDisclosureRoutes } from './fee-disclosures';
 import { registerLenderMatchRoutes } from './lender-matches';
+import { registerFormIdentityRoutes } from './form-identity';
 import { registerLenderPackRoutes } from './lender-pack';
 import { registerPartyRoutes } from './parties';
 import { registerStatusLinkRoutes } from './status-link';
@@ -33,6 +34,7 @@ export function createRouter(deps: ApiDeps): Router {
   registerLenderMatchRoutes(router, deps); // P1-04 (Dipanshu)
   registerFeeDisclosureRoutes(router, deps); // RBI 101N fee disclosure (Vaibhav, migration 0174)
   registerLenderPackRoutes(router, deps); // P2-04 (Dipanshu)
+  registerFormIdentityRoutes(router, deps); // identity details for the bank form (Bhushan)
   registerVariantRoutes(router, deps); // P4-04 (Dipanshu)
   registerChecklistRoutes(router, deps);
   registerDocumentRoutes(router, deps);

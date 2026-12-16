@@ -161,6 +161,43 @@ export const CustomerRevealResponse = z.object({
   revealedAt: z.string(),
 });
 
+// ---- Identity details for the bank application form ----------------------------------------------------------------------------------
+// 2026-12-16 (additive, Contracts §15; owner Bhushan; ADR-4D-10 addendum). The PDF that heads a banking partner package is a bank form, and
+// a bank form carries the clear PAN, date of birth, mobile and email of every person on the file. This is the second route the clear values
+// leave the API by, after the reveal above: POST /v1/lender-cases/{id}/form-identity. It needs both customer.reveal_sensitive and
+// lender_case.submit, a reason, a fresh step-up, and a live SHARE_WITH_LENDER consent for that case's banking partner from each person.
+// A person without that consent, or out of the caller's customer scope, comes back withheld with every value null. The response is
+// no-store, is never cached by the idempotency store, and is audited by field name only. A full Aadhaar is not stored, so it is not here.
+export const FORM_IDENTITY_WITHHELD = ['NO_CONSENT', 'NOT_PERMITTED'] as const;
+
+export const FormIdentityRequest = z
+  .object({
+    reason: safeText(5, 200),
+  })
+  .strict();
+export type FormIdentityRequestInput = z.infer<typeof FormIdentityRequest>;
+
+export const FormIdentityPerson = z.object({
+  partyId: z.string(),
+  customerId: z.string(),
+  role: z.string(),
+  /** Why every value below is null, or null when they were read (a value the customer never gave is null too). */
+  withheld: z.enum(FORM_IDENTITY_WITHHELD).nullable(),
+  pan: z.string().nullable(),
+  /** YYYY-MM-DD. */
+  dateOfBirth: z.string().nullable(),
+  mobile: z.string().nullable(),
+  email: z.string().nullable(),
+});
+export type FormIdentityPersonView = z.infer<typeof FormIdentityPerson>;
+
+export const FormIdentityResponse = z.object({
+  lenderCaseId: z.string(),
+  people: z.array(FormIdentityPerson),
+  revealedAt: z.string(),
+});
+export type FormIdentityResponseView = z.infer<typeof FormIdentityResponse>;
+
 // ---- Addresses --------------------------------------------------------------------------------------------------------------------
 
 export const CustomerAddressCreate = z
