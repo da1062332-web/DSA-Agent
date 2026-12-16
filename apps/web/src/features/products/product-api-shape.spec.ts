@@ -9,6 +9,8 @@ import { apiFetch } from '../../api/client';
 import {
   createProduct,
   createProductVersion,
+  formatFeeText,
+  formatRateText,
   toIsoDateTime,
   toVersionBody,
   updateProductStatus,
@@ -97,5 +99,23 @@ describe('product requests the API accepts (DEF-10)', () => {
       version: 3,
       body: { status: 'INACTIVE', reason: 'Lender withdrew the scheme' },
     });
+  });
+
+  it('TEST-UI-PRD-API-05 bare numbers in rate and fee text are formatted automatically, while custom text stays intact', () => {
+    expect(formatRateText('20')).toBe('20% p.a.');
+    expect(formatRateText('8.5 - 11')).toBe('8.5% - 11% p.a.');
+    expect(formatRateText('8.50% - 11.00% p.a.')).toBe('8.50% - 11.00% p.a.');
+    expect(formatFeeText('2')).toBe('2%');
+    expect(formatFeeText('0.5')).toBe('0.5%');
+    expect(formatFeeText('1500')).toBe('₹1500');
+    expect(formatFeeText('0.5% + GST')).toBe('0.5% + GST');
+
+    const body = toVersionBody({
+      ...product,
+      illustrativeRateText: '20',
+      feeText: '2',
+    });
+    expect(body.illustrativeRateText).toBe('20% p.a.');
+    expect(body.feeText).toBe('2%');
   });
 });

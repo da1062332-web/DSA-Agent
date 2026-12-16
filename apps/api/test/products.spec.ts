@@ -3,6 +3,7 @@
 import { ErrorEnvelope, type PermissionCode } from '@dsa/contracts';
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
+import { ProductVersionCreate } from '../src/modules/origination/catalogue/products-schemas';
 import { createTestApp, fakeAuth, testPrincipal } from './support/fake-auth';
 
 const as = (...codes: PermissionCode[]) =>
@@ -163,5 +164,8 @@ describe('products: input validation (422 VALIDATION_ERROR before any database c
       .set(IDEM)
       .send({ ...version, feeText: 'x'.repeat(501) });
     expect(longFee.status).toBe(422);
+    expect(ProductVersionCreate.safeParse({ ...version, illustrativeRateText: '9', feeText: '2' }).success).toBe(
+      true,
+    );
   });
 });
