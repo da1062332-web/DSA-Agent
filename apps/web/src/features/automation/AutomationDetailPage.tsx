@@ -295,7 +295,7 @@ export function AutomationDetailPage() {
 
   if (!definition) {
     return (
-      <Box sx={{ p: 3 }}>
+      <Box sx={{ p: { xs: 0, md: 3 } }}>
         <Alert severity="error">{error ?? 'Automation rule not found.'}</Alert>
       </Box>
     );

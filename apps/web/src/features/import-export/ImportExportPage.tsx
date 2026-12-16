@@ -217,7 +217,7 @@ export function ImportExportPage() {
   };
 
   return (
-    <Box sx={{ p: 3 }}>
+    <Box sx={{ p: { xs: 0, md: 3 } }}>
       {notification && (
         <Alert severity={notification.severity} onClose={() => setNotification(null)} sx={{ mb: 3 }}>
           {notification.message}

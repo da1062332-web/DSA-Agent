@@ -1493,7 +1493,7 @@ export function ConnectorPage() {
                 label="Search by Name, Contact, or Email"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                sx={{ minWidth: 320 }}
+                sx={{ minWidth: { xs: 0, sm: 320 } }}
               />
               <FormControl size="small" sx={{ width: 200 }} disabled={branchOptions.length === 0}>
                 <InputLabel>Branch</InputLabel>

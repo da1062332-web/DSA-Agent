@@ -179,7 +179,7 @@ export function TargetsPage() {
   };
 
   return (
-    <Box sx={{ p: 3 }}>
+    <Box sx={{ p: { xs: 0, md: 3 } }}>
       <PageHeader
         title="Performance Targets"
         subtitle="Operational target setting, version revisions, and two-person approvals (SOD-04)."

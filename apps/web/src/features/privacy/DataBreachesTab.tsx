@@ -125,7 +125,7 @@ export function DataBreachesTab() {
   const overdue = rows.filter((b) => b.boardReportOverdue).length;
 
   return (
-    <Box sx={{ p: 3 }} data-testid="privacy.breaches">
+    <Box sx={{ p: { xs: 2, md: 3 } }} data-testid="privacy.breaches">
       <Stack
         direction={{ xs: 'column', md: 'row' }}
         justifyContent="space-between"

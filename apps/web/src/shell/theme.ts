@@ -19,6 +19,11 @@ const NAVY_TINT = '#EEF4FA'; // selected / hover surface behind navy text
 const BORDER = '#E2E8F0';
 const INPUT_BORDER = '#CBD5E1';
 
+// Phones and small tablets (mobile-friendly pass, guest change by Dipanshu). The theme keeps MUI's default breakpoints, so these are
+// the same queries as theme.breakpoints.down('sm') (under 600px) and down('md') (under 900px). Every page picks these rules up from here.
+const PHONE = '@media (max-width:599.95px)';
+const TABLET_DOWN = '@media (max-width:899.95px)';
+
 export const theme = createTheme({
   palette: {
     mode: 'light',
@@ -84,6 +89,24 @@ export const theme = createTheme({
         },
         // Plain anchors (outside MUI Link / Button) take the brand colour instead of the browser default blue.
         a: { color: NAVY },
+        [PHONE]: {
+          // A row of buttons, chips, toggles or inputs wraps onto a second line instead of running off a phone screen. Column stacks
+          // are unaffected (wrapping a column with no fixed height changes nothing).
+          '.MuiStack-root:has(> .MuiButton-root, > a.MuiButton-root, > span > .MuiButton-root, > .MuiChip-root, > .MuiFormControl-root, > .MuiTextField-root, > .MuiToggleButtonGroup-root)':
+            { flexWrap: 'wrap', rowGap: 8 },
+          // A form field never asks for more width than the screen has, whatever minWidth a page gave it.
+          '.MuiFormControl-root, .MuiTextField-root, .MuiAutocomplete-root': { maxWidth: '100%' },
+          // A toggle group with many options scrolls sideways instead of overflowing.
+          '.MuiToggleButtonGroup-root': { maxWidth: '100%', overflowX: 'auto' },
+          // A plain flex row holding two or more buttons (a card's title bar, a form footer) wraps the same way.
+          '.MuiBox-root:has(> .MuiButton-root + .MuiButton-root), .MuiCardHeader-root, .MuiCardActions-root':
+            {
+              flexWrap: 'wrap',
+              rowGap: 8,
+            },
+          // Wide content that cannot wrap scrolls inside its own box: step bars, code and JSON blocks.
+          '.MuiStepper-horizontal, pre': { maxWidth: '100%', overflowX: 'auto' },
+        },
       },
     },
     MuiAppBar: {
@@ -217,20 +240,66 @@ export const theme = createTheme({
       },
     },
     MuiCardContent: {
-      styleOverrides: { root: { padding: 20, '&:last-child': { paddingBottom: 20 } } },
+      styleOverrides: {
+        root: {
+          padding: 20,
+          '&:last-child': { paddingBottom: 20 },
+          [PHONE]: { padding: 16, '&:last-child': { paddingBottom: 16 } },
+        },
+      },
     },
     MuiDialog: {
       styleOverrides: {
-        paper: { borderRadius: 12, boxShadow: '0 24px 48px -12px rgba(15, 23, 42, 0.25)' },
+        paper: {
+          borderRadius: 12,
+          boxShadow: '0 24px 48px -12px rgba(15, 23, 42, 0.25)',
+          // On a phone a dialog uses nearly the whole width instead of a narrow box with 32px margins.
+          [PHONE]: { margin: 12, maxWidth: 'calc(100% - 24px)', maxHeight: 'calc(100% - 24px)' },
+        },
+        // A form dialog (fullWidth) takes the whole phone screen; its content scrolls and its buttons stay at the bottom.
+        paperFullWidth: {
+          [PHONE]: {
+            margin: 0,
+            width: '100%',
+            maxWidth: '100%',
+            height: '100%',
+            maxHeight: '100%',
+            borderRadius: 0,
+          },
+        },
       },
     },
     MuiDialogTitle: {
       styleOverrides: {
-        root: { fontSize: '1.125rem', fontWeight: 600, color: '#0F172A', padding: '20px 24px 12px' },
+        root: {
+          fontSize: '1.125rem',
+          fontWeight: 600,
+          color: '#0F172A',
+          padding: '20px 24px 12px',
+          [PHONE]: { padding: '16px 16px 8px' },
+        },
       },
     },
+    MuiDialogContent: {
+      styleOverrides: { root: { [PHONE]: { paddingLeft: 16, paddingRight: 16 } } },
+    },
     MuiDialogActions: {
-      styleOverrides: { root: { padding: '12px 24px 20px' } },
+      styleOverrides: {
+        root: {
+          padding: '12px 24px 20px',
+          [PHONE]: { padding: '12px 16px 16px', flexWrap: 'wrap', rowGap: 8 },
+        },
+      },
+    },
+    MuiTable: {
+      styleOverrides: {
+        root: {
+          // A table not inside a TableContainer becomes its own sideways scroller below desktop width, so it never widens the page.
+          [TABLET_DOWN]: {
+            ':not(.MuiTableContainer-root) > &': { display: 'block', overflowX: 'auto', maxWidth: '100%' },
+          },
+        },
+      },
     },
     MuiTableCell: {
       styleOverrides: {
@@ -260,6 +329,9 @@ export const theme = createTheme({
       },
     },
     MuiTabs: {
+      // Tabs scroll sideways (with arrows on phones too) when they do not fit, instead of squeezing or cutting off labels. A page that
+      // sets its own variant keeps it.
+      defaultProps: { variant: 'scrollable', scrollButtons: 'auto', allowScrollButtonsMobile: true },
       styleOverrides: {
         root: { minHeight: 44, borderBottom: `1px solid ${BORDER}` },
         indicator: { backgroundColor: NAVY, height: 2 },

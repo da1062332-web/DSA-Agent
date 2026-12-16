@@ -665,7 +665,7 @@ export function CommissionDashboardPage() {
                     label="Commission plan"
                     value={slabPlanId}
                     onChange={(e) => setSlabPlanId(e.target.value)}
-                    sx={{ minWidth: 340 }}
+                    sx={{ minWidth: { xs: 0, sm: 340 }, width: { xs: '100%', sm: 'auto' } }}
                     inputProps={{ 'data-testid': 'commission.slab-plan' }}
                   >
                     {plans.map((p) => (

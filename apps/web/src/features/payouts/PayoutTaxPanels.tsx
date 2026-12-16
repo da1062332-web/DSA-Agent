@@ -146,7 +146,7 @@ export function TdsRegisterDownload() {
           value={quarter}
           onChange={(e) => setQuarter(e.target.value)}
           inputProps={{ 'data-testid': 'payouts.tds-register.quarter' }}
-          sx={{ minWidth: 320 }}
+          sx={{ minWidth: { xs: 0, sm: 320 }, width: { xs: '100%', sm: 'auto' } }}
         >
           {quarters.map((q) => (
             <MenuItem key={q} value={q}>

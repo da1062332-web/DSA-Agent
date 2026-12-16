@@ -265,7 +265,7 @@ export function ConfigurationPage() {
           onChange={(_e, v) => setActiveTab(v)}
           indicatorColor="primary"
           textColor="primary"
-          variant="fullWidth"
+          variant="scrollable"
         >
           <Tab label="Organization & Operations" />
           <Tab label="Branch Management" />

@@ -531,7 +531,7 @@ export function ReconciliationDashboardPage() {
 
         {/* Tab 0: Lender Statements */}
         {activeTab === 0 && (
-          <Box sx={{ p: 3 }}>
+          <Box sx={{ p: { xs: 2, md: 3 } }}>
             <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 2 }}>
               <Typography variant="h6" fontWeight={600}>
                 Imported Banking Partner Commission Statements
@@ -637,7 +637,7 @@ export function ReconciliationDashboardPage() {
 
         {/* Tab 1: Commission Matches */}
         {activeTab === 1 && (
-          <Box sx={{ p: 3 }}>
+          <Box sx={{ p: { xs: 2, md: 3 } }}>
             <Alert severity="info" sx={{ mb: 3 }}>
               <strong>Active Match Protection:</strong> Only one active match is permitted per statement line.
               Payments are matched by fixed rules, and each match is recorded.
@@ -678,7 +678,7 @@ export function ReconciliationDashboardPage() {
 
         {/* Tab 2: Exceptions Workbench */}
         {activeTab === 2 && (
-          <Box sx={{ p: 3 }}>
+          <Box sx={{ p: { xs: 2, md: 3 } }}>
             <Typography variant="h6" fontWeight={600} sx={{ mb: 2 }}>
               Unmatched items ({exceptions.length})
             </Typography>
@@ -768,7 +768,7 @@ export function ReconciliationDashboardPage() {
 
         {/* Tab 3: Adjustments & SOD-07 */}
         {activeTab === 3 && (
-          <Box sx={{ p: 3 }}>
+          <Box sx={{ p: { xs: 2, md: 3 } }}>
             <Alert severity="warning" sx={{ mb: 3 }}>
               <strong>SOD-07 Maker-Checker Enforcement:</strong> The creator of an adjustment proposal cannot
               approve it. Approval requires <code>adjustment.approve</code> held by Commission Approver or DSA
@@ -881,7 +881,7 @@ export function ReconciliationDashboardPage() {
 
         {/* Tab 4: Disputes & Holds */}
         {activeTab === 4 && (
-          <Box sx={{ p: 3 }}>
+          <Box sx={{ p: { xs: 2, md: 3 } }}>
             <Alert severity="info" sx={{ mb: 3 }}>
               <strong>Dispute Invariant:</strong> An open dispute places associated commission payables
               atomically on <code>ON_HOLD</code> to prevent premature payment processing.
