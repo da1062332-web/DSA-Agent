@@ -271,8 +271,8 @@ export function createOutboxSubscribers(deps: ApiDeps): OutboxSubscriber[] {
     createPushSubscriber(deps, pushTransportFromEnv()),
     // P2-01: a verified disbursement tranche is priced from the lender's payout grid without anyone pressing calculate.
     createCommissionSubscriber(deps),
-    // P2-02: a sanction cancelled inside the lender's clawback window proposes the reversal (PENDING only — SOD-07
-    // still needs a second person to approve money going back out).
+    // P2-02: a sanction cancelled inside the lender's clawback window, or a cancelled payout, proposes the reversal
+    // (PENDING only — SOD-07 still needs a second person to approve money going back out).
     createClawbackSubscriber(deps),
     // P4-15: a verified bank-analysis provider webhook updates its analysis (fail closed on an unrecognised result).
     createBankAnalysisWebhookSubscriber(deps),

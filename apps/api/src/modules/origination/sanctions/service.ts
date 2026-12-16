@@ -902,6 +902,20 @@ export class SanctionService {
         tranche.sanction_id,
         `Payout #${tranche.tranche_no} cancelled`,
       );
+      // Finance proposes taking back any commission booked on this payout (MOD-COM). The free-text reason stays in the audit.
+      await this.repo.emitOutboxEvent(tx, {
+        id: `evt_${ulid()}`,
+        tenantId,
+        eventName: 'disbursement.voided',
+        aggregateType: 'disbursement_tranche',
+        aggregateId: trancheId,
+        payload: {
+          trancheId,
+          sanctionId: tranche.sanction_id,
+          previousStatus: tranche.status,
+          replacedByTrancheId: replacementDto ? replacementDto.id : null,
+        },
+      });
       await this.audit?.record(tx, ctx, {
         action: 'disbursement.voided',
         entityType: 'DISBURSEMENT_TRANCHE',

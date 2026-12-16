@@ -749,6 +749,11 @@ describe('Module 19 — Sanction and Disbursement (MOD-SND)', () => {
 
       expect((await cancel(trancheId)).status).toBe(200);
       expect([caseStatus(), appStatus()]).toEqual(['SANCTIONED', 'SANCTIONED']);
+      // Announced for finance, without the free-text reason.
+      const announced = repository.outboxEvents.filter((e) => e.eventName === 'disbursement.voided');
+      expect(announced).toHaveLength(1);
+      expect(announced[0]!.payload).toMatchObject({ trancheId, previousStatus: 'RECORDED' });
+      expect(JSON.stringify(announced[0]!.payload)).not.toContain('wrong file');
       expect(applicationPort.rollUps.at(-1)).toMatchObject({
         transitionCode: 'ROLLUP-4',
         toStatus: 'SANCTIONED',

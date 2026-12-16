@@ -4,6 +4,8 @@
 import request from 'supertest';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { createClawbackSubscriber } from '../src/modules/finance/clawback-subscriber';
+import { OutboxRelay } from '../src/modules/platform/outbox-relay';
 import { startIsolationEnv, type IsolationEnv, type TenantFixture } from '../../../tests/isolation/harness';
 
 let env: IsolationEnv;
@@ -17,50 +19,50 @@ afterAll(async () => {
 const day = (offset: number) => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
 
 /** A submitted application with one submitted case, ready for its approval. */
-async function seed(t: TenantFixture): Promise<{ appId: string; caseId: string }> {
+async function seed(t: TenantFixture, tag = ''): Promise<{ appId: string; caseId: string }> {
   const by = t.userIds[0];
   const q = (text: string, values: unknown[]) => env.admin.query(text, values);
   await q(
     `insert into app.customer (id, tenant_id, party_type, full_name, home_branch_id, created_by, updated_by)
-     values ('cust_step', $1, 'INDIVIDUAL', 'Step Back Customer', $2, $3, $3)`,
+     values ('cust_step${tag}', $1, 'INDIVIDUAL', 'Step Back Customer', $2, $3, $3)`,
     [t.tenantId, t.branchId, by],
   );
   await q(
     `insert into app.lender (id, tenant_id, name, lender_type, created_by, updated_by)
-     values ('lnd_step', $1, 'Step Back Lender', 'NBFC', $2, $2)`,
+     values ('lnd_step${tag}', $1, 'Step Back Lender', 'NBFC', $2, $2)`,
     [t.tenantId, by],
   );
   await q(
     `insert into app.loan_product (id, tenant_id, lender_id, name, category, applicant_types, secured, status, created_by, updated_by)
-     values ('prd_step', $1, 'lnd_step', 'Step Back Product', 'PL', '{SALARIED}', false, 'ACTIVE', $2, $2)`,
+     values ('prd_step${tag}', $1, 'lnd_step${tag}', 'Step Back Product', 'PL', '{SALARIED}', false, 'ACTIVE', $2, $2)`,
     [t.tenantId, by],
   );
   await q(
     `insert into app.loan_product_version (id, tenant_id, product_id, version_no, effective_from, amount_min, amount_max,
                                            currency, tenure_min_months, tenure_max_months, created_by)
-     values ('prv_step', $1, 'prd_step', 1, '2026-01-01T00:00:00Z', 50000, 1000000, 'INR', 12, 60, $2)`,
+     values ('prv_step${tag}', $1, 'prd_step${tag}', 1, '2026-01-01T00:00:00Z', 50000, 1000000, 'INR', 12, 60, $2)`,
     [t.tenantId, by],
   );
   await q(
     `insert into app.empanelment (id, tenant_id, organisation_id, lender_id, dsa_code, valid_range, permitted_categories, status,
                                   created_by, updated_by)
-     values ('emp_step', $1, $3, 'lnd_step', 'DSA_STEP', daterange(current_date - 30, current_date + 365), '{PL}',
+     values ('emp_step${tag}', $1, $3, 'lnd_step${tag}', 'DSA_STEP${tag}', daterange(current_date - 30, current_date + 365), '{PL}',
              'ACTIVE', $2, $2)`,
     [t.tenantId, by, t.orgId],
   );
   await q(
     `insert into app.loan_application (id, tenant_id, branch_id, customer_id, product_category, product_version_id,
         requested_amount, applicant_type, status, sales_owner_id, created_by, updated_by)
-     values ('app_step', $1, $2, 'cust_step', 'PL', 'prv_step', 400000, 'SALARIED', 'SUBMITTED', $3, $3, $3)`,
+     values ('app_step${tag}', $1, $2, 'cust_step${tag}', 'PL', 'prv_step${tag}', 400000, 'SALARIED', 'SUBMITTED', $3, $3, $3)`,
     [t.tenantId, t.branchId, by],
   );
   await q(
     `insert into app.lender_case (id, tenant_id, application_id, lender_id, product_version_id, empanelment_id, attempt_no,
         status, submission_channel, submitted_at, created_by, updated_by)
-     values ('lcs_step', $1, 'app_step', 'lnd_step', 'prv_step', 'emp_step', 1, 'UNDER_PROCESSING', 'PORTAL', now(), $2, $2)`,
+     values ('lcs_step${tag}', $1, 'app_step${tag}', 'lnd_step${tag}', 'prv_step${tag}', 'emp_step${tag}', 1, 'UNDER_PROCESSING', 'PORTAL', now(), $2, $2)`,
     [t.tenantId, by],
   );
-  return { appId: 'app_step', caseId: 'lcs_step' };
+  return { appId: `app_step${tag}`, caseId: `lcs_step${tag}` };
 }
 
 describe('a payout that stops counting, on a real database', () => {
@@ -148,5 +150,76 @@ describe('a payout that stops counting, on a real database', () => {
       { to_status: 'SANCTIONED', reason_text: 'Payout #2 cancelled' },
       { to_status: 'SANCTIONED', reason_text: 'Payout #3 returned at verification' },
     ]);
+  });
+
+  it('TEST-SND-STEP-102 cancelling a payout proposes taking back its commission, once', async () => {
+    const t = env.B;
+    const { appId, caseId } = await seed(t, '_b');
+    const recorder = env.appAs(t, ['sanction.record', 'disbursement.record', 'application.read']);
+    const sanction = await request(recorder)
+      .post(`/v1/lender-cases/${caseId}/sanctions`)
+      .send({
+        amount: 400000,
+        tenureMonths: 36,
+        rateValue: 12.5,
+        rateType: 'FIXED',
+        sanctionDate: day(-10),
+        validUntil: day(90),
+      });
+    const paid = await request(recorder)
+      .post(`/v1/sanctions/${sanction.body.id}/tranches`)
+      .set('Idempotency-Key', `step-${randomUUID()}`)
+      .send({ amount: 400000, disbursedOn: day(-2) });
+    const trancheId = paid.body.tranche.id as string;
+
+    // Commission booked on that payout, with the partner's share of it (normally priced on verification).
+    await env.admin.query(
+      `insert into app.commission_calculation (id, tenant_id, lender_id, tranche_id, application_id, lender_case_id, event_date,
+          basis_amount, rate, gross_amount, created_by, updated_by)
+       values ('ccal_step', $1, 'lnd_step_b', $2, $3, $4, current_date, 400000, 0.0125, 5000, $5, $5)`,
+      [t.tenantId, trancheId, appId, caseId, t.userIds[0]],
+    );
+    await env.admin.query(
+      `insert into app.commission_payable (id, tenant_id, calculation_id, connector_id, share_rate, amount, created_by, updated_by)
+       values ('cpay_step', $1, 'ccal_step', 'con_step', 0.7, 3500, $2, $2)`,
+      [t.tenantId, t.userIds[0]],
+    );
+
+    const cancelled = await request(recorder)
+      .post(`/v1/tranches/${trancheId}/void`)
+      .send({ reason: 'The payout did not happen', createReplacement: false });
+    expect(cancelled.status).toBe(200);
+
+    const subscriber = createClawbackSubscriber(env.deps);
+    const relay = new OutboxRelay({ txRunner: env.deps.txRunner, subscribers: [subscriber] });
+    const outcomes = await relay.drain(200);
+    expect(outcomes.filter((o) => o.outcome !== 'PUBLISHED')).toEqual([]);
+
+    const proposed = async () =>
+      (
+        await env.admin.query(
+          `select a.status, a.amount, a.payable_id, a.created_by, p.state as partner_share
+             from app.adjustment a join app.commission_payable p on p.id = a.payable_id
+            where a.calculation_id = 'ccal_step'`,
+        )
+      ).rows;
+    const expected = [
+      {
+        status: 'PENDING',
+        amount: '5000.00',
+        payable_id: 'cpay_step',
+        created_by: 'SYSTEM:clawback-auto',
+        partner_share: 'ON_HOLD',
+      },
+    ];
+    expect(await proposed()).toEqual(expected);
+
+    // A redelivered event proposes nothing a second time.
+    await env.admin.query(
+      `update app.outbox_event set published_at = null where event_type = 'disbursement.voided' and tenant_id = $1`,
+      [t.tenantId],
+    );
+    await relay.drain(200);
+    expect(await proposed()).toEqual(expected);
   });
 });

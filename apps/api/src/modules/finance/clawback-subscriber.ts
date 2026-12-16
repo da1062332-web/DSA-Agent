@@ -9,6 +9,9 @@
 // going back out needs a second person, and an automated approval would be exactly the hole that rule was cut to
 // close. The proposal lands as a PENDING adjustment for a human to approve or reject.
 //
+// A cancelled payout (disbursement.voided) is proposed the same way, with no window: the payout the commission was
+// booked on did not stand, whether or not another one replaces it (the replacement earns its own once verified).
+//
 // Modelled on commission-subscriber.ts (P2-01), which prices a verified tranche the same way.
 import {
   CLAWBACKABLE_CALCULATION_STATUSES,
@@ -97,12 +100,45 @@ export async function findClawbackCandidates(
   return res.rows;
 }
 
+/** A calculation booked on a cancelled payout, with the partner's share of it when there is one. */
+export interface CancelledPayoutCandidateRow {
+  id: string;
+  gross_amount: string;
+  payable_id: string | null;
+  payable_state: string | null;
+}
+
+/** Calculations on a cancelled payout that nothing has clawed back yet. The NOT EXISTS makes a redelivery a no-op. */
+export async function findCancelledPayoutCandidates(
+  tx: Tx,
+  tenantId: string,
+  trancheId: string,
+): Promise<CancelledPayoutCandidateRow[]> {
+  const res = await sql<CancelledPayoutCandidateRow>`
+    SELECT DISTINCT ON (c.id) c.id, c.gross_amount, p.id AS payable_id, p.state AS payable_state
+      FROM app.commission_calculation c
+      LEFT JOIN app.commission_payable p ON p.tenant_id = c.tenant_id AND p.calculation_id = c.id
+     WHERE c.tenant_id = ${tenantId}
+       AND c.tranche_id = ${trancheId}
+       AND c.status = ANY(${[...CLAWBACKABLE_CALCULATION_STATUSES]}::text[])
+       AND NOT EXISTS (
+         SELECT 1 FROM app.adjustment a
+          WHERE a.tenant_id = c.tenant_id
+            AND a.calculation_id = c.id
+            AND a.adjustment_type = 'CLAWBACK'
+       )
+     ORDER BY c.id, p.id
+  `.execute(tx);
+  return res.rows;
+}
+
 /** `repository` is injectable so the subscriber can be exercised against the in-memory repository without a database. */
 export function createClawbackSubscriber(
   deps: ApiDeps,
   repository: FinanceRepository = new SqlFinanceRepository(),
   /** Overridden in unit tests so the subscriber's decisions can be exercised without a database. */
   findCandidates: typeof findClawbackCandidates = findClawbackCandidates,
+  findCancelled: typeof findCancelledPayoutCandidates = findCancelledPayoutCandidates,
 ) {
   const service = new FinanceService({
     repository,
@@ -112,10 +148,36 @@ export function createClawbackSubscriber(
     connectorPayoutAccount: deps.connectorPayoutAccountPort,
   });
 
+  async function proposeForCancelledPayout(ctx: RequestContext, trancheId: string): Promise<void> {
+    const autoCtx = clawbackAutoContext(ctx);
+    await deps.txRunner.withTenantTx(autoCtx, async (tx) => {
+      for (const candidate of await findCancelled(tx, autoCtx.principal.tenantId, trancheId)) {
+        // Only a share still waiting to be paid is held (approval reverses it, rejection frees it). One already in a
+        // payout or paid keeps its state, because holding it would break that payout; the approver is told instead.
+        const hold = candidate.payable_id !== null && candidate.payable_state === 'ELIGIBLE';
+        const inPayout = ['IN_PAYOUT', 'APPROVED', 'PAID'].includes(candidate.payable_state ?? '');
+        await service.createClawback(tx, autoCtx, {
+          calculationId: candidate.id as `ccal_${string}`,
+          ...(hold && { payableId: candidate.payable_id as `cpay_${string}` }),
+          amount: candidate.gross_amount,
+          reason: inPayout
+            ? "Payout cancelled. The partner's share is already in a payout or paid, so it is not held: check it."
+            : 'Payout cancelled, so the commission booked on it was not earned.',
+          evidenceRef: `disbursement_tranche:${trancheId}`,
+        });
+      }
+    });
+  }
+
   return async (ctx: RequestContext, event: DomainEventEnvelope): Promise<void> => {
+    const data = event.data as Record<string, unknown>;
+    if (event.type === 'disbursement.voided') {
+      const trancheId = text(data.trancheId);
+      if (trancheId) await proposeForCancelledPayout(ctx, trancheId);
+      return;
+    }
     if (event.type !== 'lender_case.state_changed') return;
 
-    const data = event.data as Record<string, unknown>;
     // SANCTION_CANCELLED only. CLOSED is not a clawback: it is also how a loan that ran its full term ends, and
     // treating that as a reversal would take back commission the DSA had properly earned. A genuine foreclosure
     // reaches us as a negative line on the lender's statement, which the reconciliation half handles.
