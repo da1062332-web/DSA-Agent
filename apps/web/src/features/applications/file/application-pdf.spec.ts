@@ -31,6 +31,13 @@ const snapshot = (over: Partial<ApplicationSummarySnapshot> = {}): ApplicationSu
   },
   productLabel: 'Salaried personal loan · v1',
   branchName: 'Pune Main',
+  variant: '',
+  salesOwner: '',
+  declaredIncome: '',
+  verifiedIncome: '',
+  balanceTransfer: null,
+  topUpOf: '',
+  insurance: [],
   parties: [
     {
       name: 'Asha Verma',
@@ -42,6 +49,16 @@ const snapshot = (over: Partial<ApplicationSummarySnapshot> = {}): ApplicationSu
       vintage: '4 y 2 m',
       monthlyIncome: '₹85,000.00',
       monthlyObligations: '₹12,000.00',
+      constitution: '',
+      pan: 'Not recorded',
+      birthYear: 'Not recorded',
+      mobile: 'Not recorded',
+      email: 'Not recorded',
+      gstin: '',
+      udyam: '',
+      addresses: [],
+      bank: null,
+      consents: [],
     },
   ],
   collateral: [],
@@ -84,7 +101,7 @@ describe('TEST-PKG-PDF the application PDF', () => {
     const bytes = await buildApplicationPdf(snapshot(), { attemptNo: 1 });
     expect(Buffer.from(bytes.slice(0, 5)).toString()).toBe('%PDF-');
     const doc = await PDFDocument.load(bytes);
-    expect(doc.getPageCount()).toBe(1);
+    expect(doc.getPageCount()).toBeGreaterThanOrEqual(1);
     const text = pdfText(bytes);
     expect(text).toContain('APP-QPAKV7RK');
     expect(text).toContain('Asha Verma');
@@ -135,5 +152,160 @@ describe('TEST-PKG-PDF the application PDF', () => {
     const latin = new Set([...Array(95).keys()].map((i) => i + 32));
     expect(pdfSafe('₹4,000.00 → done\nnext', latin)).toBe('Rs. 4,000.00 -> done next');
     expect(pdfSafe('Zoë', latin)).toBe('Zo?');
+  });
+});
+
+/** A file with three people, a property, a transfer of an existing loan and insurance: everything the form can carry. */
+const fullForm = (): ApplicationSummarySnapshot => {
+  const person = (over: Partial<ApplicationSummarySnapshot['parties'][number]>) => ({
+    ...snapshot().parties[0]!,
+    constitution: '',
+    pan: 'ABCDE****F',
+    birthYear: '1988',
+    mobile: '98******10',
+    email: 'as***@example.com',
+    gstin: '',
+    udyam: '',
+    addresses: [
+      {
+        type: 'Current',
+        address: 'Flat 4B, Lotus Residency, Baner, Pune, Maharashtra 411045',
+        ownership: 'Rented',
+        years: '3 years',
+      },
+    ],
+    bank: {
+      holder: 'Asha Verma',
+      bank: 'Example Bank',
+      accountNumber: 'XXXXXX4321',
+      ifsc: 'EXMP0001234',
+      accountType: 'Savings',
+    },
+    consents: [
+      { consent: 'Process the loan application', status: 'Given', given: '1 Dec 2026', channel: 'In person' },
+    ],
+    ...over,
+  });
+  return snapshot({
+    variant: 'Balance transfer',
+    salesOwner: 'Rohan Desai',
+    declaredIncome: '₹1,40,000 (stated by the applicant)',
+    verifiedIncome: '₹1,32,500',
+    balanceTransfer: {
+      existingLender: 'Example Housing Finance',
+      outstanding: '₹28,40,000',
+      currentEmi: '₹31,250',
+      monthsPaid: '42 months',
+    },
+    insurance: [{ type: 'Credit life', provider: 'Example Life Insurance', premium: '₹18,500' }],
+    parties: [
+      person({
+        employment: 'Self-employed business',
+        constitution: 'Proprietorship',
+        gstin: '27ABCDE1234F1Z5',
+      }),
+      person({ name: 'Rakesh Verma', role: 'Co-applicant', relationship: 'Spouse', birthYear: '1985' }),
+      person({
+        name: 'Verma Traders Pvt Ltd',
+        role: 'Guarantor',
+        partyType: 'Company or firm',
+        birthYear: 'Not recorded',
+        addresses: [],
+        bank: null,
+      }),
+    ],
+    collateral: [
+      {
+        type: 'Residential flat',
+        address: 'Flat 9, Sunrise Heights, Wakad, Pune, Maharashtra 411057',
+        ownership: 'Freehold',
+        value: '₹90,00,000',
+        occupancy: 'Self-occupied',
+        appraised: '5 Dec 2026',
+      },
+    ],
+  });
+};
+
+describe('TEST-PKG-PDF the application PDF as a bank form', () => {
+  it('TEST-PKG-PDF-06 has a section for every person, then the property, the consents and a declaration signed by each', async () => {
+    const text = pdfText(await buildApplicationPdf(fullForm(), { attemptNo: 1 }));
+    for (const part of [
+      'LOAN REQUIREMENT',
+      'PRIMARY APPLICANT',
+      'CO-APPLICANT',
+      'GUARANTOR',
+      'PERSONAL DETAILS',
+      'ADDRESSES',
+      'EMPLOYMENT AND INCOME',
+      'BANK ACCOUNT',
+      'PROPERTY PLEDGED',
+      'DOCUMENTS CHECKLIST',
+      'CONSENTS RECORDED',
+      'DECLARATION',
+    ]) {
+      expect(text, part).toContain(part);
+    }
+    // One signature line for each of the three people, each named with their role.
+    expect(text.split('Signature').length - 1).toBe(3);
+    expect(text).toContain('Primary applicant: Asha Verma');
+    expect(text).toContain('Co-applicant: Rakesh Verma');
+    expect(text).toContain('Guarantor: Verma Traders Pvt Ltd');
+  });
+
+  it('TEST-PKG-PDF-07 shows what the file holds for each person: contact, addresses, work, income, bank account, consents', async () => {
+    const text = pdfText(await buildApplicationPdf(fullForm(), { attemptNo: 1 }));
+    expect(text).toContain('98******10');
+    expect(text).toContain('as***@example.com');
+    expect(text).toContain('Flat 4B, Lotus Residency, Baner, Pune, Maharashtra 411045');
+    expect(text).toContain('Self-employed business');
+    expect(text).toContain('Proprietorship');
+    expect(text).toContain('27ABCDE1234F1Z5');
+    expect(text).toContain('Rs. 85,000.00');
+    expect(text).toContain('Example Bank');
+    expect(text).toContain('EXMP0001234');
+    expect(text).toContain('Process the loan application');
+    expect(text).toContain('Spouse');
+    expect(text).toContain('Rohan Desai');
+    expect(text).toContain('Rs. 1,40,000 (stated by the'); // the figure and its source, wrapped in its cell
+    expect(text).toContain('Self-occupied');
+  });
+
+  it('TEST-PKG-PDF-08 keeps identity masked: the PAN and account number as masked, the year of birth only, no full numbers anywhere', async () => {
+    const text = pdfText(await buildApplicationPdf(fullForm(), { attemptNo: 1 }));
+    expect(text).toContain('ABCDE****F');
+    expect(text).toContain('XXXXXX4321');
+    expect(text).toContain('1988');
+    expect(text).not.toMatch(/\b[A-Z]{5}[0-9]{4}[A-Z]\b/); // a full PAN
+    expect(text).not.toMatch(/\b[6-9][0-9]{9}\b/); // a full mobile number
+    expect(text).not.toMatch(/\b[0-9]{9,18}\b/); // a full account number
+  });
+
+  it('TEST-PKG-PDF-09 shows the existing loan, the top-up and the insurance only when the file has them', async () => {
+    const full = pdfText(await buildApplicationPdf(fullForm(), { attemptNo: 1 }));
+    expect(full).toContain('EXISTING LOAN TO BE TAKEN OVER');
+    expect(full).toContain('Example Housing Finance');
+    expect(full).toContain('INSURANCE TAKEN WITH THE LOAN');
+    expect(full).toContain('Example Life Insurance');
+    expect(full).not.toContain('TOP-UP');
+    const plain = pdfText(await buildApplicationPdf(snapshot(), { attemptNo: 1 }));
+    expect(plain).not.toContain('EXISTING LOAN TO BE TAKEN OVER');
+    expect(plain).not.toContain('INSURANCE TAKEN WITH THE LOAN');
+    const topUp = pdfText(await buildApplicationPdf(snapshot({ topUpOf: 'APP-AAAA1111' }), { attemptNo: 1 }));
+    expect(topUp).toContain('TOP-UP');
+    expect(topUp).toContain('APP-AAAA1111');
+  });
+
+  it('TEST-PKG-PDF-10 a company or firm gets business details and no year of birth; a person with nothing recorded gets blanks, not errors', async () => {
+    const text = pdfText(await buildApplicationPdf(fullForm(), { attemptNo: 1 }));
+    expect(text).toContain('BUSINESS DETAILS');
+    expect(text).toContain('NAME OF COMPANY OR FIRM');
+    // Two individuals show a year of birth; the company does not.
+    expect(text.split('YEAR OF BIRTH').length - 1).toBe(2);
+    const bare = pdfText(await buildApplicationPdf(snapshot(), { attemptNo: 1 }));
+    expect(bare).toContain('No address recorded.');
+    expect(bare).toContain('No bank account recorded.');
+    expect(bare).toContain('No consent recorded.');
+    expect(bare).toContain('Not recorded');
   });
 });

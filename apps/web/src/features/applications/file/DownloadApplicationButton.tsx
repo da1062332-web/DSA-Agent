@@ -1,14 +1,23 @@
 // Download a complete, printable summary of a completed loan application (DISBURSED / CLOSED).
-import type { CollateralView, CustomerProfileView } from '@dsa/contracts';
+import type {
+  CollateralView,
+  CustomerAddressView,
+  CustomerBankAccountView,
+  CustomerIdentityView,
+  CustomerProfileView,
+  InsuranceLine,
+} from '@dsa/contracts';
 import { useState } from 'react';
 import { Alert, Button, Stack } from '@mui/material';
 import { apiFetch, errorText } from '../../../api/client';
 import type { ProductVersion } from '../../admin/ProductsPage';
+import type { ConsentResource, CustomerResource } from '../../customers/types';
 import type { ChecklistItem } from '../../documents/model';
 import { readable as readableDoc, STATUS_LABELS as DOC_STATUS_LABELS } from '../../documents/model';
 import type { LenderCaseResource } from '../../lender-cases/types';
 import type { Application } from '../ApplicationsPage';
-import { PROPERTY_TYPE_LABELS } from '../collateral';
+import { OCCUPANCY_LABELS, PROPERTY_TYPE_LABELS } from '../collateral';
+import type { ApplicantInputs } from '../eligibility';
 import {
   APPLICANT_TYPE_LABELS,
   PRODUCT_LABELS,
@@ -19,6 +28,24 @@ import {
   humanize,
 } from '../loan-file';
 import { STATUS_LABELS } from '../rules';
+import {
+  constitutionLabel,
+  employmentLabel,
+  incomeText,
+  mapAddress,
+  mapBalanceTransfer,
+  mapBank,
+  mapConsent,
+  mapIdentity,
+  mapInsurance,
+  sortAddresses,
+  variantLabel,
+  type AddressLine,
+  type BalanceTransferLines,
+  type BankDetails,
+  type ConsentLine,
+  type InsuranceLineText,
+} from './form-data';
 import type { StatusHistoryEntry } from './StatusTimeline';
 
 interface PartyRow {
@@ -44,12 +71,36 @@ export interface ApplicationSummarySnapshot {
     vintage: string;
     monthlyIncome: string;
     monthlyObligations: string;
+    /** The rest of the person's form: identity (masked), contact (masked), addresses, business details, bank account, consents. */
+    constitution: string;
+    pan: string;
+    birthYear: string;
+    mobile: string;
+    email: string;
+    gstin: string;
+    udyam: string;
+    addresses: AddressLine[];
+    bank: BankDetails | null;
+    consents: ConsentLine[];
   }[];
+  /** How the loan was asked for: a new loan, a balance transfer or a top-up. '' when the file does not say. */
+  variant: string;
+  /** The relationship manager who sourced the file; '' when their name could not be read. */
+  salesOwner: string;
+  /** Income as the applicant stated it, and as the documents verified it; '' when none was recorded. */
+  declaredIncome: string;
+  verifiedIncome: string;
+  balanceTransfer: BalanceTransferLines | null;
+  /** The application number of the loan a top-up adds to; '' otherwise. */
+  topUpOf: string;
+  insurance: InsuranceLineText[];
   collateral: {
     type: string;
     address: string;
     ownership: string;
     value: string;
+    occupancy: string;
+    appraised: string;
   }[];
   checklist: {
     document: string;
@@ -243,16 +294,29 @@ async function listOf<T>(path: string): Promise<T[]> {
 }
 
 export async function gatherSnapshot(app: Application): Promise<ApplicationSummarySnapshot> {
-  const [partiesRes, collateralRes, checklistRes, casesRes, historyRes, branchesRes, lendersRes] =
-    await Promise.allSettled([
-      listOf<PartyRow>(`/v1/applications/${app.id}/parties`),
-      listOf<CollateralView>(`/v1/applications/${app.id}/collateral`),
-      listOf<ChecklistItem>(`/v1/applications/${app.id}/checklist`),
-      listOf<LenderCaseResource>(`/v1/applications/${app.id}/lender-cases`),
-      listOf<StatusHistoryEntry>(`/v1/applications/${app.id}/status-history`),
-      listOf<{ id: string; name: string }>('/v1/branches?limit=100'),
-      listOf<{ id: string; name: string }>('/v1/lenders?limit=100'),
-    ]);
+  const [
+    partiesRes,
+    collateralRes,
+    checklistRes,
+    casesRes,
+    historyRes,
+    branchesRes,
+    lendersRes,
+    inputsRes,
+    insuranceRes,
+    ownerRes,
+  ] = await Promise.allSettled([
+    listOf<PartyRow>(`/v1/applications/${app.id}/parties`),
+    listOf<CollateralView>(`/v1/applications/${app.id}/collateral`),
+    listOf<ChecklistItem>(`/v1/applications/${app.id}/checklist`),
+    listOf<LenderCaseResource>(`/v1/applications/${app.id}/lender-cases`),
+    listOf<StatusHistoryEntry>(`/v1/applications/${app.id}/status-history`),
+    listOf<{ id: string; name: string }>('/v1/branches?limit=100'),
+    listOf<{ id: string; name: string }>('/v1/lenders?limit=100'),
+    apiFetch<ApplicantInputs>(`/v1/applications/${app.id}/eligibility-inputs`),
+    listOf<InsuranceLine>(`/v1/applications/${app.id}/insurance-lines`),
+    apiFetch<{ displayName?: string }>(`/v1/users/${encodeURIComponent(app.salesOwnerId)}`),
+  ]);
 
   const partiesRaw = (partiesRes.status === 'fulfilled' ? partiesRes.value : []).filter(
     (p) => p.removedAt === null,
@@ -275,18 +339,24 @@ export async function gatherSnapshot(app: Application): Promise<ApplicationSumma
 
   const partyDetails = await Promise.all(
     partiesRaw.map(async (p) => {
-      const [custRes, profRes] = await Promise.allSettled([
-        apiFetch<{ fullName?: string }>(`/v1/customers/${p.customerId}`),
+      const [custRes, profRes, idRes, addrRes, bankRes, consentRes] = await Promise.allSettled([
+        apiFetch<CustomerResource>(`/v1/customers/${p.customerId}`),
         apiFetch<CustomerProfileView>(`/v1/customers/${p.customerId}/profile`),
+        apiFetch<CustomerIdentityView>(`/v1/customers/${p.customerId}/identity`),
+        listOf<CustomerAddressView>(`/v1/customers/${p.customerId}/addresses`),
+        apiFetch<CustomerBankAccountView>(`/v1/customers/${p.customerId}/bank-account`),
+        listOf<ConsentResource>(`/v1/customers/${p.customerId}/consents`),
       ]);
-      const name = (custRes.status === 'fulfilled' ? custRes.value.fullName : undefined) ?? p.customerId;
+      const cust = custRes.status === 'fulfilled' ? custRes.value : null;
+      const name = cust?.fullName ?? p.customerId;
       const prof = profRes.status === 'fulfilled' ? profRes.value : null;
+      const identity = mapIdentity(idRes.status === 'fulfilled' ? (idRes.value ?? null) : null);
       return {
         name,
         role: ROLE_LABELS[p.role],
         partyType: p.partyType === 'ENTITY' ? 'Company or firm' : 'Individual',
         relationship: p.relationshipToPrimary ? humanize(p.relationshipToPrimary) : '',
-        employment: prof?.employmentType ? humanize(prof.employmentType) : 'Not recorded',
+        employment: employmentLabel(prof?.employmentType),
         workplace: prof?.employerName ?? prof?.businessName ?? 'Not recorded',
         vintage:
           prof?.vintageMonths != null
@@ -294,6 +364,18 @@ export async function gatherSnapshot(app: Application): Promise<ApplicationSumma
             : 'Not recorded',
         monthlyIncome: prof?.monthlyIncome ? formatInr(prof.monthlyIncome.amount) : '—',
         monthlyObligations: prof?.monthlyObligations ? formatInr(prof.monthlyObligations.amount) : '—',
+        constitution: prof?.constitution ? constitutionLabel(prof.constitution) : '',
+        pan: identity.pan,
+        birthYear: identity.birthYear,
+        mobile: cust?.primaryMobileMasked ?? 'Not recorded',
+        email: cust?.primaryEmailMasked ?? 'Not recorded',
+        gstin: prof?.gstin ?? '',
+        udyam: prof?.udyamNumber ?? '',
+        addresses: sortAddresses(addrRes.status === 'fulfilled' ? addrRes.value : []).map(mapAddress),
+        bank: mapBank(bankRes.status === 'fulfilled' ? (bankRes.value ?? null) : null),
+        consents: (consentRes.status === 'fulfilled' ? consentRes.value : []).map((c) =>
+          mapConsent(c, lenderMap),
+        ),
       };
     }),
   );
@@ -303,6 +385,8 @@ export async function gatherSnapshot(app: Application): Promise<ApplicationSumma
     address: `${c.addressLine1}, ${c.city}, ${c.state} ${c.pincode}`,
     ownership: humanize(c.ownershipType),
     value: formatInr(c.estimatedMarketValue.amount),
+    occupancy: c.occupancyType ? (OCCUPANCY_LABELS[c.occupancyType] ?? humanize(c.occupancyType)) : '',
+    appraised: c.appraisalDate ? fileDate(c.appraisalDate) : '',
   }));
 
   const checklist = (checklistRes.status === 'fulfilled' ? checklistRes.value : []).map((i) => ({
@@ -328,11 +412,21 @@ export async function gatherSnapshot(app: Application): Promise<ApplicationSumma
     reason: h.reason ? (/^[A-Z_]+$/.test(h.reason) ? humanize(h.reason) : h.reason) : '—',
   }));
 
+  const inputs = inputsRes.status === 'fulfilled' ? inputsRes.value : null;
+  const verifiedIncome = inputs?.verifiedMonthlyIncome ? incomeText(inputs.verifiedMonthlyIncome, null) : '';
+
   return {
     app,
     productLabel,
     branchName,
     parties: partyDetails,
+    variant: variantLabel(app.productVariant),
+    salesOwner: ownerRes.status === 'fulfilled' ? (ownerRes.value?.displayName ?? '') : '',
+    declaredIncome: incomeText(inputs?.declaredMonthlyIncome, inputs?.declaredIncomeSource),
+    verifiedIncome,
+    balanceTransfer: mapBalanceTransfer(app.balanceTransfer),
+    topUpOf: app.topUpOfApplicationId ? applicationNumber(app.topUpOfApplicationId) : '',
+    insurance: (insuranceRes.status === 'fulfilled' ? insuranceRes.value : []).map(mapInsurance),
     collateral,
     checklist,
     lenderCases,
