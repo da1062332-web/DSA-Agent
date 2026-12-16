@@ -295,7 +295,7 @@ export function AutomationDetailPage() {
 
   if (!definition) {
     return (
-      <Box sx={{ p: 3 }}>
+      <Box sx={{ p: { xs: 0, md: 3 } }}>
         <Alert severity="error">{error ?? 'Automation rule not found.'}</Alert>
       </Box>
     );
@@ -588,8 +588,9 @@ export function AutomationDetailPage() {
             Reviewing Version {selectedVersion?.versionNo} for <strong>{definition.name}</strong>.
           </Typography>
           <FormControl fullWidth>
-            <InputLabel>Review Decision</InputLabel>
+            <InputLabel id="automation-detail-review-decision">Review Decision</InputLabel>
             <Select
+              labelId="automation-detail-review-decision"
               value={reviewAction}
               label="Review Decision"
               onChange={(e) => setReviewAction(e.target.value as any)}
@@ -635,8 +636,11 @@ export function AutomationDetailPage() {
           </Typography>
 
           <FormControl fullWidth size="small">
-            <InputLabel>When should this rule run?</InputLabel>
+            <InputLabel id="automation-detail-when-should-this-rule-run">
+              When should this rule run?
+            </InputLabel>
             <Select
+              labelId="automation-detail-when-should-this-rule-run"
               value={draftEvent}
               label="When should this rule run?"
               onChange={(e) => setDraftEvent(e.target.value)}
@@ -700,6 +704,7 @@ export function AutomationDetailPage() {
                   <Chip size="small" color="primary" label={'Step ' + (i + 1)} />
                   <FormControl size="small" sx={{ minWidth: 200 }}>
                     <Select
+                      inputProps={{ 'aria-label': `Step ${i + 1} type` }}
                       value={st.type}
                       onChange={(e) => {
                         const type = e.target.value as EditableStepType;

@@ -665,7 +665,7 @@ export function CommissionDashboardPage() {
                     label="Commission plan"
                     value={slabPlanId}
                     onChange={(e) => setSlabPlanId(e.target.value)}
-                    sx={{ minWidth: 340 }}
+                    sx={{ minWidth: { xs: 0, sm: 340 }, width: { xs: '100%', sm: 'auto' } }}
                     inputProps={{ 'data-testid': 'commission.slab-plan' }}
                   >
                     {plans.map((p) => (
@@ -702,8 +702,13 @@ export function CommissionDashboardPage() {
             )}
             <Stack spacing={2} sx={{ mt: 1 }}>
               <FormControl fullWidth required>
-                <InputLabel>Banking partner</InputLabel>
-                <Select value={planLenderId} label="Banking partner" onChange={(e) => setPlanLenderId(e.target.value)}>
+                <InputLabel id="commission-dashboard-banking-partner">Banking partner</InputLabel>
+                <Select
+                  labelId="commission-dashboard-banking-partner"
+                  value={planLenderId}
+                  label="Banking partner"
+                  onChange={(e) => setPlanLenderId(e.target.value)}
+                >
                   {lenders.map((l) => (
                     <MenuItem key={l.id} value={l.id}>
                       {l.name}
@@ -712,8 +717,9 @@ export function CommissionDashboardPage() {
                 </Select>
               </FormControl>
               <FormControl fullWidth>
-                <InputLabel>Qualifying Event</InputLabel>
+                <InputLabel id="commission-dashboard-qualifying-event">Qualifying Event</InputLabel>
                 <Select
+                  labelId="commission-dashboard-qualifying-event"
                   value={planQualifyingEvent}
                   label="Qualifying Event"
                   onChange={(e) => setPlanQualifyingEvent(e.target.value as QualifyingEvent)}
@@ -724,8 +730,9 @@ export function CommissionDashboardPage() {
                 </Select>
               </FormControl>
               <FormControl fullWidth>
-                <InputLabel>Calculation Basis</InputLabel>
+                <InputLabel id="commission-dashboard-calculation-basis">Calculation Basis</InputLabel>
                 <Select
+                  labelId="commission-dashboard-calculation-basis"
                   value={planBasis}
                   label="Calculation Basis"
                   onChange={(e) => setPlanBasis(e.target.value as CommissionBasis)}
@@ -736,8 +743,9 @@ export function CommissionDashboardPage() {
                 </Select>
               </FormControl>
               <FormControl fullWidth>
-                <InputLabel>Rounding Mode</InputLabel>
+                <InputLabel id="commission-dashboard-rounding-mode">Rounding Mode</InputLabel>
                 <Select
+                  labelId="commission-dashboard-rounding-mode"
                   value={planRoundingMode}
                   label="Rounding Mode"
                   onChange={(e) => setPlanRoundingMode(e.target.value as RoundingMode)}
@@ -788,8 +796,13 @@ export function CommissionDashboardPage() {
             )}
             <Stack spacing={2} sx={{ mt: 1 }}>
               <FormControl fullWidth required>
-                <InputLabel>Banking partner</InputLabel>
-                <Select value={calcLenderId} label="Banking partner" onChange={(e) => setCalcLenderId(e.target.value)}>
+                <InputLabel id="commission-dashboard-banking-partner-2">Banking partner</InputLabel>
+                <Select
+                  labelId="commission-dashboard-banking-partner-2"
+                  value={calcLenderId}
+                  label="Banking partner"
+                  onChange={(e) => setCalcLenderId(e.target.value)}
+                >
                   {lenders.map((l) => (
                     <MenuItem key={l.id} value={l.id}>
                       {l.name}

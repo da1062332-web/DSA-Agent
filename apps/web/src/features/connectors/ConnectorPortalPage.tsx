@@ -428,7 +428,7 @@ export function ConnectorPortalPage() {
   // F-09: the DSA owner switched the portal off (or the platform took it out of the plan). The partner sees that, and nothing else.
   if (isConnector && portalOffMessage(eligibilityQuery.error) !== null) {
     return (
-      <Box sx={{ p: 3 }} data-testid="cpt.closed">
+      <Box sx={{ p: { xs: 0, md: 3 } }} data-testid="cpt.closed">
         <PageHeader title="Connector Partner Portal" />
         <Alert severity="warning" data-testid="cpt.notice">
           {notice}
@@ -438,7 +438,7 @@ export function ConnectorPortalPage() {
   }
 
   return (
-    <Box sx={{ p: 3 }}>
+    <Box sx={{ p: { xs: 0, md: 3 } }}>
       <PageHeader
         title="Connector Partner Portal"
         subtitle="Manage referred leads, monitor commission payouts, and raise disputes on statements."

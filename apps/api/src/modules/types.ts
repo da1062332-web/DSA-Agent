@@ -46,6 +46,7 @@ import type {
   PartyPort,
   PincodeDirectoryPort,
   BorrowerFinancialsPort,
+  FormIdentityPort,
   TaskPort,
   ActivityPort,
   Tx,
@@ -167,6 +168,9 @@ export interface ApiDeps {
   partyPort?: PartyPort;
   /** Profile figures of the borrowers on a file, for eligibility and lender matching (2026-11-28). */
   borrowerFinancialsPort?: BorrowerFinancialsPort;
+  /** Clear PAN, date of birth, mobile and email for the bank application form (2026-12-16); implemented in crm/customers. The form-identity
+   *  route fails closed (503) without it. */
+  formIdentityPort?: FormIdentityPort;
   sanctionRepository?: unknown;
   apiKeyStore?: unknown;
   partnerService?: unknown;

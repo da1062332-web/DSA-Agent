@@ -17,6 +17,7 @@ import {
   DialogTitle,
   Divider,
   FormControl,
+  FormControlLabel,
   FormHelperText,
   IconButton,
   InputLabel,
@@ -54,6 +55,8 @@ import { NotSet } from '../../ui/NotSet';
 import { RowAction } from '../../shell/RowAction';
 import { errorText } from '../../api/client';
 import { downloadFullPackage, needsPackageFile, PACKAGE_NEXT_STEP } from './full-package';
+import { DEFAULT_IDENTITY_REASON, identityMessage, identityReasonProblem } from './form-identity';
+import { applicationNumber } from '../applications/loan-file';
 
 /**
  * What the panel says when the lender attempts cannot be listed. A user without lender_case.read (for example a relationship
@@ -314,6 +317,8 @@ export function LenderCasePanel({
   const menuId = useId();
   const canSubmit = useCan('lender_case.submit');
   const canUpdateStatus = useCan('lender_case.update_status');
+  // The clear PAN, date of birth, mobile and email on the bank form need this permission (and, at the API, a reason and a step-up).
+  const canRevealIdentity = useCan('customer.reveal_sensitive');
   const canSanction = useCan('sanction.record');
   const canDisburse = useCan('disbursement.record');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -333,6 +338,8 @@ export function LenderCasePanel({
   const [activeCase, setActiveCase] = useState<LenderCaseResource | null>(null);
   const [submitChannel, setSubmitChannel] = useState<SubmissionChannel>('PORTAL');
   const [submitReference, setSubmitReference] = useState('');
+  const [includeIdentity, setIncludeIdentity] = useState(true);
+  const [identityReason, setIdentityReason] = useState(DEFAULT_IDENTITY_REASON);
 
   const [statusDialogOpen, setStatusDialogOpen] = useState(false);
   const [newStatus, setNewStatus] = useState<LenderCaseStatus>('UNDER_PROCESSING');
@@ -396,7 +403,9 @@ export function LenderCasePanel({
         setErrorMessage(null);
         setActiveCase(caseItem);
         setSubmitChannel('PORTAL');
-        setSubmitReference('');
+        // Starts as the application number, so the package and the case carry one number the branch can quote. It stays
+        // editable for the banking partner's own number.
+        setSubmitReference(caseItem.lenderReference || applicationNumber(caseItem.applicationId));
         setSubmitDialogOpen(true);
         return;
       case 'build_package':
@@ -489,15 +498,24 @@ export function LenderCasePanel({
 
   // The application and the case's locked documents, saved as one file. The API refuses a case with no locked package.
   const downloadMutation = useMutation({
-    mutationFn: (caseItem: LenderCaseResource) => downloadFullPackage(caseItem.applicationId, caseItem),
-    onSuccess: (fileName) => {
-      setSuccessMessage(`The full package (${fileName}) was downloaded.`);
+    mutationFn: (caseItem: LenderCaseResource) =>
+      downloadFullPackage(caseItem.applicationId, caseItem, {
+        identityReason: canRevealIdentity ? DEFAULT_IDENTITY_REASON : null,
+      }),
+    onSuccess: ({ fileName, identity }) => {
+      setSuccessMessage(`The full package (${fileName}) was downloaded.${identityMessage(identity)}`);
       setErrorMessage(null);
     },
     onError: (err: unknown) => {
       setErrorMessage(`The package could not be downloaded. ${errorText(err)}`);
     },
   });
+
+  // What is sent as the reason for reading the identity details; null leaves the form masked and the API is not asked.
+  const identityReasonToSend =
+    canRevealIdentity && includeIdentity && needsPackageFile(submitChannel) ? identityReason.trim() : null;
+  const identityReasonBlocksSubmit =
+    identityReasonToSend !== null && identityReasonProblem(identityReasonToSend) !== null;
 
   const submitMutation = useMutation({
     meta: { successMessage: 'Case submitted to the banking partner.' },
@@ -523,12 +541,14 @@ export function LenderCasePanel({
       // Submitted. A portal, an email or a branch docket needs the full package as a file, so it is saved now. If that fails the
       // submission still stands; the row menu's Download package gets it again.
       if (!needsPackageFile(submitChannel))
-        return { channel: submitChannel, fileName: null, downloadError: null };
+        return { channel: submitChannel, fileName: null, identity: '', downloadError: null };
       try {
-        const fileName = await downloadFullPackage(targetCase.applicationId, targetCase);
-        return { channel: submitChannel, fileName, downloadError: null };
+        const { fileName, identity } = await downloadFullPackage(targetCase.applicationId, targetCase, {
+          identityReason: identityReasonToSend,
+        });
+        return { channel: submitChannel, fileName, identity: identityMessage(identity), downloadError: null };
       } catch (err: unknown) {
-        return { channel: submitChannel, fileName: null, downloadError: errorText(err) };
+        return { channel: submitChannel, fileName: null, identity: '', downloadError: errorText(err) };
       }
     },
     onSuccess: (result) => {
@@ -536,10 +556,11 @@ export function LenderCasePanel({
       setSubmitDialogOpen(false);
       setActiveCase(null);
       setSubmitReference('');
+      setIdentityReason(DEFAULT_IDENTITY_REASON);
       setErrorMessage(null);
       if (result.fileName) {
         setSuccessMessage(
-          `Banking partner case successfully submitted. The full package (${result.fileName}) was downloaded: ${PACKAGE_NEXT_STEP[result.channel] ?? ''}`.trim(),
+          `Banking partner case successfully submitted. The full package (${result.fileName}) was downloaded: ${PACKAGE_NEXT_STEP[result.channel] ?? ''}${result.identity}`.trim(),
         );
       } else {
         setSuccessMessage('Banking partner case successfully submitted.');
@@ -891,8 +912,9 @@ export function LenderCasePanel({
                 </Alert>
               )}
               <FormControl fullWidth>
-                <InputLabel>Submission Channel</InputLabel>
+                <InputLabel id="lc-submit-channel">Submission Channel</InputLabel>
                 <Select
+                  labelId="lc-submit-channel"
                   value={submitChannel}
                   label="Submission Channel"
                   onChange={(e) => setSubmitChannel(e.target.value as SubmissionChannel)}
@@ -909,12 +931,41 @@ export function LenderCasePanel({
                   Then {PACKAGE_NEXT_STEP[submitChannel]}
                 </Alert>
               )}
+              {needsPackageFile(submitChannel) && canRevealIdentity && (
+                <Box>
+                  <FormControlLabel
+                    control={
+                      <Checkbox
+                        checked={includeIdentity}
+                        onChange={(e) => setIncludeIdentity(e.target.checked)}
+                        inputProps={{ 'data-testid': 'lender-case.submit.identity' } as object}
+                      />
+                    }
+                    label="Fill in PAN, date of birth, mobile and email on the form"
+                  />
+                  {includeIdentity && (
+                    <TextField
+                      label="Reason for showing them"
+                      value={identityReason}
+                      onChange={(e) => setIdentityReason(e.target.value)}
+                      error={identityReasonProblem(identityReason) !== null}
+                      helperText={
+                        identityReasonProblem(identityReason) ??
+                        'Kept in the audit log with who asked. Only people who agreed to share their details with this banking partner are filled in. You may be asked for your authenticator code.'
+                      }
+                      fullWidth
+                      sx={{ mt: 1 }}
+                      inputProps={{ 'data-testid': 'lender-case.submit.identity-reason' }}
+                    />
+                  )}
+                </Box>
+              )}
               <TextField
                 label="Banking Partner Reference / Application Number"
                 value={submitReference}
                 onChange={(e) => setSubmitReference(e.target.value)}
                 placeholder="e.g. HDFC-APP-2026-9901"
-                helperText="Leave empty if they have not given it yet: add it later in Update Status."
+                helperText="Filled with our application number. Replace it with the banking partner's own number when they give you one, here or later in Update Status."
                 fullWidth
               />
             </Stack>
@@ -925,7 +976,7 @@ export function LenderCasePanel({
               variant="contained"
               color="primary"
               onClick={() => submitMutation.mutate()}
-              disabled={submitMutation.isPending}
+              disabled={submitMutation.isPending || identityReasonBlocksSubmit}
             >
               {submitMutation.isPending
                 ? needsPackageFile(submitChannel)
@@ -947,8 +998,9 @@ export function LenderCasePanel({
                 </Alert>
               )}
               <FormControl fullWidth>
-                <InputLabel>Target Status</InputLabel>
+                <InputLabel id="lc-target-status">Target Status</InputLabel>
                 <Select
+                  labelId="lc-target-status"
                   value={newStatus}
                   label="Target Status"
                   onChange={(e) => setNewStatus(e.target.value as LenderCaseStatus)}
@@ -964,8 +1016,9 @@ export function LenderCasePanel({
 
               {newStatus === 'REJECTED' && (
                 <FormControl fullWidth required>
-                  <InputLabel>Decline Reason Code</InputLabel>
+                  <InputLabel id="lc-decline-reason">Decline Reason Code</InputLabel>
                   <Select
+                    labelId="lc-decline-reason"
                     value={declineReason}
                     label="Decline Reason Code"
                     onChange={(e) => setDeclineReason(e.target.value as DeclineReasonCode)}

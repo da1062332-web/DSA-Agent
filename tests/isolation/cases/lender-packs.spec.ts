@@ -85,6 +85,36 @@ describe('TEST-SEC-001 lender packs: tenants never cross', () => {
     expect(audited.rows[0].n).toBe(0);
   });
 
+  it("form-identity: tenant B cannot read the identity details of tenant A's case, and nothing is audited", async () => {
+    const b = env.appAs(env.B, ['lender_case.submit', 'customer.reveal_sensitive']);
+    const res = await request(b)
+      .post(`/v1/lender-cases/${caseA}/form-identity`)
+      .send({ reason: 'Submission to the banking partner' });
+    expect(res.status, JSON.stringify(res.body)).toBe(404);
+    expect(JSON.stringify(res.body)).not.toMatch(/[A-Z]{5}[0-9]{4}[A-Z]/);
+    const audited = await env.admin.query(
+      `select count(*)::int as n from app.audit_event
+        where action in ('lender_case.form_identity_read', 'customer.sensitive_revealed')`,
+    );
+    expect(audited.rows[0].n).toBe(0);
+  });
+
+  it('form-identity: tenant A with lender_case.submit alone is 403, and with both permissions but a case that has no locked package is 409', async () => {
+    const only = await request(env.appAs(env.A, ['lender_case.submit']))
+      .post(`/v1/lender-cases/${caseA}/form-identity`)
+      .send({ reason: 'Submission to the banking partner' });
+    expect(only.status).toBe(403);
+    const draft = await request(env.appAs(env.A, ['lender_case.submit', 'customer.reveal_sensitive']))
+      .post(`/v1/lender-cases/${caseA}/form-identity`)
+      .send({ reason: 'Submission to the banking partner' });
+    expect(draft.status, JSON.stringify(draft.body)).toBe(409);
+    const audited = await env.admin.query(
+      `select count(*)::int as n from app.audit_event
+        where action in ('lender_case.form_identity_read', 'customer.sensitive_revealed')`,
+    );
+    expect(audited.rows[0].n).toBe(0);
+  });
+
   it('P2-04: a tenant id in the body is not accepted', async () => {
     const res = await request(env.appAs(env.A, ['lender.manage']))
       .put(`/v1/lenders/${lenderA}/pack-profile`)

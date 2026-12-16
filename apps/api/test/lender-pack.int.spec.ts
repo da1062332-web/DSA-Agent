@@ -493,3 +493,122 @@ describe('P3-02 push from the real lender-case API', () => {
     expect(sent.map((p) => p.body)).toEqual(['A lender case moved to under processing.']);
   });
 });
+
+// The bank application form's identity details (TEST-FRM-ID-INT): the case above has a locked package and the primary applicant's
+// SHARE_WITH_LENDER consent. A co-applicant is added without that consent. Synthetic values only.
+describe('TEST-FRM-ID-INT identity details for the bank form, against PostgreSQL', () => {
+  const FORM_PAN = 'ZZZPZ9999Z';
+  const FORM_DOB = '1988-03-14';
+  const FORM_MOBILE = '9876543210';
+  const FORM_EMAIL = 'asha.synthetic@example.com';
+  const REASON = 'Submission to the banking partner';
+  const BOTH: PermissionCode[] = ['lender_case.submit', 'customer.reveal_sensitive'];
+  let coCustomerId = '';
+  const form = (app = env.appAs(env.A, BOTH)) =>
+    request(app).post(`/v1/lender-cases/${S.caseId}/form-identity`).send({ reason: REASON });
+
+  beforeAll(async () => {
+    const t = env.A;
+    const u = t.userIds[0];
+    coCustomerId = ids.next('cust');
+    await env.admin.query(
+      `insert into app.customer (id, tenant_id, party_type, full_name, home_branch_id, created_by, updated_by)
+       values ($1, $2, 'INDIVIDUAL', 'Pack Co-applicant', $3, $4, $4)`,
+      [coCustomerId, t.tenantId, t.branchId, u],
+    );
+    await env.admin.query(
+      `insert into app.application_party (id, tenant_id, application_id, customer_id, role, party_type, relationship_to_primary, created_by)
+       values ($1, $2, $3, $4, 'CO_APPLICANT', 'INDIVIDUAL', 'SPOUSE', $5)`,
+      [ids.next('pty'), t.tenantId, S.appId, coCustomerId, u],
+    );
+    for (const id of [S.customerId, coCustomerId]) {
+      const saved = await request(env.appAs(t, ['customer.update']))
+        .put(`/v1/customers/${id}/identity`)
+        .set('If-Match', '"0"')
+        .send({ pan: FORM_PAN, dateOfBirth: FORM_DOB });
+      expect(saved.status, JSON.stringify(saved.body)).toBe(200);
+    }
+    await env.admin.query(
+      `insert into app.customer_contact_point (id, tenant_id, customer_id, kind, value, value_hash, is_primary, created_by)
+       values ($1, $2, $3, 'MOBILE', $4, decode(md5($4), 'hex'), true, $6),
+              ($5, $2, $3, 'EMAIL', $7, decode(md5($7), 'hex'), true, $6)`,
+      [ids.next('ccp'), t.tenantId, S.customerId, FORM_MOBILE, ids.next('ccp'), u, FORM_EMAIL],
+    );
+  });
+
+  it('TEST-FRM-ID-INT-01 returns the clear values of the person who consented and withholds the co-applicant who did not, no-store', async () => {
+    const res = await form();
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    expect(res.headers['cache-control']).toBe('no-store');
+    expect(res.body.people).toHaveLength(2);
+    expect(res.body.people[0]).toMatchObject({
+      customerId: S.customerId,
+      role: 'PRIMARY',
+      withheld: null,
+      pan: FORM_PAN,
+      dateOfBirth: FORM_DOB,
+      mobile: FORM_MOBILE,
+      email: FORM_EMAIL,
+    });
+    expect(res.body.people[1]).toMatchObject({
+      customerId: coCustomerId,
+      role: 'CO_APPLICANT',
+      withheld: 'NO_CONSENT',
+      pan: null,
+      dateOfBirth: null,
+      mobile: null,
+      email: null,
+    });
+  });
+
+  it('TEST-FRM-ID-INT-02 once the co-applicant consents the values come back, and each read is audited by field name with the reason and no value', async () => {
+    const t = env.A;
+    await env.admin.query(
+      `insert into app.consent_record (id, tenant_id, subject_type, subject_id, purpose, purpose_target, notice_version, channel,
+                                       captured_by, captured_at)
+       values ($1, $2, 'CUSTOMER', $3, 'SHARE_WITH_LENDER', $4, 'V1.0', 'IN_PERSON', $5, now())`,
+      [ids.next('cnst'), t.tenantId, coCustomerId, S.lenderId, t.userIds[0]],
+    );
+    const res = await form();
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    expect(res.body.people[1]).toMatchObject({
+      withheld: null,
+      pan: FORM_PAN,
+      dateOfBirth: FORM_DOB,
+      mobile: null,
+    });
+    const rows = await env.admin.query(
+      `select action, entity_id, reason, after from app.audit_event
+        where action in ('lender_case.form_identity_read', 'customer.sensitive_revealed')
+          and (entity_id = $1 or entity_id = $2 or entity_id = $3)
+        order by seq`,
+      [S.caseId, S.customerId, coCustomerId],
+    );
+    const forms = rows.rows.filter((r: { action: string }) => r.action === 'lender_case.form_identity_read');
+    expect(forms.length).toBe(2);
+    expect(forms[1].after).toMatchObject({ people: 2, read: 2, withheld: 0 });
+    const reveals = rows.rows.filter(
+      (r: { action: string; after: { via?: string } }) =>
+        r.action === 'customer.sensitive_revealed' && r.after?.via === 'BANK_FORM',
+    );
+    expect(reveals.length).toBe(3);
+    expect(reveals.every((r: { reason: string }) => r.reason === REASON)).toBe(true);
+    const text = JSON.stringify(rows.rows);
+    for (const value of [FORM_PAN, FORM_DOB, FORM_MOBILE, FORM_EMAIL]) expect(text).not.toContain(value);
+    const outbox = await env.admin.query(
+      `select count(*)::int as n from app.outbox_event where payload::text like $1`,
+      [`%${FORM_PAN}%`],
+    );
+    expect(outbox.rows[0].n).toBe(0);
+  });
+
+  it('TEST-FRM-ID-INT-03 lender_case.submit alone is 403, and the idempotency store keeps no copy of the response', async () => {
+    const only = await form(env.appAs(env.A, ['lender_case.submit']));
+    expect(only.status).toBe(403);
+    const kept = await env.admin.query(
+      `select count(*)::int as n from app.idempotency_key where response_body::text like $1`,
+      [`%${FORM_PAN}%`],
+    );
+    expect(kept.rows[0].n).toBe(0);
+  });
+});

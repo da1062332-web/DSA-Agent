@@ -475,9 +475,10 @@ describe('P1-06 run a provider check: the list filter', () => {
   const source = readFileSync(path.resolve(__dirname, 'VerificationPage.tsx'), 'utf8');
 
   it('P1-06 the check-type filter offers the bank option, and the manual create form does not', () => {
+    // The labels carry an id (linked to their select), so match them by text, not by their exact tag.
     const filterBar = source.slice(
-      source.indexOf('<InputLabel>Check Type</InputLabel>'),
-      source.indexOf('<InputLabel>Result</InputLabel>'),
+      source.search(/<InputLabel[^>]*>Check Type<\/InputLabel>/),
+      source.search(/<InputLabel[^>]*>Result<\/InputLabel>/),
     );
     expect(filterBar).toContain('<MenuItem value="BANK_ACCOUNT">Bank Account (penny drop)</MenuItem>');
     expect(source.match(/value="BANK_ACCOUNT"/g)).toHaveLength(1);

@@ -1,6 +1,12 @@
 // OpenAPI registration for lender document packs (owner: Dipanshu; task P2-04). The profile is MOD-LND (catalogue routes), the
 // download MOD-LCS (served by origination/applications, which owns the documents).
-import { ErrorEnvelope, LenderPackProfilePutSchema, LenderPackProfileSchema } from '@dsa/contracts';
+import {
+  ErrorEnvelope,
+  FormIdentityRequest,
+  FormIdentityResponse,
+  LenderPackProfilePutSchema,
+  LenderPackProfileSchema,
+} from '@dsa/contracts';
 import type { OpenAPIRegistry } from '@dsa/contracts/openapi';
 import { z } from 'zod';
 import { registerOperation } from '../../../http/openapi-op';
@@ -25,6 +31,16 @@ export function registerLenderPackOpenApi(registry: OpenAPIRegistry): void {
     body: LenderPackProfilePutSchema,
     response: LenderPackProfileSchema,
     ifMatch: true,
+  });
+  registerOperation(registry, {
+    method: 'post',
+    path: '/v1/lender-cases/:id/form-identity',
+    operationId: 'API-LCS-FRM-001',
+    summary:
+      "The clear PAN, date of birth, mobile and email of each person on the case's file, for the bank application form: needs lender_case.submit and customer.reveal_sensitive, a reason, a fresh step-up and each person's SHARE_WITH_LENDER consent for the case's banking partner; a person without consent or outside the caller's customer scope is withheld, not an error; audited by field name; no-store, no Idempotency-Key",
+    tag: 'MOD-LCS Lender Cases',
+    body: FormIdentityRequest,
+    response: FormIdentityResponse,
   });
   const error = (description: string) => ({
     description,

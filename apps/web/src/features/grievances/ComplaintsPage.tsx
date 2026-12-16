@@ -113,8 +113,13 @@ export function ComplaintsPage() {
             filters={
               <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
                 <FormControl size="small" sx={{ minWidth: 160 }}>
-                  <InputLabel>Status</InputLabel>
-                  <Select value={status} label="Status" onChange={(e) => setStatus(e.target.value)}>
+                  <InputLabel id="complaints-status">Status</InputLabel>
+                  <Select
+                    labelId="complaints-status"
+                    value={status}
+                    label="Status"
+                    onChange={(e) => setStatus(e.target.value)}
+                  >
                     <MenuItem value="">All</MenuItem>
                     {(Object.keys(STATUS_LABELS) as ComplaintStatus[]).map((s) => (
                       <MenuItem key={s} value={s}>
@@ -124,8 +129,13 @@ export function ComplaintsPage() {
                   </Select>
                 </FormControl>
                 <FormControl size="small" sx={{ minWidth: 180 }}>
-                  <InputLabel>Category</InputLabel>
-                  <Select value={category} label="Category" onChange={(e) => setCategory(e.target.value)}>
+                  <InputLabel id="complaints-category">Category</InputLabel>
+                  <Select
+                    labelId="complaints-category"
+                    value={category}
+                    label="Category"
+                    onChange={(e) => setCategory(e.target.value)}
+                  >
                     <MenuItem value="">All categories</MenuItem>
                     {COMPLAINT_CATEGORIES.map((c) => (
                       <MenuItem key={c} value={c}>

@@ -631,8 +631,13 @@ export function AuditSearchPage() {
         <Grid container spacing={2} alignItems="center">
           <Grid item xs={12} sm={6} md={2}>
             <FormControl fullWidth size="small">
-              <InputLabel>Entity Type</InputLabel>
-              <Select value={entityType} label="Entity Type" onChange={(e) => setEntityType(e.target.value)}>
+              <InputLabel id="audit-search-entity-type">Entity Type</InputLabel>
+              <Select
+                labelId="audit-search-entity-type"
+                value={entityType}
+                label="Entity Type"
+                onChange={(e) => setEntityType(e.target.value)}
+              >
                 <MenuItem value="">All Entities</MenuItem>
                 <MenuItem value="lead">Lead</MenuItem>
                 <MenuItem value="application">Application</MenuItem>

@@ -17,14 +17,21 @@ export class LenderCasePage extends BasePage {
   readonly downloadPackageMenuItem = this.page.getByRole('menuitem', { name: 'Download package' });
 
   readonly submitDialog = this.page.getByRole('dialog', { name: 'Submit Package to Banking partner' });
-  // The dialog's only dropdown. Its label is not linked to it, so it has no accessible name to find it by.
-  readonly channelSelect = this.submitDialog.getByRole('combobox');
+  readonly channelSelect = this.submitDialog.getByRole('combobox', { name: 'Submission Channel' });
   /** The note that says the full package downloads on confirm; shown for a portal, an email and a branch docket, not for the API. */
   readonly packageNote = this.submitDialog.getByTestId('lender-case.submit.package-note');
+  /** Offered only to people who may reveal identity details: fills PAN, date of birth, mobile and email on the bank form. */
+  readonly identityCheckbox = this.submitDialog.getByTestId('lender-case.submit.identity');
+  readonly identityReasonInput = this.submitDialog.getByTestId('lender-case.submit.identity-reason');
   readonly lenderReferenceInput = this.submitDialog.getByLabel(
     'Banking Partner Reference / Application Number',
   );
   readonly confirmSubmissionBtn = this.submitDialog.getByRole('button', { name: /Confirm Submission/ });
+
+  readonly updateStatusBtn = this.panel.getByTestId('lender-case.update-status');
+  readonly statusDialog = this.page.getByRole('dialog', { name: 'Update Case Status' });
+  readonly targetStatusSelect = this.statusDialog.getByRole('combobox', { name: 'Target Status' });
+  readonly declineReasonSelect = this.statusDialog.getByRole('combobox', { name: 'Decline Reason Code' });
 
   readonly queryDialog = this.page.getByRole('dialog', { name: 'Raise Banking Partner Query' });
   readonly queryTextInput = this.queryDialog.getByLabel(/Query Description/);
@@ -69,6 +76,11 @@ export class LenderCasePage extends BasePage {
   async chooseChannel(name: string): Promise<void> {
     await this.click(this.channelSelect, 600);
     await this.click(this.page.getByRole('option', { name }), 600);
+  }
+
+  /** Confirms with the reference field left as the dialog filled it. */
+  async confirmSubmissionAsFilled(): Promise<void> {
+    await this.click(this.confirmSubmissionBtn, 1500);
   }
 
   async confirmSubmission(lenderReference: string): Promise<void> {

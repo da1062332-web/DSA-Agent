@@ -31,3 +31,27 @@ Logs, error responses and audit payloads never carry a raw PAN, Aadhaar or date 
 **Contracts §15 change log (to be added by the owner in Notion).** The shared Notion page could not be reached from the workspace integration, so this line still needs adding there:
 
 > 2026-11-28 · P1-01 · Sensitive identity fields: PAN and date of birth stored as protected structured fields; full Aadhaar not stored; sensitive values refused in free text (`freeTextNoS3` now also refuses a keyed date of birth); masked in logs, errors and audit. See ADR-4D-10 and CLAUDE.md, Data protection.
+
+## Addendum, 2026-12-16: the bank application form
+
+**Context.** The PDF that heads a banking partner package is laid out as a bank's own application form. A bank form carries the clear PAN, date of birth, mobile and email of every person on the file. Until now the clear values left the API only through `POST /v1/customers/{id}/reveal`, one field per call, and the form could only show them masked.
+
+**Decision (owner, 2026-12-16).** A second route may return them, for that form only: `POST /v1/lender-cases/{id}/form-identity`.
+
+| Rule        | What it requires                                                                                                                                                                                  |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Permissions | `lender_case.submit` (scope of the file) and `customer.reveal_sensitive` (scope of each customer). Either alone is 403.                                                                           |
+| Case        | A case in the caller's scope with a locked submission package (404 / 409). The values are never read for a case that is not going to a banking partner.                                           |
+| Step-up     | A fresh second factor (15 minutes), refused outright while the project has none (`PROJECT_SECOND_FACTOR_OFF`), as the reveal is.                                                                  |
+| Reason      | 5 to 200 characters, under the free-text guard (no PAN, Aadhaar or account pattern).                                                                                                              |
+| Consent     | Each person's active `SHARE_WITH_LENDER` consent naming this case's banking partner. A person without it, or outside the caller's customer scope, is withheld (every value null), not an error.   |
+| Response    | `Cache-Control: no-store`. No `Idempotency-Key`: the idempotency store keeps response bodies. Nothing is stored on the server.                                                                    |
+| Audit       | One `lender_case.form_identity_read` row for the case, and one `customer.sensitive_revealed` row per customer read (`via: BANK_FORM`), holding field names, counts and the reason, never a value. |
+
+**Not changed.** A full Aadhaar is still never stored or shown. The bank account number has no clear route and stays masked on the form. The printable HTML page (Download application, Print / Save PDF) still shows masked values. The lender package itself (`SHARED_FIELDS`, the frozen manifest) still carries no S3 data: the form is built in the browser after the package is frozen.
+
+**Consequences.**
+
+- The downloaded file, and any email it is attached to, holds clear identity values outside the application. Nothing in the app controls that afterwards.
+- On a project with the second factor off (hosted today: `SUPABASE_MFA_ENABLED=false`) the route is refused and the form is built masked, with the reason in the download message. It starts working when the second factor is on and each user has enrolled one.
+- Contracts §15 change-log line, to be added by the owner in Notion (the page is not shared with the workspace integration): 2026-12-16 · P2-04 · `FormIdentityRequest`, `FormIdentityResponse` (customer-profile.ts) and `FormIdentityPort` (ports/crm-ports.ts), additive; see this addendum.

@@ -88,6 +88,7 @@ These are in scope and never dropped, whatever the slip (LR-1.6).
 
 - Sensitive identity fields (owner decision, 2026-11-28; see `docs/adr/ADR-4D-10-s3-field-policy.md`): PAN and date of birth may be stored as structured fields, only where the loan or customer workflow needs them, and always encrypted or masked. A full Aadhaar number is never stored; only a masked or reference form. UTR, loan account and bank details are not stored in the MVP: reject such fields.
 - Never log request bodies, fact values, mobile, email, names or tokens. Lists mask mobile and email. Never log or return a raw PAN, Aadhaar or date of birth: mask it before it reaches a log, an error response or an audit payload.
+- The clear PAN, date of birth, mobile and email leave the API in two places only: `POST /v1/customers/{id}/reveal` (one field, reason and step-up) and `POST /v1/lender-cases/{id}/form-identity` (the bank application form: `lender_case.submit` and `customer.reveal_sensitive`, reason, step-up, each person's `SHARE_WITH_LENDER` consent; no-store, no `Idempotency-Key`, audited by field name). See the 2026-12-16 addendum to `docs/adr/ADR-4D-10-s3-field-policy.md`.
 - Free-text fields reject PAN, Aadhaar, 9–18-digit account patterns and a date of birth written after its key (dob, date of birth) with 422 VALIDATION_ERROR. The one definition is `freeTextNoS3` in `packages/contracts/src/s3-text.ts`; no other copy of these patterns may exist (TEST-SECRETS-06).
 - Synthetic data only, in every environment and fixture.
 

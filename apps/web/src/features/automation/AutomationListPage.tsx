@@ -312,8 +312,9 @@ export function AutomationListPage() {
                 sx={{ minWidth: 260 }}
               />
               <FormControl size="small" sx={{ minWidth: 160 }}>
-                <InputLabel>Entity Type</InputLabel>
+                <InputLabel id="automation-list-entity-type">Entity Type</InputLabel>
                 <Select
+                  labelId="automation-list-entity-type"
                   value={entityFilter}
                   label="Entity Type"
                   onChange={(e) => setEntityFilter(e.target.value)}
@@ -329,8 +330,13 @@ export function AutomationListPage() {
                 </Select>
               </FormControl>
               <FormControl size="small" sx={{ minWidth: 140 }}>
-                <InputLabel>Status</InputLabel>
-                <Select value={statusFilter} label="Status" onChange={(e) => setStatusFilter(e.target.value)}>
+                <InputLabel id="automation-list-status">Status</InputLabel>
+                <Select
+                  labelId="automation-list-status"
+                  value={statusFilter}
+                  label="Status"
+                  onChange={(e) => setStatusFilter(e.target.value)}
+                >
                   <MenuItem value="ALL">All Statuses</MenuItem>
                   <MenuItem value="ACTIVE">ACTIVE</MenuItem>
                   <MenuItem value="DRAFT">DRAFT</MenuItem>
@@ -631,8 +637,9 @@ export function AutomationListPage() {
             helperText={newRuleErrors.description ?? newDesc.length + ' / ' + RULE_DESCRIPTION_MAX}
           />
           <FormControl fullWidth>
-            <InputLabel>Trigger Type</InputLabel>
+            <InputLabel id="automation-list-trigger-type">Trigger Type</InputLabel>
             <Select
+              labelId="automation-list-trigger-type"
               value={newTriggerType}
               label="Trigger Type"
               onChange={(e) => setNewTriggerType(e.target.value as TriggerType)}
@@ -648,8 +655,9 @@ export function AutomationListPage() {
             </Typography>
           </FormControl>
           <FormControl fullWidth>
-            <InputLabel>Subject Entity Type</InputLabel>
+            <InputLabel id="automation-list-subject-entity-type">Subject Entity Type</InputLabel>
             <Select
+              labelId="automation-list-subject-entity-type"
               value={newEntityType}
               label="Subject Entity Type"
               onChange={(e) => setNewEntityType(e.target.value as WfaEntityType)}
@@ -724,8 +732,9 @@ export function AutomationListPage() {
             />
           )}
           <FormControl fullWidth>
-            <InputLabel>Execution Mode</InputLabel>
+            <InputLabel id="automation-list-execution-mode">Execution Mode</InputLabel>
             <Select
+              labelId="automation-list-execution-mode"
               value={isDryRun ? 'DRY_RUN' : 'LIVE'}
               label="Execution Mode"
               onChange={(e) => setIsDryRun(e.target.value === 'DRY_RUN')}

@@ -1239,8 +1239,9 @@ export function ConnectorPage() {
           <DialogContent>
             <Stack spacing={2} sx={{ mt: 1 }}>
               <FormControl fullWidth size="small">
-                <InputLabel>Target Status</InputLabel>
+                <InputLabel id="connector-target-status">Target Status</InputLabel>
                 <Select
+                  labelId="connector-target-status"
                   value={targetStatus}
                   label="Target Status"
                   onChange={(e) => setTargetStatus(e.target.value as any)}
@@ -1493,11 +1494,16 @@ export function ConnectorPage() {
                 label="Search by Name, Contact, or Email"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                sx={{ minWidth: 320 }}
+                sx={{ minWidth: { xs: 0, sm: 320 } }}
               />
               <FormControl size="small" sx={{ width: 200 }} disabled={branchOptions.length === 0}>
-                <InputLabel>Branch</InputLabel>
-                <Select value={branchFilter} label="Branch" onChange={(e) => setBranchFilter(e.target.value)}>
+                <InputLabel id="connector-branch">Branch</InputLabel>
+                <Select
+                  labelId="connector-branch"
+                  value={branchFilter}
+                  label="Branch"
+                  onChange={(e) => setBranchFilter(e.target.value)}
+                >
                   <MenuItem value="">All Branches</MenuItem>
                   {branchOptions.map((b) => (
                     <MenuItem key={b.id} value={b.id}>
@@ -1507,8 +1513,13 @@ export function ConnectorPage() {
                 </Select>
               </FormControl>
               <FormControl size="small" sx={{ width: 180 }}>
-                <InputLabel>Status</InputLabel>
-                <Select value={statusFilter} label="Status" onChange={(e) => setStatusFilter(e.target.value)}>
+                <InputLabel id="connector-status">Status</InputLabel>
+                <Select
+                  labelId="connector-status"
+                  value={statusFilter}
+                  label="Status"
+                  onChange={(e) => setStatusFilter(e.target.value)}
+                >
                   <MenuItem value="">All Statuses</MenuItem>
                   {DIRECTORY_STATUS_OPTIONS.map((s) => (
                     <MenuItem key={s} value={s}>
@@ -1889,8 +1900,9 @@ export function ConnectorPage() {
         <DialogContent>
           <Stack spacing={2} sx={{ mt: 1 }}>
             <FormControl fullWidth size="small">
-              <InputLabel>Connector Entity Type</InputLabel>
+              <InputLabel id="connector-connector-entity-type">Connector Entity Type</InputLabel>
               <Select
+                labelId="connector-connector-entity-type"
                 value={newConnector.connectorType}
                 label="Connector Entity Type"
                 onChange={(e) =>
@@ -2107,8 +2119,9 @@ export function ConnectorPage() {
                 <strong>Claimants:</strong> {selectedDispute.claimantConnectorIds.join(', ')}
               </Typography>
               <FormControl fullWidth size="small">
-                <InputLabel>Resolution Finding</InputLabel>
+                <InputLabel id="connector-resolution-finding">Resolution Finding</InputLabel>
                 <Select
+                  labelId="connector-resolution-finding"
                   value={disputeResolutionInput.resolution}
                   label="Resolution Finding"
                   onChange={(e) =>

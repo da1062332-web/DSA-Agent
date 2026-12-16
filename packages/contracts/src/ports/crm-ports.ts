@@ -108,6 +108,34 @@ export interface BorrowerFinancialsPort {
   getFinancials(tx: Tx, customerIds: readonly string[]): Promise<BorrowerFinancials[]>;
 }
 
+/**
+ * The clear identity values of one customer, for the bank application form. Added 2026-12-16 (Contracts §15, additive; owner Bhushan,
+ * customers lane). A value the customer never gave is null. Never logged, never put in an audit payload, never cached.
+ */
+export interface FormIdentity {
+  customerId: string;
+  pan: string | null;
+  /** YYYY-MM-DD. */
+  dateOfBirth: string | null;
+  mobile: string | null;
+  email: string | null;
+}
+
+export interface FormIdentityPort {
+  /**
+   * Decrypts PAN and date of birth and reads the primary mobile and email of each customer, inside the caller's transaction. The caller has
+   * already checked its own permission, step-up, consent and scope. This port checks the caller's customer.reveal_sensitive on each customer:
+   * a customer that is unknown, in another tenant or out of that scope is left out (never an error), so the caller can say it was withheld.
+   * It writes one customer.sensitive_revealed audit row per customer returned, naming the fields and the reason and never a value.
+   */
+  readForForm(
+    tx: Tx,
+    ctx: RequestContext,
+    customerIds: readonly string[],
+    reason: string,
+  ): Promise<FormIdentity[]>;
+}
+
 export interface DataSharingRecordInput {
   subjectType: 'LOAN_APPLICATION';
   subjectId: string;

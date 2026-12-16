@@ -168,8 +168,13 @@ export function ProductsPage() {
         filters={
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
             <FormControl size="small" sx={{ minWidth: 200 }}>
-              <InputLabel>Banking partner</InputLabel>
-              <Select value={lenderId} label="Banking partner" onChange={(e) => setLenderId(e.target.value)}>
+              <InputLabel id="products-banking-partner">Banking partner</InputLabel>
+              <Select
+                labelId="products-banking-partner"
+                value={lenderId}
+                label="Banking partner"
+                onChange={(e) => setLenderId(e.target.value)}
+              >
                 <MenuItem value="">All banking partners</MenuItem>
                 {(lenders.data ?? []).map((l) => (
                   <MenuItem key={l.id} value={l.id}>
@@ -179,8 +184,13 @@ export function ProductsPage() {
               </Select>
             </FormControl>
             <FormControl size="small" sx={{ minWidth: 180 }}>
-              <InputLabel>Category</InputLabel>
-              <Select value={category} label="Category" onChange={(e) => setCategory(e.target.value)}>
+              <InputLabel id="products-category">Category</InputLabel>
+              <Select
+                labelId="products-category"
+                value={category}
+                label="Category"
+                onChange={(e) => setCategory(e.target.value)}
+              >
                 <MenuItem value="">All categories</MenuItem>
                 {PRODUCT_CATEGORIES.map((c) => (
                   <MenuItem key={c} value={c}>
@@ -190,8 +200,13 @@ export function ProductsPage() {
               </Select>
             </FormControl>
             <FormControl size="small" sx={{ minWidth: 140 }}>
-              <InputLabel>Status</InputLabel>
-              <Select value={status} label="Status" onChange={(e) => setStatus(e.target.value)}>
+              <InputLabel id="products-status">Status</InputLabel>
+              <Select
+                labelId="products-status"
+                value={status}
+                label="Status"
+                onChange={(e) => setStatus(e.target.value)}
+              >
                 <MenuItem value="">All</MenuItem>
                 <MenuItem value="ACTIVE">Active</MenuItem>
                 <MenuItem value="INACTIVE">Inactive</MenuItem>

@@ -20,6 +20,7 @@ import { PostgresDataSharingPort } from './modules/compliance/data-sharing-port'
 import { createConnectorConsentPort } from './modules/crm/customers/connector-consent-port';
 import { createConsentPort, createPartyPort } from './modules/crm/customers/consent-port';
 import { createBorrowerFinancialsPort } from './modules/crm/customers/borrower-financials-port';
+import { createFormIdentityPort } from './modules/crm/customers/form-identity-port';
 import { createCompositeComplaintSubjectPort } from './modules/crm/leads/subject-port';
 import { createTaskPort } from './modules/crm/tasks/task-port';
 import { createActivityPort } from './modules/crm/activities/activity-port';
@@ -178,6 +179,8 @@ export function createProductionDeps(
     partyPort: createPartyPort(),
     // Lender matching clubs co-applicant income and reads EMIs, age, pincode and vintage from the customer profiles through it.
     borrowerFinancialsPort: createBorrowerFinancialsPort(),
+    // The bank application form reads the clear PAN, date of birth, mobile and email through this port, behind step-up and consent.
+    formIdentityPort: createFormIdentityPort({ audit }),
     complaintSubjectPort: createCompositeComplaintSubjectPort({
       application: createApplicationSubjectPort(),
     }),

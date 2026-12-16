@@ -74,7 +74,7 @@ export function TelephonySettingsPage() {
   };
 
   return (
-    <Box sx={{ p: 3 }}>
+    <Box sx={{ p: { xs: 0, md: 3 } }}>
       <PageHeader
         title="Telephony"
         subtitle="The phone each user takes calls on. Pressing Call on a lead or customer rings this phone first, then connects the customer."

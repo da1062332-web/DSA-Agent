@@ -531,7 +531,7 @@ export function ReconciliationDashboardPage() {
 
         {/* Tab 0: Lender Statements */}
         {activeTab === 0 && (
-          <Box sx={{ p: 3 }}>
+          <Box sx={{ p: { xs: 2, md: 3 } }}>
             <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 2 }}>
               <Typography variant="h6" fontWeight={600}>
                 Imported Banking Partner Commission Statements
@@ -637,7 +637,7 @@ export function ReconciliationDashboardPage() {
 
         {/* Tab 1: Commission Matches */}
         {activeTab === 1 && (
-          <Box sx={{ p: 3 }}>
+          <Box sx={{ p: { xs: 2, md: 3 } }}>
             <Alert severity="info" sx={{ mb: 3 }}>
               <strong>Active Match Protection:</strong> Only one active match is permitted per statement line.
               Payments are matched by fixed rules, and each match is recorded.
@@ -678,7 +678,7 @@ export function ReconciliationDashboardPage() {
 
         {/* Tab 2: Exceptions Workbench */}
         {activeTab === 2 && (
-          <Box sx={{ p: 3 }}>
+          <Box sx={{ p: { xs: 2, md: 3 } }}>
             <Typography variant="h6" fontWeight={600} sx={{ mb: 2 }}>
               Unmatched items ({exceptions.length})
             </Typography>
@@ -768,7 +768,7 @@ export function ReconciliationDashboardPage() {
 
         {/* Tab 3: Adjustments & SOD-07 */}
         {activeTab === 3 && (
-          <Box sx={{ p: 3 }}>
+          <Box sx={{ p: { xs: 2, md: 3 } }}>
             <Alert severity="warning" sx={{ mb: 3 }}>
               <strong>SOD-07 Maker-Checker Enforcement:</strong> The creator of an adjustment proposal cannot
               approve it. Approval requires <code>adjustment.approve</code> held by Commission Approver or DSA
@@ -881,7 +881,7 @@ export function ReconciliationDashboardPage() {
 
         {/* Tab 4: Disputes & Holds */}
         {activeTab === 4 && (
-          <Box sx={{ p: 3 }}>
+          <Box sx={{ p: { xs: 2, md: 3 } }}>
             <Alert severity="info" sx={{ mb: 3 }}>
               <strong>Dispute Invariant:</strong> An open dispute places associated commission payables
               atomically on <code>ON_HOLD</code> to prevent premature payment processing.
@@ -1080,8 +1080,9 @@ export function ReconciliationDashboardPage() {
             <Grid container spacing={2}>
               <Grid item xs={3}>
                 <FormControl fullWidth size="small">
-                  <InputLabel>Feed Format</InputLabel>
+                  <InputLabel id="reconciliation-dashboard-feed-format">Feed Format</InputLabel>
                   <Select
+                    labelId="reconciliation-dashboard-feed-format"
                     value={importFormat}
                     label="Feed Format"
                     onChange={(e) => setImportFormat(e.target.value as 'MT940' | 'CSV')}
@@ -1189,8 +1190,9 @@ export function ReconciliationDashboardPage() {
               Variance: ₹{selectedException?.varianceAmount?.toLocaleString()}
             </Typography>
             <FormControl fullWidth>
-              <InputLabel>Resolution Status</InputLabel>
+              <InputLabel id="reconciliation-dashboard-resolution-status">Resolution Status</InputLabel>
               <Select
+                labelId="reconciliation-dashboard-resolution-status"
                 value={resolveStatus}
                 label="Resolution Status"
                 onChange={(e) => setResolveStatus(e.target.value as any)}
@@ -1244,8 +1246,9 @@ export function ReconciliationDashboardPage() {
         <DialogContent dividers>
           <Stack spacing={2.5}>
             <FormControl fullWidth>
-              <InputLabel>Adjustment Type</InputLabel>
+              <InputLabel id="reconciliation-dashboard-adjustment-type">Adjustment Type</InputLabel>
               <Select
+                labelId="reconciliation-dashboard-adjustment-type"
                 value={adjType}
                 label="Adjustment Type"
                 onChange={(e) => setAdjType(e.target.value as any)}
@@ -1318,8 +1321,9 @@ export function ReconciliationDashboardPage() {
             <Grid container spacing={2}>
               <Grid item xs={6}>
                 <FormControl fullWidth>
-                  <InputLabel>Party Type</InputLabel>
+                  <InputLabel id="reconciliation-dashboard-party-type">Party Type</InputLabel>
                   <Select
+                    labelId="reconciliation-dashboard-party-type"
                     value={dispPartyType}
                     label="Party Type"
                     onChange={(e) => {
@@ -1362,8 +1366,9 @@ export function ReconciliationDashboardPage() {
             <Grid container spacing={2}>
               <Grid item xs={6}>
                 <FormControl fullWidth>
-                  <InputLabel>Subject Type</InputLabel>
+                  <InputLabel id="reconciliation-dashboard-subject-type">Subject Type</InputLabel>
                   <Select
+                    labelId="reconciliation-dashboard-subject-type"
                     value={dispSubjectType}
                     label="Subject Type"
                     onChange={(e) => setDispSubjectType(e.target.value as any)}
@@ -1431,8 +1436,9 @@ export function ReconciliationDashboardPage() {
               Concurrency Lock Version: {selectedDispute?.lockVersion}
             </Typography>
             <FormControl fullWidth>
-              <InputLabel>New Status</InputLabel>
+              <InputLabel id="reconciliation-dashboard-new-status">New Status</InputLabel>
               <Select
+                labelId="reconciliation-dashboard-new-status"
                 value={updateDispStatus}
                 label="New Status"
                 onChange={(e) => setUpdateDispStatus(e.target.value)}

@@ -356,7 +356,7 @@ export function PrivacyDashboard(): React.ReactElement {
 
         {/* TAB 0: Data Sharing Inventory */}
         {activeTab === 0 && (
-          <Box sx={{ p: 3 }}>
+          <Box sx={{ p: { xs: 2, md: 3 } }}>
             <Box sx={{ mb: 3 }}>
               <Typography variant="h6" fontWeight={700} sx={{ mb: 0.5 }}>
                 External Data Sharing Audit Record (ENT-100)
@@ -517,7 +517,7 @@ export function PrivacyDashboard(): React.ReactElement {
 
         {/* TAB 1: Consent Verification Auditor Tool */}
         {activeTab === 1 && (
-          <Box sx={{ p: 3 }}>
+          <Box sx={{ p: { xs: 2, md: 3 } }}>
             <Box sx={{ mb: 3 }}>
               <Typography variant="h6" fontWeight={700} sx={{ mb: 0.5 }}>
                 Consent Verification &amp; Gating Auditor
@@ -750,7 +750,7 @@ export function PrivacyDashboard(): React.ReactElement {
 
         {/* TAB 2: Data Classification & Masking Framework */}
         {activeTab === 2 && (
-          <Box sx={{ p: 3 }}>
+          <Box sx={{ p: { xs: 2, md: 3 } }}>
             <Box sx={{ mb: 3 }}>
               <Typography variant="h6" fontWeight={700} sx={{ mb: 0.5 }}>
                 Field-Level Sensitivity Classification &amp; Masking Framework (S0–S4)
@@ -893,7 +893,7 @@ export function PrivacyDashboard(): React.ReactElement {
 
         {/* TAB 3: Retention */}
         {activeTab === 3 && (
-          <Box sx={{ p: 3 }}>
+          <Box sx={{ p: { xs: 2, md: 3 } }}>
             <Box sx={{ mb: 3 }}>
               <Typography variant="h6" fontWeight={700} sx={{ mb: 0.5 }}>
                 Retention Schedules
@@ -996,7 +996,7 @@ export function PrivacyDashboard(): React.ReactElement {
         {activeTab === 5 && <DataBreachesTab />}
 
         {activeTab === 4 && (
-          <Box sx={{ p: 3 }}>
+          <Box sx={{ p: { xs: 2, md: 3 } }}>
             <Box sx={{ mb: 3 }}>
               <Typography variant="h6" fontWeight={700} sx={{ mb: 0.5 }}>
                 Data-Principal Rights Management (DSR)
