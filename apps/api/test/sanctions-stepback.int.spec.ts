@@ -29,12 +29,12 @@ async function seed(t: TenantFixture, tag = ''): Promise<{ appId: string; caseId
   );
   await q(
     `insert into app.lender (id, tenant_id, name, lender_type, created_by, updated_by)
-     values ('lnd_step${tag}', $1, 'Step Back Lender', 'NBFC', $2, $2)`,
+     values ('lnd_step${tag}', $1, 'Step Back Lender${tag}', 'NBFC', $2, $2)`,
     [t.tenantId, by],
   );
   await q(
     `insert into app.loan_product (id, tenant_id, lender_id, name, category, applicant_types, secured, status, created_by, updated_by)
-     values ('prd_step${tag}', $1, 'lnd_step${tag}', 'Step Back Product', 'PL', '{SALARIED}', false, 'ACTIVE', $2, $2)`,
+     values ('prd_step${tag}', $1, 'lnd_step${tag}', 'Step Back Product${tag}', 'PL', '{SALARIED}', false, 'ACTIVE', $2, $2)`,
     [t.tenantId, by],
   );
   await q(
@@ -221,5 +221,62 @@ describe('a payout that stops counting, on a real database', () => {
     );
     await relay.drain(200);
     expect(await proposed()).toEqual(expected);
+  });
+
+  it('TEST-SND-STEP-103 cancelling the approval on the approvals screen proposes the reversal too', async () => {
+    const t = env.A;
+    const { appId, caseId } = await seed(t, '_c');
+    const recorder = env.appAs(t, ['sanction.record', 'disbursement.record', 'application.read']);
+    const sanction = await request(recorder)
+      .post(`/v1/lender-cases/${caseId}/sanctions`)
+      .send({
+        amount: 400000,
+        tenureMonths: 36,
+        rateValue: 12.5,
+        rateType: 'FIXED',
+        sanctionDate: day(-10),
+        validUntil: day(90),
+      });
+    const paid = await request(recorder)
+      .post(`/v1/sanctions/${sanction.body.id}/tranches`)
+      .set('Idempotency-Key', `step-${randomUUID()}`)
+      .send({ amount: 400000, disbursedOn: day(-2) });
+    await env.admin.query(
+      `insert into app.commission_calculation (id, tenant_id, lender_id, tranche_id, application_id, lender_case_id, event_date,
+          basis_amount, rate, gross_amount, created_by, updated_by)
+       values ('ccal_step_c', $1, 'lnd_step_c', $2, $3, $4, current_date, 400000, 0.0125, 5000, $5, $5)`,
+      [t.tenantId, paid.body.tranche.id, appId, caseId, t.userIds[0]],
+    );
+    await env.admin.query(
+      `insert into app.commission_payable (id, tenant_id, calculation_id, connector_id, share_rate, amount, created_by, updated_by)
+       values ('cpay_step_c', $1, 'ccal_step_c', 'con_step', 0.7, 3500, $2, $2)`,
+      [t.tenantId, t.userIds[0]],
+    );
+
+    const res = await request(recorder)
+      .post(`/v1/sanctions/${sanction.body.id}/cancellation`)
+      .set('Idempotency-Key', `step-${randomUUID()}`)
+      .send({ reason: 'The banking partner withdrew the approval' });
+    expect(res.status).toBe(200);
+
+    const relay = new OutboxRelay({
+      txRunner: env.deps.txRunner,
+      subscribers: [createClawbackSubscriber(env.deps)],
+    });
+    expect((await relay.drain(200)).filter((o) => o.outcome !== 'PUBLISHED')).toEqual([]);
+    const proposed = await env.admin.query(
+      `select a.status, a.amount, a.payable_id, a.reason, p.state as partner_share
+         from app.adjustment a join app.commission_payable p on p.id = a.payable_id
+        where a.calculation_id = 'ccal_step_c'`,
+    );
+    expect(proposed.rows).toEqual([
+      {
+        status: 'PENDING',
+        amount: '5000.00',
+        payable_id: 'cpay_step_c',
+        reason: "Sanction cancelled; within the lender's 90-day clawback window.",
+        partner_share: 'ON_HOLD',
+      },
+    ]);
   });
 });
