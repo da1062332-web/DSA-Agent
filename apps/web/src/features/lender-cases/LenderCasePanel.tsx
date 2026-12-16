@@ -948,8 +948,9 @@ export function LenderCasePanel({
                 </Alert>
               )}
               <FormControl fullWidth>
-                <InputLabel>Target Status</InputLabel>
+                <InputLabel id="lc-target-status">Target Status</InputLabel>
                 <Select
+                  labelId="lc-target-status"
                   value={newStatus}
                   label="Target Status"
                   onChange={(e) => setNewStatus(e.target.value as LenderCaseStatus)}
@@ -965,8 +966,9 @@ export function LenderCasePanel({
 
               {newStatus === 'REJECTED' && (
                 <FormControl fullWidth required>
-                  <InputLabel>Decline Reason Code</InputLabel>
+                  <InputLabel id="lc-decline-reason">Decline Reason Code</InputLabel>
                   <Select
+                    labelId="lc-decline-reason"
                     value={declineReason}
                     label="Decline Reason Code"
                     onChange={(e) => setDeclineReason(e.target.value as DeclineReasonCode)}

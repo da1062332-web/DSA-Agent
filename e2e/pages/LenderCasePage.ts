@@ -25,6 +25,11 @@ export class LenderCasePage extends BasePage {
   );
   readonly confirmSubmissionBtn = this.submitDialog.getByRole('button', { name: /Confirm Submission/ });
 
+  readonly updateStatusBtn = this.panel.getByTestId('lender-case.update-status');
+  readonly statusDialog = this.page.getByRole('dialog', { name: 'Update Case Status' });
+  readonly targetStatusSelect = this.statusDialog.getByRole('combobox', { name: 'Target Status' });
+  readonly declineReasonSelect = this.statusDialog.getByRole('combobox', { name: 'Decline Reason Code' });
+
   readonly queryDialog = this.page.getByRole('dialog', { name: 'Raise Banking Partner Query' });
   readonly queryTextInput = this.queryDialog.getByLabel(/Query Description/);
   readonly raiseQueryBtn = this.queryDialog.getByRole('button', { name: 'Raise Query' });

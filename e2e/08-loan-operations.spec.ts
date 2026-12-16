@@ -1042,6 +1042,37 @@ test.describe('Persona 08: Loan Operations (ROLE-LOAN-OPS)', () => {
     await authPage.logout();
   });
   // =========================================================================
+  // TC-LO-08B: the Update Status dialog's dropdowns are named, so a screen reader announces what each one is for
+  // =========================================================================
+  test('TC-LO-08B: the Update Status dialog names its Target Status and Decline Reason Code dropdowns', async ({
+    page,
+  }) => {
+    const authPage = new AuthPage(page);
+    const casePage = new LenderCasePage(page);
+    const state: CaseState = {
+      status: 'SUBMITTED',
+      lockVersion: 3,
+      submittedAt: new Date().toISOString(),
+      lenderReference: 'LND-QA-REF-001',
+    };
+    await mockApplicationWorkspace(page, state);
+
+    await authPage.loginAs(PERSONAS.loanOps, `/applications/${APP_ID}`);
+    await casePage.openStage('ready');
+    await casePage.click(casePage.updateStatusBtn, 1200);
+    await expect(casePage.statusDialog).toBeVisible();
+    await expect(casePage.targetStatusSelect).toBeVisible();
+    // The decline reason appears only for a rejection.
+    await expect(casePage.declineReasonSelect).toBeHidden();
+    await casePage.click(casePage.targetStatusSelect, 600);
+    await casePage.click(page.getByRole('option', { name: 'Rejected' }), 600);
+    await expect(casePage.declineReasonSelect).toBeVisible();
+    await casePage.click(casePage.statusDialog.getByRole('button', { name: 'Cancel' }), 800);
+    await expect(casePage.statusDialog).toBeHidden();
+    await authPage.logout();
+  });
+
+  // =========================================================================
   // TC-LO-09 (P4-10 / TASK-144): post-sanction tracking — the conditions, documents, mandate and agreement that
   // stand between a sanction letter and the money. The case dies here when nobody chases them, so the journey
   // covers an overdue item being visible, a condition being closed, a document being tracked, and the mandate
