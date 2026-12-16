@@ -266,8 +266,9 @@ export function VerificationPage() {
         <CardContent sx={{ p: 2 }}>
           <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} alignItems="center">
             <FormControl size="small" sx={{ minWidth: 160 }}>
-              <InputLabel>Subject Type</InputLabel>
+              <InputLabel id="verification-subject-type">Subject Type</InputLabel>
               <Select
+                labelId="verification-subject-type"
                 value={filterSubjectType}
                 label="Subject Type"
                 onChange={(e) => setFilterSubjectType(e.target.value)}
@@ -280,8 +281,9 @@ export function VerificationPage() {
             </FormControl>
 
             <FormControl size="small" sx={{ minWidth: 160 }}>
-              <InputLabel>Check Type</InputLabel>
+              <InputLabel id="verification-check-type">Check Type</InputLabel>
               <Select
+                labelId="verification-check-type"
                 value={filterCheckType}
                 label="Check Type"
                 onChange={(e) => setFilterCheckType(e.target.value)}
@@ -301,8 +303,13 @@ export function VerificationPage() {
             </FormControl>
 
             <FormControl size="small" sx={{ minWidth: 150 }}>
-              <InputLabel>Result</InputLabel>
-              <Select value={filterResult} label="Result" onChange={(e) => setFilterResult(e.target.value)}>
+              <InputLabel id="verification-result">Result</InputLabel>
+              <Select
+                labelId="verification-result"
+                value={filterResult}
+                label="Result"
+                onChange={(e) => setFilterResult(e.target.value)}
+              >
                 <MenuItem value="">All Results</MenuItem>
                 <MenuItem value="VERIFIED">Verified</MenuItem>
                 <MenuItem value="REJECTED">Rejected</MenuItem>
@@ -312,8 +319,13 @@ export function VerificationPage() {
             </FormControl>
 
             <FormControl size="small" sx={{ minWidth: 150 }}>
-              <InputLabel>Method</InputLabel>
-              <Select value={filterMethod} label="Method" onChange={(e) => setFilterMethod(e.target.value)}>
+              <InputLabel id="verification-method">Method</InputLabel>
+              <Select
+                labelId="verification-method"
+                value={filterMethod}
+                label="Method"
+                onChange={(e) => setFilterMethod(e.target.value)}
+              >
                 <MenuItem value="">All Methods</MenuItem>
                 <MenuItem value="MANUAL">Manual Review</MenuItem>
                 <MenuItem value="PROVIDER_AUTOMATED">Automated Provider</MenuItem>
@@ -518,8 +530,9 @@ export function VerificationPage() {
               <Grid container spacing={2}>
                 <Grid item xs={12} sm={4}>
                   <FormControl fullWidth size="small">
-                    <InputLabel>Subject Type</InputLabel>
+                    <InputLabel id="verification-subject-type-2">Subject Type</InputLabel>
                     <Select
+                      labelId="verification-subject-type-2"
                       value={formSubjectType}
                       label="Subject Type"
                       onChange={(e) => setFormSubjectType(e.target.value as VerificationSubjectType)}
@@ -544,8 +557,9 @@ export function VerificationPage() {
 
                 <Grid item xs={12} sm={4}>
                   <FormControl fullWidth size="small">
-                    <InputLabel>Check Type</InputLabel>
+                    <InputLabel id="verification-check-type-2">Check Type</InputLabel>
                     <Select
+                      labelId="verification-check-type-2"
                       value={formCheckType}
                       label="Check Type"
                       onChange={(e) => setFormCheckType(e.target.value as VerificationCheckType)}
@@ -564,8 +578,9 @@ export function VerificationPage() {
                 </Grid>
                 <Grid item xs={12} sm={4}>
                   <FormControl fullWidth size="small">
-                    <InputLabel>Method</InputLabel>
+                    <InputLabel id="verification-method-2">Method</InputLabel>
                     <Select
+                      labelId="verification-method-2"
                       value={formMethod}
                       label="Method"
                       onChange={(e) => setFormMethod(e.target.value as VerificationMethod)}
@@ -576,8 +591,9 @@ export function VerificationPage() {
                 </Grid>
                 <Grid item xs={12} sm={4}>
                   <FormControl fullWidth size="small">
-                    <InputLabel>Purpose</InputLabel>
+                    <InputLabel id="verification-purpose">Purpose</InputLabel>
                     <Select
+                      labelId="verification-purpose"
                       value={formPurpose}
                       label="Purpose"
                       onChange={(e) => setFormPurpose(e.target.value as VerificationPurpose)}
@@ -617,8 +633,9 @@ export function VerificationPage() {
               <Grid container spacing={2}>
                 <Grid item xs={12} sm={4}>
                   <FormControl fullWidth size="small">
-                    <InputLabel>Verification Result</InputLabel>
+                    <InputLabel id="verification-verification-result">Verification Result</InputLabel>
                     <Select
+                      labelId="verification-verification-result"
                       value={formResult}
                       label="Verification Result"
                       onChange={(e) => setFormResult(e.target.value as VerificationResult)}

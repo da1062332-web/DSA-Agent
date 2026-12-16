@@ -1,4 +1,6 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Download, type Page } from '@playwright/test';
+import { strToU8, unzipSync, zipSync } from 'fflate';
+import { readFile } from 'node:fs/promises';
 import { PERSONAS, apiErrorBody } from './helpers/mock-session';
 import { AuthPage, LenderCasePage, SanctionPage } from './pages';
 
@@ -328,6 +330,45 @@ test.describe('Persona 08: Loan Operations (ROLE-LOAN-OPS)', () => {
     updatedBy: 'usr_loanops_01',
   });
 
+  const PACK_FILE = 'address-proof.pdf';
+  const PACK_FILE_TEXT = 'synthetic address proof (QA)';
+  const APPLICATION_FILE = '00-APP-QA_001-application.pdf';
+
+  /**
+   * The API's pack of a case's locked documents (GET /v1/lender-cases/{id}/pack): a ZIP with one synthetic file. Every request is
+   * recorded. With `refuse` the API answers 409, as it does for a case whose package is not locked.
+   */
+  async function mockPack(page: Page, refuse = false): Promise<string[]> {
+    const requests: string[] = [];
+    await page.route(`**/v1/lender-cases/${CASE_ID}/pack`, async (route) => {
+      requests.push(route.request().url());
+      if (refuse) {
+        await route.fulfill({
+          status: 409,
+          contentType: 'application/json',
+          body: apiErrorBody('INVALID_STATE', 409, 'The submission package is not locked yet.'),
+        });
+        return;
+      }
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/zip',
+        headers: { 'Content-Disposition': `attachment; filename="lender-pack-${CASE_ID}.zip"` },
+        body: Buffer.from(zipSync({ [PACK_FILE]: strToU8(PACK_FILE_TEXT) })),
+      });
+    });
+    return requests;
+  }
+
+  /** The saved full package: named for the application, the banking partner and the attempt; the application PDF first. */
+  async function expectFullPackage(download: Download) {
+    expect(download.suggestedFilename()).toBe('APP-QA_001-qa-synthetic-lender-one-attempt-1-package.zip');
+    const files = unzipSync(new Uint8Array(await readFile((await download.path()) as string)));
+    expect(Object.keys(files)).toEqual([APPLICATION_FILE, PACK_FILE]);
+    expect(Buffer.from(files[APPLICATION_FILE]!.slice(0, 5)).toString()).toBe('%PDF-');
+    expect(Buffer.from(files[PACK_FILE]!).toString()).toBe(PACK_FILE_TEXT);
+  }
+
   /** The application workspace for APP-QA-001: application, checklist, lenders and the lender attempts list. */
   async function mockApplicationWorkspace(page: Page, state: CaseState, checklistComplete = true) {
     await page.route(`**/v1/applications/${APP_ID}`, async (route) => {
@@ -543,6 +584,7 @@ test.describe('Persona 08: Loan Operations (ROLE-LOAN-OPS)', () => {
     const casePage = new LenderCasePage(page);
     const state: CaseState = { status: 'DRAFT', lockVersion: 1, submittedAt: null, lenderReference: null };
     await mockApplicationWorkspace(page, state);
+    const packRequests = await mockPack(page);
 
     const packageIfMatch: (string | undefined)[] = [];
     await page.route(`**/v1/lender-cases/${CASE_ID}/package`, async (route) => {
@@ -609,35 +651,182 @@ test.describe('Persona 08: Loan Operations (ROLE-LOAN-OPS)', () => {
     await expect(page.getByTestId('application.header')).toContainText('APP-QA_001');
     await expect(page.getByText('Ready for submission').first()).toBeVisible();
     await casePage.openStage('documents');
-    await expect(casePage.checklistCard).toContainText(
-      'Every required document is accepted, waived or not applicable.',
-    );
+    await expect(casePage.checklistCard).toContainText('Every required document is accepted or not needed.');
 
     // 3. The lender case carries the configured lender
     await casePage.openStage('ready');
     await expect(casePage.panel).toContainText(LENDER_NAME);
     await expect(casePage.statusChip('DRAFT')).toBeVisible();
 
+    // A draft has no locked documents yet, so the row menu offers Build Package and no Download package.
+    await casePage.click(casePage.moreActionsBtn, 600);
+    await expect(casePage.buildPackageMenuItem).toBeVisible();
+    await expect(casePage.downloadPackageMenuItem).toBeHidden();
+    await page.keyboard.press('Escape');
+
     // 4a. Build and freeze the submission package (If-Match carries the case lock version)
     await casePage.showBanner('Package Lender Case', 'Building the frozen submission package');
     await casePage.buildPackage();
-    await expect(casePage.panel).toContainText('Submission package built and frozen.');
+    await expect(casePage.panel).toContainText('Documents bundled and locked.');
     await expect(casePage.statusChip('PACKAGE_READY')).toBeVisible();
     expect(packageIfMatch).toEqual(['"1"']);
 
     // 4b. Submit: the API demands step-up, the dialog collects the TOTP code, and the request is retried once
     await casePage.showBanner('Submit to Lender', 'lender_case.submit needs a fresh AAL2 step-up');
-    await casePage.openSubmission('LND-QA-REF-001');
+    await casePage.openSubmitDialog();
+    // A portal submission saves the full package on confirm, and the dialog says so.
+    await expect(casePage.packageNote).toContainText('The full package downloads when you confirm');
+    const download = page.waitForEvent('download', { timeout: 60_000 });
+    await casePage.confirmSubmission('LND-QA-REF-001');
     await expect(authPage.stepUpDialog).toBeVisible();
     await authPage.completeStepUp();
     await expect(authPage.stepUpDialog).toBeHidden();
-    await expect(casePage.panel).toContainText('Lender case successfully submitted.');
+    await expect(casePage.panel).toContainText('Banking partner case successfully submitted.');
+    await expect(casePage.panel).toContainText('was downloaded');
+    await expectFullPackage(await download);
+    expect(packRequests).toHaveLength(1);
     await expect(casePage.statusChip('SUBMITTED')).toBeVisible();
     await expect(casePage.panel).toContainText('LND-QA-REF-001');
     expect(submissions).toHaveLength(2);
     expect(submissions.map((s) => s.ifMatch)).toEqual(['"2"', '"2"']);
     expect(submissions[1].body).toMatchObject({ channel: 'PORTAL', lenderReference: 'LND-QA-REF-001' });
     await casePage.pause(2000);
+    await authPage.logout();
+  });
+
+  // =========================================================================
+  // TC-LO-04B..04D: what the Submit dialog does with the full package, by channel
+  // =========================================================================
+  const submitsOk = async (page: Page, state: CaseState, reference: string) => {
+    const bodies: Record<string, unknown>[] = [];
+    await page.route(`**/v1/lender-cases/${CASE_ID}/submission`, async (route) => {
+      bodies.push(JSON.parse(route.request().postData() || '{}'));
+      Object.assign(state, {
+        status: 'SUBMITTED',
+        lockVersion: 3,
+        submittedAt: new Date().toISOString(),
+        lenderReference: reference,
+      });
+      await route.fulfill({
+        status: 200,
+        headers: { ETag: '"3"' },
+        contentType: 'application/json',
+        body: JSON.stringify(lenderCase(state)),
+      });
+    });
+    return bodies;
+  };
+
+  test('TC-LO-04B: a direct API submission shows no package note and downloads nothing', async ({ page }) => {
+    const authPage = new AuthPage(page);
+    const casePage = new LenderCasePage(page);
+    const state: CaseState = {
+      status: 'PACKAGE_READY',
+      lockVersion: 2,
+      submittedAt: null,
+      lenderReference: null,
+    };
+    await mockApplicationWorkspace(page, state);
+    const packRequests = await mockPack(page);
+    const bodies = await submitsOk(page, state, 'LND-QA-REF-003');
+
+    await authPage.loginAs(PERSONAS.loanOps, `/applications/${APP_ID}`);
+    await casePage.openStage('ready');
+    await casePage.openSubmitDialog();
+    await expect(casePage.packageNote).toBeVisible();
+    await casePage.chooseChannel('Direct Banking partner API');
+    await expect(casePage.packageNote).toBeHidden();
+    await casePage.confirmSubmission('LND-QA-REF-003');
+
+    await expect(casePage.panel).toContainText('Banking partner case successfully submitted.');
+    await expect(casePage.panel).not.toContainText('was downloaded');
+    expect(bodies).toHaveLength(1);
+    expect(bodies[0]).toMatchObject({ channel: 'API', lenderReference: 'LND-QA-REF-003' });
+    expect(packRequests).toHaveLength(0);
+    await authPage.logout();
+  });
+
+  test('TC-LO-04E: the Submit dialog fills the reference with the application number and sends it as it stands', async ({
+    page,
+  }) => {
+    const authPage = new AuthPage(page);
+    const casePage = new LenderCasePage(page);
+    const state: CaseState = {
+      status: 'PACKAGE_READY',
+      lockVersion: 2,
+      submittedAt: null,
+      lenderReference: null,
+    };
+    await mockApplicationWorkspace(page, state);
+    await mockPack(page);
+    const bodies = await submitsOk(page, state, 'APP-QA_001');
+
+    await authPage.loginAs(PERSONAS.loanOps, `/applications/${APP_ID}`);
+    await casePage.openStage('ready');
+    await casePage.openSubmitDialog();
+    await expect(casePage.lenderReferenceInput).toHaveValue('APP-QA_001');
+    // Left alone, the filled number is what the case is submitted with; the package download follows as for any file channel.
+    const downloading = page.waitForEvent('download', { timeout: 60_000 });
+    await casePage.confirmSubmissionAsFilled();
+    await downloading;
+    await expect(casePage.panel).toContainText('Banking partner case successfully submitted.');
+    expect(bodies).toHaveLength(1);
+    expect(bodies[0]).toMatchObject({ channel: 'PORTAL', lenderReference: 'APP-QA_001' });
+    await authPage.logout();
+  });
+
+  test('TC-LO-04C: Download package in the row menu saves the full package of a submitted case', async ({
+    page,
+  }) => {
+    const authPage = new AuthPage(page);
+    const casePage = new LenderCasePage(page);
+    const state: CaseState = {
+      status: 'SUBMITTED',
+      lockVersion: 3,
+      submittedAt: new Date().toISOString(),
+      lenderReference: 'LND-QA-REF-001',
+    };
+    await mockApplicationWorkspace(page, state);
+    const packRequests = await mockPack(page);
+
+    await authPage.loginAs(PERSONAS.loanOps, `/applications/${APP_ID}`);
+    await casePage.openStage('ready');
+    await expect(casePage.statusChip('SUBMITTED')).toBeVisible();
+    const download = page.waitForEvent('download', { timeout: 60_000 });
+    await casePage.downloadPackageFromMenu();
+    await expectFullPackage(await download);
+    await expect(casePage.panel).toContainText('The full package (');
+    await expect(casePage.panel).toContainText('was downloaded.');
+    expect(packRequests).toHaveLength(1);
+    await authPage.logout();
+  });
+
+  test('TC-LO-04D: when the package cannot be downloaded the submission still stands and the panel says so', async ({
+    page,
+  }) => {
+    const authPage = new AuthPage(page);
+    const casePage = new LenderCasePage(page);
+    const state: CaseState = {
+      status: 'PACKAGE_READY',
+      lockVersion: 2,
+      submittedAt: null,
+      lenderReference: null,
+    };
+    await mockApplicationWorkspace(page, state);
+    const packRequests = await mockPack(page, true);
+    const bodies = await submitsOk(page, state, 'LND-QA-REF-004');
+
+    await authPage.loginAs(PERSONAS.loanOps, `/applications/${APP_ID}`);
+    await casePage.openStage('ready');
+    await casePage.openSubmission('LND-QA-REF-004');
+
+    await expect(casePage.panel).toContainText('Banking partner case successfully submitted.');
+    await expect(
+      casePage.panel.getByRole('alert').filter({ hasText: 'could not be downloaded' }),
+    ).toContainText('Download package in the row menu');
+    await expect(casePage.statusChip('SUBMITTED')).toBeVisible();
+    expect(bodies).toHaveLength(1);
+    expect(packRequests).toHaveLength(1);
     await authPage.logout();
   });
 
@@ -681,7 +870,7 @@ test.describe('Persona 08: Loan Operations (ROLE-LOAN-OPS)', () => {
     await authPage.loginAs(PERSONAS.loanOps, `/applications/${APP_ID}`);
     await casePage.showBanner('Incomplete Case', 'One mandatory document is still outstanding');
     await casePage.openStage('documents');
-    await expect(casePage.checklistCard).toContainText('1 of 2 required documents still outstanding.');
+    await expect(casePage.checklistCard).toContainText('1 of 2 required documents still to be accepted.');
 
     await casePage.openStage('ready');
     await casePage.buildPackage();
@@ -881,6 +1070,37 @@ test.describe('Persona 08: Loan Operations (ROLE-LOAN-OPS)', () => {
     expect(responseUrls).toEqual([`/v1/lender-queries/${QUERY_ID}/responses`]);
     await authPage.logout();
   });
+  // =========================================================================
+  // TC-LO-08B: the Update Status dialog's dropdowns are named, so a screen reader announces what each one is for
+  // =========================================================================
+  test('TC-LO-08B: the Update Status dialog names its Target Status and Decline Reason Code dropdowns', async ({
+    page,
+  }) => {
+    const authPage = new AuthPage(page);
+    const casePage = new LenderCasePage(page);
+    const state: CaseState = {
+      status: 'SUBMITTED',
+      lockVersion: 3,
+      submittedAt: new Date().toISOString(),
+      lenderReference: 'LND-QA-REF-001',
+    };
+    await mockApplicationWorkspace(page, state);
+
+    await authPage.loginAs(PERSONAS.loanOps, `/applications/${APP_ID}`);
+    await casePage.openStage('ready');
+    await casePage.click(casePage.updateStatusBtn, 1200);
+    await expect(casePage.statusDialog).toBeVisible();
+    await expect(casePage.targetStatusSelect).toBeVisible();
+    // The decline reason appears only for a rejection.
+    await expect(casePage.declineReasonSelect).toBeHidden();
+    await casePage.click(casePage.targetStatusSelect, 600);
+    await casePage.click(page.getByRole('option', { name: 'Rejected' }), 600);
+    await expect(casePage.declineReasonSelect).toBeVisible();
+    await casePage.click(casePage.statusDialog.getByRole('button', { name: 'Cancel' }), 800);
+    await expect(casePage.statusDialog).toBeHidden();
+    await authPage.logout();
+  });
+
   // =========================================================================
   // TC-LO-09 (P4-10 / TASK-144): post-sanction tracking — the conditions, documents, mandate and agreement that
   // stand between a sanction letter and the money. The case dies here when nobody chases them, so the journey

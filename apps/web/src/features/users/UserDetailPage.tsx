@@ -375,8 +375,9 @@ export function UserDetailPage() {
                 </Grid>
                 <Grid item xs={12} sm={6}>
                   <FormControl fullWidth required>
-                    <InputLabel>Primary Branch</InputLabel>
+                    <InputLabel id="user-detail-primary-branch">Primary Branch</InputLabel>
                     <Select
+                      labelId="user-detail-primary-branch"
                       value={primaryBranchId}
                       label="Primary Branch"
                       onChange={(e) => setPrimaryBranchId(e.target.value)}
@@ -392,8 +393,11 @@ export function UserDetailPage() {
                 </Grid>
                 <Grid item xs={12} sm={6}>
                   <FormControl fullWidth>
-                    <InputLabel>Operational Availability</InputLabel>
+                    <InputLabel id="user-detail-operational-availability">
+                      Operational Availability
+                    </InputLabel>
                     <Select
+                      labelId="user-detail-operational-availability"
                       value={availability}
                       label="Operational Availability"
                       onChange={(e) => setAvailability(e.target.value)}
@@ -695,8 +699,13 @@ export function UserDetailPage() {
           </DialogContentText>
           <Stack spacing={2} sx={{ mt: 1 }}>
             <FormControl fullWidth required>
-              <InputLabel>Role</InputLabel>
-              <Select value={selectedRoleId} label="Role" onChange={(e) => setSelectedRoleId(e.target.value)}>
+              <InputLabel id="user-detail-role">Role</InputLabel>
+              <Select
+                labelId="user-detail-role"
+                value={selectedRoleId}
+                label="Role"
+                onChange={(e) => setSelectedRoleId(e.target.value)}
+              >
                 {roles.map((r) => (
                   <MenuItem key={r.id} value={r.id}>
                     {r.name} ({r.code})
@@ -705,8 +714,9 @@ export function UserDetailPage() {
               </Select>
             </FormControl>
             <FormControl fullWidth>
-              <InputLabel>Assignment Scope</InputLabel>
+              <InputLabel id="user-detail-assignment-scope">Assignment Scope</InputLabel>
               <Select
+                labelId="user-detail-assignment-scope"
                 value={selectedScope}
                 label="Assignment Scope"
                 onChange={(e) => setSelectedScope(e.target.value)}

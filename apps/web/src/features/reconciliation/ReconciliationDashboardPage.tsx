@@ -1080,8 +1080,9 @@ export function ReconciliationDashboardPage() {
             <Grid container spacing={2}>
               <Grid item xs={3}>
                 <FormControl fullWidth size="small">
-                  <InputLabel>Feed Format</InputLabel>
+                  <InputLabel id="reconciliation-dashboard-feed-format">Feed Format</InputLabel>
                   <Select
+                    labelId="reconciliation-dashboard-feed-format"
                     value={importFormat}
                     label="Feed Format"
                     onChange={(e) => setImportFormat(e.target.value as 'MT940' | 'CSV')}
@@ -1189,8 +1190,9 @@ export function ReconciliationDashboardPage() {
               Variance: ₹{selectedException?.varianceAmount?.toLocaleString()}
             </Typography>
             <FormControl fullWidth>
-              <InputLabel>Resolution Status</InputLabel>
+              <InputLabel id="reconciliation-dashboard-resolution-status">Resolution Status</InputLabel>
               <Select
+                labelId="reconciliation-dashboard-resolution-status"
                 value={resolveStatus}
                 label="Resolution Status"
                 onChange={(e) => setResolveStatus(e.target.value as any)}
@@ -1244,8 +1246,9 @@ export function ReconciliationDashboardPage() {
         <DialogContent dividers>
           <Stack spacing={2.5}>
             <FormControl fullWidth>
-              <InputLabel>Adjustment Type</InputLabel>
+              <InputLabel id="reconciliation-dashboard-adjustment-type">Adjustment Type</InputLabel>
               <Select
+                labelId="reconciliation-dashboard-adjustment-type"
                 value={adjType}
                 label="Adjustment Type"
                 onChange={(e) => setAdjType(e.target.value as any)}
@@ -1318,8 +1321,9 @@ export function ReconciliationDashboardPage() {
             <Grid container spacing={2}>
               <Grid item xs={6}>
                 <FormControl fullWidth>
-                  <InputLabel>Party Type</InputLabel>
+                  <InputLabel id="reconciliation-dashboard-party-type">Party Type</InputLabel>
                   <Select
+                    labelId="reconciliation-dashboard-party-type"
                     value={dispPartyType}
                     label="Party Type"
                     onChange={(e) => {
@@ -1362,8 +1366,9 @@ export function ReconciliationDashboardPage() {
             <Grid container spacing={2}>
               <Grid item xs={6}>
                 <FormControl fullWidth>
-                  <InputLabel>Subject Type</InputLabel>
+                  <InputLabel id="reconciliation-dashboard-subject-type">Subject Type</InputLabel>
                   <Select
+                    labelId="reconciliation-dashboard-subject-type"
                     value={dispSubjectType}
                     label="Subject Type"
                     onChange={(e) => setDispSubjectType(e.target.value as any)}
@@ -1431,8 +1436,9 @@ export function ReconciliationDashboardPage() {
               Concurrency Lock Version: {selectedDispute?.lockVersion}
             </Typography>
             <FormControl fullWidth>
-              <InputLabel>New Status</InputLabel>
+              <InputLabel id="reconciliation-dashboard-new-status">New Status</InputLabel>
               <Select
+                labelId="reconciliation-dashboard-new-status"
                 value={updateDispStatus}
                 label="New Status"
                 onChange={(e) => setUpdateDispStatus(e.target.value)}

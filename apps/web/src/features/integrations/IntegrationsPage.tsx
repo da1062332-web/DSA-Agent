@@ -631,8 +631,9 @@ export function IntegrationsPage() {
           <Grid container spacing={2} sx={{ mt: 0.5 }}>
             <Grid item xs={12} sm={6}>
               <FormControl fullWidth size="small">
-                <InputLabel>Provider</InputLabel>
+                <InputLabel id="integrations-provider">Provider</InputLabel>
                 <Select
+                  labelId="integrations-provider"
                   value={formProvider}
                   label="Provider"
                   disabled={!!selectedConnection}
@@ -661,8 +662,9 @@ export function IntegrationsPage() {
 
             <Grid item xs={12} sm={6}>
               <FormControl fullWidth size="small">
-                <InputLabel>Standard Capability</InputLabel>
+                <InputLabel id="integrations-standard-capability">Standard Capability</InputLabel>
                 <Select
+                  labelId="integrations-standard-capability"
                   value={formCapability}
                   label="Standard Capability"
                   disabled={!!selectedConnection}
@@ -683,8 +685,9 @@ export function IntegrationsPage() {
 
             <Grid item xs={12} sm={6}>
               <FormControl fullWidth size="small">
-                <InputLabel>Target Environment</InputLabel>
+                <InputLabel id="integrations-target-environment">Target Environment</InputLabel>
                 <Select
+                  labelId="integrations-target-environment"
                   value={formEnv}
                   label="Target Environment"
                   onChange={(e) => {
@@ -703,8 +706,9 @@ export function IntegrationsPage() {
 
             <Grid item xs={12} sm={6}>
               <FormControl fullWidth size="small">
-                <InputLabel>Connection Status</InputLabel>
+                <InputLabel id="integrations-connection-status">Connection Status</InputLabel>
                 <Select
+                  labelId="integrations-connection-status"
                   value={formStatus}
                   label="Connection Status"
                   onChange={(e) => setFormStatus(e.target.value as IntegrationStatus)}

@@ -187,8 +187,9 @@ export function CustomerListPage() {
         filters={
           <>
             <FormControl size="small" sx={{ minWidth: 160 }}>
-              <InputLabel>Party Type</InputLabel>
+              <InputLabel id="customer-list-party-type">Party Type</InputLabel>
               <Select
+                labelId="customer-list-party-type"
                 value={partyTypeFilter}
                 label="Party Type"
                 onChange={(e) => setPartyTypeFilter(e.target.value as any)}
@@ -200,8 +201,9 @@ export function CustomerListPage() {
               </Select>
             </FormControl>
             <FormControl size="small" sx={{ minWidth: 160 }}>
-              <InputLabel>Status</InputLabel>
+              <InputLabel id="customer-list-status">Status</InputLabel>
               <Select
+                labelId="customer-list-status"
                 value={statusFilter}
                 label="Status"
                 onChange={(e) => setStatusFilter(e.target.value as any)}

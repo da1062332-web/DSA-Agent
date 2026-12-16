@@ -54,6 +54,7 @@ import { NotSet } from '../../ui/NotSet';
 import { RowAction } from '../../shell/RowAction';
 import { errorText } from '../../api/client';
 import { downloadFullPackage, needsPackageFile, PACKAGE_NEXT_STEP } from './full-package';
+import { applicationNumber } from '../applications/loan-file';
 
 /**
  * What the panel says when the lender attempts cannot be listed. A user without lender_case.read (for example a relationship
@@ -396,7 +397,9 @@ export function LenderCasePanel({
         setErrorMessage(null);
         setActiveCase(caseItem);
         setSubmitChannel('PORTAL');
-        setSubmitReference('');
+        // Starts as the application number, so the package and the case carry one number the branch can quote. It stays
+        // editable for the banking partner's own number.
+        setSubmitReference(caseItem.lenderReference || applicationNumber(caseItem.applicationId));
         setSubmitDialogOpen(true);
         return;
       case 'build_package':
@@ -891,8 +894,9 @@ export function LenderCasePanel({
                 </Alert>
               )}
               <FormControl fullWidth>
-                <InputLabel>Submission Channel</InputLabel>
+                <InputLabel id="lc-submit-channel">Submission Channel</InputLabel>
                 <Select
+                  labelId="lc-submit-channel"
                   value={submitChannel}
                   label="Submission Channel"
                   onChange={(e) => setSubmitChannel(e.target.value as SubmissionChannel)}
@@ -914,7 +918,7 @@ export function LenderCasePanel({
                 value={submitReference}
                 onChange={(e) => setSubmitReference(e.target.value)}
                 placeholder="e.g. HDFC-APP-2026-9901"
-                helperText="Leave empty if they have not given it yet: add it later in Update Status."
+                helperText="Filled with our application number. Replace it with the banking partner's own number when they give you one, here or later in Update Status."
                 fullWidth
               />
             </Stack>
@@ -947,8 +951,9 @@ export function LenderCasePanel({
                 </Alert>
               )}
               <FormControl fullWidth>
-                <InputLabel>Target Status</InputLabel>
+                <InputLabel id="lc-target-status">Target Status</InputLabel>
                 <Select
+                  labelId="lc-target-status"
                   value={newStatus}
                   label="Target Status"
                   onChange={(e) => setNewStatus(e.target.value as LenderCaseStatus)}
@@ -964,8 +969,9 @@ export function LenderCasePanel({
 
               {newStatus === 'REJECTED' && (
                 <FormControl fullWidth required>
-                  <InputLabel>Decline Reason Code</InputLabel>
+                  <InputLabel id="lc-decline-reason">Decline Reason Code</InputLabel>
                   <Select
+                    labelId="lc-decline-reason"
                     value={declineReason}
                     label="Decline Reason Code"
                     onChange={(e) => setDeclineReason(e.target.value as DeclineReasonCode)}

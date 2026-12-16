@@ -928,6 +928,7 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
             <Grid item xs={12} sm={6}>
               <Select
                 fullWidth
+                inputProps={{ 'aria-label': 'Rate type' }}
                 value={sanctionForm.rateType}
                 onChange={(e) => setSanctionForm({ ...sanctionForm, rateType: e.target.value as RateType })}
                 data-testid="sanction.rateType"
@@ -1157,6 +1158,7 @@ export const SanctionsPanel: React.FC<SanctionsPanelProps> = ({
           <Box sx={{ mt: 1 }}>
             <Select
               fullWidth
+              inputProps={{ 'aria-label': 'Verification decision' }}
               value={verifyForm.decision}
               onChange={(e) => setVerifyForm({ ...verifyForm, decision: e.target.value as any })}
             >

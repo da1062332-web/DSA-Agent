@@ -225,8 +225,13 @@ export function LenderListPage() {
             </Grid>
             <Grid item xs={6} sm={3}>
               <FormControl fullWidth size="small">
-                <InputLabel>Status</InputLabel>
-                <Select value={statusFilter} label="Status" onChange={(e) => setStatusFilter(e.target.value)}>
+                <InputLabel id="lender-list-status">Status</InputLabel>
+                <Select
+                  labelId="lender-list-status"
+                  value={statusFilter}
+                  label="Status"
+                  onChange={(e) => setStatusFilter(e.target.value)}
+                >
                   <MenuItem value="">All Statuses</MenuItem>
                   <MenuItem value="ACTIVE">Active</MenuItem>
                   <MenuItem value="PAUSED">Paused</MenuItem>
@@ -236,8 +241,13 @@ export function LenderListPage() {
             </Grid>
             <Grid item xs={6} sm={3}>
               <FormControl fullWidth size="small">
-                <InputLabel>Type</InputLabel>
-                <Select value={typeFilter} label="Type" onChange={(e) => setTypeFilter(e.target.value)}>
+                <InputLabel id="lender-list-type">Type</InputLabel>
+                <Select
+                  labelId="lender-list-type"
+                  value={typeFilter}
+                  label="Type"
+                  onChange={(e) => setTypeFilter(e.target.value)}
+                >
                   <MenuItem value="">All Types</MenuItem>
                   <MenuItem value="BANK">Bank</MenuItem>
                   <MenuItem value="NBFC">NBFC</MenuItem>
@@ -363,8 +373,9 @@ export function LenderListPage() {
                 onChange={(e) => setFormName(e.target.value)}
               />
               <FormControl fullWidth>
-                <InputLabel>Banking Partner Type</InputLabel>
+                <InputLabel id="lender-list-banking-partner-type">Banking Partner Type</InputLabel>
                 <Select
+                  labelId="lender-list-banking-partner-type"
                   value={formType}
                   label="Banking Partner Type"
                   onChange={(e) => setFormType(e.target.value as LenderType)}

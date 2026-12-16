@@ -648,8 +648,9 @@ export function PayoutsDashboardPage() {
                 subheader="Connector payout requests enforcing one live payout line per payable (BR-DOM-025)"
                 action={
                   <FormControl size="small" sx={{ width: 180 }}>
-                    <InputLabel>Status</InputLabel>
+                    <InputLabel id="payouts-dashboard-status">Status</InputLabel>
                     <Select
+                      labelId="payouts-dashboard-status"
                       value={statusFilter}
                       label="Status"
                       onChange={(e) => setStatusFilter(e.target.value)}
@@ -869,8 +870,9 @@ export function PayoutsDashboardPage() {
 
           <Stack spacing={2}>
             <FormControl fullWidth>
-              <InputLabel>Decision</InputLabel>
+              <InputLabel id="payouts-dashboard-decision">Decision</InputLabel>
               <Select
+                labelId="payouts-dashboard-decision"
                 value={decision}
                 label="Decision"
                 onChange={(e) => setDecision(e.target.value as 'APPROVED' | 'REJECTED')}

@@ -366,8 +366,9 @@ export function UserListPage() {
         filters={
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
             <FormControl size="small" sx={{ minWidth: 150 }}>
-              <InputLabel>Status</InputLabel>
+              <InputLabel id="user-list-status">Status</InputLabel>
               <Select
+                labelId="user-list-status"
                 value={statusFilter}
                 label="Status"
                 onChange={(e) => setStatusFilter(e.target.value)}
@@ -383,8 +384,9 @@ export function UserListPage() {
             </FormControl>
             {branches.length > 0 && (
               <FormControl size="small" sx={{ minWidth: 180 }}>
-                <InputLabel>Branch</InputLabel>
+                <InputLabel id="user-list-branch">Branch</InputLabel>
                 <Select
+                  labelId="user-list-branch"
                   value={branchFilter}
                   label="Branch"
                   onChange={(e) => setBranchFilter(e.target.value)}

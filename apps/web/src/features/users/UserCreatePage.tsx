@@ -235,8 +235,9 @@ export function UserCreatePage() {
                 {/* Primary Branch */}
                 <Grid item xs={12} sm={6}>
                   <FormControl fullWidth required error={Boolean(fieldErrors.primaryBranchId)}>
-                    <InputLabel>Primary Branch</InputLabel>
+                    <InputLabel id="user-create-primary-branch">Primary Branch</InputLabel>
                     <Select
+                      labelId="user-create-primary-branch"
                       value={primaryBranchId}
                       label="Primary Branch"
                       onChange={(e) => setPrimaryBranchId(e.target.value)}
