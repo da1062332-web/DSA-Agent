@@ -891,8 +891,9 @@ export function LenderCasePanel({
                 </Alert>
               )}
               <FormControl fullWidth>
-                <InputLabel>Submission Channel</InputLabel>
+                <InputLabel id="lc-submit-channel">Submission Channel</InputLabel>
                 <Select
+                  labelId="lc-submit-channel"
                   value={submitChannel}
                   label="Submission Channel"
                   onChange={(e) => setSubmitChannel(e.target.value as SubmissionChannel)}

@@ -17,8 +17,7 @@ export class LenderCasePage extends BasePage {
   readonly downloadPackageMenuItem = this.page.getByRole('menuitem', { name: 'Download package' });
 
   readonly submitDialog = this.page.getByRole('dialog', { name: 'Submit Package to Banking partner' });
-  // The dialog's only dropdown. Its label is not linked to it, so it has no accessible name to find it by.
-  readonly channelSelect = this.submitDialog.getByRole('combobox');
+  readonly channelSelect = this.submitDialog.getByRole('combobox', { name: 'Submission Channel' });
   /** The note that says the full package downloads on confirm; shown for a portal, an email and a branch docket, not for the API. */
   readonly packageNote = this.submitDialog.getByTestId('lender-case.submit.package-note');
   readonly lenderReferenceInput = this.submitDialog.getByLabel(
