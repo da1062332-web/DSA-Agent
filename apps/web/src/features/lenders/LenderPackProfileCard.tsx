@@ -33,7 +33,16 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiFetch, errorText } from '../../api/client';
 import { hasPermission, useMe } from '../../api/useMe';
 import { useLookup } from '../admin/api';
-import { move, patternError, previewNames } from './pack-profile';
+import {
+  PACK_FILENAME_PRESETS,
+  PACK_TOKEN_LABELS,
+  appendToken,
+  describeFilenamePattern,
+  matchingPreset,
+  move,
+  patternError,
+  previewNames,
+} from './pack-profile';
 
 interface DocumentTypeOption {
   code: string;
@@ -89,7 +98,8 @@ export function LenderPackProfileCard({ lenderId }: { lenderId: string }) {
           <Stack spacing={2}>
             {p.isDefault ? (
               <Alert severity="info" data-testid="lenderPack.default">
-                No pack profile yet: files keep the package order and are named {p.filenamePattern}.
+                No pack profile yet: files keep the package order and are named by{' '}
+                {describeFilenamePattern(p.filenamePattern)}.
               </Alert>
             ) : null}
             <Box>
@@ -115,9 +125,15 @@ export function LenderPackProfileCard({ lenderId }: { lenderId: string }) {
             </Box>
             <Box>
               <Typography variant="caption" color="text.secondary">
-                File name pattern
+                File name style
               </Typography>
-              <Typography variant="body2" sx={{ fontFamily: 'monospace' }} data-testid="lenderPack.pattern">
+              <Typography variant="body2">{describeFilenamePattern(p.filenamePattern)}</Typography>
+              <Typography
+                variant="caption"
+                color="text.secondary"
+                sx={{ fontFamily: 'monospace' }}
+                data-testid="lenderPack.pattern"
+              >
                 {p.filenamePattern}
               </Typography>
             </Box>
@@ -158,6 +174,7 @@ function PackProfileDialog({
   const qc = useQueryClient();
   const [order, setOrder] = useState<string[]>(profile.documentOrder);
   const [pattern, setPattern] = useState(profile.filenamePattern);
+  const [customMode, setCustomMode] = useState(() => matchingPreset(profile.filenamePattern) === null);
   const [adding, setAdding] = useState('');
   const [mergePdf, setMergePdf] = useState(profile.mergePdf);
   const save = useMutation({
@@ -173,6 +190,8 @@ function PackProfileDialog({
       onClose();
     },
   });
+  const preset = matchingPreset(pattern);
+  const presetValue = customMode || !preset ? 'custom' : preset.id;
   const error = patternError(pattern.trim());
   const preview = previewNames(order, pattern.trim());
   const name = (code: string) => types.find((t) => t.code === code)?.name ?? code;
@@ -244,36 +263,19 @@ function PackProfileDialog({
               </MenuItem>
             ))}
           </TextField>
-          <TextField
-            size="small"
-            label="File name pattern"
-            required
-            value={pattern}
-            onChange={(e) => setPattern(e.target.value)}
-            error={!!error}
-            helperText={
-              error ?? 'Tokens: {seq} (required), {docType}, {party}, {original}. The extension is added.'
-            }
-            inputProps={{ 'data-testid': 'lenderPack.patternInput' }}
-          />
-          {preview.length ? (
-            <Box data-testid="lenderPack.preview">
-              <Typography variant="caption" color="text.secondary">
-                Example file names
-              </Typography>
-              {preview.map((n) => (
-                <Typography key={n} variant="body2" sx={{ fontFamily: 'monospace' }}>
-                  {n}
-                </Typography>
-              ))}
-            </Box>
-          ) : null}
           <Box>
             <FormControlLabel
               control={
                 <Checkbox
                   checked={mergePdf}
-                  onChange={(e) => setMergePdf(e.target.checked)}
+                  onChange={(e) => {
+                    const checked = e.target.checked;
+                    setMergePdf(checked);
+                    if (checked && patternError(pattern.trim())) {
+                      setPattern(PACK_FILENAME_PRESETS[0]!.pattern);
+                      setCustomMode(false);
+                    }
+                  }}
                   inputProps={{ 'data-testid': 'lenderPack.mergePdf' } as never}
                 />
               }
@@ -283,6 +285,82 @@ function PackProfileDialog({
               Pages follow the order above. Works with PDF, JPEG and PNG files; other files need the ZIP.
             </FormHelperText>
           </Box>
+          {mergePdf ? (
+            <Alert severity="info">
+              All documents are combined into one PDF in the order above, so individual ZIP file names are not used.
+            </Alert>
+          ) : (
+            <>
+              <TextField
+                select
+                size="small"
+                label="How files in the ZIP are named"
+                value={presetValue}
+                onChange={(e) => {
+                  const chosen = PACK_FILENAME_PRESETS.find((p) => p.id === e.target.value);
+                  if (chosen) {
+                    setCustomMode(false);
+                    setPattern(chosen.pattern);
+                  } else {
+                    setCustomMode(true);
+                  }
+                }}
+                inputProps={{ 'data-testid': 'lenderPack.patternPreset' }}
+              >
+                {PACK_FILENAME_PRESETS.map((p) => (
+                  <MenuItem key={p.id} value={p.id}>
+                    {p.label} (e.g. {p.example})
+                  </MenuItem>
+                ))}
+                <MenuItem value="custom">Custom pattern…</MenuItem>
+              </TextField>
+              {customMode ? (
+                <Stack spacing={1}>
+                  <Box>
+                    <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.5 }}>
+                      Click to add parts (Number is required so files never overwrite each other)
+                    </Typography>
+                    <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+                      {PACK_TOKEN_LABELS.map((t) => (
+                        <Chip
+                          key={t.token}
+                          size="small"
+                          variant="outlined"
+                          label={`+ ${t.label}`}
+                          onClick={() => setPattern((prev) => appendToken(prev, t.token))}
+                          data-testid={`lenderPack.token.${t.token}`}
+                        />
+                      ))}
+                    </Stack>
+                  </Box>
+                  <TextField
+                    size="small"
+                    label="Custom file name pattern"
+                    required
+                    value={pattern}
+                    onChange={(e) => setPattern(e.target.value)}
+                    error={!!error}
+                    helperText={
+                      error ?? 'You can use letters, digits, spaces, _ . - and the clickable parts above.'
+                    }
+                    inputProps={{ 'data-testid': 'lenderPack.patternInput' }}
+                  />
+                </Stack>
+              ) : null}
+              {preview.length ? (
+                <Box data-testid="lenderPack.preview">
+                  <Typography variant="caption" color="text.secondary">
+                    Example file names in the ZIP
+                  </Typography>
+                  {preview.map((n) => (
+                    <Typography key={n} variant="body2" sx={{ fontFamily: 'monospace' }}>
+                      {n}
+                    </Typography>
+                  ))}
+                </Box>
+              ) : null}
+            </>
+          )}
           {save.error ? <Alert severity="error">{errorText(save.error)}</Alert> : null}
         </Stack>
       </DialogContent>
