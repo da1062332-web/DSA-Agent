@@ -977,10 +977,12 @@ export function ConnectorPage() {
                         <>
                           {acc.status === 'PENDING_APPROVAL' && (
                             <Can action="connector.bank_change_approve">
+                              {/* SOD: whoever added the account cannot approve it, so say so instead of offering a refusal. */}
                               <Button
                                 size="small"
                                 color="success"
                                 variant="contained"
+                                disabled={acc.createdBy === me.data?.id}
                                 onClick={() =>
                                   approveBankAccountMutation.mutate({
                                     connectorId: selectedConnector.id,
@@ -988,7 +990,9 @@ export function ConnectorPage() {
                                   })
                                 }
                               >
-                                Approve (SOD)
+                                {acc.createdBy === me.data?.id
+                                  ? 'Someone else must approve'
+                                  : 'Approve (SOD)'}
                               </Button>
                             </Can>
                           )}
