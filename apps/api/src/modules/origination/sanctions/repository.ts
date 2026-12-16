@@ -31,6 +31,7 @@ export interface StoredIdempotentResponse {
 
 export interface SanctionRepository {
   findLenderCase(tx: Tx, tenantId: string, caseId: string): Promise<LenderCaseSummary | null>;
+  listLenderCasesByApplication(tx: Tx, tenantId: string, applicationId: string): Promise<LenderCaseSummary[]>;
   /** A payout proof: an uploaded, scan-passed document of this application. */
   isProofDocument(tx: Tx, tenantId: string, documentId: string, applicationId: string): Promise<boolean>;
   findSanctionById(tx: Tx, tenantId: string, id: string): Promise<SanctionRow | null>;
@@ -134,6 +135,20 @@ export class SqlSanctionRepository implements SanctionRepository {
       [tenantId, caseId],
     );
     return res.rows[0] ?? null;
+  }
+
+  async listLenderCasesByApplication(
+    tx: Tx,
+    tenantId: string,
+    applicationId: string,
+  ): Promise<LenderCaseSummary[]> {
+    const res = await (tx as any).query(
+      `SELECT id, tenant_id, application_id, lender_id, product_version_id, status, lock_version
+       FROM app.lender_case
+       WHERE tenant_id = $1 AND application_id = $2`,
+      [tenantId, applicationId],
+    );
+    return res.rows;
   }
 
   async findSanctionById(tx: Tx, tenantId: string, id: string): Promise<SanctionRow | null> {
@@ -537,6 +552,16 @@ export class InMemorySanctionRepository implements SanctionRepository {
   async findLenderCase(_tx: Tx, tenantId: string, caseId: string): Promise<LenderCaseSummary | null> {
     const k = `${tenantId}:${caseId}`;
     return this.lenderCases.get(k) ?? null;
+  }
+
+  async listLenderCasesByApplication(
+    _tx: Tx,
+    tenantId: string,
+    applicationId: string,
+  ): Promise<LenderCaseSummary[]> {
+    return Array.from(this.lenderCases.values()).filter(
+      (c) => c.tenant_id === tenantId && c.application_id === applicationId,
+    );
   }
 
   async findSanctionById(_tx: Tx, tenantId: string, id: string): Promise<SanctionRow | null> {

@@ -713,4 +713,96 @@ describe('Module 19 — Sanction and Disbursement (MOD-SND)', () => {
       expect(tRes.body.tranche.status).toBe('RECORDED');
     });
   });
+
+  describe('A payout that stops counting moves the case and the application back', () => {
+    const caseStatus = () => repository.lenderCases.get(`${tenantA}:${caseId}`)!.status;
+    const appStatus = () => applicationPort.applications.get(`${tenantA}:${appId}`)!.status;
+    const half = validSanctionPayload.amount / 2;
+
+    const approve = async () => {
+      const res = await request(getApp(userOps))
+        .post(`/v1/lender-cases/${caseId}/sanctions`)
+        .send(validSanctionPayload);
+      return res.body.id as string;
+    };
+    const pay = async (sanctionId: string, amount: number) => {
+      const res = await request(getApp(userOps))
+        .post(`/v1/sanctions/${sanctionId}/tranches`)
+        .set('Idempotency-Key', `it-${randomUUID()}`)
+        .send({ amount, disbursedOn: DISBURSED_ON });
+      return res.body.tranche.id as string;
+    };
+    const cancel = (trancheId: string, replacement?: number) =>
+      request(getApp(userOps))
+        .post(`/v1/tranches/${trancheId}/void`)
+        .send({
+          reason: 'Entered against the wrong file',
+          createReplacement: replacement !== undefined,
+          ...(replacement !== undefined && {
+            replacement: { amount: replacement, disbursedOn: DISBURSED_NEXT_DAY },
+          }),
+        });
+
+    it('TEST-SND-STEP-001 cancelling the only payout reads Sanctioned again', async () => {
+      const trancheId = await pay(await approve(), validSanctionPayload.amount);
+      expect([caseStatus(), appStatus()]).toEqual(['DISBURSED', 'DISBURSED']);
+
+      expect((await cancel(trancheId)).status).toBe(200);
+      expect([caseStatus(), appStatus()]).toEqual(['SANCTIONED', 'SANCTIONED']);
+      expect(applicationPort.rollUps.at(-1)).toMatchObject({
+        transitionCode: 'ROLLUP-4',
+        toStatus: 'SANCTIONED',
+      });
+    });
+
+    it('TEST-SND-STEP-002 reads Partly disbursed while some money is still paid out, then moves forward again', async () => {
+      const sanctionId = await approve();
+      await pay(sanctionId, half);
+      const second = await pay(sanctionId, half);
+      expect(caseStatus()).toBe('DISBURSED');
+
+      expect((await cancel(second)).status).toBe(200);
+      expect([caseStatus(), appStatus()]).toEqual(['PARTIALLY_DISBURSED', 'PARTIALLY_DISBURSED']);
+
+      await pay(sanctionId, half);
+      expect([caseStatus(), appStatus()]).toEqual(['DISBURSED', 'DISBURSED']);
+    });
+
+    it('TEST-SND-STEP-003 a replacement for a smaller amount reads Partly disbursed', async () => {
+      const trancheId = await pay(await approve(), validSanctionPayload.amount);
+      expect((await cancel(trancheId, half)).status).toBe(200);
+      expect([caseStatus(), appStatus()]).toEqual(['PARTIALLY_DISBURSED', 'PARTIALLY_DISBURSED']);
+    });
+
+    it('TEST-SND-STEP-004 a payout returned at verification moves them back too', async () => {
+      const trancheId = await pay(await approve(), validSanctionPayload.amount);
+      const res = await request(getApp(userVerifier))
+        .post(`/v1/tranches/${trancheId}/verification`)
+        .send({ decision: 'RETURN', comment: 'Payout date does not match the letter' });
+      expect(res.status).toBe(200);
+      expect([caseStatus(), appStatus()]).toEqual(['SANCTIONED', 'SANCTIONED']);
+    });
+
+    it('TEST-SND-STEP-005 another case that paid out keeps the application disbursed', async () => {
+      const trancheId = await pay(await approve(), validSanctionPayload.amount);
+      const thisCase = repository.lenderCases.get(`${tenantA}:${caseId}`)!;
+      repository.lenderCases.set(`${tenantA}:lcs_other`, {
+        ...thisCase,
+        id: 'lcs_other',
+        status: 'DISBURSED',
+      });
+
+      expect((await cancel(trancheId)).status).toBe(200);
+      expect([caseStatus(), appStatus()]).toEqual(['SANCTIONED', 'DISBURSED']);
+    });
+
+    it('TEST-SND-STEP-006 leaves a closed case and application closed', async () => {
+      const trancheId = await pay(await approve(), validSanctionPayload.amount);
+      repository.lenderCases.get(`${tenantA}:${caseId}`)!.status = 'CLOSED';
+      applicationPort.applications.get(`${tenantA}:${appId}`)!.status = 'CLOSED';
+
+      expect((await cancel(trancheId)).status).toBe(200);
+      expect([caseStatus(), appStatus()]).toEqual(['CLOSED', 'CLOSED']);
+    });
+  });
 });
