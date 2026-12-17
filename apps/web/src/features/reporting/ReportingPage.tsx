@@ -17,6 +17,7 @@ import {
   IconButton,
   MenuItem,
   Paper,
+  Stack,
   Tab,
   Table,
   TableBody,
@@ -55,12 +56,14 @@ import type {
   CreateReportScheduleDto,
   MetricDefinitionDto,
   ReportCatalogueItem,
+  ReportRunDto,
 } from '@dsa/contracts';
 import { apiDownload, errorText } from '../../api/client';
 import { hasPermission, moduleEnabled, useMe } from '../../api/useMe';
 import { NotSet } from '../../ui/NotSet';
 import { RowAction } from '../../shell/RowAction';
 import { MisExtractsPanel } from './MisExtractsPanel';
+import { reportRunFileName, reportRunNotice } from './report-run-notice';
 
 export function ReportingPage() {
   // The connector dashboard is offered only while the tenant has connectors switched on (MOD-CON).
@@ -96,6 +99,8 @@ export function ReportingPage() {
   const [notification, setNotification] = useState<{
     severity: 'success' | 'error' | 'info';
     message: string;
+    /** A finished report run the success alert offers to download. */
+    run?: ReportRunDto;
   } | null>(null);
 
   // Queries
@@ -129,13 +134,10 @@ export function ReportingPage() {
     startRunMutation.mutate(
       { code: selectedReport.code, dto },
       {
-        onSuccess: () => {
+        onSuccess: (run) => {
           setRunDialogOpen(false);
           setRunBranchId('');
-          setNotification({
-            severity: 'success',
-            message: `Report run for "${selectedReport.title}" queued successfully.`,
-          });
+          setNotification(reportRunNotice(selectedReport.title, run));
         },
         onError: (err: any) => {
           setNotification({ severity: 'error', message: err?.message || 'Failed to start report run.' });
@@ -217,7 +219,32 @@ export function ReportingPage() {
   return (
     <Box>
       {notification && (
-        <Alert severity={notification.severity} onClose={() => setNotification(null)} sx={{ mb: 3 }}>
+        <Alert
+          severity={notification.severity}
+          onClose={() => setNotification(null)}
+          sx={{ mb: 3, '& .MuiAlert-action': { alignItems: 'center' } }}
+          action={
+            notification.run?.downloadUrl ? (
+              <Stack direction="row" spacing={1} alignItems="center">
+                <Button
+                  size="small"
+                  variant="outlined"
+                  color="inherit"
+                  data-testid="reporting.run.notice.download"
+                  onClick={() => {
+                    const run = notification.run!;
+                    void apiDownload(run.downloadUrl!, reportRunFileName(run));
+                  }}
+                >
+                  Download
+                </Button>
+                <IconButton size="small" aria-label="Close" color="inherit" onClick={() => setNotification(null)}>
+                  ×
+                </IconButton>
+              </Stack>
+            ) : undefined
+          }
+        >
           {notification.message}
         </Alert>
       )}
@@ -362,10 +389,7 @@ export function ReportingPage() {
                       <Button
                         size="small"
                         onClick={() => {
-                          void apiDownload(
-                            run.downloadUrl!,
-                            `report_${run.reportCode.toLowerCase()}_${run.id}.csv`,
-                          );
+                          void apiDownload(run.downloadUrl!, reportRunFileName(run));
                         }}
                       >
                         Download

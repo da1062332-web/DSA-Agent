@@ -15,16 +15,13 @@ import {
 
 const labelsFor = (held: string[], opts: { disabledModules?: string[]; connectorLogin?: boolean } = {}) => {
   const set = new Set(held);
-  return visibleGroups(
-    false,
-    (c) => set.has(c),
-    false,
-    opts.connectorLogin ?? false,
-    opts.disabledModules ?? [],
-  )
-    .flatMap((g) => g.items)
-    .filter((i) => i.to)
-    .map((i) => i.label);
+  return (
+    visibleGroups(false, (c) => set.has(c), false, opts.connectorLogin ?? false, opts.disabledModules ?? [])
+      .flatMap((g) => g.items)
+      .filter((i) => i.to)
+      // The screens a person reaches: the menu items and the tabs that open under them (Documents holds Document sharing and Verification).
+      .flatMap((i) => [i.label, ...(i.tabs ?? []).map((t) => t.label)])
+  );
 };
 
 describe('a sub-permission opens exactly its own screen', () => {

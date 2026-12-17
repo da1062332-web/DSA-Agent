@@ -17,7 +17,10 @@ const Field = ({ label, value }: { label: string; value: React.ReactNode }) => (
     <Typography variant="caption" color="text.secondary">
       {label}
     </Typography>
-    <Typography variant="body2">{value || '—'}</Typography>
+    {/* A div: the value may be a chip, which cannot sit inside a paragraph. */}
+    <Typography variant="body2" component="div">
+      {value || '—'}
+    </Typography>
   </Box>
 );
 

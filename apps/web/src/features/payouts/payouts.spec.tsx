@@ -40,13 +40,14 @@ function renderWithProviders(ui: React.ReactElement, initialPath = '/') {
 }
 
 describe('Payouts Management Frontend Components & API Compatibility', () => {
-  it('PayoutsDashboardPage renders header, 3 tabs, and create payout request controls', () => {
+  it('PayoutsDashboardPage renders header, 4 tabs, and create payout request controls', () => {
     const html = renderWithProviders(<PayoutsDashboardPage />);
     expect(html).toContain('Payouts');
     expect(html).toContain('Connector payouts: two-person approval');
-    expect(html).toContain('1. Payout Requests');
-    expect(html).toContain('2. Approval Queue');
-    expect(html).toContain('3. Payment Recording &amp; Batches');
+    expect(html).toContain('2. Payout Requests');
+    expect(html).toContain('3. Approval Queue');
+    expect(html).toContain('4. Payment Recording &amp; Batches');
+    expect(html).toContain('1. Payment Done');
   });
 
   it('cancelPayoutRequest passes mandatory reason payload to /v1/payout-requests/:id/cancel', async () => {

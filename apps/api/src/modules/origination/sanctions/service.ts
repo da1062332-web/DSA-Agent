@@ -21,6 +21,16 @@ import { ulid } from 'ulid';
 import type { SanctionRepository } from './repository';
 import { toSanctionDto, toTrancheDto, type DisbursementTrancheRow, type SanctionRow } from './types';
 
+/** The total of the payouts that count against an approval: recorded or verified. `except` leaves one out. */
+const countedTotal = (tranches: DisbursementTrancheRow[], except?: string): number =>
+  tranches
+    .filter((t) => t.id !== except && (t.status === 'RECORDED' || t.status === 'VERIFIED'))
+    .reduce((sum, t) => sum + Number(t.amount), 0);
+
+/** How far paid out a case or an application reads; -1 for any other status, which a payout correction leaves alone. */
+const PAID_RANK: Record<string, number> = { SANCTIONED: 0, PARTIALLY_DISBURSED: 1, DISBURSED: 2 };
+const paidRank = (status: string): number => PAID_RANK[status] ?? -1;
+
 export class SanctionService {
   constructor(
     private readonly repo: SanctionRepository,
@@ -52,6 +62,58 @@ export class SanctionService {
       causedByLenderCaseId: lenderCase.id,
       productVersionId: lenderCase.product_version_id,
     });
+  }
+
+  /**
+   * After a payout stops counting (cancelled, or returned at verification), the banking partner case and the application step
+   * back to what is still paid out: DISBURSED, PARTIALLY_DISBURSED or SANCTIONED. People cannot make these moves (the case
+   * state machine only goes forward); this is the system's own correction, and it leaves a CLOSED case or application alone.
+   * Returns the case's new status, or null when it did not move.
+   */
+  private async stepBackDisbursement(
+    tx: Tx,
+    ctx: RequestContext,
+    sanctionId: string,
+    reasonText: string,
+  ): Promise<'SANCTIONED' | 'PARTIALLY_DISBURSED' | null> {
+    const tenantId = ctx.principal.tenantId;
+    const sanction = await this.repo.findSanctionById(tx, tenantId, sanctionId);
+    if (!sanction) return null;
+    const lenderCase = await this.repo.findLenderCase(tx, tenantId, sanction.lender_case_id);
+    if (!lenderCase) return null;
+
+    // The record path's own test, over every version of the case's approval: full when one version's payouts reach it.
+    let paid = 0;
+    let full = false;
+    for (const version of await this.repo.listSanctionsByCase(tx, tenantId, lenderCase.id)) {
+      const total = countedTotal(await this.repo.listTranchesBySanction(tx, tenantId, version.id));
+      paid += total;
+      full ||= total > 0 && total >= Number(version.amount);
+    }
+    const target = paid > 0 ? 'PARTIALLY_DISBURSED' : 'SANCTIONED';
+    if (full || paidRank(target) >= paidRank(lenderCase.status)) return null;
+
+    await this.repo.updateLenderCaseStatus(tx, tenantId, lenderCase.id, target, ctx.principal.id, reasonText);
+
+    // The application reads as its furthest-paid case, so another case that paid out keeps it where it is.
+    const others = (
+      await this.repo.listLenderCasesByApplication(tx, tenantId, lenderCase.application_id)
+    ).filter((c) => c.id !== lenderCase.id);
+    if (others.some((c) => c.status === 'DISBURSED' || c.status === 'CLOSED')) return target;
+    const applicationTarget = others.some((c) => c.status === 'PARTIALLY_DISBURSED')
+      ? 'PARTIALLY_DISBURSED'
+      : target;
+    const application = await this.applicationPort?.getApplicationSummary(
+      tx,
+      ctx,
+      lenderCase.application_id,
+      { forUpdate: true },
+    );
+    if (application && paidRank(application.status) > paidRank(applicationTarget)) {
+      const code = applicationTarget === 'SANCTIONED' ? 'ROLLUP-4' : 'ROLLUP-5';
+      await this.rollUpApplication(tx, ctx, lenderCase, code, applicationTarget);
+    }
+    return target;
   }
 
   /**
@@ -429,6 +491,9 @@ export class SanctionService {
     ctx: RequestContext,
     sanctionId: string,
     req: RecordTrancheRequest,
+    // The payout this one replaces (voidTranche). It is marked VOIDED in the same transaction, after the replacement is
+    // recorded, so the limit check below leaves its amount out.
+    replacingTrancheId?: string,
   ): Promise<{ tranche: DisbursementTrancheDto; remainingSanctionAmount: number }> {
     this.checkPermission(ctx, 'disbursement.record');
     const tenantId = ctx.principal.tenantId;
@@ -452,9 +517,7 @@ export class SanctionService {
 
       // Remaining sanction limit calculation
       const existingTranches = await this.repo.listTranchesBySanction(tx, tenantId, sanctionId);
-      const activeTotal = existingTranches
-        .filter((t) => t.status === 'RECORDED' || t.status === 'VERIFIED')
-        .reduce((sum, t) => sum + Number(t.amount), 0);
+      const activeTotal = countedTotal(existingTranches, replacingTrancheId);
 
       const sanctionAmount = Number(sanction.amount);
       const remainingBefore = sanctionAmount - activeTotal;
@@ -716,12 +779,18 @@ export class SanctionService {
           verification_comment: req.comment ?? null,
           updated_by: ctx.principal.id,
         });
+        const steppedBackTo = await this.stepBackDisbursement(
+          tx,
+          ctx,
+          tranche.sanction_id,
+          `Payout #${tranche.tranche_no} returned at verification`,
+        );
         await this.audit?.record(tx, ctx, {
           action: 'disbursement.returned',
           entityType: 'DISBURSEMENT_TRANCHE',
           entityId: trancheId,
           before: { status: tranche.status },
-          after: { status: 'RETURNED' },
+          after: { status: 'RETURNED', ...(steppedBackTo && { lenderCaseStatus: steppedBackTo }) },
           permissionUsed: 'disbursement.verify',
         });
 
@@ -809,8 +878,13 @@ export class SanctionService {
       // needs, so the replacement could commit while the void below fails, leaving a replacement whose original is
       // still RECORDED and whose replaced_by_tranche_id was never set.
       if (req.createReplacement && req.replacement) {
-        // Voiding this tranche frees up its amount from active calculation
-        const result = await this.recordTrancheInTx(tx, ctx, tranche.sanction_id, req.replacement);
+        const result = await this.recordTrancheInTx(
+          tx,
+          ctx,
+          tranche.sanction_id,
+          req.replacement,
+          tranche.id,
+        );
         replacementDto = result.tranche;
       }
 
@@ -822,12 +896,36 @@ export class SanctionService {
         replaced_by_tranche_id: replacementDto ? replacementDto.id : null,
         updated_by: ctx.principal.id,
       });
+      const steppedBackTo = await this.stepBackDisbursement(
+        tx,
+        ctx,
+        tranche.sanction_id,
+        `Payout #${tranche.tranche_no} cancelled`,
+      );
+      // Finance proposes taking back any commission booked on this payout (MOD-COM). The free-text reason stays in the audit.
+      await this.repo.emitOutboxEvent(tx, {
+        id: `evt_${ulid()}`,
+        tenantId,
+        eventName: 'disbursement.voided',
+        aggregateType: 'disbursement_tranche',
+        aggregateId: trancheId,
+        payload: {
+          trancheId,
+          sanctionId: tranche.sanction_id,
+          previousStatus: tranche.status,
+          replacedByTrancheId: replacementDto ? replacementDto.id : null,
+        },
+      });
       await this.audit?.record(tx, ctx, {
         action: 'disbursement.voided',
         entityType: 'DISBURSEMENT_TRANCHE',
         entityId: trancheId,
         before: { status: tranche.status },
-        after: { status: 'VOIDED', replacedByTrancheId: replacementDto ? replacementDto.id : null },
+        after: {
+          status: 'VOIDED',
+          replacedByTrancheId: replacementDto ? replacementDto.id : null,
+          ...(steppedBackTo && { lenderCaseStatus: steppedBackTo }),
+        },
         reason: req.reason,
         permissionUsed: 'disbursement.record',
       });

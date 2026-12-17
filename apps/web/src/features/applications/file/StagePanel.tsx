@@ -23,6 +23,7 @@ import { AppButton } from '../../../ui';
 import { useLookup, useResource } from '../../admin/api';
 import { ChecklistCard } from '../../documents/ChecklistCard';
 import { useChecklist } from '../../documents/api';
+import { DownloadPackageButton } from '../../lender-cases/DownloadPackageButton';
 import { LenderCasePanel } from '../../lender-cases/LenderCasePanel';
 import { PriorStepsBanner } from '../ApplicationContextBar';
 import type { Application } from '../ApplicationsPage';
@@ -426,7 +427,12 @@ export function StagePanel({
             <Alert
               severity="success"
               sx={{ mb: 2 }}
-              action={<DownloadApplicationButton app={app} variant="contained" />}
+              action={
+                <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
+                  <DownloadApplicationButton app={app} variant="contained" />
+                  <DownloadPackageButton applicationId={app.id} />
+                </Stack>
+              }
             >
               This loan application is completed. You can download a copy of the full application or
               print/save it as a PDF.

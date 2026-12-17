@@ -371,21 +371,40 @@ export function LenderEmailsPage() {
           {
             id: 'received',
             header: 'Received',
-            render: (e) => new Date(e.receivedAt).toLocaleString(),
+            // Date over time, so the column stays narrow (the table fits without a sideways scroll).
+            render: (e) => {
+              const at = new Date(e.receivedAt);
+              return (
+                <Box sx={{ whiteSpace: 'nowrap' }}>
+                  {at.toLocaleDateString('en-IN', { dateStyle: 'medium' })}
+                  <Typography variant="caption" display="block" color="text.secondary">
+                    {at.toLocaleTimeString('en-IN', { timeStyle: 'short' })}
+                  </Typography>
+                </Box>
+              );
+            },
           },
           {
             id: 'lender',
             header: 'Banking partner',
-            render: (e) =>
-              e.lenderId ? (
-                <RouterLink to={`/lenders/${e.lenderId}`}>{e.lenderName ?? e.lenderId}</RouterLink>
-              ) : (
-                <Typography variant="body2" color="text.secondary">
-                  {e.senderDomain}
-                </Typography>
-              ),
+            // The reference read from the email sits under the partner, as on the cases list, instead of in its own column.
+            render: (e) => (
+              <Box>
+                {e.lenderId ? (
+                  <RouterLink to={`/lenders/${e.lenderId}`}>{e.lenderName ?? e.lenderId}</RouterLink>
+                ) : (
+                  <Typography variant="body2" color="text.secondary">
+                    {e.senderDomain}
+                  </Typography>
+                )}
+                {e.parsedReference && (
+                  <Typography variant="caption" display="block" color="text.secondary">
+                    Ref: {e.parsedReference}
+                  </Typography>
+                )}
+              </Box>
+            ),
           },
-          { id: 'reference', header: 'Reference', render: (e) => e.parsedReference ?? '—' },
           {
             id: 'status',
             header: 'Status in email',
@@ -393,14 +412,14 @@ export function LenderEmailsPage() {
           },
           {
             id: 'case',
-            header: 'Customer and case',
+            header: 'Case',
             render: (e) => (e.matchedCaseId ? <EmailCase caseId={e.matchedCaseId} /> : '—'),
           },
           {
             id: 'excerpt',
             header: 'Excerpt (masked)',
             render: (e) => (
-              <Typography variant="body2" sx={{ maxWidth: 360, whiteSpace: 'normal' }}>
+              <Typography variant="body2" sx={{ minWidth: 180, maxWidth: 260, whiteSpace: 'normal' }}>
                 {e.excerpt}
               </Typography>
             ),
@@ -432,7 +451,7 @@ export function LenderEmailsPage() {
             align: 'right',
             render: (e) =>
               e.state === 'PENDING' && canReview ? (
-                <Stack direction="row" spacing={1} justifyContent="flex-end">
+                <Stack spacing={0.5} alignItems="flex-end">
                   <Button
                     size="small"
                     variant="contained"

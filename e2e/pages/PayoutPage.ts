@@ -7,6 +7,7 @@ import { BasePage } from './BasePage';
 export class PayoutPage extends BasePage {
   readonly approvalQueueTab = this.page.getByRole('tab', { name: /Approval Queue/i });
   readonly paymentRecordingTab = this.page.getByRole('tab', { name: /Payment Recording & Batches/i });
+  readonly paymentDoneTab = this.page.getByRole('tab', { name: /Payment Done/i });
 
   readonly reviewAndDecideBtn = this.page.getByRole('button', { name: /Review & Decide \(SOD-03\)/i });
   readonly decisionCommentInput = this.page.getByLabel(/Decision Justification|Comment/i);
@@ -22,6 +23,10 @@ export class PayoutPage extends BasePage {
 
   async switchToPaymentTab(): Promise<void> {
     await this.click(this.paymentRecordingTab, 1200);
+  }
+
+  async switchToPaymentDoneTab(): Promise<void> {
+    await this.click(this.paymentDoneTab, 1200);
   }
 
   async approvePayout(comment: string): Promise<void> {

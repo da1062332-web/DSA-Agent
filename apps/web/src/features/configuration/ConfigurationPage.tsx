@@ -33,6 +33,7 @@ import {
 } from '@mui/material';
 import { MastersPanel } from './MastersPanel';
 import { ReasonMastersPanel } from './ReasonMastersPanel';
+import { PartnerTaxPanel } from './PartnerTaxPanel';
 import { DataTable, PageHeader } from '../../ui';
 import { createBranch, fetchBranches, fetchTenantConfig, updateBranch, updateTenantConfig } from './api';
 import type {
@@ -272,6 +273,7 @@ export function ConfigurationPage() {
           <Tab label="Security & Data Governance" />
           <Tab label="Business masters" data-testid="config.tab.masters" />
           <Tab label="Reason lists" data-testid="config.tab.reasons" />
+          <Tab label="Partner tax" data-testid="config.tab.partner-tax" />
         </Tabs>
       </Paper>
 
@@ -280,6 +282,9 @@ export function ConfigurationPage() {
 
       {/* Tab 4: Reason lists (P4-01) */}
       {activeTab === 4 && <ReasonMastersPanel />}
+
+      {/* Tab 5: Partner tax (F-01: the four settings a payout request needs) */}
+      {activeTab === 5 && <PartnerTaxPanel />}
 
       {/* Tab 0: Organization & Operations */}
       {activeTab === 0 && config && (

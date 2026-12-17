@@ -3,6 +3,7 @@ import React from 'react';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { renderToString } from 'react-dom/server';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AppLayout } from '../shell/AppLayout';
 import * as AuthProviderModule from './AuthProvider';
 import * as useMeModule from '../api/useMe';
@@ -67,17 +68,20 @@ describe('Authentication & MFA Guards (AppLayout)', () => {
   });
 
   function renderWithRouter(initialEntry = '/') {
+    // The shell reads the unread notifications (sidebar dots) through a query client, as it does in the app.
     return renderToString(
-      <MemoryRouter initialEntries={[initialEntry]}>
-        <Routes>
-          <Route element={<AppLayout />}>
-            <Route path="/" element={<div>Protected Dashboard Content</div>} />
-            <Route path="/tasks" element={<div>Tasks Content</div>} />
-            <Route path="/config" element={<div>Config Content</div>} />
-            <Route path="/payouts" element={<div>Payouts Content</div>} />
-          </Route>
-        </Routes>
-      </MemoryRouter>,
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter initialEntries={[initialEntry]}>
+          <Routes>
+            <Route element={<AppLayout />}>
+              <Route path="/" element={<div>Protected Dashboard Content</div>} />
+              <Route path="/tasks" element={<div>Tasks Content</div>} />
+              <Route path="/config" element={<div>Config Content</div>} />
+              <Route path="/payouts" element={<div>Payouts Content</div>} />
+            </Route>
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
     );
   }
 

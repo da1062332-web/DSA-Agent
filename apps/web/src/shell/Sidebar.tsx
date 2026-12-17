@@ -25,6 +25,7 @@ import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   getSearchableItems,
   hasCloserMenuItem,
+  itemHoldsPath,
   NAV_GROUPS,
   searchSuggestions,
   type SearchableItem,
@@ -45,6 +46,8 @@ import {
   SearchIcon,
   SettingsIcon,
 } from './icons';
+import { NavDot } from './NavDot';
+import { navRoutesWithNotices, useUnreadNotices } from '../features/notifications/unread-notices';
 
 export { NAV_GROUPS, visibleGroups };
 export type { NavGroup, NavItem } from './access';
@@ -239,6 +242,24 @@ export function SidebarContent({
       .filter((g) => g.items.length > 0);
   }, [groups, platformRealm]);
 
+  // A dot at the right of each menu item whose page holds an unread notification (a lead assigned to the person, a task, an application),
+  // and on a section that is shut or on the narrow rail. A connector portal login has no notifications.
+  const unreadNotices = useUnreadNotices(!connectorLogin);
+  const dotRoutes = useMemo(() => {
+    // A notification for a tab of an item (a verification, under Documents) dots the item that holds the tab.
+    const ownerOf = new Map<string, string>();
+    for (const item of displayGroups.flatMap((g) => g.items)) {
+      if (!item.to) continue;
+      ownerOf.set(item.to, item.to);
+      for (const tab of item.tabs ?? []) ownerOf.set(tab.to, item.to);
+    }
+    const found = navRoutesWithNotices(unreadNotices, [...ownerOf.keys()]);
+    return new Set([...found].flatMap((route) => ownerOf.get(route) ?? []));
+  }, [unreadNotices, displayGroups]);
+  const groupHasDot = (group: { items: { to?: string }[] }) =>
+    group.items.some((item) => item.to && dotRoutes.has(item.to));
+  const slug = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+
   const isSettingsActive =
     location.pathname === '/settings' ||
     location.pathname.startsWith('/settings/') ||
@@ -261,7 +282,11 @@ export function SidebarContent({
           const groupTitleMatches = group.title.toLowerCase().includes(query);
           const matchingItems = groupTitleMatches
             ? group.items
-            : group.items.filter((item) => item.label.toLowerCase().includes(query));
+            : group.items.filter(
+                (item) =>
+                  item.label.toLowerCase().includes(query) ||
+                  !!item.tabs?.some((t) => t.label.toLowerCase().includes(query)),
+              );
           return {
             ...group,
             items: matchingItems,
@@ -695,7 +720,8 @@ export function SidebarContent({
                 (item) =>
                   item.to &&
                   (location.pathname === item.to ||
-                    (item.to !== '/' && location.pathname.startsWith(item.to))),
+                    (item.to !== '/' && location.pathname.startsWith(item.to)) ||
+                    itemHoldsPath(item, location.pathname)),
               );
 
               return (
@@ -781,6 +807,12 @@ export function SidebarContent({
                       >
                         {getMainCategoryIcon(group.title, 24)}
                       </ListItemIcon>
+                      {groupHasDot(group) && (
+                        <NavDot
+                          testId={`shell.nav-dot.category.${slug(group.title)}`}
+                          sx={{ position: 'absolute', top: 9, right: 9, ml: 0 }}
+                        />
+                      )}
                     </ListItemButton>
                   </Tooltip>
                 </Box>
@@ -860,6 +892,9 @@ export function SidebarContent({
                         </Typography>
                       </Box>
                       <Box sx={{ display: 'flex', alignItems: 'center', flexShrink: 0 }}>
+                        {!isOpen && groupHasDot(group) && (
+                          <NavDot testId={`shell.nav-dot.group.${slug(group.title)}`} sx={{ mr: 0.75 }} />
+                        )}
                         {isOpen ? (
                           <ExpandLessIcon sx={{ fontSize: 18, color: '#64748b' }} />
                         ) : (
@@ -877,6 +912,14 @@ export function SidebarContent({
                           component={NavLink}
                           to={item.to}
                           end={item.to === '/' || hasCloserMenuItem(item.to, location.pathname, groups)}
+                          // A tab of the item is open (Verification under Documents): the link is not on its own path, but is current.
+                          className={
+                            !!item.tabs?.length &&
+                            !hasCloserMenuItem(item.to, location.pathname, groups) &&
+                            itemHoldsPath(item, location.pathname)
+                              ? 'active'
+                              : undefined
+                          }
                           onClick={onNavigate}
                           data-testid={`shell.nav.${item.label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`}
                           sx={{
@@ -922,6 +965,7 @@ export function SidebarContent({
                               },
                             }}
                           />
+                          {dotRoutes.has(item.to) && <NavDot testId={`shell.nav-dot.${slug(item.label)}`} />}
                         </ListItemButton>
                       ) : (
                         <Tooltip

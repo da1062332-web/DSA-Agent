@@ -107,7 +107,78 @@ describe('TOTP in a test build', () => {
       },
     });
     await startTotpEnrolment('Authenticator 2026-11-24');
-    expect(enroll).toHaveBeenCalledWith({ factorType: 'totp', friendlyName: 'Authenticator 2026-11-24 (2)' });
+    expect(enroll).toHaveBeenCalledWith({
+      factorType: 'totp',
+      friendlyName: 'Authenticator 2026-11-24 (2)',
+      issuer: 'DSA',
+    });
+  });
+
+  it('TEST-WEB-14 the barcode carries the DSA-name-role label, not the site host, and keeps the secret', async () => {
+    const enroll = vi.fn().mockResolvedValue({
+      data: {
+        id: 'factor-3',
+        totp: {
+          qr_code: 'data:image/svg+xml;utf-8,<svg>supabase</svg>',
+          secret: 'JBSWY3DPEHPK3PXP',
+          uri: 'otpauth://totp/DSA:sneha%40example.test?issuer=DSA&secret=JBSWY3DPEHPK3PXP',
+        },
+      },
+      error: null,
+    });
+    supabaseWith({
+      mfa: { listFactors: vi.fn().mockResolvedValue({ data: { all: [] }, error: null }), enroll },
+    });
+    const result = await startTotpEnrolment('DSA-Sneha Pawar-Finance Executive');
+    expect(enroll).toHaveBeenCalledWith({
+      factorType: 'totp',
+      friendlyName: 'DSA-Sneha Pawar-Finance Executive',
+      issuer: 'DSA',
+    });
+    expect(result.secret).toBe('JBSWY3DPEHPK3PXP');
+    expect(result.qrCode).toMatch(/^<svg/);
+    expect(result.qrCode).not.toContain('supabase');
+  });
+
+  it('TEST-WEB-15 the phone label does not carry the " (2)" that keeps factor names apart', async () => {
+    const enroll = vi.fn().mockResolvedValue({
+      data: {
+        id: 'factor-4',
+        totp: { qr_code: 'qr', secret: 's', uri: 'otpauth://totp/x?secret=JBSWY3DPEHPK3PXP' },
+      },
+      error: null,
+    });
+    supabaseWith({
+      mfa: {
+        listFactors: vi.fn().mockResolvedValue({
+          data: {
+            all: [
+              { id: 'f1', factor_type: 'totp', status: 'verified', friendly_name: 'DSA-Sneha Pawar-Owner' },
+            ],
+          },
+          error: null,
+        }),
+        unenroll: vi.fn(),
+        enroll,
+      },
+    });
+    const result = await startTotpEnrolment('DSA-Sneha Pawar-Owner');
+    expect(enroll).toHaveBeenCalledWith(
+      expect.objectContaining({ friendlyName: 'DSA-Sneha Pawar-Owner (2)' }),
+    );
+    expect(result.qrCode).toMatch(/^<svg/);
+  });
+
+  it('TEST-WEB-16 when no address comes back, Supabase’s own barcode is shown as sent', async () => {
+    const enroll = vi.fn().mockResolvedValue({
+      data: { id: 'factor-5', totp: { qr_code: 'data:image/svg+xml;utf-8,<svg>sent</svg>', secret: 's' } },
+      error: null,
+    });
+    supabaseWith({
+      mfa: { listFactors: vi.fn().mockResolvedValue({ data: { all: [] }, error: null }), enroll },
+    });
+    const result = await startTotpEnrolment('DSA-x');
+    expect(result.qrCode).toBe('data:image/svg+xml;utf-8,<svg>sent</svg>');
   });
 
   it('TEST-WEB-12the stand-in factor is offered only while a test sign-in is active', async () => {

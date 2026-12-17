@@ -332,58 +332,64 @@ export function ProductCataloguePage() {
         keyExtractor={(p) => p.id}
         emptyMessage="No products found matching the search criteria."
         columns={[
+          // Related facts share a column (partner under the name, security beside the category, tenure under the amount, version
+          // under the status), so the table fits its card without a sideways scroll.
           {
             id: 'name',
-            header: 'Product Name',
-            render: (p) => <Typography sx={{ fontWeight: 600 }}>{p.name}</Typography>,
-          },
-          {
-            id: 'lender',
-            header: 'Banking partner',
-            render: (p) => <LenderName id={p.lenderId} fallback={p.lenderName || undefined} />,
-          },
-          {
-            id: 'category',
-            header: 'Category',
-            render: (p) => <Chip label={categoryLabel(p.category)} size="small" variant="outlined" />,
-          },
-          {
-            id: 'security',
-            header: 'Security',
+            header: 'Product',
             render: (p) => (
-              <Chip
-                label={p.secured ? 'Secured' : 'Unsecured'}
-                size="small"
-                color={p.secured ? 'primary' : 'default'}
-              />
+              <Box>
+                <Typography sx={{ fontWeight: 600 }}>{p.name}</Typography>
+                <LenderName
+                  id={p.lenderId}
+                  fallback={p.lenderName || undefined}
+                  typographyProps={{ variant: 'caption', color: 'text.secondary' }}
+                />
+              </Box>
             ),
           },
           {
-            id: 'amount',
-            header: 'Amount Range (₹)',
+            id: 'type',
+            header: 'Type',
+            render: (p) => (
+              <Stack direction="row" spacing={0.75} useFlexGap flexWrap="wrap">
+                <Chip label={categoryLabel(p.category)} size="small" variant="outlined" />
+                <Chip
+                  label={p.secured ? 'Secured' : 'Unsecured'}
+                  size="small"
+                  color={p.secured ? 'primary' : 'default'}
+                />
+              </Stack>
+            ),
+          },
+          {
+            id: 'limits',
+            header: 'Limits',
             render: (p) =>
               p.activeVersion ? (
-                `₹${Number(p.activeVersion.amountMin).toLocaleString('en-IN')} – ₹${Number(p.activeVersion.amountMax).toLocaleString('en-IN')}`
+                <Box>
+                  <Typography variant="body2" sx={{ whiteSpace: 'nowrap' }}>
+                    ₹{Number(p.activeVersion.amountMin).toLocaleString('en-IN')} – ₹
+                    {Number(p.activeVersion.amountMax).toLocaleString('en-IN')}
+                  </Typography>
+                  <Typography variant="caption" color="text.secondary" sx={{ whiteSpace: 'nowrap' }}>
+                    {p.activeVersion.tenureMin} – {p.activeVersion.tenureMax} months
+                  </Typography>
+                </Box>
               ) : (
                 <NotSet />
               ),
           },
           {
-            id: 'tenure',
-            header: 'Tenure (Months)',
-            render: (p) =>
-              p.activeVersion ? `${p.activeVersion.tenureMin} – ${p.activeVersion.tenureMax}` : <NotSet />,
-          },
-          {
-            id: 'version',
-            header: 'Active Ver',
-            render: (p) => <Chip label={`v${p.activeVersionNo ?? 1}`} size="small" />,
-          },
-          {
             id: 'status',
             header: 'Status',
             render: (p) => (
-              <Chip label={p.status} size="small" color={p.status === 'ACTIVE' ? 'success' : 'default'} />
+              <Box>
+                <Chip label={p.status} size="small" color={p.status === 'ACTIVE' ? 'success' : 'default'} />
+                <Typography variant="caption" color="text.secondary" display="block" sx={{ mt: 0.5 }}>
+                  Version v{p.activeVersionNo ?? 1}
+                </Typography>
+              </Box>
             ),
           },
           {
@@ -391,7 +397,7 @@ export function ProductCataloguePage() {
             header: 'Actions',
             align: 'right',
             render: (p) => (
-              <Stack direction="row" spacing={1} justifyContent="flex-end">
+              <Stack spacing={0.5} alignItems="flex-end">
                 <Button
                   size="small"
                   component={RouterLink}
@@ -429,15 +435,17 @@ export function ProductCataloguePage() {
 
             {selectedLenderObj && selectedLenderObj.status === 'PAUSED' && (
               <Alert severity="warning" sx={{ mb: 2 }}>
-                Notice: The selected banking partner is currently <strong>PAUSED</strong>. Product creation is blocked
-                by gate rule <code>LENDER_PAUSED</code>.
+                Notice: The selected banking partner is currently <strong>PAUSED</strong>. Product creation is
+                blocked by gate rule <code>LENDER_PAUSED</code>.
               </Alert>
             )}
 
             <Grid container spacing={2} sx={{ mt: 0.5 }}>
               <Grid item xs={12} sm={6}>
                 <FormControl fullWidth required>
-                  <InputLabel id="product-catalogue-select-banking-partner">Select Banking partner</InputLabel>
+                  <InputLabel id="product-catalogue-select-banking-partner">
+                    Select Banking partner
+                  </InputLabel>
                   <Select
                     labelId="product-catalogue-select-banking-partner"
                     value={formLenderId}

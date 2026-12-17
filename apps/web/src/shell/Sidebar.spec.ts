@@ -6,8 +6,11 @@ import { shouldRetry } from './queryClient';
 import { hasCloserMenuItem } from './access';
 import { visibleGroups } from './Sidebar';
 
+// The menu items and the tabs that open under them (Documents holds Document sharing and Verification).
 const labels = (can: (c: string) => boolean, admin = false) =>
-  visibleGroups(admin, can).flatMap((g) => g.items.map((i) => i.label));
+  visibleGroups(admin, can).flatMap((g) =>
+    g.items.flatMap((i) => [i.label, ...(i.tabs ?? []).map((t) => t.label)]),
+  );
 
 const grants = (...codes: string[]): Me['grants'] =>
   codes.map((code) => ({ code, scope: 'TENANT', branchIds: [] }));
@@ -47,12 +50,13 @@ describe('sidebar visibility by permission', () => {
     );
     expect(readOnly).toContain('Applications');
     expect(readOnly).not.toContain('Documents');
-    // document.upload makes customer upload links: that is Document sharing, not the document workbench.
-    const upload = visibleGroups(false, (c) => c === 'document.upload').flatMap((g) =>
-      g.items.map((i) => i.label),
-    );
-    expect(upload).toContain('Document sharing');
-    expect(upload).not.toContain('Documents');
+    // document.upload makes customer upload links: that is Document sharing, not the document workbench. The menu still has the one
+    // Documents item, and it opens on the screen the person may use.
+    const upload = visibleGroups(false, (c) => c === 'document.upload')
+      .flatMap((g) => g.items)
+      .find((i) => i.label === 'Documents');
+    expect(upload?.to).toBe('/document-sharing');
+    expect(upload?.tabs?.map((t) => t.label)).toEqual(['Document sharing']);
   });
 
   it('shows the Platform Console only in the platform realm, even to a customer-tenant role that holds platform.console', () => {

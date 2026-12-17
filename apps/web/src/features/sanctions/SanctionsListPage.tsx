@@ -16,7 +16,6 @@ import {
   Tabs,
   Typography,
 } from '@mui/material';
-import { OpenInNewIcon } from '../../shell/icons';
 import {
   DataTable,
   FilterToolbar,
@@ -118,8 +117,13 @@ export function SanctionsListPage(): React.ReactElement {
   const sanctionColumns: ColumnDef<Sanction>[] = [
     {
       id: 'applicationId',
-      header: 'Application ID',
-      accessor: (s) => <ApplicationName id={s.applicationId} compact linkToApp />,
+      header: 'Application',
+      // Number on one line, product and amount under it (as on the banking partner cases list), so the table fits its card.
+      accessor: (s) => (
+        <Box sx={{ '& .MuiTypography-root': { whiteSpace: 'nowrap' } }}>
+          <ApplicationName id={s.applicationId} linkToApp />
+        </Box>
+      ),
     },
     {
       id: 'lenderId',
@@ -128,22 +132,25 @@ export function SanctionsListPage(): React.ReactElement {
     },
     {
       id: 'amount',
-      header: 'Approved Amount',
+      header: 'Approved',
       accessor: (s) => (
-        <Typography variant="body2" fontWeight={700}>
+        <Typography variant="body2" fontWeight={700} sx={{ whiteSpace: 'nowrap' }}>
           {formatCurrency(Number(s.amount))}
         </Typography>
       ),
     },
     {
-      id: 'tenureMonths',
-      header: 'Tenure',
-      accessor: (s) => `${s.tenureMonths} mos`,
-    },
-    {
-      id: 'rate',
-      header: 'Rate & Type',
-      accessor: (s) => `${s.rateValue}% (${s.rateType})`,
+      // Tenure and rate in one column: "48 months" over "12% floating".
+      id: 'terms',
+      header: 'Terms',
+      accessor: (s) => (
+        <Box sx={{ whiteSpace: 'nowrap' }}>
+          <Typography variant="body2">{s.tenureMonths} months</Typography>
+          <Typography variant="caption" color="text.secondary" display="block">
+            {s.rateValue}% {String(s.rateType).toLowerCase()}
+          </Typography>
+        </Box>
+      ),
     },
     {
       id: 'status',
@@ -152,9 +159,9 @@ export function SanctionsListPage(): React.ReactElement {
     },
     {
       id: 'sanctionDate',
-      header: 'Approval Date',
+      header: 'Approved on',
       accessor: (s) => (
-        <Box>
+        <Box sx={{ whiteSpace: 'nowrap' }}>
           <Typography variant="body2" color="text.secondary">
             {s.sanctionDate || <NotSet />}
           </Typography>
@@ -176,10 +183,10 @@ export function SanctionsListPage(): React.ReactElement {
           variant="contained"
           color="primary"
           onClick={() => navigate(`/sanctions/${s.lenderCaseId}`)}
-          endIcon={<OpenInNewIcon fontSize="small" />}
-          sx={{ textTransform: 'none', borderRadius: 1.5 }}
+          sx={{ textTransform: 'none', borderRadius: 1.5, whiteSpace: 'nowrap' }}
+          data-testid={`sanctions.manage.${s.id}`}
         >
-          Manage Panel
+          Manage
         </Button>
       ),
     },

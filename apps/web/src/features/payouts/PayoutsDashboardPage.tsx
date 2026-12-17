@@ -63,8 +63,12 @@ import type {
   RecordPayoutPaymentInput,
 } from './types';
 import { NotSet } from '../../ui/NotSet';
+import { formatPaidOn, splitPayouts } from './payout-lists';
 import { RowAction } from '../../shell/RowAction';
 import { PayoutTaxLines, TdsRegisterDownload } from './PayoutTaxPanels';
+
+/** The order of the tabs, left to right. Payment Done is first: it is the page's record of what has been paid. */
+const TAB = { paid: 0, requests: 1, approval: 2, payment: 3 } as const;
 
 export function PayoutsDashboardPage() {
   const me = useMe();
@@ -78,7 +82,7 @@ export function PayoutsDashboardPage() {
   // F-01: the TDS register is an export of invoice data, so it needs both.
   const canExportTds = hasPermission(me.data, 'invoice.view') && hasPermission(me.data, 'export.run');
 
-  const [activeTab, setActiveTab] = useState<number>(0);
+  const [activeTab, setActiveTab] = useState<number>(TAB.paid);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
@@ -384,8 +388,7 @@ export function PayoutsDashboardPage() {
     }
   };
 
-  const pendingApprovals = requests.filter((r) => r.status === 'SUBMITTED');
-  const readyForPayment = requests.filter((r) => r.status === 'APPROVED');
+  const { open: openRequests, pendingApprovals, readyForPayment, paid: paidPayouts } = splitPayouts(requests);
 
   const selectedTotalPaise = eligiblePayables
     .filter((p) => selectedPayableIds.includes(p.id))
@@ -474,6 +477,39 @@ export function PayoutsDashboardPage() {
           Review & Decide (SOD-03)
         </Button>
       ),
+    },
+  ];
+
+  const paidColumns: ColumnDef<PayoutRequest>[] = [
+    {
+      id: 'connector',
+      header: 'Connector',
+      accessor: (p) => <ConnectorName id={p.connectorId} typographyProps={{ fontWeight: 500 }} />,
+    },
+    {
+      id: 'gross',
+      header: 'Gross (₹)',
+      accessor: (p) => (p.grossTotal ? `₹${Number(p.grossTotal).toLocaleString('en-IN')}` : <NotSet />),
+    },
+    {
+      id: 'tds',
+      header: 'TDS (₹)',
+      accessor: (p) => (p.tdsTotal ? `₹${Number(p.tdsTotal).toLocaleString('en-IN')}` : <NotSet />),
+    },
+    {
+      id: 'total',
+      header: 'Paid (₹)',
+      accessor: (p) => <strong>₹{Number(p.total).toLocaleString('en-IN')}</strong>,
+    },
+    {
+      id: 'paymentRef',
+      header: 'Payment Ref',
+      accessor: (p) => p.paymentRefMasked || <NotSet />,
+    },
+    {
+      id: 'paidOn',
+      header: 'Paid On',
+      accessor: (p) => formatPaidOn(p.paidOn) || <NotSet />,
     },
   ];
 
@@ -586,7 +622,7 @@ export function PayoutsDashboardPage() {
       />
 
       {/* KPI Stats */}
-      <StatCardGrid columns={{ xs: 12, sm: 6, md: 3 }} sx={{ mb: 3 }}>
+      <StatCardGrid columns={{ xs: 12, sm: 6, md: 2.4 }} sx={{ mb: 3 }}>
         <StatCard title="Total Requests" value={requests.length} subtext="Registered payouts" />
         <StatCard
           title="Pending Approvals"
@@ -599,6 +635,13 @@ export function PayoutsDashboardPage() {
           value={readyForPayment.length}
           subtext="Approved for bank payment"
           colorVariant="info"
+        />
+        <StatCard
+          title="Paid"
+          value={paidPayouts.length}
+          subtext="Payment recorded"
+          colorVariant="success"
+          dataTestId="payouts.stat.paid"
         />
         <StatCard
           title="Completed Batches"
@@ -628,9 +671,10 @@ export function PayoutsDashboardPage() {
 
       <Paper sx={{ mb: 3 }}>
         <Tabs value={activeTab} onChange={(_, val) => setActiveTab(val)}>
-          <Tab label={`1. Payout Requests (${requests.length})`} />
-          <Tab label={`2. Approval Queue (${pendingApprovals.length})`} />
-          <Tab label={`3. Payment Recording & Batches (${readyForPayment.length})`} />
+          <Tab label={`1. Payment Done (${paidPayouts.length})`} data-testid="payouts.tab.payment-done" />
+          <Tab label={`2. Payout Requests (${openRequests.length})`} />
+          <Tab label={`3. Approval Queue (${pendingApprovals.length})`} />
+          <Tab label={`4. Payment Recording & Batches (${readyForPayment.length})`} />
         </Tabs>
       </Paper>
 
@@ -640,12 +684,28 @@ export function PayoutsDashboardPage() {
         </Box>
       ) : (
         <>
-          {/* TAB 1: Payout Requests List */}
-          {activeTab === 0 && (
+          {/* TAB 1: Payment Done: the payouts whose bank payment is recorded */}
+          {activeTab === TAB.paid && (
+            <Card data-testid="payouts.paid-card">
+              <CardHeader
+                title={`Payment Done (${paidPayouts.length})`}
+                subheader="Payouts whose bank payment is done: the amount after TDS, the masked bank reference and the day it was paid"
+              />
+              <Divider />
+              <DataTable<PayoutRequest>
+                columns={paidColumns}
+                data={paidPayouts}
+                emptyTitle="No payments recorded yet."
+              />
+            </Card>
+          )}
+
+          {/* TAB 2: Payout Requests List */}
+          {activeTab === TAB.requests && (
             <Card>
               <CardHeader
                 title="Payout Requests Register"
-                subheader="Connector payout requests enforcing one live payout line per payable (BR-DOM-025)"
+                subheader="Connector payout requests enforcing one live payout line per payable (BR-DOM-025). A paid payout is on the Payment Done tab."
                 action={
                   <FormControl size="small" sx={{ width: 180 }}>
                     <InputLabel id="payouts-dashboard-status">Status</InputLabel>
@@ -658,7 +718,6 @@ export function PayoutsDashboardPage() {
                       <MenuItem value="">All Statuses</MenuItem>
                       <MenuItem value="SUBMITTED">Submitted</MenuItem>
                       <MenuItem value="APPROVED">Approved</MenuItem>
-                      <MenuItem value="PAYMENT_RECORDED">Paid</MenuItem>
                       <MenuItem value="PAYMENT_FAILED">Failed</MenuItem>
                       <MenuItem value="CANCELLED">Cancelled</MenuItem>
                     </Select>
@@ -668,14 +727,14 @@ export function PayoutsDashboardPage() {
               <Divider />
               <DataTable<PayoutRequest>
                 columns={requestColumns}
-                data={requests}
+                data={openRequests}
                 emptyTitle="No payout requests found."
               />
             </Card>
           )}
 
-          {/* TAB 2: Approval Queue */}
-          {activeTab === 1 && (
+          {/* TAB 3: Approval Queue */}
+          {activeTab === TAB.approval && (
             <Card>
               <CardHeader
                 title="Maker-Checker Approval Queue"
@@ -690,8 +749,8 @@ export function PayoutsDashboardPage() {
             </Card>
           )}
 
-          {/* TAB 3: Payment Recording & Batches */}
-          {activeTab === 2 && (
+          {/* TAB 4: Payment Recording & Batches */}
+          {activeTab === TAB.payment && (
             <Stack spacing={4}>
               <Card>
                 <CardHeader

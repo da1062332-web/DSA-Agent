@@ -95,10 +95,13 @@ const HOSTED_GRANTS: Record<string, string[]> = {
 const screens = (role: string) => {
   // The hosted grants above were read before migration M-098; a migrated tenant also holds the sub-permissions it backfills.
   const held = new Set(withSubPermissionBackfill(HOSTED_GRANTS[role] ?? []));
-  return visibleGroups(false, (c) => held.has(c))
-    .flatMap((g) => g.items)
-    .filter((i) => i.to)
-    .map((i) => i.label);
+  return (
+    visibleGroups(false, (c) => held.has(c))
+      .flatMap((g) => g.items)
+      .filter((i) => i.to)
+      // The menu items and the tabs that open under them (Documents holds Document sharing and Verification).
+      .flatMap((i) => [i.label, ...(i.tabs ?? []).map((t) => t.label)])
+  );
 };
 
 const EXPECT: Record<string, { sees: string[]; hidden: string[] }> = {

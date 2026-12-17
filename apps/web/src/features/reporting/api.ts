@@ -131,7 +131,7 @@ export function useReportRuns() {
 export function useStartReportRun() {
   const queryClient = useQueryClient();
   return useMutation({
-    meta: { successMessage: 'Report run started.' },
+    meta: { successMessage: 'Report ready.' },
     mutationFn: ({ code, dto }: { code: string; dto: CreateReportRunDto }) =>
       apiFetch<ReportRunDto>(`/v1/reports/${encodeURIComponent(code)}/runs`, {
         method: 'POST',

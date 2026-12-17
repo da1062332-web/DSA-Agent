@@ -384,7 +384,7 @@ export class PartnerTaxEngine {
     if (!config) {
       throw AppError.of(
         'INVALID_STATE',
-        'Partner tax settings are not complete. Set the TDS rate, the yearly TDS threshold, the no-PAN TDS rate and the partner GST rate in Settings before creating a payout.',
+        'Partner tax settings are not complete. Set the TDS rate, the yearly TDS threshold, the no-PAN TDS rate and the partner GST rate under Configuration, Partner tax, before creating a payout. An administrator can set them.',
         [{ issue: 'PARTNER_TAX_SETTINGS_MISSING' }],
       );
     }

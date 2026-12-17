@@ -499,6 +499,10 @@ export async function registerVersion(
     documentId: doc.id,
     versionId,
     scanStatus: v.scanStatus,
+    // For the notification subscriber: a clean file waiting for a reviewer is told to the people who review documents.
+    reviewStatus: autoAccepted ? 'ACCEPTED' : 'PENDING',
+    applicationId: v.applicationId,
+    uploadedByUserId: ctx.principal.id,
   });
   if (autoAccepted) {
     // The acceptance is the system's, by rule, so it has its own audit action: the uploader is the actor, nobody else reviewed it.
