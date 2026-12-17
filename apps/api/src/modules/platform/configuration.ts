@@ -253,12 +253,14 @@ export function registerConfigurationRoutes(router: Router, deps: ApiDeps): void
       const org = branchId
         ? (await sql<Row>`select organisation_id from branch where id = ${branchId}`.execute(tx)).rows[0]
         : null;
+      // Newest first: a level that holds two rows for a key (the tenant row is spelled with the tenant id or with '-') shows the latest.
       const rows = await sql<Row>`
         select * from setting
          where (scope_type = 'TENANT')
             or (scope_type = 'ORGANISATION' and scope_id = ${(org?.organisation_id as string | undefined) ?? '-'})
             or (scope_type = 'BRANCH' and scope_id = ${branchId ?? '-'})
-            or (scope_type = 'USER' and scope_id = ${userId ?? '-'})`.execute(tx);
+            or (scope_type = 'USER' and scope_id = ${userId ?? '-'})
+         order by updated_at desc`.execute(tx);
       return Object.entries(SETTING_KEYS).map(([key, def]) => {
         let value = def.default;
         let origin: { scopeType: string; scopeId: string | null } = { scopeType: 'PLATFORM', scopeId: null };
@@ -306,10 +308,15 @@ export function registerConfigurationRoutes(router: Router, deps: ApiDeps): void
     }
     const body = await deps.txRunner.withTenantTx(ctx, async (tx) => {
       await requireScopeTarget(tx, scope);
+      // The tenant's row for a key is one row, whichever way its scope_id is spelled (the tenant id from a migration seed, '-' from here):
+      // finding it by scope_id alone made a seeded key look unset, so a save sent the seed's version, was refused as stale, or added a second row.
       const cur = (
-        await sql<Row>`select * from setting where scope_type = ${scope.type} and scope_id = ${scope.id} and key = ${key} for update`.execute(
-          tx,
-        )
+        scope.type === 'TENANT'
+          ? await sql<Row>`select * from setting where tenant_id = ${ctx.principal.tenantId} and scope_type = 'TENANT' and key = ${key}
+                            order by updated_at desc limit 1 for update`.execute(tx)
+          : await sql<Row>`select * from setting where scope_type = ${scope.type} and scope_id = ${scope.id} and key = ${key} for update`.execute(
+              tx,
+            )
       ).rows[0];
       staleIf(cur ? Number(cur.lock_version) : 0, version);
       const row = cur
