@@ -120,6 +120,7 @@ export const toInboundEmail = (r: Row): InboundLenderEmail => ({
   parsedStatus: (str(r.parsed_status) as LenderEmailStatus | null) ?? null,
   matchedCaseId: str(r.matched_case_id),
   senderVerified: Boolean(r.sender_verified),
+  simulated: Boolean(r.simulated),
   excerpt: String(r.excerpt_masked),
   state: r.state as InboundLenderEmail['state'],
   outcome: r.outcome as LenderEmailOutcome,
