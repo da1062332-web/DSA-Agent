@@ -114,6 +114,42 @@ describe('MOD-NTF domain-event notifications (CMP-NTF.01.1)', () => {
     });
   });
 
+  it('TEST-NTF-EV-011 a lead created by one person and routed to another notifies the owner, with a link to the lead', () => {
+    const creator = 'usr_01JTESTUSER0000000000000002';
+    const notices = noticesFor(
+      event('lead.created', 'led_9', { leadId: 'led_9', ownerUserId: owner, createdByUserId: creator }),
+    );
+    expect(notices).toEqual([
+      {
+        userId: owner,
+        category: 'LEAD',
+        title: 'A new lead has been assigned to you',
+        deepLink: '/leads/led_9',
+      },
+    ]);
+  });
+
+  it('TEST-NTF-EV-012 a lead the creator owns, or one routed to a queue, notifies nobody', () => {
+    expect(
+      noticesFor(event('lead.created', 'led_9', { ownerUserId: owner, createdByUserId: owner })),
+    ).toEqual([]);
+    expect(
+      noticesFor(
+        event('lead.created', 'led_9', { ownerUserId: null, ownerQueueId: 'q_1', createdByUserId: owner }),
+      ),
+    ).toEqual([]);
+  });
+
+  it('TEST-NTF-EV-013 leads put on calling lists notify each named telecaller once, with a link to the calling list', () => {
+    const other = 'usr_01JTESTUSER0000000000000003';
+    const notices = noticesFor(
+      event('calling_list.assigned', 'cl_1', { listId: 'cl_1', assigned: 6, userIds: [owner, other, owner] }),
+    );
+    expect(notices.map((n) => n.userId)).toEqual([owner, other]);
+    expect(notices[0]).toMatchObject({ category: 'LEAD', deepLink: '/leads/calling-list' });
+    expect(noticesFor(event('calling_list.assigned', 'cl_1', { listId: 'cl_1', assigned: 0 }))).toEqual([]);
+  });
+
   it('TEST-NTF-EV-005 events without a named recipient notify nobody', () => {
     expect(noticesFor(event('lender_case.state_changed', 'lc_1', { lenderCaseId: 'lc_1' }))).toEqual([]);
     expect(noticesFor(event('lead.created', 'led_2', {}))).toEqual([]);

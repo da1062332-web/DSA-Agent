@@ -33,6 +33,32 @@ export function noticesFor(event: DomainEventEnvelope): Notice[] {
         },
       ];
     }
+    // A lead created and routed to a person (a Relationship Manager picked by the rules, a lead source, a partner referral): that
+    // person is told. The creator is not told about a lead they own themselves. A lead routed to a queue names no person.
+    case 'lead.created': {
+      const owner = text(data.ownerUserId);
+      if (!owner || owner === text(data.createdByUserId)) return [];
+      return [
+        {
+          userId: owner,
+          category: 'LEAD',
+          title: 'A new lead has been assigned to you',
+          deepLink: `/leads/${event.subject.id}`,
+        },
+      ];
+    }
+    // Leads put on calling lists: each named telecaller is told, with a link to the calling list.
+    case 'calling_list.assigned': {
+      const users = Array.isArray(data.userIds) ? data.userIds : [];
+      return [...new Set(users.filter((u): u is string => typeof u === 'string' && u.length > 0))].map(
+        (userId) => ({
+          userId,
+          category: 'LEAD' as const,
+          title: 'New leads have been added to your calling list',
+          deepLink: '/leads/calling-list',
+        }),
+      );
+    }
     case 'task.created': {
       const owner = text(data.ownerUserId);
       if (!owner) return [];

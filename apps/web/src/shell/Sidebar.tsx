@@ -45,6 +45,8 @@ import {
   SearchIcon,
   SettingsIcon,
 } from './icons';
+import { NavDot } from './NavDot';
+import { navRoutesWithNotices, useUnreadNotices } from '../features/notifications/unread-notices';
 
 export { NAV_GROUPS, visibleGroups };
 export type { NavGroup, NavItem } from './access';
@@ -238,6 +240,21 @@ export function SidebarContent({
       })
       .filter((g) => g.items.length > 0);
   }, [groups, platformRealm]);
+
+  // A dot at the right of each menu item whose page holds an unread notification (a lead assigned to the person, a task, an application),
+  // and on a section that is shut or on the narrow rail. A connector portal login has no notifications.
+  const unreadNotices = useUnreadNotices(!connectorLogin);
+  const dotRoutes = useMemo(
+    () =>
+      navRoutesWithNotices(
+        unreadNotices,
+        displayGroups.flatMap((g) => g.items.flatMap((item) => (item.to ? [item.to] : []))),
+      ),
+    [unreadNotices, displayGroups],
+  );
+  const groupHasDot = (group: { items: { to?: string }[] }) =>
+    group.items.some((item) => item.to && dotRoutes.has(item.to));
+  const slug = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 
   const isSettingsActive =
     location.pathname === '/settings' ||
@@ -781,6 +798,12 @@ export function SidebarContent({
                       >
                         {getMainCategoryIcon(group.title, 24)}
                       </ListItemIcon>
+                      {groupHasDot(group) && (
+                        <NavDot
+                          testId={`shell.nav-dot.category.${slug(group.title)}`}
+                          sx={{ position: 'absolute', top: 9, right: 9, ml: 0 }}
+                        />
+                      )}
                     </ListItemButton>
                   </Tooltip>
                 </Box>
@@ -860,6 +883,9 @@ export function SidebarContent({
                         </Typography>
                       </Box>
                       <Box sx={{ display: 'flex', alignItems: 'center', flexShrink: 0 }}>
+                        {!isOpen && groupHasDot(group) && (
+                          <NavDot testId={`shell.nav-dot.group.${slug(group.title)}`} sx={{ mr: 0.75 }} />
+                        )}
                         {isOpen ? (
                           <ExpandLessIcon sx={{ fontSize: 18, color: '#64748b' }} />
                         ) : (
@@ -922,6 +948,7 @@ export function SidebarContent({
                               },
                             }}
                           />
+                          {dotRoutes.has(item.to) && <NavDot testId={`shell.nav-dot.${slug(item.label)}`} />}
                         </ListItemButton>
                       ) : (
                         <Tooltip
