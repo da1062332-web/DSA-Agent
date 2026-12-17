@@ -63,6 +63,7 @@ import type {
   RecordPayoutPaymentInput,
 } from './types';
 import { NotSet } from '../../ui/NotSet';
+import { formatPaidOn, splitPayouts } from './payout-lists';
 import { RowAction } from '../../shell/RowAction';
 import { PayoutTaxLines, TdsRegisterDownload } from './PayoutTaxPanels';
 
@@ -384,8 +385,7 @@ export function PayoutsDashboardPage() {
     }
   };
 
-  const pendingApprovals = requests.filter((r) => r.status === 'SUBMITTED');
-  const readyForPayment = requests.filter((r) => r.status === 'APPROVED');
+  const { pendingApprovals, readyForPayment, paid: paidPayouts } = splitPayouts(requests);
 
   const selectedTotalPaise = eligiblePayables
     .filter((p) => selectedPayableIds.includes(p.id))
@@ -474,6 +474,39 @@ export function PayoutsDashboardPage() {
           Review & Decide (SOD-03)
         </Button>
       ),
+    },
+  ];
+
+  const paidColumns: ColumnDef<PayoutRequest>[] = [
+    {
+      id: 'connector',
+      header: 'Connector',
+      accessor: (p) => <ConnectorName id={p.connectorId} typographyProps={{ fontWeight: 500 }} />,
+    },
+    {
+      id: 'gross',
+      header: 'Gross (₹)',
+      accessor: (p) => (p.grossTotal ? `₹${Number(p.grossTotal).toLocaleString('en-IN')}` : <NotSet />),
+    },
+    {
+      id: 'tds',
+      header: 'TDS (₹)',
+      accessor: (p) => (p.tdsTotal ? `₹${Number(p.tdsTotal).toLocaleString('en-IN')}` : <NotSet />),
+    },
+    {
+      id: 'total',
+      header: 'Paid (₹)',
+      accessor: (p) => <strong>₹{Number(p.total).toLocaleString('en-IN')}</strong>,
+    },
+    {
+      id: 'paymentRef',
+      header: 'Payment Ref',
+      accessor: (p) => p.paymentRefMasked || <NotSet />,
+    },
+    {
+      id: 'paidOn',
+      header: 'Paid On',
+      accessor: (p) => formatPaidOn(p.paidOn) || <NotSet />,
     },
   ];
 
@@ -586,7 +619,7 @@ export function PayoutsDashboardPage() {
       />
 
       {/* KPI Stats */}
-      <StatCardGrid columns={{ xs: 12, sm: 6, md: 3 }} sx={{ mb: 3 }}>
+      <StatCardGrid columns={{ xs: 12, sm: 6, md: 2.4 }} sx={{ mb: 3 }}>
         <StatCard title="Total Requests" value={requests.length} subtext="Registered payouts" />
         <StatCard
           title="Pending Approvals"
@@ -599,6 +632,13 @@ export function PayoutsDashboardPage() {
           value={readyForPayment.length}
           subtext="Approved for bank payment"
           colorVariant="info"
+        />
+        <StatCard
+          title="Paid"
+          value={paidPayouts.length}
+          subtext="Payment recorded"
+          colorVariant="success"
+          dataTestId="payouts.stat.paid"
         />
         <StatCard
           title="Completed Batches"
@@ -720,6 +760,19 @@ export function PayoutsDashboardPage() {
                   columns={readyPaymentColumns}
                   data={readyForPayment}
                   emptyTitle="No approved payouts waiting for payment execution."
+                />
+              </Card>
+
+              <Card data-testid="payouts.paid-card">
+                <CardHeader
+                  title={`Payments Recorded (${paidPayouts.length})`}
+                  subheader="Payouts whose bank payment is done: the amount after TDS, the masked bank reference and the day it was paid"
+                />
+                <Divider />
+                <DataTable<PayoutRequest>
+                  columns={paidColumns}
+                  data={paidPayouts}
+                  emptyTitle="No payments recorded yet."
                 />
               </Card>
 

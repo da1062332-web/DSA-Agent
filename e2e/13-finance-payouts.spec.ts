@@ -207,7 +207,7 @@ test.describe('Persona 13: Finance & Payout Management (ROLE-FINANCE-EXEC & ROLE
       'Reviewing approved payouts ready for bank dispatch',
     );
     await payoutPage.switchToPaymentTab();
-    await expect(page.getByText('pay_req_001')).toBeVisible();
+    await expect(page.getByText('₹25,000')).toBeVisible();
     await payoutPage.pause(1200);
 
     // 2. Click "Record UTR"
@@ -235,6 +235,46 @@ test.describe('Persona 13: Finance & Payout Management (ROLE-FINANCE-EXEC & ROLE
     );
     await expect(page.getByText(/Payment recorded for payout/i)).toBeVisible();
     await payoutPage.pause(2500);
+    await authPage.logout();
+  });
+
+  test('TC-FIN-03B: a payout whose payment is recorded stays on the page: the Paid card and the Payments Recorded list', async ({
+    page,
+  }) => {
+    const authPage = new AuthPage(page);
+    const payoutPage = new PayoutPage(page);
+    const paid = {
+      ...mockPayoutRequest,
+      id: 'pay_req_paid_001',
+      status: 'PAYMENT_RECORDED',
+      total: '2450.00',
+      grossTotal: '2500.00',
+      tdsTotal: '50.00',
+      gstTotal: '0.00',
+      paymentRefMasked: '******7465',
+      paidOn: '2026-12-17T04:20:06.965+00:00',
+    };
+    await page.route('**/v1/payout-requests**', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ data: [paid], meta: { nextCursor: null, limit: 100 } }),
+      });
+    });
+
+    await authPage.loginAs(PERSONAS.commissionApprover, '/payouts');
+    await expect(page.getByTestId('payouts.stat.paid')).toContainText('1');
+
+    // Nothing is waiting for payment, and the payment is not lost: it is listed with what was paid, the masked reference and the day.
+    await payoutPage.switchToPaymentTab();
+    await expect(page.getByText('No approved payouts waiting for payment execution.')).toBeVisible();
+    const card = page.getByTestId('payouts.paid-card');
+    await expect(card).toContainText('Payments Recorded (1)');
+    await expect(card).toContainText('₹2,500');
+    await expect(card).toContainText('₹50');
+    await expect(card).toContainText('₹2,450');
+    await expect(card).toContainText('******7465');
+    await expect(card).toContainText('17 Dec 2026');
     await authPage.logout();
   });
 
