@@ -14,6 +14,8 @@
 //   API-LEM-009 POST /v1/lender-emails/{id}/reject          lender_case.update_status; If-Match
 //   API-LEM-011 GET  /v1/lender-email/status                lender_case.update_status, integration.read or integration.manage: whether
 //                                                           emails can arrive and when the last one did (no address, no secret)
+//   API-LEM-012 POST /v1/lender-email/simulate            integration.manage: posts a made-up email into the review queue,
+//                                                           for testing and demonstration; never verified, never applied automatically
 //   POST /public/v1/lender-email/inbound/{pathId}           no user token: X-Email-Timestamp and X-Email-Signature are the credential
 // Only the parsed fields, the message id, the sender's domain and a masked excerpt are ever stored: never the body, never an address.
 import { z } from 'zod';
@@ -225,6 +227,8 @@ export const InboundLenderEmailSchema = z.object({
   matchedCaseId: z.string().nullable(),
   /** DKIM passed for the sender's domain (and within the lender's rule domain) when the email arrived. */
   senderVerified: z.boolean(),
+  /** Written by the simulate screen rather than delivered by an email service (API-LEM-012). */
+  simulated: z.boolean(),
   /** Masked: identity, account and mobile numbers and addresses replaced. At most 300 characters of the subject and the body. */
   excerpt: z.string(),
   state: z.enum(LENDER_EMAIL_STATES),
@@ -255,3 +259,18 @@ export const AcceptLenderEmailSchema = z
   .strict();
 
 export const RejectLenderEmailSchema = z.object({}).strict();
+
+/**
+ * A made-up email posted from inside the CRM (API-LEM-012, 2026-12-17, additive). It runs the same rules a delivered email runs: the same
+ * lender match, reference, status words, masking and outcome. What it may never carry is authentication. The row is written with
+ * sender_verified false and automatic false, and the database refuses any other combination, so a simulated email can never move a case
+ * without a person. It is marked in the queue so nobody mistakes it for an email a banking partner really sent.
+ */
+export const SimulateLenderEmailSchema = z
+  .object({
+    from: z.string().trim().min(3).max(320),
+    subject: z.string().max(1000).default(''),
+    text: z.string().max(20_000).default(''),
+  })
+  .strict();
+export type SimulateLenderEmail = z.infer<typeof SimulateLenderEmailSchema>;
