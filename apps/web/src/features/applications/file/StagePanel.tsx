@@ -2,9 +2,20 @@
 // for, a "to finish this step" checklist ticked from the file's own data, the action that moves the file on (only on the stage the
 // file is at), and the cards for that stage's work. A finished stage stays open to look back at; an upcoming one says what it needs.
 import type { CollateralView, CustomerProfileView } from '@dsa/contracts';
-import { Alert, Box, Chip, Stack, Typography } from '@mui/material';
+import {
+  Accordion,
+  AccordionDetails,
+  AccordionSummary,
+  Alert,
+  Box,
+  Button,
+  Chip,
+  Stack,
+  Typography,
+} from '@mui/material';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { useEffect, useState, type ReactNode } from 'react';
+import { Link as RouterLink } from 'react-router-dom';
 import { apiFetch } from '../../../api/client';
 import { fetchLatestLenderMatch } from '../latest-match';
 import { hasPermission, useMe } from '../../../api/useMe';
@@ -13,6 +24,7 @@ import { useLookup, useResource } from '../../admin/api';
 import { ChecklistCard } from '../../documents/ChecklistCard';
 import { useChecklist } from '../../documents/api';
 import { LenderCasePanel } from '../../lender-cases/LenderCasePanel';
+import { PriorStepsBanner } from '../ApplicationContextBar';
 import type { Application } from '../ApplicationsPage';
 import { BankingCard } from '../BankingCard';
 import { CollateralCard } from '../CollateralCard';
@@ -21,9 +33,11 @@ import { ProductVariantCard } from '../ProductVariantCard'; // P4-04 (Dipanshu)
 import { FeeDisclosureCard } from '../FeeDisclosureCard';
 import { LenderMatchesCard } from '../LenderMatchesCard';
 import { JOURNEY, stagePosition, type JourneyState } from '../loan-file';
+import { useApplicationReadiness } from '../readiness';
 import {
   missingProfileFields,
   openChecks,
+  SECURED_CATEGORIES,
   stageChecks,
   type CheckState,
   type FileFacts,
@@ -168,47 +182,74 @@ export function useFileFacts(app: Application): FileFacts {
   };
 }
 
-function Checklist({ items }: { items: ReturnType<typeof stageChecks> }) {
+interface DisplayCheckItem {
+  label: string;
+  state: CheckState;
+  hint?: string;
+  fixPath?: string;
+}
+
+function Checklist({ items }: { items: DisplayCheckItem[] }) {
   return (
     <Stack spacing={1} data-testid="application.stage-checklist">
       {items.map((c) => (
-        <Stack key={c.label} direction="row" spacing={1.5} alignItems="flex-start" data-state={c.state}>
-          <Box
-            title={MARK[c.state].label}
-            sx={{
-              width: 22,
-              height: 22,
-              borderRadius: '50%',
-              flexShrink: 0,
-              display: 'grid',
-              placeItems: 'center',
-              fontSize: 13,
-              fontWeight: 700,
-              color: c.state === 'done' ? '#fff' : MARK[c.state].color,
-              bgcolor: c.state === 'done' ? 'success.main' : 'transparent',
-              border: c.state === 'done' ? 'none' : '2px solid',
-              borderColor: MARK[c.state].color,
-            }}
-          >
-            {MARK[c.state].symbol}
-          </Box>
-          <Box sx={{ minWidth: 0 }}>
-            <Typography
-              variant="body2"
+        <Stack
+          key={c.label}
+          direction="row"
+          spacing={1.5}
+          alignItems="flex-start"
+          justifyContent="space-between"
+          data-state={c.state}
+        >
+          <Stack direction="row" spacing={1.5} alignItems="flex-start" sx={{ minWidth: 0 }}>
+            <Box
+              title={MARK[c.state].label}
               sx={{
-                fontWeight: c.state === 'todo' ? 600 : 500,
-                color: c.state === 'optional' ? 'text.secondary' : 'text.primary',
+                width: 22,
+                height: 22,
+                borderRadius: '50%',
+                flexShrink: 0,
+                display: 'grid',
+                placeItems: 'center',
+                fontSize: 13,
+                fontWeight: 700,
+                color: c.state === 'done' ? '#fff' : MARK[c.state].color,
+                bgcolor: c.state === 'done' ? 'success.main' : 'transparent',
+                border: c.state === 'done' ? 'none' : '2px solid',
+                borderColor: MARK[c.state].color,
               }}
             >
-              {c.label}
-              {c.state === 'optional' && ' (optional)'}
-            </Typography>
-            {c.hint && c.state !== 'done' && (
-              <Typography variant="caption" color="text.secondary">
-                {c.hint}
+              {MARK[c.state].symbol}
+            </Box>
+            <Box sx={{ minWidth: 0 }}>
+              <Typography
+                variant="body2"
+                sx={{
+                  fontWeight: c.state === 'todo' ? 600 : 500,
+                  color: c.state === 'optional' ? 'text.secondary' : 'text.primary',
+                }}
+              >
+                {c.label}
+                {c.state === 'optional' && ' (optional)'}
               </Typography>
-            )}
-          </Box>
+              {c.hint && c.state !== 'done' && (
+                <Typography variant="caption" color="text.secondary">
+                  {c.hint}
+                </Typography>
+              )}
+            </Box>
+          </Stack>
+          {c.state === 'todo' && c.fixPath && (
+            <Button
+              size="small"
+              variant="text"
+              component={RouterLink}
+              to={c.fixPath}
+              sx={{ flexShrink: 0, minWidth: 'auto', py: 0 }}
+            >
+              Fix
+            </Button>
+          )}
         </Stack>
       ))}
     </Stack>
@@ -236,12 +277,24 @@ export function StagePanel({
   const stage = JOURNEY[index]!;
   const position = stagePosition(index, journey);
   const facts = useFileFacts(app);
-  const checks = stageChecks(stage.key, facts);
+  const readiness = useApplicationReadiness(app.id);
+  const backendStage = readiness.data?.stages.find((s) => s.key === stage.key);
+  const checks: DisplayCheckItem[] = backendStage
+    ? backendStage.items.map((i) => ({
+        label: i.label,
+        state: i.state,
+        hint: i.hint,
+        fixPath: i.fixPath,
+      }))
+    : stageChecks(stage.key, facts);
   const open = openChecks(checks);
   const current = journey.activeIndex;
   // An upcoming step's work can be previewed (a DSA often checks eligibility before the documents are in); it does not move the file.
   const [preview, setPreview] = useState(false);
   useEffect(() => setPreview(false), [index]);
+  const [optionalOpen, setOptionalOpen] = useState(
+    () => Boolean(app.productVariant && app.productVariant !== 'FRESH'),
+  );
 
   const chip =
     position === 'current'
@@ -252,6 +305,9 @@ export function StagePanel({
           ? { label: 'Stopped here', color: 'error' as const }
           : { label: 'Upcoming', color: 'default' as const };
 
+  const securedLoan = (SECURED_CATEGORIES as readonly string[]).includes(app.productCategory);
+  const showCollateralInline = securedLoan || (facts.collateralItems ?? 0) > 0;
+
   let work: ReactNode = null;
   switch (stage.key) {
     case 'draft':
@@ -259,17 +315,42 @@ export function StagePanel({
         <>
           <ApplicantsTab app={app} />
           {loanRequest}
-          <ProductVariantCard app={app} />
-          <CollateralCard app={app} />
-          <InsuranceCard app={app} />
+          {showCollateralInline && <CollateralCard app={app} />}
+          <Accordion
+            expanded={optionalOpen}
+            onChange={(_, exp) => setOptionalOpen(exp)}
+            variant="outlined"
+            sx={{ borderRadius: '12px !important', '&:before': { display: 'none' } }}
+          >
+            <AccordionSummary expandIcon={<Typography variant="body2">{optionalOpen ? '▲' : '▼'}</Typography>}>
+              <Typography variant="subtitle2" fontWeight={600}>
+                Optional: Balance transfer / top-up, insurance{!showCollateralInline ? ' & collateral' : ''}
+              </Typography>
+            </AccordionSummary>
+            <AccordionDetails>
+              <Stack spacing={2}>
+                <ProductVariantCard app={app} />
+                <InsuranceCard app={app} />
+                {!showCollateralInline && <CollateralCard app={app} />}
+              </Stack>
+            </AccordionDetails>
+          </Accordion>
         </>
       );
       break;
     case 'documents':
       work = (
         <>
-          {hasPermission(me.data, 'document.upload') && CUSTOMER_UPLOAD_LINKS_OPEN && (
-            <Stack direction="row" justifyContent="flex-end" sx={{ mb: -1 }}>
+          <Stack direction="row" spacing={1} justifyContent="flex-end" flexWrap="wrap" useFlexGap sx={{ mb: -1 }}>
+            <AppButton
+              size="small"
+              variant="outlined"
+              to={`/documents?application=${encodeURIComponent(app.id)}`}
+              dataTestId="application.stage-documents-page"
+            >
+              Open full Documents page
+            </AppButton>
+            {hasPermission(me.data, 'document.upload') && CUSTOMER_UPLOAD_LINKS_OPEN && (
               <AppButton
                 size="small"
                 variant="outlined"
@@ -278,11 +359,9 @@ export function StagePanel({
               >
                 Send the customer an upload link
               </AppButton>
-            </Stack>
-          )}
+            )}
+          </Stack>
           <ChecklistCard applicationId={app.id} />
-          {/* TC-WF3-020: bank statements are uploaded here, so the analysis is reachable here too. */}
-          <BankingCard applicationId={app.id} />
         </>
       );
       break;
@@ -369,6 +448,7 @@ export function StagePanel({
 
   return (
     <Box data-testid={`application.stage-panel.${stage.key}`}>
+      <PriorStepsBanner applicationId={app.id} targetStage={stage.key} />
       <Box
         sx={{
           border: 1,

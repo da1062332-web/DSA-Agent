@@ -12,10 +12,12 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { apiFetch, apiRequest, errorText } from '../../../api/client';
 import { hasPermission, useMe } from '../../../api/useMe';
 import { AppButton } from '../../../ui';
+import { ApplicationContextBar } from '../ApplicationContextBar';
 import type { Application } from '../ApplicationsPage';
 import { JOURNEY, type JourneyState } from '../loan-file';
+import { useApplicationReadiness } from '../readiness';
 import { canEditDetails } from '../rules';
-import { FORWARD, stepProblems, type LoanRequestForm, type StepProblem } from '../step-validation';
+import { FORWARD, loanRequestProblems, stepProblems, type LoanRequestForm, type StepProblem } from '../step-validation';
 import {
   AutoReviewProgress,
   reviewInProgress,
@@ -107,7 +109,9 @@ export function CompleteApplication({
     });
   }, [run?.id, run?.status]);
 
-  const problems: StepProblem[] = stepProblems({
+  const readiness = useApplicationReadiness(app.id);
+  const backendStage = readiness.data?.stages.find((s) => s.key === stage.key);
+  const localProblems: StepProblem[] = stepProblems({
     stage: stage.key,
     status: app.status,
     facts,
@@ -115,6 +119,32 @@ export function CompleteApplication({
     productVersionId: versionId || app.productVersionId,
     canMatch,
   });
+  // Prefer authoritative backend readiness blockers when available, combined with unsaved draft form/product selections.
+  const problems: StepProblem[] = (() => {
+    if (!backendStage) return localProblems;
+    if (stage.key === 'draft') {
+      const unsavedForm = loanRequestProblems(form);
+      const pickedProduct = Boolean(versionId || app.productVersionId);
+      const backendDraft = backendStage.blockers
+        .filter(
+          (b) =>
+            b.code !== 'LOAN_REQUEST' && !(b.code === 'PRODUCT_SELECTED' && pickedProduct),
+        )
+        .map((b) => ({ field: b.field as StepProblem['field'], message: b.message }));
+      const productMissing =
+        app.status === 'DRAFT' && !pickedProduct && !backendDraft.some((b) => b.field === 'product')
+          ? [{ field: 'product' as const, message: 'Choose the product and the version in force today.' }]
+          : [];
+      return [...unsavedForm, ...backendDraft, ...productMissing];
+    }
+    if (stage.key === 'documents' || stage.key === 'review') {
+      return backendStage.blockers.map((b) => ({
+        field: b.field as StepProblem['field'],
+        message: b.message,
+      }));
+    }
+    return localProblems;
+  })();
   const shown = attempted ? problems : [];
   const last = index === JOURNEY.length - 1;
 
@@ -216,7 +246,7 @@ export function CompleteApplication({
 
   return (
     <Box data-testid="application.complete">
-      <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 2 }}>
+      <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 1.5 }}>
         <AppButton variant="ghost" onClick={onExit} dataTestId="application.back-to-overview">
           ← Back to overview
         </AppButton>
@@ -224,6 +254,7 @@ export function CompleteApplication({
           Step {index + 1} of {JOURNEY.length}: {stage.label}
         </Typography>
       </Stack>
+      <ApplicationContextBar applicationId={app.id} current="steps" activeStage={stage.key} />
       <Box
         sx={{
           border: 1,

@@ -4,7 +4,6 @@ import {
   Alert,
   Box,
   Button,
-  Chip,
   FormControl,
   InputLabel,
   MenuItem,
@@ -13,7 +12,8 @@ import {
   Typography,
 } from '@mui/material';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link as RouterLink, useSearchParams } from 'react-router-dom';
+import { ApplicationContextBar, PriorStepsBanner } from '../applications/ApplicationContextBar';
 import { hasPermission, useMe } from '../../api/useMe';
 import { useList } from '../admin/api';
 import { ErrorAlert, LoadMore, Loading } from '../admin/components';
@@ -152,14 +152,25 @@ export function DocumentsPage() {
       header: '',
       align: 'right',
       render: (a) => (
-        <Button
-          size="small"
-          variant={a.id === selected ? 'contained' : 'outlined'}
-          onClick={() => showChecklist(a.id)}
-          data-testid={`documents.open.${a.id}`}
-        >
-          {a.id === selected ? 'View checklist' : 'Open checklist'}
-        </Button>
+        <Stack direction="row" spacing={1} justifyContent="flex-end" onClick={(e) => e.stopPropagation()}>
+          <Button
+            size="small"
+            variant="text"
+            component={RouterLink}
+            to={`/applications/${encodeURIComponent(a.id)}`}
+            data-testid={`documents.open-app.${a.id}`}
+          >
+            Application
+          </Button>
+          <Button
+            size="small"
+            variant={a.id === selected ? 'contained' : 'outlined'}
+            onClick={() => showChecklist(a.id)}
+            data-testid={`documents.open.${a.id}`}
+          >
+            {a.id === selected ? 'Checklist open' : 'Open checklist'}
+          </Button>
+        </Stack>
       ),
     },
   ];
@@ -247,15 +258,16 @@ export function DocumentsPage() {
       <Box sx={{ mt: 3, scrollMarginTop: '80px' }} ref={checklistRef}>
         {selected ? (
           <Stack spacing={1}>
-            <Stack direction="row" spacing={1} alignItems="center">
-              <Chip label={`Application ${selected.slice(-6)}`} size="small" variant="outlined" />
-              <Typography variant="body2" color="text.secondary">
-                Documents for this application
-              </Typography>
-              <Button size="small" onClick={() => choose('')}>
-                Close checklist
-              </Button>
-            </Stack>
+            <ApplicationContextBar
+              applicationId={selected}
+              current="documents"
+              trailing={
+                <Button size="small" variant="text" onClick={() => choose('')}>
+                  Close
+                </Button>
+              }
+            />
+            <PriorStepsBanner applicationId={selected} targetStage="documents" />
             <ChecklistCard applicationId={selected} />
           </Stack>
         ) : (

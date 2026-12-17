@@ -121,13 +121,22 @@ export async function downloadDocumentVersion(versionId: string): Promise<void> 
   window.open(apiUrl(link.url), '_blank', 'noopener');
 }
 
-/** Opens a short-lived, logged view link (API-DOC-004) in a new tab. */
-export async function openDocumentVersion(versionId: string): Promise<void> {
+/** Requests a short-lived, logged view link (API-DOC-004) for inline preview or opening. */
+export async function getDocumentViewUrl(
+  versionId: string,
+  purpose = 'Checklist review',
+): Promise<DocumentLinkResponse> {
   const link = await apiFetch<DocumentLinkResponse>(
     `/v1/document-versions/${encodeURIComponent(versionId)}/view-url`,
-    { method: 'POST', body: { purpose: 'Checklist review' } },
+    { method: 'POST', body: { purpose } },
   );
-  window.open(apiUrl(link.url), '_blank', 'noopener');
+  return { ...link, url: apiUrl(link.url) };
+}
+
+/** Opens a short-lived, logged view link (API-DOC-004) in a new tab. */
+export async function openDocumentVersion(versionId: string): Promise<void> {
+  const link = await getDocumentViewUrl(versionId);
+  window.open(link.url, '_blank', 'noopener');
 }
 
 /** API-DOC-010 (P4-07): scans the stored file again (document.upload). The answer is the version with its new scan status. */

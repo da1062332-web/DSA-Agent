@@ -47,6 +47,7 @@ import { ApplicationSelect } from '../applications/ApplicationSelect';
 import { ConnectorSelect } from '../connectors/ConnectorSelect';
 import { useChecklist } from '../documents/api';
 import { readable } from '../documents/model';
+import { ApplicationContextBar } from '../applications/ApplicationContextBar';
 import { RowAction } from '../../shell/RowAction';
 import { CUSTOMER_UPLOAD_LINKS_OPEN, UPLOAD_LINKS_OFF_TEXT } from './upload-links-state';
 import {
@@ -354,6 +355,13 @@ export function DocumentSharingPage() {
           </Stack>
         }
       />
+
+      {(fromUrl || (tabIndex === 0 ? linkAppId : shareAppId)) && (
+        <ApplicationContextBar
+          applicationId={fromUrl || (tabIndex === 0 ? linkAppId : shareAppId)}
+          current="sharing"
+        />
+      )}
 
       {(isLinksError || isSharesError) && (
         <Alert severity="error" sx={{ mb: 2 }}>

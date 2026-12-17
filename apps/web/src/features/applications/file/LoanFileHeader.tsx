@@ -145,6 +145,19 @@ export function LoanFileHeader({
             {(app.status === 'DISBURSED' || app.status === 'CLOSED') && (
               <DownloadApplicationButton app={app} variant="contained" />
             )}
+            {(hasPermission(me.data, 'document.view') ||
+              hasPermission(me.data, 'document.review') ||
+              hasPermission(me.data, 'document.download')) && (
+              <AppButton
+                size="small"
+                variant="outlined"
+                to={`/documents?application=${encodeURIComponent(app.id)}`}
+                dataTestId="application.open-documents"
+                sx={{ whiteSpace: 'nowrap' }}
+              >
+                Documents
+              </AppButton>
+            )}
             {hasPermission(me.data, 'document.upload') &&
               CUSTOMER_UPLOAD_LINKS_OPEN &&
               (app.productVersionId ? (

@@ -13,6 +13,8 @@ import { useLookup } from '../admin/api';
 import { getCustomerConsents } from '../customers/api';
 import { useToast } from '../../shell/toast';
 import { AppCard } from '../../ui';
+import { currentVersion, getDocument, getDocumentViewUrl } from '../documents/api';
+import { DocumentViewerDialog } from '../documents/DocumentViewerDialog';
 import { AaRequestPanel } from './AaRequestPanel';
 import {
   STATUS_LABEL,
@@ -35,6 +37,40 @@ const CHIP_COLOR: Record<BankAnalysis['status'], 'default' | 'info' | 'success' 
 
 export function BankingSummary({ analysis }: { analysis: BankAnalysis }) {
   const s = analysis.summary;
+  const [reportViewerOpen, setReportViewerOpen] = useState(false);
+  const [reportLoading, setReportLoading] = useState(false);
+  const [reportError, setReportError] = useState<string | null>(null);
+  const [reportMeta, setReportMeta] = useState<{
+    url: string;
+    fileName: string;
+    mimeType: string;
+    versionId: string;
+  } | null>(null);
+
+  const openReport = async () => {
+    if (!analysis.reportDocumentId) return;
+    setReportViewerOpen(true);
+    setReportLoading(true);
+    setReportError(null);
+    setReportMeta(null);
+    try {
+      const doc = await getDocument(analysis.reportDocumentId);
+      const v = currentVersion(doc);
+      if (!v) throw new Error('This report document has no version to view.');
+      const link = await getDocumentViewUrl(v.id, 'Bank analysis report');
+      setReportMeta({
+        url: link.url,
+        fileName: v.fileName,
+        mimeType: v.detectedMime,
+        versionId: v.id,
+      });
+    } catch (err) {
+      setReportError(errorText(err));
+    } finally {
+      setReportLoading(false);
+    }
+  };
+
   return (
     <Stack spacing={1} data-testid="application.banking.summary">
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
@@ -48,6 +84,10 @@ export function BankingSummary({ analysis }: { analysis: BankAnalysis }) {
         {analysis.reportDocumentId && (
           <Link
             href={`/documents/${encodeURIComponent(analysis.reportDocumentId)}`}
+            onClick={(e) => {
+              e.preventDefault();
+              void openReport();
+            }}
             variant="body2"
             data-testid="application.banking.report"
           >
@@ -55,6 +95,20 @@ export function BankingSummary({ analysis }: { analysis: BankAnalysis }) {
           </Link>
         )}
       </Box>
+      <DocumentViewerDialog
+        open={reportViewerOpen}
+        title="Bank analysis report"
+        fileName={reportMeta?.fileName}
+        mimeType={reportMeta?.mimeType}
+        url={reportMeta?.url ?? null}
+        versionId={reportMeta?.versionId}
+        loading={reportLoading}
+        error={reportError}
+        onClose={() => {
+          setReportViewerOpen(false);
+          setReportMeta(null);
+        }}
+      />
       {analysis.status === 'FAILED' && (
         <Typography variant="body2" color="error" data-testid="application.banking.failure">
           {failureText(analysis.failureCode)}

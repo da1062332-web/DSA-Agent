@@ -22,6 +22,7 @@ export function createBorrowerFinancialsPort(): BorrowerFinancialsPort {
       const r = await sql<Row>`
         select c.id, c.party_type,
                p.monthly_income, p.monthly_obligations, p.currency, p.employment_type, p.constitution, p.vintage_months,
+               p.employer_name, p.business_name,
                i.birth_year,
                (b.customer_id is not null) as has_bank_account,
                (select a.pincode from customer_address a
@@ -44,6 +45,7 @@ export function createBorrowerFinancialsPort(): BorrowerFinancialsPort {
         birthYear: num(row.birth_year),
         pincode: (row.pincode as string | null) ?? null,
         hasBankAccount: Boolean(row.has_bank_account),
+        hasWorkplaceName: Boolean(row.employer_name || row.business_name),
       }));
     },
   };
