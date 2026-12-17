@@ -16,6 +16,7 @@
 import {
   AppError,
   InboundLenderEmailPayloadSchema,
+  type InboundLenderEmailPayload,
   type DomainEventEnvelope,
   type LenderEmailStatus,
   type RequestContext,
@@ -89,57 +90,91 @@ export async function receiveLenderEmail(
   const ctx = lenderEmailContext(entry.tenant_id, `lem_${now.getTime().toString(36)}`, now);
 
   return deps.txRunner.withTenantTx(ctx, async (tx) => {
-    const webhookId = deps.ids.next('iwh');
-    const inserted = await sql<{ id: string }>`
-      insert into inbound_webhook (id, tenant_id, provider, connection_id, provider_event_id, payload)
-      values (${webhookId}, ${entry.tenant_id}, ${LENDER_EMAIL_PROVIDER}, ${entry.inbox_id}, ${email.messageId},
-              ${JSON.stringify({ messageId: email.messageId })}::jsonb)
-      on conflict (tenant_id, provider, provider_event_id) do nothing
-      returning id`.execute(tx);
-    if (!inserted.rows[0]) return { received: true as const, duplicate: true };
-
-    const parsed = parseLenderEmail(await activeRules(tx), email);
-    const verified = parsed.rule
-      ? senderVerified(parsed.senderDomain, parsed.rule.senderDomain, email.authentication)
-      : false;
-    let caseId: string | null = null;
-    let outcome = parsed.problem as string | null;
-    if (!outcome && parsed.rule && parsed.reference) {
-      const found = await deps.lenderCaseStatusPort?.findByReference(
-        tx,
-        parsed.rule.lenderId,
-        parsed.reference,
-      );
-      caseId = found?.id ?? null;
-      outcome = !caseId
-        ? 'NO_CASE'
-        : !parsed.rule.automatic
-          ? 'NOT_AUTOMATIC'
-          : !verified
-            ? 'SENDER_NOT_VERIFIED'
-            : !automaticStatus(parsed.status)
-              ? 'STATUS_NEEDS_REVIEW'
-              : null;
-    }
-    const emailId = deps.ids.next('lme');
-    // A confident automatic match is recorded as NOT_AUTOMATIC until the subscriber applies it: if applying fails for good, the email is
-    // already in the queue with a truthful reason.
-    const storedOutcome = outcome ?? 'NOT_AUTOMATIC';
-    await sql`
-      insert into inbound_lender_email (id, tenant_id, message_id, inbound_webhook_id, sender_domain, lender_id, rule_id, parsed_reference,
-                                        parsed_status, matched_case_id, sender_verified, excerpt_masked, state, outcome, automatic,
-                                        received_at, created_by, updated_by)
-      values (${emailId}, ${entry.tenant_id}, ${email.messageId}, ${webhookId}, ${parsed.senderDomain || 'unknown'},
-              ${parsed.rule?.lenderId ?? null}, ${parsed.rule?.id ?? null}, ${parsed.reference}, ${parsed.status}, ${caseId}, ${verified},
-              ${maskedExcerpt(email.subject, email.text)}, 'PENDING', ${storedOutcome}, ${outcome === null}, ${now},
-              ${ctx.principal.id}, ${ctx.principal.id})`.execute(tx);
-    await sql`
-      insert into outbox_event (id, tenant_id, event_type, event_version, subject_type, subject_id, payload, correlation_id, chain_depth, created_at)
-      values (${deps.ids.next('evt')}, ${entry.tenant_id}, 'integration.webhook_received', 1, 'INTEGRATION', ${entry.inbox_id},
-              ${JSON.stringify({ inboundWebhookId: webhookId, provider: LENDER_EMAIL_PROVIDER, inboundLenderEmailId: emailId })}::jsonb,
-              ${ctx.correlationId}, 0, ${now})`.execute(tx);
-    return { received: true as const, duplicate: false };
+    const stored = await storeLenderEmail(deps, tx, ctx, email, {
+      tenantId: entry.tenant_id,
+      inboxId: entry.inbox_id,
+      now,
+    });
+    return { received: true as const, duplicate: stored.duplicate };
   });
+}
+
+export interface StoreLenderEmailOptions {
+  tenantId: string;
+  inboxId: string;
+  /** The moment the email is recorded as received. */
+  now: Date;
+  /**
+   * Typed into the CRM rather than delivered by an email service (API-LEM-012). It is read against the same rules, but it carries no
+   * authentication, so it is never sender-verified and never applies itself. The table's CHECK refuses any other combination.
+   */
+  simulated?: boolean;
+}
+
+/**
+ * Reads one email against the lenders' rules and records what was read: the de-duplication, the parse, the case lookup, the row and the
+ * outbox event. Shared by the signed inbound webhook and the simulate route, so a simulated email proves what a delivered one would do.
+ */
+export async function storeLenderEmail(
+  deps: ApiDeps,
+  tx: Tx,
+  ctx: RequestContext,
+  email: InboundLenderEmailPayload,
+  opts: StoreLenderEmailOptions,
+): Promise<{ duplicate: boolean; emailId: string | null }> {
+  const simulated = opts.simulated === true;
+  const webhookId = deps.ids.next('iwh');
+  const inserted = await sql<{ id: string }>`
+    insert into inbound_webhook (id, tenant_id, provider, connection_id, provider_event_id, payload)
+    values (${webhookId}, ${opts.tenantId}, ${LENDER_EMAIL_PROVIDER}, ${opts.inboxId}, ${email.messageId},
+            ${JSON.stringify({ messageId: email.messageId })}::jsonb)
+    on conflict (tenant_id, provider, provider_event_id) do nothing
+    returning id`.execute(tx);
+  if (!inserted.rows[0]) return { duplicate: true as const, emailId: null };
+
+  const parsed = parseLenderEmail(await activeRules(tx), email);
+  const verified =
+    simulated || !parsed.rule
+      ? false
+      : senderVerified(parsed.senderDomain, parsed.rule.senderDomain, email.authentication);
+  let caseId: string | null = null;
+  let outcome = parsed.problem as string | null;
+  if (!outcome && parsed.rule && parsed.reference) {
+    const found = await deps.lenderCaseStatusPort?.findByReference(
+      tx,
+      parsed.rule.lenderId,
+      parsed.reference,
+    );
+    caseId = found?.id ?? null;
+    outcome = !caseId
+      ? 'NO_CASE'
+      : !parsed.rule.automatic
+        ? 'NOT_AUTOMATIC'
+        : !verified
+          ? 'SENDER_NOT_VERIFIED'
+          : !automaticStatus(parsed.status)
+            ? 'STATUS_NEEDS_REVIEW'
+            : null;
+  }
+  const emailId = deps.ids.next('lme');
+  // A confident automatic match is recorded as NOT_AUTOMATIC until the subscriber applies it: if applying fails for good, the email is
+  // already in the queue with a truthful reason.
+  const storedOutcome = outcome ?? 'NOT_AUTOMATIC';
+  await sql`
+    insert into inbound_lender_email (id, tenant_id, message_id, inbound_webhook_id, sender_domain, lender_id, rule_id, parsed_reference,
+                                      parsed_status, matched_case_id, sender_verified, simulated, excerpt_masked, state, outcome, automatic,
+                                      received_at, created_by, updated_by)
+    values (${emailId}, ${opts.tenantId}, ${email.messageId}, ${webhookId}, ${parsed.senderDomain || 'unknown'},
+            ${parsed.rule?.lenderId ?? null}, ${parsed.rule?.id ?? null}, ${parsed.reference}, ${parsed.status}, ${caseId},
+            ${verified}, ${simulated},
+            ${maskedExcerpt(email.subject, email.text)}, 'PENDING', ${storedOutcome}, ${!simulated && outcome === null}, ${opts.now},
+            ${ctx.principal.id}, ${ctx.principal.id})`.execute(tx);
+  await sql`
+    insert into outbox_event (id, tenant_id, event_type, event_version, subject_type, subject_id, payload, correlation_id, chain_depth, created_at)
+    values (${deps.ids.next('evt')}, ${opts.tenantId}, 'integration.webhook_received', 1, 'INTEGRATION', ${opts.inboxId},
+            ${JSON.stringify({ inboundWebhookId: webhookId, provider: LENDER_EMAIL_PROVIDER, inboundLenderEmailId: emailId })}::jsonb,
+            ${ctx.correlationId}, 0, ${opts.now})`.execute(tx);
+  return { duplicate: false as const, emailId };
 }
 
 /**
