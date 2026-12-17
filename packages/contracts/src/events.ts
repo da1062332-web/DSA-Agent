@@ -119,6 +119,16 @@ export const DOMAIN_EVENT_TYPES = [
   // Added 2026-12-16 (P2-02, Bhushan; Contracts §15): a payout was cancelled, with or without a replacement; finance proposes taking back
   // the commission booked on it. IDs and the status it had only; never the reason text or an amount.
   'disbursement.voided',
+  // Added 2026-12-17 (CMP-NTF.01.1, Bhushan; Contracts §15): a complaint was raised, given an owner, resolved or reopened, and a verification
+  // request was raised, given a verifier or completed. They name who did it so that person is not told about their own action. IDs, the
+  // category, the type and the status only; never the description, the resolution text, the findings or a name.
+  'complaint.created',
+  'complaint.assigned',
+  'complaint.resolved',
+  'complaint.reopened',
+  'verification.requested',
+  'verification.assigned',
+  'verification.completed',
 ] as const;
 export type DomainEventType = (typeof DOMAIN_EVENT_TYPES)[number];
 

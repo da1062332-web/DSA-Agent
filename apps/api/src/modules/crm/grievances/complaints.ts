@@ -5,7 +5,7 @@
 //   API-GRV-004 POST /v1/complaints/{id}/resolution (Idem, If-Match, complaint.manage): resolve or reopen
 // Resolved complaints are closed for edits until reopened. Complaints are never deleted.
 import { AppError, type Tx } from '@dsa/contracts';
-import { withIdempotency } from '@dsa/kernel';
+import { createOutboxPort, withIdempotency } from '@dsa/kernel';
 import type { Router } from 'express';
 import { sql } from 'kysely';
 import { idempotencyKey, ifMatchVersion, requireCtx, sendResource } from '../../../http/request';
@@ -99,6 +99,8 @@ function readsAllComplaints(deps: ApiDeps, ctx: ReturnType<typeof requireCtx>): 
 }
 
 export function registerComplaintRoutes(router: Router, deps: ApiDeps): void {
+  // The notification subscriber reads these events (CMP-NTF.01.1). Each is written in the transaction of the change it reports.
+  const outbox = () => deps.outboxPort ?? createOutboxPort(deps.ids);
   router.post('/complaints', async (req, res) => {
     const ctx = requireCtx(req);
     deps.authz.requirePermission(ctx, 'complaint.create');
@@ -126,6 +128,11 @@ export function registerComplaintRoutes(router: Router, deps: ApiDeps): void {
           entityId: id,
           after: { complainantType: input.complainantType, channel: input.channel, category: input.category },
           permissionUsed: 'complaint.create',
+        });
+        await outbox().emit(tx, ctx, {
+          type: 'complaint.created',
+          subject: { type: 'COMPLAINT', id },
+          data: { complaintId: id, category: input.category, createdByUserId: ctx.principal.id },
         });
         return { status: 201, body: toComplaint(row), resourceRef: id };
       }),
@@ -212,6 +219,18 @@ export function registerComplaintRoutes(router: Router, deps: ApiDeps): void {
         after: snapshot(row),
         permissionUsed: 'complaint.manage',
       });
+      // A new owner is told; handing a complaint to oneself or re-saving the same owner tells nobody.
+      if (input.ownerUserId && input.ownerUserId !== current.owner_user_id) {
+        await outbox().emit(tx, ctx, {
+          type: 'complaint.assigned',
+          subject: { type: 'COMPLAINT', id: String(row.id) },
+          data: {
+            complaintId: String(row.id),
+            ownerUserId: input.ownerUserId,
+            assignedByUserId: ctx.principal.id,
+          },
+        });
+      }
       return row;
     });
     sendResource(res, 200, toComplaint(updated));
@@ -253,6 +272,22 @@ export function registerComplaintRoutes(router: Router, deps: ApiDeps): void {
           after: { status: row.status },
           reason: isResolve ? undefined : input.reason,
           permissionUsed: 'complaint.manage',
+        });
+        // The person who raised a complaint hears that it was resolved; its owner hears that it was reopened.
+        await outbox().emit(tx, ctx, {
+          type: isResolve ? 'complaint.resolved' : 'complaint.reopened',
+          subject: { type: 'COMPLAINT', id: String(row.id) },
+          data: isResolve
+            ? {
+                complaintId: String(row.id),
+                raisedByUserId: (row.created_by as string | null) ?? null,
+                resolvedByUserId: ctx.principal.id,
+              }
+            : {
+                complaintId: String(row.id),
+                ownerUserId: (row.owner_user_id as string | null) ?? null,
+                reopenedByUserId: ctx.principal.id,
+              },
         });
         return { status: 200, body: toComplaint(row), resourceRef: String(row.id) };
       }),
