@@ -644,4 +644,69 @@ describe('TEST-LEM inbound lender email', () => {
     ]);
     expect(stored.rows[0].n).toBe(0);
   });
+
+  it('TEST-LEM-115 a simulated email is read by the same rules, is marked simulated, and never applies itself even on an automatic rule', async () => {
+    const caseId = await seedCase('LX-7001');
+    const setup = env.appAs(env.A, SETUP);
+    const current = await request(setup).get(`/v1/lenders/${S.lender}/email-rule`);
+    const auto = await request(setup)
+      .put(`/v1/lenders/${S.lender}/email-rule`)
+      .set('If-Match', String(current.headers.etag))
+      .send({
+        senderDomain: 'lenderx.example.com',
+        referencePattern: '\\b(LX-\\d{3,8})\\b',
+        statusWords: { 'logged in': 'UNDER_PROCESSING' },
+        automatic: true,
+        active: true,
+      });
+    expect(auto.status).toBe(200);
+
+    const sent = await request(setup).post('/v1/lender-email/simulate').send({
+      from: 'credit@lenderx.example.com',
+      subject: 'LX-7001 logged in',
+      text: 'Your file has been received.',
+    });
+    expect(sent.status, JSON.stringify(sent.body)).toBe(201);
+    // The same rules read it: the lender, the reference and the status all come out, and the case is found.
+    expect(sent.body).toMatchObject({
+      parsedReference: 'LX-7001',
+      parsedStatus: 'UNDER_PROCESSING',
+      matchedCaseId: caseId,
+      simulated: true,
+      senderVerified: false,
+      state: 'PENDING',
+    });
+
+    const row = (await q(`select * from app.inbound_lender_email where id = $1`, [sent.body.id])).rows[0];
+    // The rule is automatic and UNDER_PROCESSING may be applied without a person, yet this one may not: it carries no authentication.
+    expect(row).toMatchObject({
+      simulated: true,
+      sender_verified: false,
+      automatic: false,
+      outcome: 'SENDER_NOT_VERIFIED',
+    });
+    await deliver(row.id);
+    expect((await caseRow(caseId)).status).toBe('SUBMITTED');
+  });
+
+  it('TEST-LEM-116 only integration.manage may simulate an email', async () => {
+    const refused = await request(env.appAs(env.A, OPS)).post('/v1/lender-email/simulate').send({
+      from: 'credit@lenderx.example.com',
+      subject: 'LX-7002 logged in',
+      text: '',
+    });
+    expect(refused.status).toBe(403);
+  });
+
+  it('TEST-LEM-117 a simulated email is masked exactly as a delivered one', async () => {
+    const sent = await request(env.appAs(env.A, SETUP)).post('/v1/lender-email/simulate').send({
+      from: 'credit@lenderx.example.com',
+      subject: 'LX-7003 update',
+      text: 'PAN ABCDE1234F, mobile 98765 43210, please check.',
+    });
+    expect(sent.status, JSON.stringify(sent.body)).toBe(201);
+    const excerpt = String(sent.body.excerpt);
+    expect(excerpt).not.toContain('ABCDE1234F');
+    expect(excerpt).not.toContain('98765 43210');
+  });
 });

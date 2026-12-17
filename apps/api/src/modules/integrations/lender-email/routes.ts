@@ -10,6 +10,7 @@ import {
   PutLenderEmailInboxSchema,
   PutLenderEmailRuleSchema,
   RejectLenderEmailSchema,
+  SimulateLenderEmailSchema,
   type InboundLenderEmail,
   type LenderEmailInboxSecret,
   type LenderEmailServiceState,
@@ -22,6 +23,7 @@ import type { Router } from 'express';
 import { sql } from 'kysely';
 import { decodeCursor, encodeCursor, ifMatchVersion, requireCtx, sendResource } from '../../../http/request';
 import type { ApiDeps } from '../../types';
+import { storeLenderEmail } from './inbound';
 import {
   EMAIL_VIEW,
   applyEmailStatus,
@@ -414,5 +416,44 @@ export function registerLenderEmailRoutes(router: Router, deps: ApiDeps): void {
       return readEmail(tx, id);
     });
     sendResource(res, 200, body);
+  });
+
+  // ---- API-LEM-012 a made-up email, for testing and demonstration -----------------------------------------------------------------
+  // Read against the same rules a delivered email is read against, so a test proves what a real one would do. It carries no
+  // authentication, so it is stored unverified and never automatic: it cannot move a case without a person, and the table's CHECK
+  // keeps that true. Marked simulated in the queue so nobody mistakes it for an email a banking partner really sent.
+  router.post('/lender-email/simulate', async (req, res) => {
+    const ctx = requireCtx(req);
+    deps.authz.requirePermission(ctx, 'integration.manage');
+    const input = SimulateLenderEmailSchema.parse(req.body ?? {});
+    const body = await deps.txRunner.withTenantTx(ctx, async (tx) => {
+      const inbox = (await sql<Row>`select * from lender_email_inbox limit 1`.execute(tx)).rows[0];
+      if (!inbox)
+        throw AppError.of('NOT_FOUND', 'There is no inbound email address yet: issue a secret first.');
+      const stored = await storeLenderEmail(
+        deps,
+        tx,
+        ctx,
+        { messageId: `sim_${deps.ids.next('lme')}@simulated.invalid`, ...input },
+        {
+          tenantId: String(ctx.principal.tenantId),
+          inboxId: String(inbox.id),
+          now: ctx.now,
+          simulated: true,
+        },
+      );
+      if (!stored.emailId)
+        throw AppError.of('VERSION_CONFLICT', 'That simulated email was just recorded: reload the queue.');
+      await deps.audit.record(tx, ctx, {
+        action: 'lender_email.simulated',
+        entityType: 'INBOUND_LENDER_EMAIL',
+        entityId: stored.emailId,
+        after: { simulated: true, senderDomain: String(input.from).split('@').pop() ?? null },
+        permissionUsed: 'integration.manage',
+      });
+      return readEmail(tx, stored.emailId);
+    });
+    res.set('Cache-Control', 'no-store');
+    sendResource(res, 201, body);
   });
 }
