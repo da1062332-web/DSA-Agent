@@ -8,21 +8,29 @@ import {
   CreateShareSchema,
   UploadFileResponseSchema,
 } from '@dsa/contracts';
+import {
+  MAX_PUBLIC_UPLOAD_BYTES,
+  formatFileSize,
+  isImageFile,
+  isPdfFile,
+  nextPendingChecklistItemId,
+  validatePublicUploadFile,
+} from './public-upload-helpers';
 import { countUploadedDocuments, defaultSharePurpose, pickPrimaryContact } from './share-contact';
 
 describe('Frontend Document Sharing Flow Tests (MOD-DSH)', () => {
-  it('FE-DSH-001: validates CreateUploadLink form values', () => {
+  it('FE-DSH-001: validates CreateUploadLink form values and defaults otpRequired to false', () => {
     const valid = {
       applicationId: 'app_01ARZ3NDEKTSV4RRFFQ69G5FAV',
       checklistItemIds: ['chk_bank_statement', 'chk_salary_slip'],
       expiresInHours: 48,
       maxUses: 5,
-      otpRequired: true,
     };
     const parsed = CreateUploadLinkSchema.parse(valid);
     expect(parsed.applicationId).toBe('app_01ARZ3NDEKTSV4RRFFQ69G5FAV');
     expect(parsed.checklistItemIds).toEqual(['chk_bank_statement', 'chk_salary_slip']);
     expect(parsed.expiresInHours).toBe(48);
+    expect(parsed.otpRequired).toBe(false);
   });
 
   it('FE-DSH-002: rejects invalid application id on link creation', () => {
@@ -54,6 +62,16 @@ describe('Frontend Document Sharing Flow Tests (MOD-DSH)', () => {
     expect(parsed.status).toBe('PENDING_OTP');
     expect(parsed.requestedItems[0]?.mandatory).toBe(true);
     expect(parsed.maskedContact).toBe('+91 ******3456');
+
+    const directStatus = PublicUploadLinkStatusSchema.parse({
+      status: 'READY_FOR_UPLOAD',
+      expiresAt: '2026-10-15T12:00:00.000Z',
+      otpRequired: false,
+      maskedContact: '+91 ******3456',
+      uploadSessionToken: 'direct_sess_token',
+      requestedItems: statusPayload.requestedItems,
+    });
+    expect(directStatus.uploadSessionToken).toBe('direct_sess_token');
   });
 
   it('FE-DSH-004: validates 6-digit OTP schema', () => {
@@ -124,5 +142,41 @@ describe('Frontend Document Sharing Flow Tests (MOD-DSH)', () => {
       ]),
     ).toBe(1);
     expect(countUploadedDocuments([{ documentId: null }])).toBe(0);
+  });
+
+  it('FE-DSH-008: validates public upload preview helpers, size/type checks, and next pending item', () => {
+    expect(isImageFile({ name: 'pan.jpg', type: 'image/jpeg' })).toBe(true);
+    expect(isImageFile({ name: 'scan.PNG', type: '' })).toBe(true);
+    expect(isPdfFile({ name: 'statement.pdf', type: 'application/pdf' })).toBe(true);
+    expect(isPdfFile({ name: 'pan.png', type: 'image/png' })).toBe(false);
+
+    expect(validatePublicUploadFile({ name: 'pan.pdf', type: 'application/pdf', size: 1024 })).toBeNull();
+    expect(validatePublicUploadFile({ name: 'empty.pdf', type: 'application/pdf', size: 0 })).toMatch(/empty/i);
+    expect(
+      validatePublicUploadFile({
+        name: 'huge.pdf',
+        type: 'application/pdf',
+        size: MAX_PUBLIC_UPLOAD_BYTES + 1,
+      }),
+    ).toMatch(/15MB/);
+    expect(validatePublicUploadFile({ name: 'script.exe', type: 'application/x-msdownload', size: 100 })).toMatch(
+      /PDF, PNG, and JPG/,
+    );
+
+    expect(formatFileSize(512)).toBe('512 B');
+    expect(formatFileSize(2048)).toBe('2.0 KB');
+    expect(formatFileSize(2 * 1024 * 1024)).toBe('2.00 MB');
+
+    expect(
+      nextPendingChecklistItemId(
+        [
+          { checklistItemId: 'chk_1', alreadyUploaded: true },
+          { checklistItemId: 'chk_2', alreadyUploaded: false },
+          { checklistItemId: 'chk_3', alreadyUploaded: false },
+        ],
+        'chk_2',
+        new Set(['chk_2']),
+      ),
+    ).toBe('chk_3');
   });
 });

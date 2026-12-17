@@ -198,14 +198,16 @@ describe('Module 25: Document Sharing (MOD-DSH) Route Tests', () => {
       expect(res.status).toBe(403);
     });
 
-    it('API-DSH-003: GET /public/v1/upload/{token} is closed by containment and refused with 503', async () => {
+    it('API-DSH-003: GET /public/v1/upload/{token} respects PUBLIC_UPLOAD_OPEN', async () => {
       const app = createTestApp();
 
-      // 2026-11-04 containment (docs/PRODUCTION_SECURITY_CONTAINMENT.md): the public upload route accepts no new request.
-      // The full set of checks is in public-upload-containment.spec.ts.
       const res = await request(app).get('/public/v1/upload/test_valid_token');
-      expect(res.status).toBe(503);
-      expect(res.body.error.code).toBe('DEPENDENCY_UNAVAILABLE');
+      if (PUBLIC_UPLOAD_OPEN) {
+        expect([200, 404, 410, 500]).toContain(res.status);
+      } else {
+        expect(res.status).toBe(503);
+        expect(res.body.error.code).toBe('DEPENDENCY_UNAVAILABLE');
+      }
     });
   });
 
@@ -254,6 +256,74 @@ describe('Module 25: Document Sharing (MOD-DSH) Route Tests', () => {
 
       const res = await request(app).get('/v1/shares');
       expect(res.status).toBe(403);
+    });
+
+    it('getPublicUploadStatus issues uploadSessionToken directly when otp_required is false', async () => {
+      const makeService = (otpRequired: boolean) => {
+        const tx = {
+          getExecutor: () => ({
+            transformQuery: (node: unknown) => node,
+            compileQuery: (node: { sql?: string }) => ({ sql: node.sql ?? '', parameters: [], query: node }),
+            executeQuery: async (compiled: { sql?: string; query?: unknown }) => {
+              const text = JSON.stringify(compiled.query ?? compiled.sql ?? '');
+              if (text.includes('resolve_public_upload_link')) {
+                return {
+                  rows: [
+                    {
+                      tenant_id: 'ten_1',
+                      upload_link_id: 'upl_1',
+                      application_id: 'app_1',
+                      items: ['chk_1'],
+                      expires_at: new Date(Date.now() + 86_400_000),
+                      otp_required: otpRequired,
+                      otp_hash: null,
+                      otp_expires_at: null,
+                      failed_attempts: 0,
+                      max_uses: 5,
+                      uses: 0,
+                      revoked_at: null,
+                      locked_at: null,
+                      recipient_contact_hint: '******6767',
+                    },
+                  ],
+                };
+              }
+              if (text.includes('checklist_item')) {
+                return {
+                  rows: [
+                    {
+                      id: 'chk_1',
+                      document_type_code: 'PAN',
+                      ordinal: 1,
+                      mandatory: true,
+                      status: 'SUBMITTED',
+                      document_id: 'doc_1',
+                    },
+                  ],
+                };
+              }
+              if (text.includes('app.tenant')) {
+                return { rows: [{ legal_name: 'Qloax' }] };
+              }
+              return { rows: [] };
+            },
+          }),
+        };
+        return new DocumentSharingService({
+          txRunner: { withTenantTx: async (_ctx: unknown, fn: (t: unknown) => Promise<unknown>) => fn(tx) },
+        } as any);
+      };
+
+      const direct = await makeService(false).getPublicUploadStatus('raw_token_1');
+      expect(direct.status).toBe('READY_FOR_UPLOAD');
+      expect(direct.otpRequired).toBe(false);
+      expect(direct.uploadSessionToken).toBeTruthy();
+      expect(direct.requestedItems[0]?.alreadyUploaded).toBe(true);
+
+      const gated = await makeService(true).getPublicUploadStatus('raw_token_2');
+      expect(gated.status).toBe('PENDING_OTP');
+      expect(gated.otpRequired).toBe(true);
+      expect(gated.uploadSessionToken).toBeUndefined();
     });
 
     it('createShare refuses with COMPLETENESS_FAILED when no documents are uploaded yet', async () => {

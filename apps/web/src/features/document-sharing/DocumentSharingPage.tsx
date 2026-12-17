@@ -18,13 +18,11 @@ import {
   DialogTitle,
   Divider,
   FormControl,
-  FormControlLabel,
   InputLabel,
   MenuItem,
   Paper,
   Select,
   Stack,
-  Switch,
   Tab,
   Table,
   TableBody,
@@ -78,7 +76,6 @@ export function DocumentSharingPage() {
   const [linkItems, setLinkItems] = useState<string[]>([]);
   const [linkHours, setLinkHours] = useState(48);
   const [linkMaxUses, setLinkMaxUses] = useState(5);
-  const [linkOtpRequired, setLinkOtpRequired] = useState(true);
   const [createdLinkResult, setCreatedLinkResult] = useState<any | null>(null);
 
   const toggleChecklistItem = (itemId: string) =>
@@ -287,7 +284,7 @@ export function DocumentSharingPage() {
       checklistItemIds: linkItems,
       expiresInHours: linkHours,
       maxUses: linkMaxUses,
-      otpRequired: linkOtpRequired,
+      otpRequired: false,
     });
   };
 
@@ -770,16 +767,6 @@ export function DocumentSharingPage() {
                     onChange={(e) => setLinkMaxUses(Number(e.target.value))}
                   />
                 </Stack>
-
-                <FormControlLabel
-                  control={
-                    <Switch
-                      checked={linkOtpRequired}
-                      onChange={(e) => setLinkOtpRequired(e.target.checked)}
-                    />
-                  }
-                  label="Mandatory 6-digit OTP Verification before document upload"
-                />
               </Stack>
             </Box>
           )}

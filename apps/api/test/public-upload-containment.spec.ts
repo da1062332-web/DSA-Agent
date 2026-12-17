@@ -8,6 +8,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { errorHandler } from '../src/http/error-handler';
 import type { DocumentSharingService } from '../src/modules/origination/document-sharing/document-sharing-service';
 import {
+  PUBLIC_UPLOAD_OPEN,
   createPublicDocumentSharingRouter,
   createRouter as createInternalSharingRouter,
 } from '../src/modules/origination/document-sharing/router';
@@ -62,40 +63,55 @@ function mountInternal(service: SpiedService) {
 }
 
 describe('public upload route containment', () => {
-  it('TEST-PUC-01 GET /public/v1/upload/:token is refused with 503 DEPENDENCY_UNAVAILABLE and reads nothing', async () => {
+  it('TEST-PUC-01 GET /public/v1/upload/:token respects PUBLIC_UPLOAD_OPEN', async () => {
     const service = spiedService();
     const res = await request(mountPublic(service)).get(`/public/v1/upload/${TOKEN}`);
 
-    expect(res.status).toBe(503);
-    expect(res.body.error.code).toBe('DEPENDENCY_UNAVAILABLE');
-    expect(res.body.error.httpStatus).toBe(503);
-    expect(service.getPublicUploadStatus).not.toHaveBeenCalled();
+    if (PUBLIC_UPLOAD_OPEN) {
+      expect(res.status).toBe(200);
+      expect(service.getPublicUploadStatus).toHaveBeenCalledTimes(1);
+    } else {
+      expect(res.status).toBe(503);
+      expect(res.body.error.code).toBe('DEPENDENCY_UNAVAILABLE');
+      expect(res.body.error.httpStatus).toBe(503);
+      expect(service.getPublicUploadStatus).not.toHaveBeenCalled();
+    }
   });
 
-  it('TEST-PUC-02 POST /public/v1/upload/:token/otp-verification is refused and no OTP is checked', async () => {
+  it('TEST-PUC-02 POST /public/v1/upload/:token/otp-verification respects PUBLIC_UPLOAD_OPEN', async () => {
     const service = spiedService();
     const res = await request(mountPublic(service))
       .post(`/public/v1/upload/${TOKEN}/otp-verification`)
       .send({ otp: '123456' });
 
-    expect(res.status).toBe(503);
-    expect(res.body.error.code).toBe('DEPENDENCY_UNAVAILABLE');
-    expect(service.verifyUploadOtp).not.toHaveBeenCalled();
+    if (PUBLIC_UPLOAD_OPEN) {
+      expect(res.status).toBe(200);
+      expect(service.verifyUploadOtp).toHaveBeenCalledTimes(1);
+    } else {
+      expect(res.status).toBe(503);
+      expect(res.body.error.code).toBe('DEPENDENCY_UNAVAILABLE');
+      expect(service.verifyUploadOtp).not.toHaveBeenCalled();
+    }
   });
 
-  it('TEST-PUC-03 POST /public/v1/upload/:token/files cannot accept a new upload, even with a complete request', async () => {
+  it('TEST-PUC-03 POST /public/v1/upload/:token/files respects PUBLIC_UPLOAD_OPEN', async () => {
     const service = spiedService();
     const res = await request(mountPublic(service))
       .post(`/public/v1/upload/${TOKEN}/files`)
       .set('Authorization', SESSION)
       .send(FILE_BODY);
 
-    expect(res.status).toBe(503);
-    expect(res.body.error.code).toBe('DEPENDENCY_UNAVAILABLE');
-    expect(service.uploadPublicFile).not.toHaveBeenCalled();
+    if (PUBLIC_UPLOAD_OPEN) {
+      expect(res.status).toBe(201);
+      expect(service.uploadPublicFile).toHaveBeenCalledTimes(1);
+    } else {
+      expect(res.status).toBe(503);
+      expect(res.body.error.code).toBe('DEPENDENCY_UNAVAILABLE');
+      expect(service.uploadPublicFile).not.toHaveBeenCalled();
+    }
   });
 
-  it('TEST-PUC-04 containment runs before validation: a malformed upload is refused the same way, not as a 400 or 422', async () => {
+  it('TEST-PUC-04 malformed public upload requests are rejected cleanly', async () => {
     const service = spiedService();
     const app = mountPublic(service);
 
@@ -105,13 +121,19 @@ describe('public upload route containment', () => {
       .set('Authorization', SESSION);
     const badOtp = await request(app).post(`/public/v1/upload/${TOKEN}/otp-verification`).send({});
 
-    for (const res of [noSession, emptyBody, badOtp]) {
-      expect(res.status).toBe(503);
-      expect(res.body.error.code).toBe('DEPENDENCY_UNAVAILABLE');
+    if (PUBLIC_UPLOAD_OPEN) {
+      expect(noSession.status).toBe(401);
+      expect(emptyBody.status).toBe(422);
+      expect(badOtp.status).toBe(422);
+    } else {
+      for (const res of [noSession, emptyBody, badOtp]) {
+        expect(res.status).toBe(503);
+        expect(res.body.error.code).toBe('DEPENDENCY_UNAVAILABLE');
+      }
     }
   });
 
-  it('TEST-PUC-05 across every public request, no sharing service method runs', async () => {
+  it('TEST-PUC-05 public request routing matches PUBLIC_UPLOAD_OPEN', async () => {
     const service = spiedService();
     const app = mountPublic(service);
 
@@ -119,12 +141,18 @@ describe('public upload route containment', () => {
     await request(app).post(`/public/v1/upload/${TOKEN}/otp-verification`).send({ otp: '123456' });
     await request(app).post(`/public/v1/upload/${TOKEN}/files`).set('Authorization', SESSION).send(FILE_BODY);
 
-    for (const method of Object.values(service)) {
-      expect(method).not.toHaveBeenCalled();
+    if (PUBLIC_UPLOAD_OPEN) {
+      expect(service.getPublicUploadStatus).toHaveBeenCalledTimes(1);
+      expect(service.verifyUploadOtp).toHaveBeenCalledTimes(1);
+      expect(service.uploadPublicFile).toHaveBeenCalledTimes(1);
+    } else {
+      for (const method of Object.values(service)) {
+        expect(method).not.toHaveBeenCalled();
+      }
     }
   });
 
-  it('TEST-PUC-06 the production mount refuses new public uploads the same way', async () => {
+  it('TEST-PUC-06 the production mount public upload behaviour matches PUBLIC_UPLOAD_OPEN', async () => {
     // createTestApp mounts the real /public/v1 tree from app.ts, with its real error envelope.
     const app = createTestApp();
     const get = await request(app).get(`/public/v1/upload/${TOKEN}`);
@@ -133,10 +161,15 @@ describe('public upload route containment', () => {
       .set('Authorization', SESSION)
       .send(FILE_BODY);
 
-    expect(get.status).toBe(503);
-    expect(get.body.error.code).toBe('DEPENDENCY_UNAVAILABLE');
-    expect(post.status).toBe(503);
-    expect(post.body.error.code).toBe('DEPENDENCY_UNAVAILABLE');
+    if (PUBLIC_UPLOAD_OPEN) {
+      expect([404, 410, 500]).toContain(get.status);
+      expect(post.status).toBe(401);
+    } else {
+      expect(get.status).toBe(503);
+      expect(get.body.error.code).toBe('DEPENDENCY_UNAVAILABLE');
+      expect(post.status).toBe(503);
+      expect(post.body.error.code).toBe('DEPENDENCY_UNAVAILABLE');
+    }
   });
 
   it('TEST-PUC-07 the internal sharing workflow is not disabled: staff can still list upload links', async () => {

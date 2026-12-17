@@ -176,15 +176,19 @@ export class DocumentSharingService {
           const rawToken = crypto.randomBytes(32).toString('base64url');
           const tokenHash = this.sha256(rawToken);
 
-          // 4. Generate 6-digit OTP from the operating system's secure random source (AUD-005; it was Math.random()), stored as a keyed
-          //    hash bound to this link (AUD-033).
+          // 4. Generate 6-digit OTP only when otpRequired is enabled
           const id = `upl_${nextUlid()}`;
-          const rawOtp = String(crypto.randomInt(100000, 1000000));
-          const otpHash = hashUploadOtp(id, rawOtp);
-          const staffOtp = staffOtpDisplay(rawOtp, process.env);
           const now = new Date();
           const expiresAt = new Date(now.getTime() + input.expiresInHours * 3600 * 1000);
-          const otpExpiresAt = new Date(now.getTime() + 10 * 60 * 1000); // 10 minutes
+          let otpHash: string | null = null;
+          let otpExpiresAt: Date | null = null;
+          let staffOtp: string | undefined;
+          if (input.otpRequired) {
+            const rawOtp = String(crypto.randomInt(100000, 1000000));
+            otpHash = hashUploadOtp(id, rawOtp);
+            otpExpiresAt = new Date(now.getTime() + 10 * 60 * 1000); // 10 minutes
+            staffOtp = staffOtpDisplay(rawOtp, process.env);
+          }
 
           // 5. Insert upload_link
           await sql`
@@ -403,8 +407,10 @@ export class DocumentSharingService {
         document_type_code: string;
         ordinal: number;
         mandatory: boolean;
+        status?: string;
+        document_id?: string | null;
       }>`
-        SELECT id, document_type_code, ordinal, mandatory
+        SELECT id, document_type_code, ordinal, mandatory, status, document_id
         FROM app.checklist_item
         WHERE tenant_id = ${link.tenant_id}
           AND application_id = ${link.application_id}
@@ -418,8 +424,10 @@ export class DocumentSharingService {
           document_type_code: string;
           ordinal: number;
           mandatory: boolean;
+          status?: string;
+          document_id?: string | null;
         }>`
-          SELECT id, document_type_code, ordinal, mandatory
+          SELECT id, document_type_code, ordinal, mandatory, status, document_id
           FROM app.checklist_item
           WHERE tenant_id = ${link.tenant_id}
             AND application_id = ${link.application_id}
@@ -436,6 +444,7 @@ export class DocumentSharingService {
           documentTypeCode: r.document_type_code,
           ordinal: r.ordinal,
           mandatory: r.mandatory,
+          alreadyUploaded: Boolean(r.document_id) && ['SUBMITTED', 'ACCEPTED'].includes(r.status ?? ''),
         }));
       }
 
@@ -481,6 +490,9 @@ export class DocumentSharingService {
       otpRequired: link.otp_required,
       maskedContact: link.recipient_contact_hint ?? 'Registered Contact',
       businessName,
+      ...(link.otp_required
+        ? {}
+        : { uploadSessionToken: this.generateSessionToken(link.upload_link_id, link.tenant_id, 60) }),
       requestedItems,
     };
   }
