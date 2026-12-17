@@ -265,16 +265,8 @@ test.describe('Persona 13: Finance & Payout Management (ROLE-FINANCE-EXEC & ROLE
     await authPage.loginAs(PERSONAS.commissionApprover, '/payouts');
     await expect(page.getByTestId('payouts.stat.paid')).toContainText('1');
 
-    // A paid payout is not an open request: the register tab is empty and says where it went.
-    await expect(page.getByRole('tab', { name: '1. Payout Requests (0)' })).toBeVisible();
-    await expect(page.getByText('No payout requests found.')).toBeVisible();
-
-    // Nothing is waiting for payment, and the payment is not lost: the Payment Done tab lists it with what was paid, the masked
-    // reference and the day.
-    await payoutPage.switchToPaymentTab();
-    await expect(page.getByText('No approved payouts waiting for payment execution.')).toBeVisible();
-    await expect(page.getByRole('tab', { name: '4. Payment Done (1)' })).toBeVisible();
-    await payoutPage.switchToPaymentDoneTab();
+    // The page opens on Payment Done, the first tab: what was paid, the masked reference and the day.
+    await expect(page.getByRole('tab', { name: '1. Payment Done (1)' })).toBeVisible();
     const card = page.getByTestId('payouts.paid-card');
     await expect(card).toContainText('Payment Done (1)');
     await expect(card).toContainText('₹2,500');
@@ -282,6 +274,13 @@ test.describe('Persona 13: Finance & Payout Management (ROLE-FINANCE-EXEC & ROLE
     await expect(card).toContainText('₹2,450');
     await expect(card).toContainText('******7465');
     await expect(card).toContainText('17 Dec 2026');
+
+    // A paid payout is not an open request, and nothing is waiting for payment.
+    await expect(page.getByRole('tab', { name: '2. Payout Requests (0)' })).toBeVisible();
+    await page.getByRole('tab', { name: /Payout Requests/ }).click();
+    await expect(page.getByText('No payout requests found.')).toBeVisible();
+    await payoutPage.switchToPaymentTab();
+    await expect(page.getByText('No approved payouts waiting for payment execution.')).toBeVisible();
     await authPage.logout();
   });
 

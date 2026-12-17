@@ -67,6 +67,9 @@ import { formatPaidOn, splitPayouts } from './payout-lists';
 import { RowAction } from '../../shell/RowAction';
 import { PayoutTaxLines, TdsRegisterDownload } from './PayoutTaxPanels';
 
+/** The order of the tabs, left to right. Payment Done is first: it is the page's record of what has been paid. */
+const TAB = { paid: 0, requests: 1, approval: 2, payment: 3 } as const;
+
 export function PayoutsDashboardPage() {
   const me = useMe();
   const currentUserId = me.data?.id;
@@ -79,7 +82,7 @@ export function PayoutsDashboardPage() {
   // F-01: the TDS register is an export of invoice data, so it needs both.
   const canExportTds = hasPermission(me.data, 'invoice.view') && hasPermission(me.data, 'export.run');
 
-  const [activeTab, setActiveTab] = useState<number>(0);
+  const [activeTab, setActiveTab] = useState<number>(TAB.paid);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
@@ -668,10 +671,10 @@ export function PayoutsDashboardPage() {
 
       <Paper sx={{ mb: 3 }}>
         <Tabs value={activeTab} onChange={(_, val) => setActiveTab(val)}>
-          <Tab label={`1. Payout Requests (${openRequests.length})`} />
-          <Tab label={`2. Approval Queue (${pendingApprovals.length})`} />
-          <Tab label={`3. Payment Recording & Batches (${readyForPayment.length})`} />
-          <Tab label={`4. Payment Done (${paidPayouts.length})`} data-testid="payouts.tab.payment-done" />
+          <Tab label={`1. Payment Done (${paidPayouts.length})`} data-testid="payouts.tab.payment-done" />
+          <Tab label={`2. Payout Requests (${openRequests.length})`} />
+          <Tab label={`3. Approval Queue (${pendingApprovals.length})`} />
+          <Tab label={`4. Payment Recording & Batches (${readyForPayment.length})`} />
         </Tabs>
       </Paper>
 
@@ -681,8 +684,24 @@ export function PayoutsDashboardPage() {
         </Box>
       ) : (
         <>
-          {/* TAB 1: Payout Requests List */}
-          {activeTab === 0 && (
+          {/* TAB 1: Payment Done: the payouts whose bank payment is recorded */}
+          {activeTab === TAB.paid && (
+            <Card data-testid="payouts.paid-card">
+              <CardHeader
+                title={`Payment Done (${paidPayouts.length})`}
+                subheader="Payouts whose bank payment is done: the amount after TDS, the masked bank reference and the day it was paid"
+              />
+              <Divider />
+              <DataTable<PayoutRequest>
+                columns={paidColumns}
+                data={paidPayouts}
+                emptyTitle="No payments recorded yet."
+              />
+            </Card>
+          )}
+
+          {/* TAB 2: Payout Requests List */}
+          {activeTab === TAB.requests && (
             <Card>
               <CardHeader
                 title="Payout Requests Register"
@@ -714,8 +733,8 @@ export function PayoutsDashboardPage() {
             </Card>
           )}
 
-          {/* TAB 2: Approval Queue */}
-          {activeTab === 1 && (
+          {/* TAB 3: Approval Queue */}
+          {activeTab === TAB.approval && (
             <Card>
               <CardHeader
                 title="Maker-Checker Approval Queue"
@@ -730,8 +749,8 @@ export function PayoutsDashboardPage() {
             </Card>
           )}
 
-          {/* TAB 3: Payment Recording & Batches */}
-          {activeTab === 2 && (
+          {/* TAB 4: Payment Recording & Batches */}
+          {activeTab === TAB.payment && (
             <Stack spacing={4}>
               <Card>
                 <CardHeader
@@ -778,22 +797,6 @@ export function PayoutsDashboardPage() {
                 </Card>
               )}
             </Stack>
-          )}
-
-          {/* TAB 4: Payment Done: the payouts whose bank payment is recorded */}
-          {activeTab === 3 && (
-            <Card data-testid="payouts.paid-card">
-              <CardHeader
-                title={`Payment Done (${paidPayouts.length})`}
-                subheader="Payouts whose bank payment is done: the amount after TDS, the masked bank reference and the day it was paid"
-              />
-              <Divider />
-              <DataTable<PayoutRequest>
-                columns={paidColumns}
-                data={paidPayouts}
-                emptyTitle="No payments recorded yet."
-              />
-            </Card>
           )}
         </>
       )}

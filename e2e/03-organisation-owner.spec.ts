@@ -356,7 +356,8 @@ test.describe('Persona 03: Organisation Owner (ROLE-ORG-OWNER)', () => {
       });
     });
     await orgOwnerPage.goto('/payouts');
-    await expect(page.getByText('pay_req_qa_owner_001').first()).toBeVisible();
+    // The payout id is not shown on the page any more; the queue's count says the request arrived.
+    await expect(page.getByRole('tab', { name: /Approval Queue \(1\)/ })).toBeVisible();
     await page.getByRole('tab', { name: /Approval Queue/i }).click();
     await expect(page.getByRole('button', { name: /Review & Decide \(SOD-03\)/i })).toBeDisabled();
     await orgOwnerPage.pause(1200);
