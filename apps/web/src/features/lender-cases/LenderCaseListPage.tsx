@@ -114,13 +114,15 @@ export function LenderCaseListPage(): React.ReactElement {
     {
       id: 'applicationId',
       header: 'Application',
-      accessor: (c) => <ApplicationName id={c.applicationId} linkToApp />,
+      // The application number stays on one line ("APP-QPAKV7RK", not "APP-" over "QPAKV7RK").
+      accessor: (c) => (
+        <Box sx={{ '& .MuiTypography-root': { whiteSpace: 'nowrap' } }}>
+          <ApplicationName id={c.applicationId} linkToApp />
+        </Box>
+      ),
     },
-    {
-      id: 'lenderId',
-      header: 'Banking partner',
-      accessor: (c) => <LenderName id={c.lenderId} typographyProps={{ variant: 'body2', fontWeight: 500 }} />,
-    },
+    // No separate "Banking partner" column: the first column already names the partner, with its reference. Dropping the repeat
+    // lets the table fit without a sideways scroll.
     {
       id: 'attemptNo',
       header: 'Attempt',
@@ -145,15 +147,21 @@ export function LenderCaseListPage(): React.ReactElement {
     },
     {
       id: 'createdAt',
-      header: 'Created Date',
-      accessor: (c) => (c.createdAt ? new Date(c.createdAt).toLocaleDateString() : <NotSet />),
+      header: 'Created',
+      accessor: (c) =>
+        c.createdAt ? (
+          <Box sx={{ whiteSpace: 'nowrap' }}>{new Date(c.createdAt).toLocaleDateString('en-IN')}</Box>
+        ) : (
+          <NotSet />
+        ),
     },
     {
       id: 'actions',
       header: 'Actions',
       align: 'right',
       accessor: (c) => (
-        <Stack direction="row" spacing={1} justifyContent="flex-end">
+        // Stacked, so the two buttons take one button's width.
+        <Stack spacing={0.5} alignItems="flex-end">
           <Button
             size="small"
             variant="outlined"
@@ -170,7 +178,13 @@ export function LenderCaseListPage(): React.ReactElement {
               color="primary"
               onClick={() => navigate(`/sanctions/${c.id}`)}
               endIcon={<OpenInNewIcon fontSize="small" />}
-              sx={{ borderRadius: 1.5, textTransform: 'none', fontWeight: 600, fontSize: 12 }}
+              sx={{
+                borderRadius: 1.5,
+                textTransform: 'none',
+                fontWeight: 600,
+                fontSize: 12,
+                whiteSpace: 'nowrap',
+              }}
             >
               Loan approvals
             </Button>

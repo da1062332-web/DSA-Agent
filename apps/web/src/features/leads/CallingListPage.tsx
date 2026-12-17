@@ -441,7 +441,13 @@ export function CallingListPage() {
             <Table
               size="small"
               data-testid="leads.calling-list.lists"
-              sx={{ '& td, & th': { whiteSpace: 'nowrap' } }}
+              // Fits its card without a sideways scroll: headers ("Not yet given", "Closed, no lead") may take two lines and a long
+              // list name wraps; numbers, dates and the button stay on one line.
+              sx={{
+                '& td': { whiteSpace: 'nowrap' },
+                '& th': { whiteSpace: 'normal', verticalAlign: 'bottom', lineHeight: 1.3 },
+                '& td.calling-list-name': { whiteSpace: 'normal', overflowWrap: 'anywhere', minWidth: 140 },
+              }}
             >
               <TableHead>
                 <TableRow>
@@ -453,13 +459,13 @@ export function CallingListPage() {
                   <TableCell align="right">Call back</TableCell>
                   <TableCell align="right">Interested</TableCell>
                   <TableCell align="right">Closed, no lead</TableCell>
-                  <TableCell align="right" />
+                  <TableCell align="right">Actions</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
                 {rows.map((l) => (
                   <TableRow key={l.id} hover selected={l.id === selected}>
-                    <TableCell>{l.name}</TableCell>
+                    <TableCell className="calling-list-name">{l.name}</TableCell>
                     <TableCell>
                       {new Date(l.createdAt).toLocaleDateString('en-IN', {
                         timeZone: 'Asia/Kolkata',
@@ -477,8 +483,10 @@ export function CallingListPage() {
                     <TableCell align="right">
                       <Button
                         size="small"
+                        variant="outlined"
                         onClick={() => setSelected(l.id)}
                         data-testid={`leads.calling-list.open.${l.id}`}
+                        sx={{ py: 0.25, px: 1.5, fontSize: 12, borderRadius: 1.5 }}
                       >
                         Open
                       </Button>

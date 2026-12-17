@@ -321,36 +321,51 @@ export function CommissionDashboardPage() {
     }
   };
 
+  // Plan codes read as words in the table ("DISBURSED_AMOUNT" → "disbursed amount").
+  const words = (code: string | null | undefined) => (code ? code.replace(/_/g, ' ').toLowerCase() : '');
+  const capitalised = (code: string | null | undefined) => {
+    const w = words(code);
+    return w.charAt(0).toUpperCase() + w.slice(1);
+  };
+
+  // Related plan terms share a column (rule set under the partner, basis under the event, take-back under rounding), so the table
+  // fits its card without a sideways scroll.
   const planColumns: ColumnDef<CommissionPlan>[] = [
     {
       id: 'lender',
       header: 'Banking partner',
-      accessor: (p) => <LenderName id={p.lenderId} typographyProps={{ fontWeight: 600 }} />,
+      accessor: (p) => (
+        <Box>
+          <LenderName id={p.lenderId} typographyProps={{ fontWeight: 600 }} />
+          <Typography variant="caption" color="text.secondary" display="block">
+            {p.ruleSetId ? 'Custom rule set' : 'Default rule set'}
+          </Typography>
+        </Box>
+      ),
     },
     {
       id: 'qualifyingEvent',
-      header: 'Qualifying Event',
-      accessor: (p) => p.qualifyingEvent,
+      header: 'Commission on',
+      accessor: (p) => (
+        <Box>
+          <Typography variant="body2">{capitalised(p.qualifyingEvent)}</Typography>
+          <Typography variant="caption" color="text.secondary" display="block">
+            on {words(p.basis)}
+          </Typography>
+        </Box>
+      ),
     },
     {
-      id: 'basis',
-      header: 'Basis',
-      accessor: (p) => p.basis,
-    },
-    {
-      id: 'rounding',
-      header: 'Rounding',
-      accessor: (p) => p.roundingMode,
-    },
-    {
-      id: 'clawback',
-      header: 'Take-back period',
-      accessor: (p) => `${p.clawbackWindowDays} Days`,
-    },
-    {
-      id: 'ruleSet',
-      header: 'Rule Set',
-      accessor: (p) => (p.ruleSetId ? 'Custom' : 'Default Standard'),
+      id: 'rules',
+      header: 'Rules',
+      accessor: (p) => (
+        <Box sx={{ whiteSpace: 'nowrap' }}>
+          <Typography variant="body2">{p.clawbackWindowDays}-day take-back</Typography>
+          <Typography variant="caption" color="text.secondary" display="block">
+            Rounding: {words(p.roundingMode)}
+          </Typography>
+        </Box>
+      ),
     },
     {
       id: 'status',
@@ -369,8 +384,10 @@ export function CommissionDashboardPage() {
             color="success"
             disabled={p.createdBy === currentUserId}
             onClick={() => handleApprovePlan(p)}
+            title="Two-person approval (SOD-02): someone other than the plan's author approves it"
+            sx={{ whiteSpace: 'nowrap' }}
           >
-            Approve (SOD-02)
+            Approve
           </Button>
         </RowAction>
       ),
@@ -538,7 +555,11 @@ export function CommissionDashboardPage() {
 
       {/* KPI Stat Cards */}
       <StatCardGrid columns={{ xs: 12, sm: 6, md: 3 }} sx={{ mb: 3 }}>
-        <StatCard title="Commission Plans" value={plans.length} subtext="Active & draft banking partner agreements" />
+        <StatCard
+          title="Commission Plans"
+          value={plans.length}
+          subtext="Active & draft banking partner agreements"
+        />
         <StatCard
           title="Calculations"
           value={calculations.length}

@@ -87,6 +87,13 @@ export function LeadList() {
               sx={{ ml: 1, height: 18, fontSize: '0.675rem' }}
             />
           )}
+          {/* The masked mobile sits under the name instead of in its own column, so the table fits without a sideways scroll. */}
+          <Box
+            sx={{ fontSize: '0.75rem', color: 'text.secondary', whiteSpace: 'nowrap', mt: 0.25 }}
+            data-testid={`leads.mobile.${lead.id}`}
+          >
+            {displayMobile(lead.mobileMasked)}
+          </Box>
         </Box>
       ),
     },
@@ -97,11 +104,6 @@ export function LeadList() {
       accessor: (lead) => <LeadScoreBadge lead={lead} />,
     },
     {
-      id: 'mobileMasked',
-      header: 'Mobile (Masked)',
-      accessor: (lead) => displayMobile(lead.mobileMasked),
-    },
-    {
       id: 'productCategory',
       header: 'Product',
       // The short code keeps the column narrow; the full name shows on hover.
@@ -109,8 +111,11 @@ export function LeadList() {
     },
     {
       id: 'indicativeAmount',
-      header: 'Estimated Amount',
-      accessor: (lead) => moneyLabel(lead.indicativeAmount) ?? <NotSet />,
+      header: 'Amount',
+      accessor: (lead) => {
+        const amount = moneyLabel(lead.indicativeAmount);
+        return amount ? <Box sx={{ whiteSpace: 'nowrap' }}>{amount}</Box> : <NotSet />;
+      },
     },
     {
       id: 'state',
@@ -151,6 +156,7 @@ export function LeadList() {
           to={`/leads/${lead.id}`}
           data-testid={`leads.view.${lead.id}`}
           sx={{
+            whiteSpace: 'nowrap',
             py: 0.25,
             px: 1.5,
             fontSize: 12,
