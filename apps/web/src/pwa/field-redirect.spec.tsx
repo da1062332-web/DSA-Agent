@@ -3,6 +3,7 @@
 // /field offers the way back to a safe in-app page.
 import { renderToString } from 'react-dom/server';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as AuthModule from '../auth/AuthProvider';
 import * as MeModule from '../api/useMe';
@@ -42,14 +43,17 @@ vi.mock('../api/useMe', async () => {
 const session = { user: { id: 'usr_field_1', app_metadata: { tenant_id: 'ten_field_1' } } } as never;
 
 function renderShell(path: string) {
+  // The shell reads the unread notifications (sidebar dots) through a query client, as it does in the app.
   return renderToString(
-    <MemoryRouter initialEntries={[path]}>
-      <Routes>
-        <Route element={<AppLayout />}>
-          <Route path="*" element={<div>CRM page</div>} />
-        </Route>
-      </Routes>
-    </MemoryRouter>,
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter initialEntries={[path]}>
+        <Routes>
+          <Route element={<AppLayout />}>
+            <Route path="*" element={<div>CRM page</div>} />
+          </Route>
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
   );
 }
 

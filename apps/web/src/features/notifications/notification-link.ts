@@ -12,6 +12,8 @@ const TARGETS: Array<[prefix: string, noun: string]> = [
   ['/complaints', 'complaint'],
   ['/grievances', 'complaint'],
   ['/sanctions', 'sanction'],
+  ['/payouts', 'payouts'],
+  ['/documents', 'documents'],
   ['/connectors', 'partner'],
   ['/connector-portal', 'referral'],
 ];

@@ -40,6 +40,7 @@ import { isPartnerPortalLogin } from './partner-login';
 
 import { ROLE_LABELS, resolveUserRoles } from '../features/dashboard/role-routing';
 import { NotificationCenter } from '../features/notifications/NotificationCenter';
+import { useMarkOpenedNoticesRead } from '../features/notifications/unread-notices';
 import { routeAllowed } from './access';
 import { Forbidden } from './Forbidden';
 import { MenuIcon } from './icons';
@@ -115,6 +116,8 @@ export function AppLayout() {
   // notifications for it.
   const isConnectorLogin = isPartnerPortalLogin(me.data);
   const tenant = useTenant(mfaPassed && !isConnectorLogin);
+  // A notification is read once the page it points to is opened, which also clears its dot in the sidebar.
+  useMarkOpenedNoticesRead(location.pathname, mfaPassed && !isConnectorLogin);
   const [menu, setMenu] = useState<HTMLElement | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   // While the project has authenticator sign-in off and the API has not been told (SUPABASE_MFA_ENABLED=false), the API refuses every
