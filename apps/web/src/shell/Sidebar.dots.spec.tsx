@@ -54,6 +54,14 @@ describe('sidebar notification dots', () => {
     ]);
   });
 
+  it('TEST-NAVDOT-16 payouts and documents waiting for the person dot their own items', () => {
+    unread = [
+      { id: 'ntf_1', deepLink: '/payouts' },
+      { id: 'ntf_2', deepLink: '/documents' },
+    ];
+    expect(dots(render()).sort()).toEqual(['shell.nav-dot.documents', 'shell.nav-dot.payouts']);
+  });
+
   it('TEST-NAVDOT-13 the dot reads as a notification to a screen reader', () => {
     unread = [{ id: 'ntf_1', deepLink: '/tasks' }];
     expect(render()).toMatch(
