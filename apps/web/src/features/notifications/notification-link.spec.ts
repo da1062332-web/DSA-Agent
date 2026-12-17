@@ -9,6 +9,10 @@ describe('notification open button', () => {
     expect(notificationOpenLabel('/lender-cases/lc_01')).toBe('Open lender case');
     expect(notificationOpenLabel('/lenders/lnd_01')).toBe('Open lender');
     expect(notificationOpenLabel('/support/tkt_01')).toBe('Open ticket');
+    expect(notificationOpenLabel('/payouts')).toBe('Open payouts');
+    expect(notificationOpenLabel('/documents')).toBe('Open documents');
+    expect(notificationOpenLabel('/complaints/grv_01')).toBe('Open complaint');
+    expect(notificationOpenLabel('/verifications/vrf_01')).toBe('Open verification');
   });
 
   it('TEST-NTF-OPEN-002 any other page gets a plain Open, and a prefix must end at a path boundary', () => {

@@ -143,6 +143,10 @@ export function ProductCataloguePage() {
       setCreateError('Minimum amount cannot exceed maximum amount.');
       return;
     }
+    if (formTenureMin > formTenureMax) {
+      setCreateError('Minimum tenure cannot exceed maximum tenure.');
+      return;
+    }
 
     try {
       setCreating(true);
@@ -553,8 +557,8 @@ export function ProductCataloguePage() {
                 <TextField
                   fullWidth
                   label="Illustrative Interest Rate"
-                  placeholder="e.g. 8.50% - 11.00% p.a."
-                  helperText="Optional. Leave empty if the banking partner has not given one."
+                  placeholder="e.g. 8.50% - 11.00% p.a. or 20"
+                  helperText="Optional. Enter a number (e.g. 20 → 20% p.a.) or full text; leave empty if not given."
                   value={formRateText}
                   onChange={(e) => setFormRateText(e.target.value)}
                 />
@@ -563,8 +567,8 @@ export function ProductCataloguePage() {
                 <TextField
                   fullWidth
                   label="Processing Fee Text"
-                  placeholder="e.g. 0.5% + GST"
-                  helperText="Optional. Leave empty if the banking partner has not given one."
+                  placeholder="e.g. 0.5% + GST or 2"
+                  helperText="Optional. Enter a number (e.g. 2 → 2%) or full text; leave empty if not given."
                   value={formFeeText}
                   onChange={(e) => setFormFeeText(e.target.value)}
                 />

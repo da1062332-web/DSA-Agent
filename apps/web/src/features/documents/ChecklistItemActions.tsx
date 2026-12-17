@@ -3,7 +3,9 @@
 // reason code, and Loan Ops or a branch manager waive an item that does not apply. Which buttons show comes from itemActions().
 import {
   Alert,
+  Box,
   Button,
+  CircularProgress,
   Dialog,
   DialogActions,
   DialogContent,
@@ -22,13 +24,14 @@ import { hasPermission, useMe } from '../../api/useMe';
 import {
   currentVersion,
   getDocument,
+  getDocumentViewUrl,
   downloadDocumentVersion,
-  openDocumentVersion,
   reviewDocumentVersion,
   uploadChecklistDocument,
   waiveChecklistItem,
 } from './api';
 import { DocumentVersionPanel, FileDetailsDialog } from './DocumentVersionPanel';
+import { DocumentPreviewPane, DocumentViewerDialog } from './DocumentViewerDialog';
 import { itemActions, readable, type ChecklistItem } from './model';
 import { uploadScanProblem } from './scan-status';
 import { CameraCaptureButton } from '../../pwa/CameraCaptureButton'; // P3-02 (Dipanshu)
@@ -41,10 +44,18 @@ export function ChecklistItemActions({ item }: { item: ChecklistItem }) {
   const [reviewOpen, setReviewOpen] = useState(false);
   const [waiveOpen, setWaiveOpen] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
+  const [viewerOpen, setViewerOpen] = useState(false);
+  const [viewerData, setViewerData] = useState<{
+    url: string;
+    fileName: string;
+    mimeType: string;
+    versionId: string;
+  } | null>(null);
   const refresh = () => {
     qc.invalidateQueries({ queryKey: ['application-checklist', item.applicationId] });
     // A review or waiver can complete the checklist, and the API then moves the application to Under review by itself: reload it too.
     qc.invalidateQueries({ queryKey: [`/v1/applications/${item.applicationId}`] });
+    qc.invalidateQueries({ queryKey: [`/v1/applications/${item.applicationId}/readiness`] });
     qc.invalidateQueries({ queryKey: ['/v1/applications'] });
   };
 
@@ -69,7 +80,13 @@ export function ChecklistItemActions({ item }: { item: ChecklistItem }) {
         const doc = await getDocument(item.documentId);
         const v = currentVersion(doc);
         if (!v) throw new Error('This document has no version to open.');
-        await openDocumentVersion(v.id);
+        const link = await getDocumentViewUrl(v.id);
+        return {
+          url: link.url,
+          fileName: v.fileName,
+          mimeType: v.detectedMime,
+          versionId: v.id,
+        };
       } catch (err: unknown) {
         const errorObj = err as { httpStatus?: number; status?: number; code?: string; message?: string };
         if (errorObj?.httpStatus === 404 || errorObj?.status === 404 || errorObj?.code === 'NOT_FOUND') {
@@ -77,6 +94,13 @@ export function ChecklistItemActions({ item }: { item: ChecklistItem }) {
         }
         throw err;
       }
+    },
+    onMutate: () => {
+      setViewerData(null);
+      setViewerOpen(true);
+    },
+    onSuccess: (data) => {
+      setViewerData(data);
     },
   });
 
@@ -186,6 +210,20 @@ export function ChecklistItemActions({ item }: { item: ChecklistItem }) {
           onClose={() => setDetailsOpen(false)}
         />
       )}
+      <DocumentViewerDialog
+        open={viewerOpen}
+        title={readable(item.documentTypeCode)}
+        fileName={viewerData?.fileName}
+        mimeType={viewerData?.mimeType}
+        url={viewerData?.url ?? null}
+        versionId={viewerData?.versionId}
+        loading={view.isPending}
+        error={view.isError ? errorText(view.error) : null}
+        onClose={() => {
+          setViewerOpen(false);
+          setViewerData(null);
+        }}
+      />
       {reviewOpen && <ReviewDialog item={item} onClose={() => setReviewOpen(false)} onDone={refresh} />}
       {waiveOpen && <WaiveDialog item={item} onClose={() => setWaiveOpen(false)} onDone={refresh} />}
     </Stack>
@@ -238,62 +276,94 @@ function ReviewDialog({
       onClose();
     },
   });
-  const open = useMutation({ meta: { handled: true }, mutationFn: () => openDocumentVersion(version!.id) });
+  const preview = useQuery({
+    queryKey: ['document-view-url', version?.id],
+    queryFn: () => getDocumentViewUrl(version!.id),
+    enabled: Boolean(version?.id && version.scanStatus === 'CLEAN'),
+    staleTime: 240_000,
+  });
 
   return (
-    <Dialog open onClose={onClose} maxWidth="sm" fullWidth>
+    <Dialog open onClose={onClose} maxWidth="lg" fullWidth>
       <DialogTitle>Review {readable(item.documentTypeCode)}</DialogTitle>
       <DialogContent>
         {doc.isError && <Alert severity="error">{errorText(doc.error)}</Alert>}
         {version && (
-          <Stack spacing={2} sx={{ mt: 1 }}>
-            <DialogContentText>
-              Open it, check it against the checklist, then accept or reject it.
-            </DialogContentText>
-            {ownUpload && (
-              <Alert severity="info" data-testid="documents.review-dialog.own-upload">
-                You uploaded this document, so another person must accept it. You can still reject it.
-              </Alert>
-            )}
-            <DocumentVersionPanel documentId={item.documentId!} applicationId={item.applicationId} />
-            <Button
-              variant="outlined"
-              onClick={() => open.mutate()}
-              disabled={open.isPending}
-              data-testid="documents.review-dialog.open"
-            >
-              Open document
-            </Button>
-            {open.isError && <Alert severity="error">{errorText(open.error)}</Alert>}
-            <TextField
-              select
-              label="Reason code (needed to reject)"
-              value={reasonCode}
-              onChange={(e) => setReasonCode(e.target.value as typeof reasonCode)}
-              inputProps={{ 'data-testid': 'documents.review-dialog.reason' }}
-            >
-              {DOCUMENT_REJECT_REASONS.map((r) => (
-                <MenuItem key={r} value={r}>
-                  {readable(r)}
-                </MenuItem>
-              ))}
-            </TextField>
-            <TextField
-              label="Comment"
-              value={comment}
-              onChange={(e) => setComment(e.target.value)}
-              multiline
-              minRows={2}
-              inputProps={{ maxLength: 1000, 'data-testid': 'documents.review-dialog.comment' }}
-              helperText="Do not type PAN, Aadhaar or account numbers."
-            />
-            <TextField
-              type="date"
-              label="Valid until (optional, on accept)"
-              value={validUntil}
-              onChange={(e) => setValidUntil(e.target.value)}
-              InputLabelProps={{ shrink: true }}
-            />
+          <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} sx={{ mt: 1 }}>
+            <Box sx={{ flex: 1.4, minWidth: 0 }}>
+              {version.scanStatus !== 'CLEAN' ? (
+                <Alert severity="warning">
+                  This file did not pass security scanning ({version.scanStatus}) and cannot be previewed.
+                </Alert>
+              ) : preview.isLoading ? (
+                <Box
+                  sx={{
+                    height: 480,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    border: '1px solid',
+                    borderColor: 'divider',
+                    borderRadius: 1.5,
+                    bgcolor: '#0f172a',
+                    color: '#e2e8f0',
+                  }}
+                >
+                  <CircularProgress size={32} sx={{ mb: 1.5, color: '#93c5fd' }} />
+                  <Typography variant="body2">Loading document preview…</Typography>
+                </Box>
+              ) : preview.isError ? (
+                <Alert severity="error">{errorText(preview.error)}</Alert>
+              ) : preview.data ? (
+                <DocumentPreviewPane
+                  url={preview.data.url}
+                  fileName={version.fileName}
+                  mimeType={version.detectedMime}
+                  height={480}
+                />
+              ) : null}
+            </Box>
+            <Stack spacing={2} sx={{ flex: 1, minWidth: 0 }}>
+              <DialogContentText>
+                Check the document against the checklist, then accept or reject it.
+              </DialogContentText>
+              {ownUpload && (
+                <Alert severity="info" data-testid="documents.review-dialog.own-upload">
+                  You uploaded this document, so another person must accept it. You can still reject it.
+                </Alert>
+              )}
+              <DocumentVersionPanel documentId={item.documentId!} applicationId={item.applicationId} />
+              <TextField
+                select
+                label="Reason code (needed to reject)"
+                value={reasonCode}
+                onChange={(e) => setReasonCode(e.target.value as typeof reasonCode)}
+                inputProps={{ 'data-testid': 'documents.review-dialog.reason' }}
+              >
+                {DOCUMENT_REJECT_REASONS.map((r) => (
+                  <MenuItem key={r} value={r}>
+                    {readable(r)}
+                  </MenuItem>
+                ))}
+              </TextField>
+              <TextField
+                label="Comment"
+                value={comment}
+                onChange={(e) => setComment(e.target.value)}
+                multiline
+                minRows={2}
+                inputProps={{ maxLength: 1000, 'data-testid': 'documents.review-dialog.comment' }}
+                helperText="Do not type PAN, Aadhaar or account numbers."
+              />
+              <TextField
+                type="date"
+                label="Valid until (optional, on accept)"
+                value={validUntil}
+                onChange={(e) => setValidUntil(e.target.value)}
+                InputLabelProps={{ shrink: true }}
+              />
+            </Stack>
           </Stack>
         )}
         {review.isError && (

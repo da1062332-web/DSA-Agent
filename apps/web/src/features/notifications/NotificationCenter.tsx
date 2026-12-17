@@ -20,10 +20,12 @@ import {
   Typography,
 } from '@mui/material';
 import { useNavigate } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import type { NotificationCategory, NotificationRecord } from '@dsa/contracts';
 import { ApiError, apiFetch, apiStream, errorText } from '../../api/client';
 import { NotificationPreferencesDialog } from './NotificationPreferencesDialog';
 import { canOpenNotification, notificationOpenLabel } from './notification-link';
+import { UNREAD_NOTICES_KEY, useUnreadNotices } from './unread-notices';
 
 // eslint-disable-next-line @typescript-eslint/no-empty-object-type
 export interface NotificationCenterProps {}
@@ -65,6 +67,7 @@ const CATEGORY_COLORS: Record<
 
 export function NotificationCenter(_props: NotificationCenterProps) {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [anchorEl, setAnchorEl] = useState<HTMLButtonElement | null>(null);
   const [notifications, setNotifications] = useState<NotificationRecord[]>([]);
   const [unreadCount, setUnreadCount] = useState<number>(0);
@@ -101,6 +104,21 @@ export function NotificationCenter(_props: NotificationCenterProps) {
   useEffect(() => {
     fetchNotifications();
   }, [fetchNotifications]);
+
+  // The sidebar dots read the same unread list. When it changes without this bell having acted (a notification read by opening its
+  // page, a new one found by the sidebar's own refresh), the bell's list and count follow.
+  const sharedUnreadKey = useUnreadNotices(true)
+    .map((n) => n.id)
+    .join(',');
+  const firstSharedKey = useRef(true);
+  useEffect(() => {
+    if (firstSharedKey.current) {
+      firstSharedKey.current = false;
+      return;
+    }
+    fetchNotifications();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sharedUnreadKey]);
 
   // SSE Live Stream Connection
   useEffect(() => {
@@ -150,6 +168,7 @@ export function NotificationCenter(_props: NotificationCenterProps) {
                 const newRecord: NotificationRecord = JSON.parse(dataStr);
                 setNotifications((prev) => [newRecord, ...prev.filter((n) => n.id !== newRecord.id)]);
                 setUnreadCount((c) => c + 1);
+                void queryClient.invalidateQueries({ queryKey: UNREAD_NOTICES_KEY });
               } catch {
                 // Ignore malformed event data
               }
@@ -215,6 +234,7 @@ export function NotificationCenter(_props: NotificationCenterProps) {
         ),
       );
       setUnreadCount((c) => Math.max(0, c - validIds.length));
+      void queryClient.invalidateQueries({ queryKey: UNREAD_NOTICES_KEY });
     } catch (err) {
       setError(errorText(err));
     }
@@ -237,6 +257,7 @@ export function NotificationCenter(_props: NotificationCenterProps) {
       const nowIso = new Date().toISOString();
       setNotifications((prev) => prev.map((n) => (n.readAt ? n : { ...n, readAt: nowIso })));
       setUnreadCount(0);
+      void queryClient.invalidateQueries({ queryKey: UNREAD_NOTICES_KEY });
     } catch (err) {
       setError(errorText(err));
     }

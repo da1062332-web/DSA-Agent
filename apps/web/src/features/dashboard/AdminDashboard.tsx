@@ -148,7 +148,7 @@ export function AdminDashboard(_props: AdminDashboardProps) {
       badge: 'Sharing',
     },
     {
-      title: 'Verification Workbench',
+      title: 'Verification',
       desc: 'PAN, GST, ITR, bank statement, bureau, and manual document verification.',
       to: '/verifications',
       badge: 'Verification',

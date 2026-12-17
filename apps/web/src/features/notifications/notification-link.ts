@@ -10,8 +10,11 @@ const TARGETS: Array<[prefix: string, noun: string]> = [
   ['/support-desk', 'ticket'],
   ['/support', 'ticket'],
   ['/complaints', 'complaint'],
+  ['/verifications', 'verification'],
   ['/grievances', 'complaint'],
   ['/sanctions', 'sanction'],
+  ['/payouts', 'payouts'],
+  ['/documents', 'documents'],
   ['/connectors', 'partner'],
   ['/connector-portal', 'referral'],
 ];

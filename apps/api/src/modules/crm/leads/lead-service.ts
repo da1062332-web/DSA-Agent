@@ -605,6 +605,8 @@ export class LeadService {
         productCategory: input.productCategory,
         ownerUserId,
         ownerQueueId,
+        // Who created it: the notification subscriber does not tell a person about a lead they created for themselves.
+        createdByUserId: ctx.principal.id,
       },
       correlation_id: ctx.correlationId,
       chain_depth: 0,

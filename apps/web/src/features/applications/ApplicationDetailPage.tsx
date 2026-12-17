@@ -25,7 +25,6 @@ import { ErrorAlert, Loading, formatDate } from '../admin/components';
 import type { Product, ProductVersion } from '../admin/ProductsPage';
 import type { Application } from './ApplicationsPage';
 import { OwnersCard } from './ApplicationFileCards';
-import { BankingCard } from './BankingCard';
 import { RiskCard } from '../fraud/RiskCard'; // P4-16 (Prathamesh)
 import { StatusLinkCard } from './StatusLinkCard';
 import { UserName } from '../../shell/display';
@@ -109,10 +108,6 @@ export function ApplicationDetailPage() {
   return (
     <Box data-testid="application.file">
       <LoanFileHeader app={a} journey={journey} />
-      {/* P4-12 (Dipanshu): report a system problem against this file and the stage it is at. */}
-      <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: -1, mb: 1 }}>
-        <ReportProblemButton referenceType="LOAN_APPLICATION" referenceId={a.id} stage={a.status} />
-      </Box>
       {banners}
       <OverviewPanel
         app={a}
@@ -127,22 +122,23 @@ export function ApplicationDetailPage() {
           mt: 2.5,
           display: 'grid',
           gap: 2.5,
-          gridTemplateColumns: { xs: '1fr', md: 'repeat(3, minmax(0, 1fr))' },
+          gridTemplateColumns: {
+            xs: '1fr',
+            md: a.status !== 'DRAFT' ? 'repeat(3, minmax(0, 1fr))' : 'repeat(2, minmax(0, 1fr))',
+          },
           alignItems: 'stretch',
           // Every card of the row takes the row's height, so their edges line up.
           '& > *': { height: '100%', m: 0 },
         }}
       >
         <PeopleCard app={a} />
-        <Box sx={{ display: 'flex', '& > *': { flex: 1, m: 0 } }}>
-          <StatusLinkCard applicationId={a.id} />
-        </Box>
+        {a.status !== 'DRAFT' && (
+          <Box sx={{ display: 'flex', '& > *': { flex: 1, m: 0 } }}>
+            <StatusLinkCard applicationId={a.id} />
+          </Box>
+        )}
         {/* TC-WF3-010: a hold is a manager action (application.hold), not a file-edit action. */}
         <HoldCard app={a} canHoldNow={hasPermission(me.data, 'application.hold') && canHold(a.status)} />
-      </Box>
-      {/* P4-15: the bank-statement analysis of the file. */}
-      <Box sx={{ mt: 2.5 }}>
-        <BankingCard applicationId={a.id} />
       </Box>
       {/* P4-16: the fraud and risk check of the file (draws nothing without fraud.read). */}
       <Box sx={{ mt: 2.5 }}>
@@ -163,6 +159,9 @@ export function ApplicationDetailPage() {
         </Typography>
         <LeadFollowUps subjectType="LOAN_APPLICATION" subjectId={a.id} />
       </Box>
+      <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 2 }}>
+        <ReportProblemButton referenceType="LOAN_APPLICATION" referenceId={a.id} stage={a.status} />
+      </Box>
     </Box>
   );
 }
@@ -175,7 +174,7 @@ function PeopleCard({ app }: { app: Application }) {
   return (
     <Section
       fill
-      title="People"
+      title="Assigned team"
       testId="application.people"
       action={
         canAssign ? (

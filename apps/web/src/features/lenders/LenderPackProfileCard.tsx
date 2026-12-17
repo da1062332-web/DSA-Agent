@@ -16,13 +16,16 @@ import {
   DialogContent,
   DialogTitle,
   Divider,
+  FormControl,
   FormControlLabel,
   FormHelperText,
+  FormLabel,
   IconButton,
   List,
   ListItem,
   ListItemText,
   MenuItem,
+  Paper,
   Stack,
   TextField,
   Typography,
@@ -34,6 +37,7 @@ import { apiFetch, errorText } from '../../api/client';
 import { hasPermission, useMe } from '../../api/useMe';
 import { useLookup } from '../admin/api';
 import {
+  MAX_PACK_DOCUMENT_ORDER,
   PACK_FILENAME_PRESETS,
   PACK_TOKEN_LABELS,
   appendToken,
@@ -42,6 +46,8 @@ import {
   move,
   patternError,
   previewNames,
+  selectAllDocuments,
+  toggleDocumentOrder,
 } from './pack-profile';
 
 interface DocumentTypeOption {
@@ -160,22 +166,24 @@ export function LenderPackProfileCard({ lenderId }: { lenderId: string }) {
   );
 }
 
-function PackProfileDialog({
+export function PackProfileDialog({
   path,
   profile,
   types,
   onClose,
+  disablePortal = false,
 }: {
   path: string;
   profile: LenderPackProfile;
   types: DocumentTypeOption[];
   onClose: () => void;
+  disablePortal?: boolean;
 }) {
   const qc = useQueryClient();
   const [order, setOrder] = useState<string[]>(profile.documentOrder);
   const [pattern, setPattern] = useState(profile.filenamePattern);
   const [customMode, setCustomMode] = useState(() => matchingPreset(profile.filenamePattern) === null);
-  const [adding, setAdding] = useState('');
+  const [search, setSearch] = useState('');
   const [mergePdf, setMergePdf] = useState(profile.mergePdf);
   const save = useMutation({
     meta: { handled: true },
@@ -195,74 +203,180 @@ function PackProfileDialog({
   const error = patternError(pattern.trim());
   const preview = previewNames(order, pattern.trim());
   const name = (code: string) => types.find((t) => t.code === code)?.name ?? code;
-  const available = types.filter((t) => !order.includes(t.code));
+  const filteredTypes = types.filter((t) => {
+    const q = search.trim().toLowerCase();
+    return !q || t.name.toLowerCase().includes(q) || t.code.toLowerCase().includes(q);
+  });
+  const atLimit = order.length >= MAX_PACK_DOCUMENT_ORDER;
 
   return (
-    <Dialog open onClose={onClose} maxWidth="sm" fullWidth>
+    <Dialog open onClose={onClose} maxWidth="sm" fullWidth disablePortal={disablePortal}>
       <DialogTitle>Pack profile</DialogTitle>
       <DialogContent dividers>
         <Stack spacing={2}>
-          <Typography variant="body2" color="text.secondary">
-            List the document types in the order the banking partner wants them. Types you do not list follow, in the
-            package order.
-          </Typography>
-          <List dense data-testid="lenderPack.dialog.order">
-            {order.map((code, i) => (
-              <ListItem
-                key={code}
-                secondaryAction={
-                  <Stack direction="row">
-                    <IconButton
-                      size="small"
-                      aria-label="Move up"
-                      disabled={i === 0}
-                      onClick={() => setOrder(move(order, i, -1))}
-                      data-testid={`lenderPack.up.${code}`}
-                    >
-                      ↑
-                    </IconButton>
-                    <IconButton
-                      size="small"
-                      aria-label="Move down"
-                      disabled={i === order.length - 1}
-                      onClick={() => setOrder(move(order, i, 1))}
-                      data-testid={`lenderPack.down.${code}`}
-                    >
-                      ↓
-                    </IconButton>
-                    <IconButton
-                      size="small"
-                      aria-label="Remove"
-                      onClick={() => setOrder(order.filter((c) => c !== code))}
-                      data-testid={`lenderPack.remove.${code}`}
-                    >
-                      ×
-                    </IconButton>
-                  </Stack>
-                }
-              >
-                <ListItemText primary={`${i + 1}. ${name(code)}`} secondary={code} />
-              </ListItem>
-            ))}
-          </List>
-          <TextField
-            select
-            size="small"
-            label="Add a document type"
-            value={adding}
-            onChange={(e) => {
-              setOrder([...order, e.target.value]);
-              setAdding('');
-            }}
-            disabled={available.length === 0 || order.length >= 60}
-            inputProps={{ 'data-testid': 'lenderPack.add' }}
-          >
-            {available.map((t) => (
-              <MenuItem key={t.code} value={t.code}>
-                {t.name}
-              </MenuItem>
-            ))}
-          </TextField>
+          <FormControl component="fieldset" fullWidth>
+            <Stack direction="row" justifyContent="space-between" alignItems="center" flexWrap="wrap" gap={1}>
+              <FormLabel component="legend" sx={{ fontWeight: 600, color: 'text.primary' }}>
+                Select documents
+              </FormLabel>
+              <Stack direction="row" spacing={1} alignItems="center">
+                <Typography variant="caption" color="text.secondary">
+                  {order.length} selected
+                </Typography>
+                <Button
+                  type="button"
+                  size="small"
+                  onClick={() =>
+                    setOrder((prev) =>
+                      selectAllDocuments(
+                        prev,
+                        filteredTypes.map((t) => t.code),
+                      ),
+                    )
+                  }
+                  disabled={filteredTypes.length === 0 || atLimit}
+                  data-testid="lenderPack.selectAll"
+                >
+                  Select all
+                </Button>
+                <Button
+                  type="button"
+                  size="small"
+                  onClick={() => setOrder([])}
+                  disabled={order.length === 0}
+                  data-testid="lenderPack.clearAll"
+                >
+                  Clear
+                </Button>
+              </Stack>
+            </Stack>
+            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, mb: 1 }}>
+              Tick the documents this banking partner needs. Unticked types still follow at the end in package order.
+            </Typography>
+            {types.length > 6 && (
+              <TextField
+                size="small"
+                placeholder="Filter document types…"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                sx={{ mb: 1 }}
+                inputProps={{ 'aria-label': 'Filter document types', 'data-testid': 'lenderPack.filter' }}
+              />
+            )}
+            <Paper
+              variant="outlined"
+              sx={{ maxHeight: 240, overflowY: 'auto' }}
+              data-testid="lenderPack.checklist"
+            >
+              {filteredTypes.length === 0 ? (
+                <Typography variant="body2" color="text.secondary" sx={{ p: 2, textAlign: 'center' }}>
+                  {types.length === 0 ? 'No document types available yet.' : 'No matching document types.'}
+                </Typography>
+              ) : (
+                <List dense disablePadding>
+                  {filteredTypes.map((t) => {
+                    const position = order.indexOf(t.code);
+                    const checked = position >= 0;
+                    return (
+                      <ListItem
+                        key={t.code}
+                        disablePadding
+                        divider
+                        secondaryAction={
+                          checked ? (
+                            <Chip size="small" color="primary" label={`#${position + 1}`} />
+                          ) : undefined
+                        }
+                      >
+                        <FormControlLabel
+                          sx={{
+                            width: '100%',
+                            m: 0,
+                            px: 1.5,
+                            py: 0.5,
+                            minHeight: 44,
+                            pr: checked ? 7 : 2,
+                            '&:hover': { bgcolor: 'action.hover' },
+                          }}
+                          control={
+                            <Checkbox
+                              size="small"
+                              checked={checked}
+                              disabled={!checked && atLimit}
+                              onChange={() => setOrder((prev) => toggleDocumentOrder(prev, t.code))}
+                              inputProps={{
+                                'data-testid': `lenderPack.check.${t.code}`,
+                              } as never}
+                            />
+                          }
+                          label={
+                            <Box>
+                              <Typography variant="body2" fontWeight={checked ? 600 : 400}>
+                                {t.name}
+                              </Typography>
+                              <Typography variant="caption" color="text.secondary" display="block">
+                                {t.code}
+                              </Typography>
+                            </Box>
+                          }
+                        />
+                      </ListItem>
+                    );
+                  })}
+                </List>
+              )}
+            </Paper>
+          </FormControl>
+
+          {order.length > 0 && (
+            <Box>
+              <Typography variant="caption" color="text.secondary" fontWeight={600}>
+                Document order ({order.length})
+              </Typography>
+              <List dense data-testid="lenderPack.dialog.order">
+                {order.map((code, i) => (
+                  <ListItem
+                    key={code}
+                    secondaryAction={
+                      <Stack direction="row">
+                        <IconButton
+                          type="button"
+                          size="small"
+                          aria-label="Move up"
+                          disabled={i === 0}
+                          onClick={() => setOrder(move(order, i, -1))}
+                          data-testid={`lenderPack.up.${code}`}
+                        >
+                          ↑
+                        </IconButton>
+                        <IconButton
+                          type="button"
+                          size="small"
+                          aria-label="Move down"
+                          disabled={i === order.length - 1}
+                          onClick={() => setOrder(move(order, i, 1))}
+                          data-testid={`lenderPack.down.${code}`}
+                        >
+                          ↓
+                        </IconButton>
+                        <IconButton
+                          type="button"
+                          size="small"
+                          aria-label="Remove"
+                          onClick={() => setOrder(order.filter((c) => c !== code))}
+                          data-testid={`lenderPack.remove.${code}`}
+                        >
+                          ×
+                        </IconButton>
+                      </Stack>
+                    }
+                  >
+                    <ListItemText primary={`${i + 1}. ${name(code)}`} secondary={code} />
+                  </ListItem>
+                ))}
+              </List>
+            </Box>
+          )}
           <Box>
             <FormControlLabel
               control={

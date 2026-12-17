@@ -1011,6 +1011,8 @@ export class FinanceService {
       subject: { type: 'payout_request', id: payoutId },
       data: {
         payoutId,
+        // Who made the request: the notification subscriber tells the approvers, not the person who asked.
+        createdByUserId: ctx.principal.id,
         connectorId: reqRow.connector_id,
         total: reqRow.total,
         ...taxTotals,
@@ -1191,6 +1193,8 @@ export class FinanceService {
         payoutId: id,
         decision: input.decision,
         approverId: ctx.principal.id,
+        // The requester hears of a rejection; the people who record payment hear of an approval.
+        createdByUserId: payout.created_by,
         total: payout.total,
       },
     });
@@ -1380,6 +1384,7 @@ export class FinanceService {
       data: {
         payoutId: id,
         failureReason: input.failureReason,
+        createdByUserId: payout.created_by,
         total: payout.total,
       },
     });

@@ -30,6 +30,9 @@ export interface FileScannerPort {
   ready?(): Promise<boolean>;
 }
 
+const ALLOWED_UPLOAD_MIMES = new Set(['application/pdf', 'image/jpeg', 'image/jpg', 'image/png']);
+const SAFE_TENANT_ID = /^[A-Za-z0-9_-]+$/;
+
 /**
  * Local filesystem storage provider for development and testing.
  */
@@ -41,6 +44,9 @@ export class LocalDocumentStorage implements DocumentStoragePort {
   }
 
   async save(tenantId: string, docId: string, buffer: Buffer, mimeType: string): Promise<StoredDocument> {
+    if (!SAFE_TENANT_ID.test(tenantId)) {
+      throw new Error('Invalid tenant identifier for document storage.');
+    }
     const tenantDir = path.join(this.baseDir, tenantId);
     await fs.mkdir(tenantDir, { recursive: true });
 
@@ -94,6 +100,15 @@ export class MagicByteFileScanner implements FileScannerPort {
       return { clean: false, scanStatus: 'QUARANTINED', detectedThreat: 'File exceeds 20MB limit' };
     }
 
+    const normalizedMime = mimeType.toLowerCase();
+    if (!ALLOWED_UPLOAD_MIMES.has(normalizedMime)) {
+      return {
+        clean: false,
+        scanStatus: 'QUARANTINED',
+        detectedThreat: 'Unsupported file content type',
+      };
+    }
+
     // 2. Magic byte inspection
     const isPdf = buffer.subarray(0, 4).toString('ascii') === '%PDF';
     const isJpeg = buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff;
@@ -107,21 +122,21 @@ export class MagicByteFileScanner implements FileScannerPort {
       buffer[6] === 0x1a &&
       buffer[7] === 0x0a;
 
-    if (mimeType === 'application/pdf' && !isPdf) {
+    if (normalizedMime === 'application/pdf' && !isPdf) {
       return {
         clean: false,
         scanStatus: 'QUARANTINED',
         detectedThreat: 'Magic bytes do not match PDF signature',
       };
     }
-    if ((mimeType === 'image/jpeg' || mimeType === 'image/jpg') && !isJpeg) {
+    if ((normalizedMime === 'image/jpeg' || normalizedMime === 'image/jpg') && !isJpeg) {
       return {
         clean: false,
         scanStatus: 'QUARANTINED',
         detectedThreat: 'Magic bytes do not match JPEG signature',
       };
     }
-    if (mimeType === 'image/png' && !isPng) {
+    if (normalizedMime === 'image/png' && !isPng) {
       return {
         clean: false,
         scanStatus: 'QUARANTINED',

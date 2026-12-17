@@ -4,6 +4,7 @@ import { renderToString } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DocumentSharingPage } from './DocumentSharingPage';
+import { CUSTOMER_UPLOAD_LINKS_OPEN } from './upload-links-state';
 import * as useMeModule from '../../api/useMe';
 
 vi.mock('../../api/useMe', async () => {
@@ -69,11 +70,15 @@ describe('Module 25 — DocumentSharingPage Permission Guarding', () => {
     expect(html).not.toContain('+ Generate Upload Link');
   });
 
-  it('renders + Generate Upload Link when user possesses document.upload', () => {
+  it('hides + Generate Upload Link while upload links are turned off, and renders it when open for document.upload', () => {
     mockGrants(['application.read', 'document.upload']);
     const html = renderDocumentSharingPage();
 
     expect(html).not.toContain('+ Create Share Package');
-    expect(html).toContain('+ Generate Upload Link');
+    if (CUSTOMER_UPLOAD_LINKS_OPEN) {
+      expect(html).toContain('+ Generate Upload Link');
+    } else {
+      expect(html).not.toContain('+ Generate Upload Link');
+    }
   });
 });

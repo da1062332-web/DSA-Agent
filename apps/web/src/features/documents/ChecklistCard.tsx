@@ -7,12 +7,12 @@ import { Link as RouterLink } from 'react-router-dom';
 import { hasPermission, useMe } from '../../api/useMe';
 import { CustomerName } from '../../shell/display';
 import { DataTable } from '../../ui';
-import { NotSet } from '../../ui/NotSet';
 import { useLookup } from '../admin/api';
 import { ErrorAlert, Loading } from '../admin/components';
-import { checkCompleteness, generateChecklist, useChecklist } from './api';
+import { useApplicationReadiness } from '../applications/readiness';
+import { generateChecklist, useChecklist } from './api';
 import { ChecklistItemActions } from './ChecklistItemActions';
-import { groupByParty, nextAction, progressText, readable, STATUS_LABELS, statusTone } from './model';
+import { groupByParty, progressText, readable, STATUS_LABELS, statusTone } from './model';
 
 interface PartySummary {
   id: string;
@@ -37,6 +37,7 @@ export function ChecklistCard({ applicationId }: { applicationId: string }) {
   const qc = useQueryClient();
   const me = useMe();
   const q = useChecklist(applicationId);
+  const readiness = useApplicationReadiness(applicationId);
   const parties = useLookup<PartySummary>(`/v1/applications/${applicationId}/parties`);
   const partyById = new Map((parties.data ?? []).map((p) => [p.id, p]));
   const groups = q.data
@@ -46,13 +47,14 @@ export function ChecklistCard({ applicationId }: { applicationId: string }) {
         return (ra ? ROLE_ORDER[ra] : 99) - (rb ? ROLE_ORDER[rb] : 99);
       })
     : [];
-  const check = useMutation({ meta: { silent: true }, mutationFn: () => checkCompleteness(applicationId) });
   const generate = useMutation({
     mutationFn: () => generateChecklist(applicationId),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['application-checklist', applicationId] });
+      qc.invalidateQueries({ queryKey: [`/v1/applications/${applicationId}/readiness`] });
     },
   });
+  const missingProductInDraft = readiness.data ? !readiness.data.summary.productChosen : false;
   return (
     <Card sx={{ mt: 3 }} data-testid="checklist-card">
       <CardContent>
@@ -72,15 +74,28 @@ export function ChecklistCard({ applicationId }: { applicationId: string }) {
             </Alert>
             {q.data.summary.total === 0 && (
               <Box sx={{ mb: 2 }}>
-                <Button
-                  size="small"
-                  variant="contained"
-                  disabled={generate.isPending}
-                  onClick={() => generate.mutate()}
-                  data-testid="documents.generate-checklist"
-                >
-                  {generate.isPending ? 'Generating checklist...' : 'Generate checklist requirements'}
-                </Button>
+                {missingProductInDraft ? (
+                  <Button
+                    size="small"
+                    variant="contained"
+                    color="warning"
+                    component={RouterLink}
+                    to={`/applications/${encodeURIComponent(applicationId)}?step=draft`}
+                    data-testid="documents.go-to-draft"
+                  >
+                    Select product on Draft step to generate checklist
+                  </Button>
+                ) : (
+                  <Button
+                    size="small"
+                    variant="contained"
+                    disabled={generate.isPending}
+                    onClick={() => generate.mutate()}
+                    data-testid="documents.generate-checklist"
+                  >
+                    {generate.isPending ? 'Generating checklist...' : 'Generate checklist requirements'}
+                  </Button>
+                )}
               </Box>
             )}
             {groups.map((g) => {
@@ -149,46 +164,26 @@ export function ChecklistCard({ applicationId }: { applicationId: string }) {
                         </Stack>
                       ),
                     },
-                    {
-                      id: 'next',
-                      header: 'Next step',
-                      render: (i) => (
-                        <Typography variant="caption" color="text.secondary">
-                          {nextAction(i) ?? <NotSet />}
-                        </Typography>
-                      ),
-                    },
                     { id: 'actions', header: 'Actions', render: (i) => <ChecklistItemActions item={i} /> },
                   ]}
                 />
                 </Box>
               );
             })}
-            {check.data && (
-              <Alert
-                severity={check.data.result === 'COMPLETE' ? 'success' : 'warning'}
-                sx={{ mb: 2 }}
-                data-testid="documents.completeness-result"
-              >
-                {check.data.result === 'COMPLETE'
-                  ? 'Complete: every required document is accepted or not needed.'
-                  : `Incomplete: ${check.data.reasons.map((r) => readable(r.text)).join('; ')}.`}
-              </Alert>
-            )}
-            <ErrorAlert error={check.error} />
-            <Stack direction="row" spacing={2} alignItems="center">
-              <Button
-                size="small"
-                variant="outlined"
-                disabled={check.isPending}
-                onClick={() => check.mutate()}
-                data-testid="documents.check-completeness"
-              >
-                Check completeness
-              </Button>
-              {(hasPermission(me.data, 'document.upload') || hasPermission(me.data, 'share.create')) && (
-                <RouterLink to="/document-sharing">Document sharing</RouterLink>
+            <Stack direction="row" spacing={2} alignItems="center" flexWrap="wrap" useFlexGap>
+              {hasPermission(me.data, 'application.read') && (
+                <RouterLink to={`/applications/${encodeURIComponent(applicationId)}?step=documents`}>
+                  Open in application workflow
+                </RouterLink>
               )}
+              {(hasPermission(me.data, 'document.upload') || hasPermission(me.data, 'share.create')) &&
+                !missingProductInDraft && (
+                  <RouterLink
+                    to={`/document-sharing?applicationId=${encodeURIComponent(applicationId)}&action=upload-link`}
+                  >
+                    Send customer upload link
+                  </RouterLink>
+                )}
               {(hasPermission(me.data, 'verification.read') ||
                 hasPermission(me.data, 'verification.perform')) && (
                 <RouterLink to="/verifications">Verification</RouterLink>

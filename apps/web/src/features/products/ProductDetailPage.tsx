@@ -437,8 +437,8 @@ export function ProductDetailPage() {
                 <TextField
                   fullWidth
                   label="Illustrative Rate Text"
-                  placeholder="e.g. 8.50% - 11.00% p.a."
-                  helperText="Optional. Leave empty if the banking partner has not given one."
+                  placeholder="e.g. 8.50% - 11.00% p.a. or 20"
+                  helperText="Optional. Enter a number (e.g. 20 → 20% p.a.) or full text; leave empty if not given."
                   value={verRateText}
                   onChange={(e) => setVerRateText(e.target.value)}
                 />
@@ -447,8 +447,8 @@ export function ProductDetailPage() {
                 <TextField
                   fullWidth
                   label="Fee Text"
-                  placeholder="e.g. 0.5% + GST"
-                  helperText="Optional. Leave empty if the banking partner has not given one."
+                  placeholder="e.g. 0.5% + GST or 2"
+                  helperText="Optional. Enter a number (e.g. 2 → 2%) or full text; leave empty if not given."
                   value={verFeeText}
                   onChange={(e) => setVerFeeText(e.target.value)}
                 />

@@ -32,6 +32,7 @@ import {
   Typography,
 } from '@mui/material';
 import { DataTable, PageHeader } from '../../ui';
+import { DocumentsSectionTabs } from '../documents/DocumentsSectionTabs';
 import { ApplicationName, CustomerName, LeadName } from '../../shell/display';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiFetch, ApiError } from '../../api/client';
@@ -196,6 +197,7 @@ export function VerificationPage() {
 
   return (
     <Box>
+      <DocumentsSectionTabs />
       <PageHeader
         title="Verification Workbench"
         subtitle="Identity, income, bureau and compliance check verification records."

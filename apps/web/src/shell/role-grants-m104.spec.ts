@@ -27,10 +27,13 @@ const grants = (role: string, trimmed: boolean): Set<string> => {
 const screens = (held: Set<string>): string[] => {
   const can = (c: string) => held.has(c);
   const isAdmin = ['config.manage', 'user.manage', 'org.manage', 'role.manage'].some(can);
-  return visibleGroups(isAdmin, can, false, false, [])
-    .flatMap((g) => g.items)
-    .filter((i) => i.to)
-    .map((i) => i.label);
+  return (
+    visibleGroups(isAdmin, can, false, false, [])
+      .flatMap((g) => g.items)
+      .filter((i) => i.to)
+      // The menu items and the tabs that open under them (Documents holds Document sharing and Verification).
+      .flatMap((i) => [i.label, ...(i.tabs ?? []).map((t) => t.label)])
+  );
 };
 const hidden = (role: string) => {
   const after = screens(grants(role, true));
@@ -50,7 +53,6 @@ describe('TEST-ACC-P0-07 migration 104 removes the screens each role does not us
         // F-05: reviewing lender emails moves cases (lender_case.update_status), which M-104 takes from the branch manager.
         'Banking partner emails',
         'Payment matching',
-        'Verification workbench',
       ].sort(),
     );
     expect(screens(grants('ROLE-BRANCH-MGR', true))).toEqual(
@@ -69,7 +71,6 @@ describe('TEST-ACC-P0-07 migration 104 removes the screens each role does not us
         'Banking partner cases',
         'Loan approvals and payouts',
         'Verification',
-        'Verification workbench',
       ].sort(),
     );
     const after = screens(grants('ROLE-TENANT-ADMIN', true));
@@ -82,7 +83,7 @@ describe('TEST-ACC-P0-07 migration 104 removes the screens each role does not us
   it('TEST-ACC-P0-07-03 Loan operations loses automation and connectors and keeps its case work', () => {
     expect(hidden('ROLE-LOAN-OPS').sort()).toEqual(['Automation rules', 'Connectors']);
     expect(screens(grants('ROLE-LOAN-OPS', true))).toEqual(
-      expect.arrayContaining(['Applications', 'Banking partner cases', 'Verification', 'Verification workbench']),
+      expect.arrayContaining(['Applications', 'Banking partner cases', 'Verification']),
     );
   });
 

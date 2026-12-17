@@ -7,6 +7,8 @@ import { hasPermission, useMe } from '../../api/useMe';
 import { useList } from '../admin/api';
 import { LoadMore } from '../admin/components';
 import { CustomerName } from '../../shell/display';
+import { NewForYouBadge } from '../notifications/NewForYou';
+import { useUnreadNoticesByRecord } from '../notifications/unread-notices';
 import { APPLICATION_STATUSES, STATUS_LABELS, type ApplicationStatus } from './rules';
 import { AppButton, PageHeader, FilterToolbar, DataTable, StatusBadge, type ColumnDef } from '../../ui';
 import { ViewButton } from '../../ui/ViewButton';
@@ -94,6 +96,8 @@ function ApplicationsList() {
     15_000, // refresh every 15 seconds, so changes made elsewhere appear without a reload
   );
   const rows = list.data?.pages.flatMap((p) => p.data) ?? [];
+  // The applications the person has been told about (assigned to them) and not yet opened.
+  const unreadByApplication = useUnreadNoticesByRecord('/applications');
 
   const columns: ColumnDef<Application>[] = [
     {
@@ -104,6 +108,7 @@ function ApplicationsList() {
           <Box component="span" sx={{ fontWeight: 600, color: 'text.primary' }}>
             <CustomerName id={a.customerId} fallback="Application" />
           </Box>
+          <NewForYouBadge notice={unreadByApplication.get(a.id)} testId={`applications.new.${a.id}`} />
         </Box>
       ),
     },

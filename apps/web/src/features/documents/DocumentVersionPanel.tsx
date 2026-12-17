@@ -148,6 +148,7 @@ export function DocumentVersionPanel({
       if (applicationId) {
         qc.invalidateQueries({ queryKey: ['application-checklist', applicationId] });
         qc.invalidateQueries({ queryKey: [`/v1/applications/${applicationId}`] });
+        qc.invalidateQueries({ queryKey: [`/v1/applications/${applicationId}/readiness`] });
       }
     },
   });

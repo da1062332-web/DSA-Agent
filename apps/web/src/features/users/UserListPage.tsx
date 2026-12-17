@@ -167,10 +167,10 @@ export function UserListPage() {
       id: 'contact',
       header: 'Contact',
       accessor: (user) => (
-        <Box>
+        <Box sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
           <Typography variant="body2">{contactText(user)}</Typography>
           {user.mobileMasked && (
-            <Typography variant="caption" color="text.secondary">
+            <Typography variant="caption" color="text.secondary" sx={{ whiteSpace: 'nowrap' }}>
               {displayMobile(user.mobileMasked)}
             </Typography>
           )}
@@ -179,7 +179,7 @@ export function UserListPage() {
     },
     {
       id: 'branch',
-      header: 'Primary Branch',
+      header: 'Branch',
       accessor: (user) => <Typography variant="body2">{getBranchName(user.primaryBranchId)}</Typography>,
     },
     {
@@ -224,20 +224,19 @@ export function UserListPage() {
       },
     },
     {
+      // Account status with availability under it, in one column, so the table fits its card without a sideways scroll.
       id: 'status',
       header: 'Status',
-      accessor: (user) => <StatusBadge status={displayStatus(user)} dataTestId={`users.status.${user.id}`} />,
-    },
-    {
-      id: 'availability',
-      header: 'Availability',
       accessor: (user) => (
-        <Chip
-          label={user.availability}
-          size="small"
-          color={getAvailabilityChipColor(user.availability)}
-          sx={{ fontWeight: 600, fontSize: '0.75rem' }}
-        />
+        <Stack spacing={0.5} alignItems="flex-start">
+          <StatusBadge status={displayStatus(user)} dataTestId={`users.status.${user.id}`} />
+          <Chip
+            label={user.availability}
+            size="small"
+            color={getAvailabilityChipColor(user.availability)}
+            sx={{ fontWeight: 600, fontSize: '0.75rem' }}
+          />
+        </Stack>
       ),
     },
     {
@@ -245,7 +244,8 @@ export function UserListPage() {
       header: 'Actions',
       align: 'right',
       accessor: (user) => (
-        <Stack direction="row" spacing={1} justifyContent="flex-end">
+        // Stacked, so View and Suspend or Activate take one button's width.
+        <Stack spacing={0.5} alignItems="flex-end">
           <Button
             size="small"
             variant="outlined"

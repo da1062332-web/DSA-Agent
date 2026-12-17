@@ -35,6 +35,7 @@ import { UserSelect } from '../../shell/selectors';
 import { ApplicationName, BranchName, CustomerName, UserName } from '../../shell/display';
 import { PageHeader, AppButton, AppCard, StatusBadge } from '../../ui';
 import { apiUrl, currentVersion, downloadDocumentVersion, getDocument, useChecklist } from '../documents/api';
+import { DocumentPreviewPane } from '../documents/DocumentViewerDialog';
 import { readable, STATUS_LABELS, type ChecklistItem } from '../documents/model';
 import { apiFetch } from '../../api/client';
 import type { DocumentLinkResponse } from '@dsa/contracts';
@@ -825,23 +826,12 @@ export function VerificationDetailPage() {
               {viewDocError}
             </Alert>
           ) : viewDocUrl ? (
-            <Box sx={{ width: '100%', borderRadius: 2, overflow: 'hidden', border: '1px solid #e2e8f0' }}>
-              {viewDocMimeType?.startsWith('image/') ? (
-                <Box
-                  component="img"
-                  src={viewDocUrl}
-                  alt={viewDocName}
-                  sx={{ width: '100%', maxHeight: 520, objectFit: 'contain', bgcolor: '#0f172a' }}
-                />
-              ) : (
-                <Box
-                  component="iframe"
-                  src={viewDocUrl}
-                  title={viewDocName}
-                  sx={{ width: '100%', height: 500, border: 'none', bgcolor: '#f8fafc' }}
-                />
-              )}
-            </Box>
+            <DocumentPreviewPane
+              url={viewDocUrl}
+              fileName={viewDocFileName || viewDocName}
+              mimeType={viewDocMimeType}
+              height={500}
+            />
           ) : null}
         </DialogContent>
         <DialogActions sx={{ px: 3, py: 2 }}>

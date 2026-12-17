@@ -22,6 +22,7 @@ import { sql } from 'kysely';
 import { monotonicFactory } from 'ulid';
 import type { ApiDeps } from '../../types';
 import { applicationScope } from '../applications/applications';
+import { documentDeps, registerVersion } from '../applications/documents';
 import { coverAadhaarUpload } from './aadhaar-upload';
 import {
   LocalDocumentStorage,
@@ -62,6 +63,17 @@ function sameDigest(stored: string | null | undefined, given: string): boolean {
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
+/** Strips path separators and unsafe characters from user-supplied upload file names. */
+function sanitizeUploadFilename(raw: string): string {
+  const base = raw.split(/[/\\]/).pop() ?? 'document';
+  const cleaned = base.replace(/[\x00-\x1f\x7f<>:"|?*]/g, '_').trim();
+  return (cleaned || 'document').slice(0, 120);
+}
+
+const SHA256_HEX = /^[0-9a-f]{64}$/i;
+const MAX_UPLOAD_BYTES = 15 * 1024 * 1024;
+const ALLOWED_UPLOAD_MIMES = new Set(['application/pdf', 'image/jpeg', 'image/jpg', 'image/png']);
+
 export class DocumentSharingService {
   private storage: DocumentStoragePort;
   private scanner: FileScannerPort;
@@ -72,7 +84,7 @@ export class DocumentSharingService {
     scannerOverride?: FileScannerPort,
   ) {
     this.storage = storageOverride ?? new LocalDocumentStorage();
-    this.scanner = scannerOverride ?? new MagicByteFileScanner();
+    this.scanner = scannerOverride ?? (deps.documentScanner as FileScannerPort | undefined) ?? new MagicByteFileScanner();
   }
 
   private sha256(data: string): string {
@@ -176,15 +188,19 @@ export class DocumentSharingService {
           const rawToken = crypto.randomBytes(32).toString('base64url');
           const tokenHash = this.sha256(rawToken);
 
-          // 4. Generate 6-digit OTP from the operating system's secure random source (AUD-005; it was Math.random()), stored as a keyed
-          //    hash bound to this link (AUD-033).
+          // 4. Generate 6-digit OTP only when otpRequired is enabled
           const id = `upl_${nextUlid()}`;
-          const rawOtp = String(crypto.randomInt(100000, 1000000));
-          const otpHash = hashUploadOtp(id, rawOtp);
-          const staffOtp = staffOtpDisplay(rawOtp, process.env);
           const now = new Date();
           const expiresAt = new Date(now.getTime() + input.expiresInHours * 3600 * 1000);
-          const otpExpiresAt = new Date(now.getTime() + 10 * 60 * 1000); // 10 minutes
+          let otpHash: string | null = null;
+          let otpExpiresAt: Date | null = null;
+          let staffOtp: string | undefined;
+          if (input.otpRequired) {
+            const rawOtp = String(crypto.randomInt(100000, 1000000));
+            otpHash = hashUploadOtp(id, rawOtp);
+            otpExpiresAt = new Date(now.getTime() + 10 * 60 * 1000); // 10 minutes
+            staffOtp = staffOtpDisplay(rawOtp, process.env);
+          }
 
           // 5. Insert upload_link
           await sql`
@@ -403,8 +419,10 @@ export class DocumentSharingService {
         document_type_code: string;
         ordinal: number;
         mandatory: boolean;
+        status?: string;
+        document_id?: string | null;
       }>`
-        SELECT id, document_type_code, ordinal, mandatory
+        SELECT id, document_type_code, ordinal, mandatory, status, document_id
         FROM app.checklist_item
         WHERE tenant_id = ${link.tenant_id}
           AND application_id = ${link.application_id}
@@ -418,8 +436,10 @@ export class DocumentSharingService {
           document_type_code: string;
           ordinal: number;
           mandatory: boolean;
+          status?: string;
+          document_id?: string | null;
         }>`
-          SELECT id, document_type_code, ordinal, mandatory
+          SELECT id, document_type_code, ordinal, mandatory, status, document_id
           FROM app.checklist_item
           WHERE tenant_id = ${link.tenant_id}
             AND application_id = ${link.application_id}
@@ -436,6 +456,7 @@ export class DocumentSharingService {
           documentTypeCode: r.document_type_code,
           ordinal: r.ordinal,
           mandatory: r.mandatory,
+          alreadyUploaded: Boolean(r.document_id) && ['SUBMITTED', 'ACCEPTED'].includes(r.status ?? ''),
         }));
       }
 
@@ -481,6 +502,9 @@ export class DocumentSharingService {
       otpRequired: link.otp_required,
       maskedContact: link.recipient_contact_hint ?? 'Registered Contact',
       businessName,
+      ...(link.otp_required
+        ? {}
+        : { uploadSessionToken: this.generateSessionToken(link.upload_link_id, link.tenant_id, 60) }),
       requestedItems,
     };
   }
@@ -695,30 +719,17 @@ export class DocumentSharingService {
     mimeType: string,
   ): Promise<UploadFileResponse> {
     const { linkId, tenantId } = this.verifySessionToken(sessionToken);
-
-    // P4-07: an Aadhaar card is covered BEFORE it is stored (the same rule as every other upload path). The covered picture replaces the file
-    // from here on, so what is scanned again, saved and hashed below is the covered one.
-    if (await this.isAadhaarItem(tenantId, checklistItemId)) {
-      fileBuffer = await coverAadhaarUpload({
-        masker: this.deps.aadhaarMasker,
-        scanner: this.scanner,
-        bytes: fileBuffer,
-        mimeType,
-        fileName: filename,
-      });
-    }
-
-    // 1. Scan file for safety
-    const scan = await this.scanner.scan(fileBuffer, filename, mimeType);
-    if (!scan.clean) {
+    const normalizedMime = mimeType.trim().toLowerCase();
+    if (!ALLOWED_UPLOAD_MIMES.has(normalizedMime)) {
       throw AppError.of(
-        'MALWARE_DETECTED',
-        `File security validation failed: ${scan.detectedThreat ?? 'Unsafe content'}`,
+        'VALIDATION_ERROR',
+        'Only PDF, JPG, and PNG files are accepted for document upload.',
       );
     }
-
-    const docId = `doc_${nextUlid()}`;
-    const stored = await this.storage.save(tenantId, docId, fileBuffer, mimeType);
+    if (fileBuffer.length <= 0 || fileBuffer.length > MAX_UPLOAD_BYTES) {
+      throw AppError.of('VALIDATION_ERROR', 'File size must be between 1 byte and 15MB.');
+    }
+    const safeFilename = sanitizeUploadFilename(filename);
 
     const tenantCtx: RequestContext = {
       principal: {
@@ -735,49 +746,97 @@ export class DocumentSharingService {
       now: new Date(),
     };
 
-    return await this.deps.txRunner.withTenantTx(tenantCtx, async (tx) => {
-      // 2. Lock upload_link for concurrent usage check
+    // 1. Validate link authorization, token binding, expiry, usage limit, and checklist scope BEFORE scanning or storing bytes.
+    const rawTokenHash = this.sha256(rawToken);
+    const authorizedLink = await this.deps.txRunner.withTenantTx(tenantCtx, async (tx) => {
       const linkRes = await sql<{
         id: string;
         application_id: string;
+        token_hash: string;
         items: string[];
+        expires_at: Date;
         max_uses: number;
         uses: number;
         revoked_at: Date | null;
         locked_at: Date | null;
       }>`
-        SELECT id, application_id, items, max_uses, uses, revoked_at, locked_at
+        SELECT id, application_id, token_hash, items, expires_at, max_uses, uses, revoked_at, locked_at
         FROM app.upload_link
         WHERE tenant_id = ${tenantId} AND id = ${linkId}
-        FOR UPDATE
       `.execute(tx);
 
       const link = linkRes.rows[0];
       if (!link) throw AppError.of('NOT_FOUND', 'Upload link not found.');
-      if (link.revoked_at || link.locked_at)
+      if (SHA256_HEX.test(link.token_hash) && !sameDigest(link.token_hash, rawTokenHash)) {
+        throw AppError.of('UNAUTHENTICATED', 'Upload session does not match this upload link.');
+      }
+      if (link.revoked_at || link.locked_at || new Date(link.expires_at) < new Date()) {
         throw AppError.of('LINK_EXPIRED', 'Upload link is no longer valid.');
-      if (link.uses >= link.max_uses)
+      }
+      if (link.uses >= link.max_uses) {
         throw AppError.of('USAGE_LIMIT_EXCEEDED', 'Maximum file upload limit reached for this link.');
-
-      // 3. Verify checklist item
-      const isValidItem =
-        link.items.length === 0 ||
-        link.items.includes(checklistItemId) ||
-        [
-          'chk_pan_card',
-          'chk_bank_statement',
-          'chk_salary_slip',
-          'chk_address_proof',
-          'chk_aadhaar_card',
-          'chk_aadhaar',
-        ].includes(checklistItemId);
-
-      if (!isValidItem) {
+      }
+      if (link.items.length === 0 || !link.items.includes(checklistItemId)) {
         throw AppError.of(
           'VALIDATION_ERROR',
           'The specified checklist item was not requested for this upload link.',
         );
       }
+      return link;
+    });
+
+    // P4-07: an Aadhaar card is covered BEFORE it is stored (the same rule as every other upload path). The covered picture replaces the file
+    // from here on, so what is scanned again, saved and hashed below is the covered one.
+    if (await this.isAadhaarItem(tenantId, checklistItemId)) {
+      fileBuffer = await coverAadhaarUpload({
+        masker: this.deps.aadhaarMasker,
+        scanner: this.scanner,
+        bytes: fileBuffer,
+        mimeType: normalizedMime,
+        fileName: safeFilename,
+      });
+    }
+
+    // 2. Scan file for safety
+    const scan = await this.scanner.scan(fileBuffer, safeFilename, normalizedMime);
+    if (!scan.clean) {
+      throw AppError.of(
+        'MALWARE_DETECTED',
+        `File security validation failed: ${scan.detectedThreat ?? 'Unsafe content'}`,
+      );
+    }
+
+    const docId = `doc_${nextUlid()}`;
+    const stored = await this.storage.save(tenantId, docId, fileBuffer, normalizedMime);
+    const docsObjectKey =
+      this.deps.ids && this.deps.audit
+        ? await documentDeps(this.deps).store.put(tenantId, `${docId}-${stored.sha256Hash}`, fileBuffer)
+        : null;
+
+    return await this.deps.txRunner.withTenantTx(tenantCtx, async (tx) => {
+      // 3. Re-lock upload_link for atomic concurrent usage & validity check before recording
+      const linkRes = await sql<{
+        id: string;
+        application_id: string;
+        items: string[];
+        expires_at: Date;
+        max_uses: number;
+        uses: number;
+        revoked_at: Date | null;
+        locked_at: Date | null;
+      }>`
+        SELECT id, application_id, items, expires_at, max_uses, uses, revoked_at, locked_at
+        FROM app.upload_link
+        WHERE tenant_id = ${tenantId} AND id = ${authorizedLink.id}
+        FOR UPDATE
+      `.execute(tx);
+
+      const link = linkRes.rows[0];
+      if (!link) throw AppError.of('NOT_FOUND', 'Upload link not found.');
+      if (link.revoked_at || link.locked_at || new Date(link.expires_at) < new Date())
+        throw AppError.of('LINK_EXPIRED', 'Upload link is no longer valid.');
+      if (link.uses >= link.max_uses)
+        throw AppError.of('USAGE_LIMIT_EXCEEDED', 'Maximum file upload limit reached for this link.');
 
       const now = new Date();
 
@@ -789,20 +848,52 @@ export class DocumentSharingService {
           scan_status, lock_version, created_at, created_by, updated_at, updated_by
         ) VALUES (
           ${docId}, ${tenantId}, ${link.application_id}, ${checklistItemId}, ${link.id},
-          ${filename}, ${stored.fileSizeBytes}, ${mimeType}, ${stored.storagePath}, ${stored.sha256Hash},
+          ${safeFilename}, ${stored.fileSizeBytes}, ${normalizedMime}, ${stored.storagePath}, ${stored.sha256Hash},
           ${scan.scanStatus}, 0, ${now}, 'PUBLIC_CUSTOMER', ${now}, 'PUBLIC_CUSTOMER'
         )
       `.execute(tx);
 
-      // 5. Update checklist_item
-      await sql`
-        UPDATE app.checklist_item
-        SET status = 'SUBMITTED',
-            document_id = ${docId},
-            updated_at = ${now},
-            updated_by = 'PUBLIC_CUSTOMER'
-        WHERE tenant_id = ${tenantId} AND id = ${checklistItemId}
-      `.execute(tx);
+      // 5. Register in MOD-DOC (document + document_version) so Review/View/Download work, or fall back to updating checklist_item directly in minimal stubs
+      let registeredInModDoc = false;
+      if (docsObjectKey && this.deps.ids && this.deps.audit) {
+        const itemRes = await sql<{ document_type_code: string }>`
+          SELECT document_type_code
+          FROM app.checklist_item
+          WHERE tenant_id = ${tenantId}
+            AND application_id = ${link.application_id}
+            AND id = ${checklistItemId}
+        `.execute(tx);
+        const docTypeCode = itemRes.rows[0]?.document_type_code;
+        if (docTypeCode) {
+          await registerVersion(this.deps, tx, tenantCtx, {
+            checklistItemId,
+            applicationId: link.application_id,
+            documentTypeCode: docTypeCode,
+            fileName: safeFilename,
+            sha256: stored.sha256Hash,
+            sizeBytes: stored.fileSizeBytes,
+            mimeType: normalizedMime,
+            scanStatus: 'CLEAN',
+            objectKey: docsObjectKey,
+            via: 'CUSTOMER_LINK',
+            origin: 'CUSTOMER_LINK',
+            documentIdIfNew: docId,
+          });
+          registeredInModDoc = true;
+        }
+      }
+      if (!registeredInModDoc) {
+        await sql`
+          UPDATE app.checklist_item
+          SET status = 'SUBMITTED',
+              document_id = ${docId},
+              updated_at = ${now},
+              updated_by = 'PUBLIC_CUSTOMER'
+          WHERE tenant_id = ${tenantId}
+            AND application_id = ${link.application_id}
+            AND id = ${checklistItemId}
+        `.execute(tx);
+      }
 
       // 6. Increment uses
       await sql`
@@ -814,8 +905,8 @@ export class DocumentSharingService {
       return {
         documentId: docId as any,
         checklistItemId,
-        filename,
-        mimeType,
+        filename: safeFilename,
+        mimeType: normalizedMime,
         fileSizeBytes: stored.fileSizeBytes,
         status: 'SUBMITTED',
         uploadedAt: now.toISOString(),
@@ -894,7 +985,7 @@ export class DocumentSharingService {
             throw AppError.of('CONSENT_REQUIRED', 'Customer consent has expired.');
           }
 
-          // 4. Assemble immutable manifest from checklist items & uploaded documents
+          // 4. Assemble immutable manifest from uploaded checklist items
           const chkRes = await sql<{
             id: string;
             document_type_code: string;
@@ -906,12 +997,21 @@ export class DocumentSharingService {
             WHERE tenant_id = ${ctx.principal.tenantId} AND application_id = ${app.id}
           `.execute(tx);
 
+          const uploadedDocs = chkRes.rows.filter((c) => Boolean(c.document_id));
+          if (uploadedDocs.length === 0) {
+            throw AppError.of(
+              'COMPLETENESS_FAILED',
+              'Upload at least one document on the application before creating a share package.',
+              [{ field: 'documents', issue: 'NO_DOCUMENTS_UPLOADED' }],
+            );
+          }
+
           const manifest = {
             applicationId: app.id,
             productCategory: app.product_category,
             requestedAmount: app.requested_amount,
             generatedAt: ctx.now.toISOString(),
-            documents: chkRes.rows.map((c) => ({
+            documents: uploadedDocs.map((c) => ({
               checklistItemId: c.id,
               documentType: c.document_type_code,
               status: c.status,

@@ -18,6 +18,7 @@ import { registerLenderMatchRoutes } from './lender-matches';
 import { registerFormIdentityRoutes } from './form-identity';
 import { registerLenderPackRoutes } from './lender-pack';
 import { registerPartyRoutes } from './parties';
+import { registerReadinessRoutes } from './readiness';
 import { registerStatusLinkRoutes } from './status-link';
 import { registerTransitionRoutes } from './transitions';
 import { registerVariantRoutes } from './variants';
@@ -29,6 +30,7 @@ export function createRouter(deps: ApiDeps): Router {
   registerHistoryRoutes(router, deps);
   registerAutoReviewRoutes(router, deps);
   registerApplicationRoutes(router, deps);
+  registerReadinessRoutes(router, deps);
   registerTransitionRoutes(router, deps);
   registerEligibilityRoutes(router, deps);
   registerLenderMatchRoutes(router, deps); // P1-04 (Dipanshu)

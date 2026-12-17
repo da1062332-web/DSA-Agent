@@ -23,7 +23,7 @@ export const CreateUploadLinkSchema = z.object({
   recipientContactId: z.string().optional(),
   expiresInHours: z.number().int().min(1).max(168).default(48), // Default 48h, max 7 days
   maxUses: z.number().int().min(1).max(50).default(5),
-  otpRequired: z.boolean().default(true),
+  otpRequired: z.boolean().default(false),
 });
 export type CreateUploadLinkInput = z.infer<typeof CreateUploadLinkSchema>;
 
@@ -72,12 +72,15 @@ export const PublicUploadLinkStatusSchema = z.object({
   maskedContact: z.string(),
   /** The DSA's business name, so the customer knows who asked for the documents (RBI 101O). Added 2026-12-08 (additive, Contracts §15). */
   businessName: z.string().nullable().optional(),
+  /** Signed upload session token issued directly when otpRequired is false. */
+  uploadSessionToken: z.string().optional(),
   requestedItems: z.array(
     z.object({
       checklistItemId: z.string(),
       documentTypeCode: z.string(),
       ordinal: z.number().int(),
       mandatory: z.boolean(),
+      alreadyUploaded: z.boolean().optional(),
     }),
   ),
 });

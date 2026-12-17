@@ -26,6 +26,7 @@ import {
   JOURNEY,
 } from '../loan-file';
 import { AppButton } from '../../../ui';
+import { useApplicationReadiness } from '../readiness';
 import { stageChecks, openChecks } from '../stage-checks';
 import { Row, Section, Tile } from './parts';
 import { useFileFacts } from './StagePanel';
@@ -140,8 +141,10 @@ export function OverviewPanel({
   onContinue: () => void;
 }) {
   const facts = useFileFacts(app);
+  const readiness = useApplicationReadiness(app.id);
   const current = JOURNEY[journey.activeIndex]!;
-  const toDo = openChecks(stageChecks(current.key, facts));
+  const backendStage = readiness.data?.stages.find((s) => s.key === current.key);
+  const toDo = backendStage ? backendStage.openCount : openChecks(stageChecks(current.key, facts));
   const finished = journey.activeDone || journey.outcome !== null;
   const parties = useLookup<Party>(`/v1/applications/${app.id}/parties`);
   const collateral = useLookup<CollateralView>(`/v1/applications/${app.id}/collateral`);

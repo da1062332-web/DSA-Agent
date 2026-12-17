@@ -46,19 +46,42 @@ export async function fetchProductVersions(productId: string): Promise<{ data: P
  * time as an ISO date-time. Manual test report 2026-12-02, LND-04 / DEF-10: the screens sent numbers, tenureMin/tenureMax and a geoRules
  * object, so every request was refused with UNRECOGNIZED_KEYS.
  */
+const PLAIN_NUMBER = /^\d+(?:\.\d+)?$/;
+const PLAIN_RANGE = /^(\d+(?:\.\d+)?)\s*(?:-|–|to)\s*(\d+(?:\.\d+)?)$/i;
+
+/** Formats bare numeric interest rates (e.g. "20" -> "20% p.a.", "8.5 - 11" -> "8.5% - 11% p.a."); leaves custom text unchanged. */
+export function formatRateText(raw?: string): string | undefined {
+  const t = raw?.trim();
+  if (!t) return undefined;
+  if (PLAIN_NUMBER.test(t)) return `${t}% p.a.`;
+  const range = PLAIN_RANGE.exec(t);
+  if (range) return `${range[1]}% - ${range[2]}% p.a.`;
+  return t;
+}
+
+/** Formats bare numeric processing fees (e.g. "2" -> "2%", "1500" -> "₹1500"); leaves custom text unchanged. */
+export function formatFeeText(raw?: string): string | undefined {
+  const t = raw?.trim();
+  if (!t) return undefined;
+  if (PLAIN_NUMBER.test(t)) return Number(t) <= 100 ? `${t}%` : `₹${t}`;
+  return t;
+}
+
 export function toVersionBody(
   input: CreateProductVersionInput | CreateProductInput,
 ): Record<string, unknown> {
   const effectiveFrom = 'effectiveFrom' in input ? input.effectiveFrom : undefined;
   const documentProfileId = 'documentProfileId' in input ? input.documentProfileId : undefined;
+  const illustrativeRateText = formatRateText(input.illustrativeRateText);
+  const feeText = formatFeeText(input.feeText);
   return {
     amountMin: Number(input.amountMin).toFixed(2),
     amountMax: Number(input.amountMax).toFixed(2),
     currency: 'INR',
     tenureMinMonths: Number(input.tenureMin),
     tenureMaxMonths: Number(input.tenureMax),
-    ...(input.illustrativeRateText ? { illustrativeRateText: input.illustrativeRateText } : {}),
-    ...(input.feeText ? { feeText: input.feeText } : {}),
+    ...(illustrativeRateText ? { illustrativeRateText } : {}),
+    ...(feeText ? { feeText } : {}),
     ...(documentProfileId ? { documentProfileId } : {}),
     ...(effectiveFrom ? { effectiveFrom: toIsoDateTime(effectiveFrom) } : {}),
   };
@@ -67,6 +90,15 @@ export function toVersionBody(
 /** A date (YYYY-MM-DD, taken as the start of that day in UTC) or a date-time, as an ISO 8601 UTC date-time. */
 export function toIsoDateTime(value: string): string {
   return /^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T00:00:00.000Z` : new Date(value).toISOString();
+}
+
+/** Extracts field-level details from ApiError without requiring callers/mocks to expose errorText. */
+function describeVersionError(err: unknown): string {
+  if (!(err instanceof Error)) return String(err);
+  const details = (err as { details?: Array<{ field?: string; issue?: string }> }).details;
+  if (!Array.isArray(details) || details.length === 0) return err.message;
+  const fields = details.filter((d) => d.field && d.issue).map((d) => `${d.field}: ${d.issue}`);
+  return fields.length ? `${err.message} (${fields.join(', ')})` : err.message;
 }
 
 /**
@@ -91,7 +123,7 @@ export async function createProduct(input: CreateProductInput): Promise<LoanProd
       body: toVersionBody(input),
     });
   } catch (err) {
-    const why = err instanceof Error ? err.message : String(err);
+    const why = describeVersionError(err);
     throw new Error(
       `The product was created, but its terms were refused: ${why} Open the product and add a version.`,
     );

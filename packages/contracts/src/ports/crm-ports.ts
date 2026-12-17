@@ -101,6 +101,8 @@ export interface BorrowerFinancials {
   pincode: string | null;
   /** True when the customer has a saved bank account record. */
   hasBankAccount?: boolean;
+  /** True when employer_name or business_name is populated on the profile. */
+  hasWorkplaceName?: boolean;
 }
 
 export interface BorrowerFinancialsPort {
