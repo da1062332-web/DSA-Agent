@@ -22,22 +22,28 @@ test.describe('Documents menu item with tabs', () => {
       'true',
     );
     await expect(page.getByTestId('documents.section-tab.verification')).toBeVisible();
-    await expect(page.getByTestId('documents.section-tab.verification-workbench')).toBeVisible();
+    // The check workbench is not a tab: it opens from the verification list and the verifier's dashboard.
+    await expect(page.getByTestId('documents.section-tab.verification-workbench')).toHaveCount(0);
     // The verifier may not make customer upload links.
     await expect(page.getByTestId('documents.section-tab.document-sharing')).toHaveCount(0);
     await page.screenshot({ path: 'test-results/documents-tabs.png' });
 
     // A tab opens its own page; the Documents menu item stays current and the tab is selected.
-    await page.getByTestId('documents.section-tab.verification-workbench').click();
-    await expect(page).toHaveURL(/\/verifications\/workbench$/);
-    await expect(page.getByTestId('documents.section-tab.verification-workbench')).toHaveAttribute(
+    await page.getByTestId('documents.section-tab.verification').click();
+    await expect(page).toHaveURL(/\/verifications$/);
+    await expect(page.getByTestId('documents.section-tab.verification')).toHaveAttribute(
       'aria-selected',
       'true',
     );
     await expect(page.getByTestId('shell.nav.documents')).toHaveClass(/active/);
 
-    await page.getByTestId('documents.section-tab.verification').click();
-    await expect(page).toHaveURL(/\/verifications$/);
+    // The workbench page still opens from the list, and stays under the Verification tab.
+    await page.getByTestId('verification.open-workbench').click();
+    await expect(page).toHaveURL(/\/verifications\/workbench$/);
+    await expect(page.getByTestId('documents.section-tab.verification')).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
     await expect(page.getByTestId('shell.nav.documents')).toHaveClass(/active/);
 
     await page.getByTestId('documents.section-tab.documents').click();
