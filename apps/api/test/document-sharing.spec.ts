@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import request from 'supertest';
 import { createTestApp, fakeAuth, testPrincipal } from './support/fake-auth';
-import type { DocumentSharingService } from '../src/modules/origination/document-sharing/document-sharing-service';
+import { DocumentSharingService } from '../src/modules/origination/document-sharing/document-sharing-service';
 import { staffOtpDisplay } from '../src/modules/origination/document-sharing/document-sharing-service';
 import { PUBLIC_UPLOAD_OPEN } from '../src/modules/origination/document-sharing/router';
 
@@ -254,6 +254,60 @@ describe('Module 25: Document Sharing (MOD-DSH) Route Tests', () => {
 
       const res = await request(app).get('/v1/shares');
       expect(res.status).toBe(403);
+    });
+
+    it('createShare refuses with COMPLETENESS_FAILED when no documents are uploaded yet', async () => {
+      const tx = {
+        getExecutor: () => ({
+          transformQuery: (node: unknown) => node,
+          compileQuery: (node: { sql?: string }) => ({ sql: node.sql ?? '', parameters: [], query: node }),
+          executeQuery: async (compiled: { sql?: string; query?: unknown }) => {
+            const text = JSON.stringify(compiled.query ?? compiled.sql ?? '');
+            if (text.includes('idempotency_key')) return { rows: [{ key: 'idem_1' }] };
+            if (text.includes('loan_application'))
+              return {
+                rows: [
+                  {
+                    id: 'app_01ARZ3NDEKTSV4RRFFQ69G5FAV',
+                    branch_id: 'br_1',
+                    customer_id: 'cus_1',
+                    product_category: 'PL',
+                    requested_amount: '500000.00',
+                  },
+                ],
+              };
+            if (text.includes('consent_record'))
+              return { rows: [{ id: 'cns_1', status: 'ACTIVE', expires_at: null }] };
+            if (text.includes('checklist_item'))
+              return {
+                rows: [{ id: 'chk_1', document_type_code: 'PAN', status: 'PENDING', document_id: null }],
+              };
+            return { rows: [] };
+          },
+        }),
+      };
+      const service = new DocumentSharingService({
+        authz: { requirePermission: () => {} },
+        txRunner: { withTenantTx: async (_ctx: unknown, fn: (t: unknown) => Promise<unknown>) => fn(tx) },
+      } as any);
+
+      await expect(
+        service.createShare(
+          { principal: principalWithUpload, now: new Date('2026-12-16T10:00:00Z') } as any,
+          {
+            applicationId: 'app_01ARZ3NDEKTSV4RRFFQ69G5FAV',
+            recipientType: 'LENDER',
+            recipientId: 'lnd_1',
+            recipientContact: { name: 'Officer', email: 'officer@bank.com' },
+            purpose: 'LENDER_SUBMISSION',
+            expiresInDays: 7,
+          },
+          'idem_key_no_docs_1',
+        ),
+      ).rejects.toMatchObject({
+        code: 'COMPLETENESS_FAILED',
+        details: [{ field: 'documents', issue: 'NO_DOCUMENTS_UPLOADED' }],
+      });
     });
   });
 });

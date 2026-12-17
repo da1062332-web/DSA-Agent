@@ -8,6 +8,7 @@ import {
   CreateShareSchema,
   UploadFileResponseSchema,
 } from '@dsa/contracts';
+import { countUploadedDocuments, defaultSharePurpose, pickPrimaryContact } from './share-contact';
 
 describe('Frontend Document Sharing Flow Tests (MOD-DSH)', () => {
   it('FE-DSH-001: validates CreateUploadLink form values', () => {
@@ -97,5 +98,31 @@ describe('Frontend Document Sharing Flow Tests (MOD-DSH)', () => {
     const parsed = UploadFileResponseSchema.parse(responsePayload);
     expect(parsed.status).toBe('SUBMITTED');
     expect(parsed.fileSizeBytes).toBe(245010);
+  });
+
+  it('FE-DSH-007: picks primary banking partner contact by escalation level and defaults purpose', () => {
+    expect(pickPrimaryContact([])).toBeNull();
+    expect(
+      pickPrimaryContact([
+        { id: 'c2', name: 'Regional Head', email: 'head@bank.com', escalationLevel: 2 },
+        { id: 'c1', name: 'Credit Ops', email: 'ops@bank.com', escalationLevel: 1 },
+      ])?.id,
+    ).toBe('c1');
+    expect(
+      pickPrimaryContact([
+        { id: 'c1', name: 'No Email', email: '   ', escalationLevel: 1 },
+        { id: 'c2', name: 'Ops', email: 'ops@bank.com', escalationLevel: 2 },
+      ])?.id,
+    ).toBe('c2');
+    expect(defaultSharePurpose('AUDITOR')).toBe('AUDIT_INSPECTION');
+    expect(defaultSharePurpose('LENDER')).toBe('LENDER_SUBMISSION');
+    expect(
+      countUploadedDocuments([
+        { documentId: null },
+        { documentId: 'doc_01ARZ3NDEKTSV4RRFFQ69G5FAV' },
+        { documentId: undefined },
+      ]),
+    ).toBe(1);
+    expect(countUploadedDocuments([{ documentId: null }])).toBe(0);
   });
 });

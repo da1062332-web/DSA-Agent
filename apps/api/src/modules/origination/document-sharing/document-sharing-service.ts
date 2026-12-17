@@ -894,7 +894,7 @@ export class DocumentSharingService {
             throw AppError.of('CONSENT_REQUIRED', 'Customer consent has expired.');
           }
 
-          // 4. Assemble immutable manifest from checklist items & uploaded documents
+          // 4. Assemble immutable manifest from uploaded checklist items
           const chkRes = await sql<{
             id: string;
             document_type_code: string;
@@ -906,12 +906,21 @@ export class DocumentSharingService {
             WHERE tenant_id = ${ctx.principal.tenantId} AND application_id = ${app.id}
           `.execute(tx);
 
+          const uploadedDocs = chkRes.rows.filter((c) => Boolean(c.document_id));
+          if (uploadedDocs.length === 0) {
+            throw AppError.of(
+              'COMPLETENESS_FAILED',
+              'Upload at least one document on the application before creating a share package.',
+              [{ field: 'documents', issue: 'NO_DOCUMENTS_UPLOADED' }],
+            );
+          }
+
           const manifest = {
             applicationId: app.id,
             productCategory: app.product_category,
             requestedAmount: app.requested_amount,
             generatedAt: ctx.now.toISOString(),
-            documents: chkRes.rows.map((c) => ({
+            documents: uploadedDocs.map((c) => ({
               checklistItemId: c.id,
               documentType: c.document_type_code,
               status: c.status,

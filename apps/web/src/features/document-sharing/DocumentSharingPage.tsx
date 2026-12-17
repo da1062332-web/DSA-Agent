@@ -51,6 +51,12 @@ import { useChecklist } from '../documents/api';
 import { readable } from '../documents/model';
 import { RowAction } from '../../shell/RowAction';
 import { CUSTOMER_UPLOAD_LINKS_OPEN, UPLOAD_LINKS_OFF_TEXT } from './upload-links-state';
+import {
+  countUploadedDocuments,
+  defaultSharePurpose,
+  pickPrimaryContact,
+  type ShareLenderContact,
+} from './share-contact';
 
 /** Checklist items a customer can still send: nothing accepted, waived or not applicable. */
 const OPEN_FOR_UPLOAD = ['PENDING', 'REJECTED', 'EXPIRED', 'SUBMITTED'];
@@ -126,14 +132,41 @@ export function DocumentSharingPage() {
   const [shareAppId, setShareAppId] = useState(fromUrl);
   const [shareRecipientType, setShareRecipientType] = useState('LENDER');
   const [shareRecipientId, setShareRecipientId] = useState('');
+  const [selectedContactId, setSelectedContactId] = useState('');
   const [shareRecipientName, setShareRecipientName] = useState('');
   const [shareRecipientEmail, setShareRecipientEmail] = useState('');
+  const [showShareOptions, setShowShareOptions] = useState(false);
+  const [shareError, setShareError] = useState<string | null>(null);
+  const isBankRecipient = shareRecipientType === 'LENDER' || shareRecipientType === 'CO_LENDER';
+  const shareChecklist = useChecklist(isShareModalOpen && shareAppId ? shareAppId : null);
+  const shareUploadedCount = countUploadedDocuments(shareChecklist.data?.data ?? []);
+  const hasNoUploadedDocs = Boolean(
+    shareAppId && shareChecklist.isFetched && !shareChecklist.isError && shareUploadedCount === 0,
+  );
   const lenders = useLookup<{ id: string; name: string; status?: string }>(
     '/v1/lenders',
     {},
     isShareModalOpen,
   );
+  const lenderContacts = useQuery({
+    queryKey: ['lenders', shareRecipientId, 'contacts'],
+    queryFn: () =>
+      apiFetch<{ data: ShareLenderContact[] }>(`/v1/lenders/${shareRecipientId}/contacts`).then(
+        (r) => r.data ?? [],
+      ),
+    enabled: isShareModalOpen && isBankRecipient && Boolean(shareRecipientId),
+  });
   const [shareKey, setShareKey] = useState(newIdempotencyKey);
+
+  useEffect(() => {
+    if (!isShareModalOpen || !isBankRecipient || !shareRecipientId) return;
+    const primary = pickPrimaryContact(lenderContacts.data ?? []);
+    if (primary) {
+      setSelectedContactId(primary.id);
+      setShareRecipientName(primary.name);
+      setShareRecipientEmail(primary.email ?? '');
+    }
+  }, [isShareModalOpen, isBankRecipient, shareRecipientId, lenderContacts.data]);
 
   // A link from a customer or application page opens the upload-link form for that application.
   useEffect(() => {
@@ -216,14 +249,15 @@ export function DocumentSharingPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['shares'] });
       setShareKey(newIdempotencyKey());
+      setShareError(null);
       setIsShareModalOpen(false);
       setFeedback({
-        message: 'Case share package created and logged in ENT-100 inventory.',
+        message: 'Case share package created.',
         severity: 'success',
       });
     },
     onError: (err: any) => {
-      setFeedback({ message: errorText(err), severity: 'error' });
+      setShareError(errorText(err));
     },
   });
 
@@ -265,9 +299,11 @@ export function DocumentSharingPage() {
       !shareRecipientName.trim() ||
       !shareRecipientEmail.trim()
     ) {
-      setFeedback({ message: 'Fill in the application, recipient and contact.', severity: 'error' });
+      setShareError('Fill in the application, recipient, contact name and email.');
       return;
     }
+    setShareError(null);
+    const expiresInDays = Math.min(30, Math.max(1, Math.round(shareDays) || 7));
     createShareMutation.mutate({
       applicationId: shareAppId,
       recipientType: shareRecipientType,
@@ -277,7 +313,7 @@ export function DocumentSharingPage() {
         email: shareRecipientEmail.trim(),
       },
       purpose: sharePurpose,
-      expiresInDays: shareDays,
+      expiresInDays,
     });
   };
 
@@ -294,24 +330,30 @@ export function DocumentSharingPage() {
         actions={
           <Stack direction="row" spacing={1.5}>
             <Can action="share.create">
-              <Button variant="outlined" onClick={() => setIsShareModalOpen(true)}>
+              <Button
+                variant="outlined"
+                onClick={() => {
+                  setShareError(null);
+                  setIsShareModalOpen(true);
+                }}
+              >
                 + Create Share Package
               </Button>
             </Can>
-            <Can action="document.upload">
-              <Button
-                variant="contained"
-                onClick={() => {
-                  setCreatedLinkResult(null);
-                  setIsLinkModalOpen(true);
-                }}
-                disabled={!CUSTOMER_UPLOAD_LINKS_OPEN}
-                title={CUSTOMER_UPLOAD_LINKS_OPEN ? undefined : UPLOAD_LINKS_OFF_TEXT}
-                data-testid="sharing.link.open"
-              >
-                + Generate Upload Link
-              </Button>
-            </Can>
+            {CUSTOMER_UPLOAD_LINKS_OPEN && (
+              <Can action="document.upload">
+                <Button
+                  variant="contained"
+                  onClick={() => {
+                    setCreatedLinkResult(null);
+                    setIsLinkModalOpen(true);
+                  }}
+                  data-testid="sharing.link.open"
+                >
+                  + Generate Upload Link
+                </Button>
+              </Can>
+            )}
           </Stack>
         }
       />
@@ -764,16 +806,37 @@ export function DocumentSharingPage() {
           <Box component="form" onSubmit={handleCreateShare}>
             <Stack spacing={2.5}>
               <Alert severity="info">
-                Case sharing enforces verified active customer consent. An ENT-100 data sharing inventory
-                record will be created atomically.
+                Requires active customer consent to share documents with this recipient.
               </Alert>
+
+              {shareError && (
+                <Alert severity="error" onClose={() => setShareError(null)}>
+                  {shareError}
+                </Alert>
+              )}
 
               <ApplicationSelect
                 required
                 value={shareAppId}
-                onChange={setShareAppId}
+                onChange={(id) => {
+                  setShareAppId(id);
+                  setShareError(null);
+                }}
                 testId="sharing.share.application"
               />
+
+              {hasNoUploadedDocs && (
+                <Alert severity="warning">
+                  No documents have been uploaded on this application yet. Upload at least one document on the
+                  application checklist before creating a share package.
+                </Alert>
+              )}
+
+              {shareAppId && shareUploadedCount > 0 && (
+                <Typography variant="caption" color="text.secondary">
+                  {shareUploadedCount} uploaded document{shareUploadedCount === 1 ? '' : 's'} ready to share.
+                </Typography>
+              )}
 
               <Stack direction="row" spacing={2}>
                 <FormControl fullWidth>
@@ -783,8 +846,14 @@ export function DocumentSharingPage() {
                     value={shareRecipientType}
                     label="Recipient Type"
                     onChange={(e) => {
-                      setShareRecipientType(e.target.value);
+                      const next = e.target.value;
+                      setShareRecipientType(next);
                       setShareRecipientId('');
+                      setSelectedContactId('');
+                      setShareRecipientName('');
+                      setShareRecipientEmail('');
+                      setSharePurpose(defaultSharePurpose(next));
+                      setShareError(null);
                     }}
                   >
                     <MenuItem value="LENDER">Banking partner</MenuItem>
@@ -794,14 +863,20 @@ export function DocumentSharingPage() {
                   </Select>
                 </FormControl>
 
-                {shareRecipientType === 'LENDER' || shareRecipientType === 'CO_LENDER' ? (
+                {isBankRecipient ? (
                   <TextField
                     select
                     label="Banking partner"
                     fullWidth
                     required
                     value={shareRecipientId}
-                    onChange={(e) => setShareRecipientId(e.target.value)}
+                    onChange={(e) => {
+                      setShareRecipientId(e.target.value);
+                      setSelectedContactId('');
+                      setShareRecipientName('');
+                      setShareRecipientEmail('');
+                      setShareError(null);
+                    }}
                     disabled={lenders.isPending}
                     helperText={lenders.isError ? errorText(lenders.error) : undefined}
                   >
@@ -830,13 +905,62 @@ export function DocumentSharingPage() {
                 )}
               </Stack>
 
+              {isBankRecipient && shareRecipientId && (lenderContacts.data?.length ?? 0) > 1 && (
+                <TextField
+                  select
+                  label="Saved Contact"
+                  fullWidth
+                  value={selectedContactId || '__custom'}
+                  onChange={(e) => {
+                    const id = e.target.value;
+                    if (id === '__custom') {
+                      setSelectedContactId('');
+                      setShareRecipientName('');
+                      setShareRecipientEmail('');
+                      return;
+                    }
+                    const chosen = (lenderContacts.data ?? []).find((c) => c.id === id);
+                    setSelectedContactId(id);
+                    if (chosen) {
+                      setShareRecipientName(chosen.name);
+                      setShareRecipientEmail(chosen.email ?? '');
+                    }
+                  }}
+                >
+                  {(lenderContacts.data ?? []).map((c) => (
+                    <MenuItem key={c.id} value={c.id}>
+                      {c.name}
+                      {c.role ? ` (${c.role})` : ''} — {c.email}
+                    </MenuItem>
+                  ))}
+                  <MenuItem value="__custom">Other / enter manually</MenuItem>
+                </TextField>
+              )}
+
+              {isBankRecipient && shareRecipientId && lenderContacts.isError && (
+                <Alert severity="warning">
+                  Could not load saved contacts for this banking partner ({errorText(lenderContacts.error)}). Enter
+                  contact details below.
+                </Alert>
+              )}
+
+              {isBankRecipient && shareRecipientId && lenderContacts.isFetched && !lenderContacts.isError && (lenderContacts.data?.length ?? 0) === 0 && (
+                <Typography variant="caption" color="text.secondary">
+                  No contacts saved on this banking partner yet — enter contact details below.
+                </Typography>
+              )}
+
               <Stack direction="row" spacing={2}>
                 <TextField
                   label="Contact Name"
                   fullWidth
                   required
                   value={shareRecipientName}
-                  onChange={(e) => setShareRecipientName(e.target.value)}
+                  disabled={isBankRecipient && lenderContacts.isPending}
+                  onChange={(e) => {
+                    setSelectedContactId('');
+                    setShareRecipientName(e.target.value);
+                  }}
                 />
                 <TextField
                   label="Contact Email"
@@ -845,39 +969,63 @@ export function DocumentSharingPage() {
                   required
                   placeholder="name@example.com"
                   value={shareRecipientEmail}
-                  onChange={(e) => setShareRecipientEmail(e.target.value)}
+                  disabled={isBankRecipient && lenderContacts.isPending}
+                  onChange={(e) => {
+                    setSelectedContactId('');
+                    setShareRecipientEmail(e.target.value);
+                  }}
                 />
               </Stack>
 
-              <Stack direction="row" spacing={2}>
-                <FormControl fullWidth>
-                  <InputLabel id="document-sharing-purpose">Purpose</InputLabel>
-                  <Select
-                    labelId="document-sharing-purpose"
-                    value={sharePurpose}
-                    label="Purpose"
-                    onChange={(e) => setSharePurpose(e.target.value)}
-                  >
-                    <MenuItem value="LENDER_SUBMISSION">Banking Partner Submission</MenuItem>
-                    <MenuItem value="PORTFOLIO_REVIEW">Portfolio Review</MenuItem>
-                    <MenuItem value="AUDIT_INSPECTION">Audit Inspection</MenuItem>
-                  </Select>
-                </FormControl>
+              <Box>
+                <Button
+                  size="small"
+                  variant="text"
+                  onClick={() => setShowShareOptions((prev) => !prev)}
+                  sx={{ px: 0, textTransform: 'none' }}
+                >
+                  {showShareOptions
+                    ? 'Hide optional settings'
+                    : `Optional settings (Purpose & Validity: ${shareDays} days)`}
+                </Button>
+              </Box>
 
-                <TextField
-                  label="Validity (Days)"
-                  type="number"
-                  fullWidth
-                  value={shareDays}
-                  onChange={(e) => setShareDays(Number(e.target.value))}
-                />
-              </Stack>
+              {showShareOptions && (
+                <Stack direction="row" spacing={2}>
+                  <FormControl fullWidth>
+                    <InputLabel id="document-sharing-purpose">Purpose</InputLabel>
+                    <Select
+                      labelId="document-sharing-purpose"
+                      value={sharePurpose}
+                      label="Purpose"
+                      onChange={(e) => setSharePurpose(e.target.value)}
+                    >
+                      <MenuItem value="LENDER_SUBMISSION">Banking Partner Submission</MenuItem>
+                      <MenuItem value="PORTFOLIO_REVIEW">Portfolio Review</MenuItem>
+                      <MenuItem value="AUDIT_INSPECTION">Audit Inspection</MenuItem>
+                    </Select>
+                  </FormControl>
+
+                  <TextField
+                    label="Validity (Days)"
+                    type="number"
+                    fullWidth
+                    inputProps={{ min: 1, max: 30 }}
+                    value={shareDays}
+                    onChange={(e) => setShareDays(Number(e.target.value))}
+                  />
+                </Stack>
+              )}
             </Stack>
           </Box>
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setIsShareModalOpen(false)}>Cancel</Button>
-          <Button variant="contained" onClick={handleCreateShare} disabled={createShareMutation.isPending}>
+          <Button
+            variant="contained"
+            onClick={handleCreateShare}
+            disabled={createShareMutation.isPending || hasNoUploadedDocs}
+          >
             {createShareMutation.isPending ? 'Verifying Consent & Creating...' : 'Create Share Package'}
           </Button>
         </DialogActions>
