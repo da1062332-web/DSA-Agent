@@ -127,3 +127,97 @@ test.describe('Sidebar notification dots (CMP-NTF.01.1)', () => {
     await expect(page.locator('[data-testid^="shell.nav-dot."]')).toHaveCount(0);
   });
 });
+
+// Which lead the dot is about: the lead is marked "New" in the list, and a strip on top names it.
+test.describe('Which record the sidebar dot is about (CMP-NTF.01.1)', () => {
+  const lead = (id: string, fullName: string) => ({
+    id,
+    fullName,
+    mobileMasked: '+91 ••••• ••101',
+    emailMasked: 'a***@example.com',
+    productCategory: 'PERSONAL_LOAN',
+    state: 'NEW',
+    priority: 'MEDIUM',
+    branchId: 'MUM01',
+    ownerUserId: 'usr_rm',
+    duplicateFlag: 'NONE',
+    lockVersion: 1,
+    createdAt: '2026-12-17T06:00:00.000Z',
+  });
+
+  test('TC-NTF-DOT-05: the lead behind the dot is marked "New for you" in the list and named in the strip, and opening it clears both', async ({
+    page,
+  }) => {
+    const authPage = new AuthPage(page);
+    await authPage.loginAs(PERSONAS.rm, '/tasks');
+    const unread = [
+      {
+        id: 'ntf_01JDOT0000000000000000005',
+        tenantId: 'ten_01JTESTTENANT00000000000000',
+        userId: 'usr_rm',
+        category: 'LEAD',
+        title: 'A lead has been assigned to you',
+        deepLink: '/leads/led_new_for_you',
+        readAt: null,
+        lockVersion: 0,
+        createdAt: '2026-12-17T06:00:00.000Z',
+      },
+    ];
+    await page.route('**/v1/notifications**', async (route) => {
+      const request = route.request();
+      if (request.method() === 'POST') {
+        unread.splice(0, unread.length);
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ newlyMarkedRead: 1, readAt: new Date().toISOString() }),
+        });
+        return;
+      }
+      if (new URL(request.url()).pathname.endsWith('/stream')) {
+        await route.fulfill({ status: 200, contentType: 'text/event-stream', body: ': connected\n\n' });
+        return;
+      }
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ data: unread, meta: { unreadCount: unread.length } }),
+      });
+    });
+    const mine = lead('led_new_for_you', 'Rahul Mishra');
+    const other = lead('led_seen_before', 'Sunita Rao');
+    await page.route('**/v1/leads?**', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ data: [other, mine], meta: { nextCursor: null, limit: 15 } }),
+      }),
+    );
+    await page.route('**/v1/leads/led_new_for_you', (route) =>
+      route.fulfill({
+        status: 200,
+        headers: { ETag: '"1"' },
+        contentType: 'application/json',
+        body: JSON.stringify(mine),
+      }),
+    );
+    await page.goto('/leads');
+
+    // The sidebar dot, the strip with the lead's name, and the "New" mark on that lead's row only.
+    await expect(page.getByTestId('shell.nav-dot.leads')).toBeVisible();
+    const strip = page.getByTestId('leads.new-for-you');
+    await expect(strip).toContainText('A lead was assigned to you:');
+    await expect(page.getByTestId('leads.new-for-you.led_new_for_you')).toHaveText('Rahul Mishra');
+    await expect(page.getByTestId('leads.new.led_new_for_you')).toBeVisible();
+    await expect(page.getByTestId('leads.new.led_seen_before')).toHaveCount(0);
+    await page.screenshot({ path: 'test-results/leads-new-for-you.png' });
+
+    // Opening the lead from the strip reads the notification: the strip, the mark and the dot are gone.
+    await page.getByTestId('leads.new-for-you.led_new_for_you').click();
+    await expect(page).toHaveURL(/\/leads\/led_new_for_you$/);
+    await expect(page.getByTestId('shell.nav-dot.leads')).toHaveCount(0);
+    await page.goBack();
+    await expect(page.getByTestId('leads.new-for-you')).toHaveCount(0);
+    await expect(page.getByTestId('leads.new.led_new_for_you')).toHaveCount(0);
+  });
+});

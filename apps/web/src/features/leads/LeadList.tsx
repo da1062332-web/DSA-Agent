@@ -11,6 +11,8 @@ import type { LeadResource } from './types';
 import { PageHeader, FilterToolbar, DataTable, StatusBadge, type ColumnDef } from '../../ui';
 import { NotSet } from '../../ui/NotSet';
 import { UserName, displayMobile } from '../../shell/display';
+import { LEAD_PAGES, NewForYouBadge, NewLeadsStrip } from '../notifications/NewForYou';
+import { useUnreadNoticesByRecord } from '../notifications/unread-notices';
 
 export function LeadList() {
   const [stateFilter, setStateFilter] = useState<string>('');
@@ -22,6 +24,9 @@ export function LeadList() {
   const [appliedSort, setAppliedSort] = useState<'-createdAt' | '-score'>('-createdAt');
   const [cursor, setCursor] = useState<string | undefined>(undefined);
   const [cursorHistory, setCursorHistory] = useState<string[]>([]);
+
+  // The leads the person has been told about and not yet opened: marked in the list, named in the strip on top.
+  const unreadByLead = useUnreadNoticesByRecord('/leads', LEAD_PAGES);
 
   const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['leads', appliedState, appliedOwner, appliedSort, cursor],
@@ -78,6 +83,7 @@ export function LeadList() {
           <Box component="span" sx={{ fontWeight: 600, color: 'text.primary' }}>
             {lead.fullName}
           </Box>
+          <NewForYouBadge notice={unreadByLead.get(lead.id)} testId={`leads.new.${lead.id}`} />
           {lead.duplicateFlag !== 'NONE' && (
             <Chip
               label={duplicateFlagLabel(lead.duplicateFlag)}
@@ -204,6 +210,8 @@ export function LeadList() {
           </>
         }
       />
+
+      <NewLeadsStrip />
 
       <FilterToolbar
         onApply={handleFilterApply}
