@@ -74,6 +74,10 @@ export const rejectLenderEmail = (email: Pick<InboundLenderEmail, 'id' | 'versio
     version: email.version,
   });
 
+/** A made-up email, for testing and demonstration (API-LEM-012): read against the same rules, never verified, never applied by itself. */
+export const simulateLenderEmail = (input: { from: string; subject: string; text: string }) =>
+  apiFetch<InboundLenderEmail>('/v1/lender-email/simulate', { method: 'POST', body: input });
+
 /** What each outcome means to the person reading the queue. */
 export const OUTCOME_TEXT: Record<InboundLenderEmail['outcome'], string> = {
   APPLIED_AUTOMATICALLY: 'Applied automatically',

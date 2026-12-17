@@ -50,6 +50,7 @@ const email: InboundLenderEmail = {
   parsedStatus: 'QUERY_RAISED',
   matchedCaseId: null,
   senderVerified: false,
+  simulated: false,
   excerpt: 'Your file has a query raised | mobile ******3210',
   state: 'PENDING',
   outcome: 'NO_REFERENCE',
@@ -248,5 +249,40 @@ describe('F-03 owner Home card', () => {
       qc.setQueryData(['empanelments', 'expiring', 60], { data: [] }),
     );
     expect(html).toContain('No agreement ends in the next 60 days.');
+  });
+});
+
+describe('F-05 simulate an email', () => {
+  const queue = (rows: InboundLenderEmail[]) => (qc: QueryClient) =>
+    qc.setQueryData(['lender-emails', 'PENDING'], {
+      pages: [{ data: rows, meta: { nextCursor: null, limit: 50 } }],
+      pageParams: [null],
+    });
+
+  it('TEST-LEM-UI-12 the simulate panel is offered to integration.manage only, ready to send', () => {
+    me.grants = grant('integration.manage');
+    const html = render(<LenderEmailsPage />, queue([]));
+    expect(html).toContain('data-testid="lenderEmails.simulate"');
+    expect(html).toContain('data-testid="lenderEmails.simulate.send"');
+    // Filled in, so the first click produces a meaningful row for someone who does not know what to type.
+    expect(html).toContain('testbank@gmail.com');
+    expect(html).toContain('HDFC-1007 logged in');
+    // It says plainly what a test email can and cannot do.
+    expect(html).toContain('never counted as verified');
+
+    // A reviewer may work the queue but may not post a made-up email into it.
+    me.grants = grant('lender_case.update_status');
+    const reviewer = render(<LenderEmailsPage />, queue([]));
+    expect(reviewer).not.toContain('lenderEmails.simulate');
+  });
+
+  it('TEST-LEM-UI-13 a simulated email is marked in the queue; a delivered one is not', () => {
+    me.grants = grant('lender_case.update_status');
+    const delivered = render(<LenderEmailsPage />, queue([email]));
+    expect(delivered).not.toContain(`lenderEmails.simulated.${email.id}`);
+
+    const madeUp = render(<LenderEmailsPage />, queue([{ ...email, simulated: true }]));
+    expect(madeUp).toContain(`lenderEmails.simulated.${email.id}`);
+    expect(madeUp).toContain('Simulated');
   });
 });

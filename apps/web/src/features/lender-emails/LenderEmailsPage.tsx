@@ -48,6 +48,7 @@ import {
   issueInboxSecret,
   rejectLenderEmail,
   setInboxActive,
+  simulateLenderEmail,
 } from './api';
 import { EmailCase, LenderCasePicker } from './EmailCase';
 
@@ -109,6 +110,90 @@ function ServiceStatus({ canManage }: { canManage: boolean }) {
             ? `Email service: on. Last email received ${last}.`
             : 'Email service: on, but no email has arrived yet.'}
     </Alert>
+  );
+}
+
+/**
+ * A made-up email, for testing and demonstration (API-LEM-012). It goes through the same rules a banking partner's email goes through, so
+ * what you see here is what a real one would do. It carries no authentication, so it is never counted as verified and never moves a case on
+ * its own, and it is marked in the list below.
+ */
+function SimulatePanel() {
+  const qc = useQueryClient();
+  const [from, setFrom] = useState('testbank@gmail.com');
+  const [subject, setSubject] = useState('HDFC-1007 logged in');
+  const [text, setText] = useState('Your file has been received.');
+  const [error, setError] = useState<string | null>(null);
+  const [sent, setSent] = useState(false);
+  const send = useMutation({
+    mutationFn: () => simulateLenderEmail({ from, subject, text }),
+    onSuccess: () => {
+      setError(null);
+      setSent(true);
+      void qc.invalidateQueries({ queryKey: ['lender-emails'] });
+      void qc.invalidateQueries({ queryKey: ['lender-email', 'status'] });
+    },
+    onError: (e) => {
+      setSent(false);
+      setError(errorText(e));
+    },
+  });
+  return (
+    <Paper variant="outlined" sx={{ p: 2, mb: 2 }} data-testid="lenderEmails.simulate">
+      <Typography variant="subtitle1" gutterBottom>
+        Send a test email
+      </Typography>
+      <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+        Puts a made-up email through the same rules a banking partner&apos;s email goes through, so you can
+        see what would happen without waiting for one to arrive. It is marked as a test, is never counted as
+        verified, and never moves a case on its own.
+      </Typography>
+      {error && (
+        <Alert severity="error" sx={{ mb: 2 }}>
+          {error}
+        </Alert>
+      )}
+      {sent && !error && (
+        <Alert severity="success" sx={{ mb: 2 }}>
+          Added to the list below.
+        </Alert>
+      )}
+      <Stack spacing={2}>
+        <TextField
+          size="small"
+          label="From"
+          value={from}
+          onChange={(e) => setFrom(e.target.value)}
+          data-testid="lenderEmails.simulate.from"
+        />
+        <TextField
+          size="small"
+          label="Subject"
+          value={subject}
+          onChange={(e) => setSubject(e.target.value)}
+          data-testid="lenderEmails.simulate.subject"
+        />
+        <TextField
+          size="small"
+          label="Body"
+          value={text}
+          multiline
+          minRows={2}
+          onChange={(e) => setText(e.target.value)}
+          data-testid="lenderEmails.simulate.text"
+        />
+        <Box>
+          <Button
+            variant="contained"
+            disabled={send.isPending || from.trim().length < 3}
+            onClick={() => send.mutate()}
+            data-testid="lenderEmails.simulate.send"
+          >
+            {send.isPending ? 'Sending\u2026' : 'Send test email'}
+          </Button>
+        </Box>
+      </Stack>
+    </Paper>
   );
 }
 
@@ -338,6 +423,7 @@ export function LenderEmailsPage() {
       />
       <ServiceStatus canManage={canManage} />
       {canSetUp && <InboxPanel canManage={canManage} />}
+      {canManage && <SimulatePanel />}
       <Stack direction="row" spacing={2} alignItems="center" sx={{ mb: 2 }}>
         <ToggleButtonGroup
           size="small"
@@ -442,6 +528,15 @@ export function LenderEmailsPage() {
                   color={e.senderVerified ? 'success' : 'default'}
                   data-testid={`lenderEmails.sender.${e.id}`}
                 />
+                {e.simulated && (
+                  <Chip
+                    size="small"
+                    variant="outlined"
+                    label="Simulated"
+                    color="info"
+                    data-testid={`lenderEmails.simulated.${e.id}`}
+                  />
+                )}
               </Stack>
             ),
           },
