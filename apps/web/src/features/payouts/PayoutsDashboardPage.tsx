@@ -385,7 +385,7 @@ export function PayoutsDashboardPage() {
     }
   };
 
-  const { pendingApprovals, readyForPayment, paid: paidPayouts } = splitPayouts(requests);
+  const { open: openRequests, pendingApprovals, readyForPayment, paid: paidPayouts } = splitPayouts(requests);
 
   const selectedTotalPaise = eligiblePayables
     .filter((p) => selectedPayableIds.includes(p.id))
@@ -668,7 +668,7 @@ export function PayoutsDashboardPage() {
 
       <Paper sx={{ mb: 3 }}>
         <Tabs value={activeTab} onChange={(_, val) => setActiveTab(val)}>
-          <Tab label={`1. Payout Requests (${requests.length})`} />
+          <Tab label={`1. Payout Requests (${openRequests.length})`} />
           <Tab label={`2. Approval Queue (${pendingApprovals.length})`} />
           <Tab label={`3. Payment Recording & Batches (${readyForPayment.length})`} />
           <Tab label={`4. Payment Done (${paidPayouts.length})`} data-testid="payouts.tab.payment-done" />
@@ -686,7 +686,7 @@ export function PayoutsDashboardPage() {
             <Card>
               <CardHeader
                 title="Payout Requests Register"
-                subheader="Connector payout requests enforcing one live payout line per payable (BR-DOM-025)"
+                subheader="Connector payout requests enforcing one live payout line per payable (BR-DOM-025). A paid payout is on the Payment Done tab."
                 action={
                   <FormControl size="small" sx={{ width: 180 }}>
                     <InputLabel id="payouts-dashboard-status">Status</InputLabel>
@@ -699,7 +699,6 @@ export function PayoutsDashboardPage() {
                       <MenuItem value="">All Statuses</MenuItem>
                       <MenuItem value="SUBMITTED">Submitted</MenuItem>
                       <MenuItem value="APPROVED">Approved</MenuItem>
-                      <MenuItem value="PAYMENT_RECORDED">Paid</MenuItem>
                       <MenuItem value="PAYMENT_FAILED">Failed</MenuItem>
                       <MenuItem value="CANCELLED">Cancelled</MenuItem>
                     </Select>
@@ -709,7 +708,7 @@ export function PayoutsDashboardPage() {
               <Divider />
               <DataTable<PayoutRequest>
                 columns={requestColumns}
-                data={requests}
+                data={openRequests}
                 emptyTitle="No payout requests found."
               />
             </Card>

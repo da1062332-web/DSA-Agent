@@ -265,6 +265,10 @@ test.describe('Persona 13: Finance & Payout Management (ROLE-FINANCE-EXEC & ROLE
     await authPage.loginAs(PERSONAS.commissionApprover, '/payouts');
     await expect(page.getByTestId('payouts.stat.paid')).toContainText('1');
 
+    // A paid payout is not an open request: the register tab is empty and says where it went.
+    await expect(page.getByRole('tab', { name: '1. Payout Requests (0)' })).toBeVisible();
+    await expect(page.getByText('No payout requests found.')).toBeVisible();
+
     // Nothing is waiting for payment, and the payment is not lost: the Payment Done tab lists it with what was paid, the masked
     // reference and the day.
     await payoutPage.switchToPaymentTab();

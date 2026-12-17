@@ -4,12 +4,15 @@
 import type { PayoutRequest } from './types';
 
 export function splitPayouts(requests: readonly PayoutRequest[]): {
+  /** Every request that is not paid yet: the register tab lists these, and the paid ones are on the Payment Done tab. */
+  open: PayoutRequest[];
   pendingApprovals: PayoutRequest[];
   readyForPayment: PayoutRequest[];
   /** Paid payouts, the latest payment first. */
   paid: PayoutRequest[];
 } {
   return {
+    open: requests.filter((r) => r.status !== 'PAYMENT_RECORDED'),
     pendingApprovals: requests.filter((r) => r.status === 'SUBMITTED'),
     readyForPayment: requests.filter((r) => r.status === 'APPROVED'),
     paid: requests

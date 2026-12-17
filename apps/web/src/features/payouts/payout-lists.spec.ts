@@ -37,12 +37,15 @@ describe('TEST-PAYLIST payout groups', () => {
     expect(g.pendingApprovals.map((p) => p.id)).toEqual(['a']);
     expect(g.readyForPayment.map((p) => p.id)).toEqual(['b']);
     expect(g.paid.map((p) => p.id)).toEqual(['c']);
+    // The register lists what is not paid yet, a cancelled request included; the paid one is only on the Payment Done tab.
+    expect(g.open.map((p) => p.id)).toEqual(['a', 'b', 'd']);
     // The same payout, once its payment is recorded, leaves the waiting group and joins the paid one.
     const after = splitPayouts(
       all.map((p) => (p.id === 'b' ? { ...p, status: 'PAYMENT_RECORDED' as const } : p)),
     );
     expect(after.readyForPayment).toEqual([]);
     expect(after.paid.map((p) => p.id).sort()).toEqual(['b', 'c']);
+    expect(after.open.map((p) => p.id)).toEqual(['a', 'd']);
   });
 
   it('TEST-PAYLIST-02 paid payouts are listed latest payment first, and one without a date goes last', () => {
