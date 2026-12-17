@@ -92,9 +92,9 @@ describe('Module 19 — VerificationListPage Component Rendering', () => {
     expect(html).toContain('Application');
     expect(html).toContain('Type');
     expect(html).toContain('Priority');
+    // The outcome shows under the status of a row that has one, not as its own column (table fits without a sideways scroll).
     expect(html).toContain('Status');
-    expect(html).toContain('Outcome');
-    expect(html).toContain('Assignee / Branch');
+    expect(html).toContain('Assigned to');
     expect(html).toContain('Actions');
   });
 });

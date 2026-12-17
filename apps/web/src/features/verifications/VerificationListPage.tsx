@@ -28,7 +28,6 @@ import {
   StatusBadge,
   type ColumnDef,
 } from '../../ui';
-import { NotSet } from '../../ui/NotSet';
 
 export function VerificationListPage() {
   const navigate = useNavigate();
@@ -71,56 +70,57 @@ export function VerificationListPage() {
   const inProgressCount = data.filter((v) => v.status === 'IN_PROGRESS' || v.status === 'ASSIGNED').length;
   const pendingCount = data.filter((v) => v.status === 'INITIATED').length;
 
+  // Related facts share a column (priority under the type, outcome under the status, branch under the assignee), so the table fits
+  // its card without a sideways scroll.
   const columns: ColumnDef<VerificationRequest>[] = [
     {
       id: 'applicationId',
       header: 'Application',
-      accessor: (row) => <ApplicationName id={row.applicationId} linkToApp />,
+      accessor: (row) => (
+        <Box sx={{ '& .MuiTypography-root': { whiteSpace: 'nowrap' } }}>
+          <ApplicationName id={row.applicationId} linkToApp />
+        </Box>
+      ),
     },
     {
       id: 'verificationType',
       header: 'Type',
       accessor: (row) => (
-        <StatusBadge
-          status="info"
-          label={row.verificationType.replace(/_/g, ' ')}
-          variant="outlined"
-          dot={false}
-        />
-      ),
-    },
-    {
-      id: 'priority',
-      header: 'Priority',
-      accessor: (row) => (
-        <StatusBadge
-          status={row.priority === 'HIGH' ? 'error' : row.priority === 'MEDIUM' ? 'warning' : 'info'}
-          label={row.priority}
-          variant="outlined"
-        />
+        <Stack spacing={0.5} alignItems="flex-start">
+          <StatusBadge
+            status="info"
+            label={row.verificationType.replace(/_/g, ' ')}
+            variant="outlined"
+            dot={false}
+          />
+          <StatusBadge
+            status={row.priority === 'HIGH' ? 'error' : row.priority === 'MEDIUM' ? 'warning' : 'info'}
+            label={`${row.priority} priority`}
+            variant="outlined"
+          />
+        </Stack>
       ),
     },
     {
       id: 'status',
       header: 'Status',
-      accessor: (row) => <StatusBadge status={row.status} />,
-    },
-    {
-      id: 'outcome',
-      header: 'Outcome',
-      accessor: (row) =>
-        row.outcome ? (
-          <StatusBadge
-            status={row.outcome === 'POSITIVE' ? 'success' : row.outcome === 'NEGATIVE' ? 'error' : 'warning'}
-            label={row.outcome}
-          />
-        ) : (
-          <NotSet />
-        ),
+      accessor: (row) => (
+        <Stack spacing={0.5} alignItems="flex-start">
+          <StatusBadge status={row.status} />
+          {row.outcome && (
+            <StatusBadge
+              status={
+                row.outcome === 'POSITIVE' ? 'success' : row.outcome === 'NEGATIVE' ? 'error' : 'warning'
+              }
+              label={`Outcome: ${row.outcome}`}
+            />
+          )}
+        </Stack>
+      ),
     },
     {
       id: 'assignee',
-      header: 'Assignee / Branch',
+      header: 'Assigned to',
       accessor: (row) => (
         <Box>
           <UserName
@@ -136,9 +136,11 @@ export function VerificationListPage() {
     },
     {
       id: 'createdAt',
-      header: 'Created At',
+      header: 'Created',
       accessor: (row) => (
-        <Typography variant="body2">{new Date(row.createdAt).toLocaleDateString()}</Typography>
+        <Typography variant="body2" sx={{ whiteSpace: 'nowrap' }}>
+          {new Date(row.createdAt).toLocaleDateString('en-IN')}
+        </Typography>
       ),
     },
     {
