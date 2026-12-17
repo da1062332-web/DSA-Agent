@@ -11,6 +11,7 @@ import {
   type RequestContext,
 } from '@dsa/contracts';
 import type { ApiDeps } from '../../types';
+import { rateLimit } from '../../../http/rate-limit';
 import { DocumentSharingService } from './document-sharing-service';
 
 /**
@@ -183,7 +184,12 @@ export function createPublicDocumentSharingRouter(
   // /upload is refused with 503 DEPENDENCY_UNAVAILABLE before any handler or service runs. No sharing record or uploaded document is read,
   // changed or removed. The handlers below are kept unchanged so the route can be reopened by a reviewed change once the upload-session
   // secret, persistent document storage and malware scanning are in place.
-  router.use('/upload', (_req: Request, _res: Response, next) => {
+  const publicLimiter = rateLimit({ perMinute: 30 });
+  router.use('/upload', publicLimiter, (_req: Request, res: Response, next) => {
+    // Prevent browsers/proxies/search engines from caching or indexing public upload tokens and session tokens.
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('Pragma', 'no-cache');
+    res.setHeader('X-Robots-Tag', 'noindex, nofollow');
     if (PUBLIC_UPLOAD_OPEN) return next();
     next(
       AppError.of(

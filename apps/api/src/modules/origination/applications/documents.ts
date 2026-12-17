@@ -39,7 +39,11 @@ import { rateLimit } from '../../../http/rate-limit';
 import { idempotencyKey, requireCtx, sendResource } from '../../../http/request';
 import type { ApiDeps } from '../../types';
 import { coverAadhaarUpload } from '../document-sharing/aadhaar-upload';
-import { MagicByteFileScanner, type FileScannerPort } from '../document-sharing/storage-port';
+import {
+  LocalDocumentStorage,
+  MagicByteFileScanner,
+  type FileScannerPort,
+} from '../document-sharing/storage-port';
 import { advanceForChecklistItem, advanceWhenDocumentsComplete, isComplete } from './application-port';
 import { partnerDocumentStatus } from '../../partner-view/partner-progress';
 import { portalMe } from '../../partner-view/portal-standing';
@@ -400,9 +404,11 @@ export interface VersionToRegister {
   scanStatus: 'CLEAN' | 'INFECTED' | 'QUARANTINED';
   objectKey: string;
   /** What `document_version.uploaded_via` records. */
-  via: 'STAFF' | 'CONNECTOR';
+  via: 'STAFF' | 'CUSTOMER_LINK' | 'CONNECTOR';
   /** Where the file came from, as the audit trail says it (an upload, the connector portal, DigiLocker). */
   origin: string;
+  /** Optional ID to use if no document row exists yet for this checklist item. */
+  documentIdIfNew?: string;
 }
 
 /**
@@ -430,7 +436,7 @@ export async function registerVersion(
       await sql<Row>`
         insert into document (id, tenant_id, owner_type, owner_id, application_id, checklist_item_id, document_type_code,
                               created_by, updated_by)
-        values (${deps.ids.next('doc')}, ${ctx.principal.tenantId}, 'PARTY', ${String(item.party_id)},
+        values (${v.documentIdIfNew ?? deps.ids.next('doc')}, ${ctx.principal.tenantId}, 'PARTY', ${String(item.party_id)},
                 ${v.applicationId}, ${v.checklistItemId},
                 ${v.documentTypeCode}, ${ctx.principal.id}, ${ctx.principal.id})
         returning *`.execute(tx)
@@ -513,6 +519,95 @@ export async function registerVersion(
     await advanceForChecklistItem(tx, ctx, deps, v.checklistItemId);
   }
   return { documentId: String(doc.id), versionId, versionNo: Number(next) };
+}
+
+/**
+ * Promotes a legacy customer-link upload row (`uploaded_document`) into `document` + `document_version` on first access
+ * so existing uploads can be viewed, downloaded, and reviewed immediately.
+ */
+async function promoteUploadedDocumentIfMissing(
+  deps: ApiDeps,
+  docs: DocumentDeps,
+  tx: Tx,
+  ctx: RequestContext,
+  documentId: string,
+): Promise<Row | null> {
+  const uploaded = (
+    await sql<Row>`select * from uploaded_document where id = ${documentId} for update`.execute(tx)
+  ).rows[0];
+  if (!uploaded || !uploaded.application_id) return null;
+  await scopedApplication(tx, ctx, 'document.view', String(uploaded.application_id)).catch(() => {
+    throw AppError.of('NOT_FOUND', 'Document not found.');
+  });
+
+  const checklistItemId = (uploaded.checklist_item_id as string | null) ?? null;
+  const item = checklistItemId
+    ? (
+        await sql<Row>`select id, party_id, document_type_code from checklist_item where id = ${checklistItemId}`.execute(
+          tx,
+        )
+      ).rows[0]
+    : undefined;
+
+  let doc = checklistItemId
+    ? (
+        await sql<Row>`select * from document where checklist_item_id = ${checklistItemId} for update`.execute(
+          tx,
+        )
+      ).rows[0]
+    : undefined;
+
+  if (!doc) {
+    doc = (
+      await sql<Row>`
+        insert into document (id, tenant_id, owner_type, owner_id, application_id, checklist_item_id, document_type_code,
+                              created_by, updated_by)
+        values (${String(uploaded.id)}, ${ctx.principal.tenantId}, ${item ? 'PARTY' : 'APPLICATION'},
+                ${item ? String(item.party_id) : String(uploaded.application_id)},
+                ${String(uploaded.application_id)}, ${checklistItemId},
+                ${item ? String(item.document_type_code) : 'OTHER'},
+                ${String(uploaded.created_by)}, ${String(uploaded.updated_by)})
+        returning *`.execute(tx)
+    ).rows[0]!;
+  }
+
+  const sha = String(uploaded.sha256_hash ?? '')
+    .trim()
+    .toLowerCase();
+  const safeSha = /^[0-9a-f]{64}$/.test(sha) ? sha : '0'.repeat(64);
+  const storeReader = deps.customerUploadStore ?? new LocalDocumentStorage();
+  const bytes = await storeReader.get(ctx.principal.tenantId, String(uploaded.storage_path));
+  const objectKey = bytes
+    ? await docs.store.put(ctx.principal.tenantId, `${String(uploaded.id)}-${safeSha}`, bytes)
+    : String(uploaded.storage_path);
+
+  const next = (
+    await sql<{ n: number }>`select coalesce(max(version_no), 0) + 1 as n from document_version where document_id = ${doc.id}`.execute(
+      tx,
+    )
+  ).rows[0]!.n;
+  const scanStatus = String(uploaded.scan_status) === 'INFECTED' ? 'QUARANTINED' : String(uploaded.scan_status);
+  const versionId = deps.ids.next('dvr');
+  await sql`
+    insert into document_version (id, tenant_id, document_id, version_no, object_key, file_name, sha256, size_bytes,
+                                  detected_mime, scan_status, review_status, uploaded_by, uploaded_via)
+    values (${versionId}, ${ctx.principal.tenantId}, ${String(doc.id)}, ${Number(next)}, ${objectKey},
+            ${String(uploaded.file_name).slice(0, 255)}, ${safeSha}, ${Number(uploaded.file_size_bytes)},
+            ${String(uploaded.mime_type)}, ${scanStatus}, 'PENDING', ${String(uploaded.created_by)}, 'CUSTOMER_LINK')`.execute(
+    tx,
+  );
+  doc = (
+    await sql<Row>`
+      update document set current_version_id = ${versionId}, updated_by = ${ctx.principal.id}
+       where id = ${doc.id}
+      returning *`.execute(tx)
+  ).rows[0]!;
+  if (checklistItemId) {
+    await sql`
+      update checklist_item set document_id = ${String(doc.id)}, updated_by = ${ctx.principal.id}
+       where id = ${checklistItemId}`.execute(tx);
+  }
+  return doc;
 }
 
 export function registerDocumentRoutes(router: Router, deps: ApiDeps): void {
@@ -648,7 +743,10 @@ export function registerDocumentRoutes(router: Router, deps: ApiDeps): void {
     const ctx = requireCtx(req);
     deps.authz.requirePermission(ctx, 'document.view');
     const body = await deps.txRunner.withTenantTx(ctx, async (tx) => {
-      const doc = (await sql<Row>`select * from document where id = ${req.params.id}`.execute(tx)).rows[0];
+      let doc = (await sql<Row>`select * from document where id = ${req.params.id}`.execute(tx)).rows[0];
+      if (!doc) {
+        doc = (await promoteUploadedDocumentIfMissing(deps, docs, tx, ctx, req.params.id)) ?? undefined;
+      }
       if (!doc || !doc.application_id) throw AppError.of('NOT_FOUND', 'Document not found.');
       await scopedApplication(tx, ctx, 'document.view', String(doc.application_id)).catch(() => {
         throw AppError.of('NOT_FOUND', 'Document not found.');
@@ -1133,7 +1231,13 @@ export function createPublicDocumentRouter(deps: ApiDeps): Router {
           const v = (await sql<Row>`select * from document_version where id = ${claims.i}`.execute(tx))
             .rows[0];
           if (!v || v.scan_status !== 'CLEAN' || v.purged_at) return null;
-          const bytes = await docs.store.get(claims.t, String(v.object_key));
+          let bytes = await docs.store.get(claims.t, String(v.object_key));
+          if (!bytes && String(v.uploaded_via) === 'CUSTOMER_LINK') {
+            const key = String(v.object_key).replace(/\\/g, '/');
+            if (key.startsWith(`${claims.t}/`) && !key.includes('..')) {
+              bytes = await (deps.customerUploadStore ?? new LocalDocumentStorage()).get(claims.t, String(v.object_key));
+            }
+          }
           return bytes ? { bytes, type: String(v.detected_mime), name: String(v.file_name) } : null;
         }
         return null;
