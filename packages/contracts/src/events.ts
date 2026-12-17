@@ -116,6 +116,9 @@ export const DOMAIN_EVENT_TYPES = [
   'calling_list.uploaded',
   'calling_list.assigned',
   'calling_list.outcome_recorded',
+  // Added 2026-12-16 (P2-02, Bhushan; Contracts §15): a payout was cancelled, with or without a replacement; finance proposes taking back
+  // the commission booked on it. IDs and the status it had only; never the reason text or an amount.
+  'disbursement.voided',
 ] as const;
 export type DomainEventType = (typeof DOMAIN_EVENT_TYPES)[number];
 

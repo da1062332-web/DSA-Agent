@@ -9,6 +9,7 @@ import { buildApplicationPdf } from '../applications/file/application-pdf';
 import { gatherSnapshot } from '../applications/file/DownloadApplicationButton';
 import { applicationNumber } from '../applications/loan-file';
 import { combineApplicationAndPack } from './combine-pack';
+import { applyFormIdentity, fetchFormIdentity, type IdentityOutcome } from './form-identity';
 import type { LenderCaseResource, SubmissionChannel } from './types';
 
 /** The channels that need the package as a file in hand. A direct API push sends the documents itself. */
@@ -23,25 +24,77 @@ export const PACKAGE_NEXT_STEP: Partial<Record<SubmissionChannel, string>> = {
   PHYSICAL: "print it and take it to the banking partner's branch.",
 };
 
+/** Lower is preferred: the case that paid out, then one that sanctioned or closed, then one still open, then a refused one. */
+const RANK: Partial<Record<LenderCaseResource['status'], number>> = {
+  DISBURSED: 0,
+  PARTIALLY_DISBURSED: 0,
+  SANCTIONED: 1,
+  CLOSED: 1,
+  REJECTED: 3,
+  WITHDRAWN: 3,
+  SANCTION_EXPIRED: 3,
+  SANCTION_CANCELLED: 3,
+};
+
+/**
+ * The case whose package stands for a completed loan, out of those with a locked package: the one that carried the loan, and the
+ * latest attempt among equals. Null when no case on the file has a locked package.
+ */
+export function completedPackageCase<
+  T extends Pick<LenderCaseResource, 'status' | 'attemptNo' | 'packageId'>,
+>(cases: readonly T[]): T | null {
+  const rank = (c: T): number => RANK[c.status] ?? 2;
+  const locked = cases.filter((c) => c.packageId);
+  return locked.sort((a, b) => rank(a) - rank(b) || b.attemptNo - a.attemptNo)[0] ?? null;
+}
+
 const slug = (text: string): string =>
   text
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');
 
+export interface FullPackageOptions {
+  /**
+   * The reason to give for reading the clear PAN, date of birth, mobile and email of the people on the file for the form
+   * (form-identity.ts). Left out or null, the form keeps them masked and the API is not asked.
+   */
+  identityReason?: string | null;
+}
+
+const errorWords = (err: unknown): string => {
+  const text = err instanceof Error ? err.message : '';
+  return text.replace(/\s+/g, ' ').trim().replace(/\.$/, '') || 'the request was refused';
+};
+
 /**
- * Builds the package and saves it, and returns the file's name. Throws the API's own refusal (no frozen package, a document that is
- * gone, no permission) so the caller can say it; nothing is saved then.
+ * Builds the package and saves it, and returns the file's name and what became of the identity details. Throws the API's own refusal
+ * (no frozen package, a document that is gone, no permission) so the caller can say it; nothing is saved then. A refusal of the
+ * identity details alone never stops the download: the form is built masked, and the outcome says why.
  */
 export async function downloadFullPackage(
   applicationId: string,
   lenderCase: Pick<LenderCaseResource, 'id' | 'attemptNo'>,
-): Promise<string> {
+  options: FullPackageOptions = {},
+): Promise<{ fileName: string; identity: IdentityOutcome }> {
   const [pack, app] = await Promise.all([
     apiFetchFile(`/v1/lender-cases/${encodeURIComponent(lenderCase.id)}/pack`),
     apiFetch<Application>(`/v1/applications/${encodeURIComponent(applicationId)}`),
   ]);
-  const snapshot = await gatherSnapshot(app);
+  let snapshot = await gatherSnapshot(app);
+  let identity: IdentityOutcome = { state: 'SKIPPED' };
+  if (options.identityReason) {
+    try {
+      const applied = applyFormIdentity(
+        snapshot,
+        await fetchFormIdentity(lenderCase.id, options.identityReason),
+      );
+      snapshot = applied.snapshot;
+      identity = applied.outcome;
+    } catch (err) {
+      identity = { state: 'MASKED', why: errorWords(err) };
+    }
+  }
   const num = applicationNumber(app.id);
   const applicationPdf = await buildApplicationPdf(snapshot, { attemptNo: lenderCase.attemptNo });
   const combined = await combineApplicationAndPack(
@@ -61,5 +114,5 @@ export async function downloadFullPackage(
     }),
     fileName,
   );
-  return fileName;
+  return { fileName, identity };
 }

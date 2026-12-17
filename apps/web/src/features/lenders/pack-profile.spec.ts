@@ -1,6 +1,13 @@
 // P2-04 pack profile editor helpers (owner: Dipanshu). Reordering, the pattern check and the file-name preview.
 import { describe, expect, it } from 'vitest';
-import { move, patternError, previewNames } from './pack-profile';
+import {
+  appendToken,
+  describeFilenamePattern,
+  matchingPreset,
+  move,
+  patternError,
+  previewNames,
+} from './pack-profile';
 
 describe('P2-04 pack profile helpers', () => {
   it('TEST-PACK-WEB-001 move swaps neighbours and ignores moves off either end', () => {
@@ -22,5 +29,15 @@ describe('P2-04 pack profile helpers', () => {
       '3_OTHER_Applicant.pdf',
     ]);
     expect(previewNames([], 'bad')).toEqual([]);
+  });
+
+  it('matches known naming presets, describes them in plain words, and appends tokens cleanly', () => {
+    expect(matchingPreset('{seq}_{docType}')?.id).toBe('seq_docType');
+    expect(matchingPreset('{seq}-{original}')).toBeNull();
+    expect(describeFilenamePattern('{seq}_{docType}_{party}')).toContain('Number + Document type + Applicant role');
+    expect(describeFilenamePattern('{seq}-{original}')).toBe('Custom pattern');
+    expect(appendToken('', 'seq')).toBe('{seq}');
+    expect(appendToken('{seq}', 'docType')).toBe('{seq}_{docType}');
+    expect(appendToken('{seq}-', 'original')).toBe('{seq}-{original}');
   });
 });

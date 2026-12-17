@@ -20,6 +20,9 @@ export class LenderCasePage extends BasePage {
   readonly channelSelect = this.submitDialog.getByRole('combobox', { name: 'Submission Channel' });
   /** The note that says the full package downloads on confirm; shown for a portal, an email and a branch docket, not for the API. */
   readonly packageNote = this.submitDialog.getByTestId('lender-case.submit.package-note');
+  /** Offered only to people who may reveal identity details: fills PAN, date of birth, mobile and email on the bank form. */
+  readonly identityCheckbox = this.submitDialog.getByTestId('lender-case.submit.identity');
+  readonly identityReasonInput = this.submitDialog.getByTestId('lender-case.submit.identity-reason');
   readonly lenderReferenceInput = this.submitDialog.getByLabel(
     'Banking Partner Reference / Application Number',
   );
@@ -42,7 +45,7 @@ export class LenderCasePage extends BasePage {
    * The loan file opens on its overview; "Continue application" opens the steps, one stage at a time (2026-11-28 redesign). Open
    * the steps if needed, then the stage that holds the card.
    */
-  async openStage(stage: 'draft' | 'documents' | 'review' | 'ready' | 'lender'): Promise<void> {
+  async openStage(stage: 'draft' | 'documents' | 'review' | 'ready' | 'lender' | 'disbursed'): Promise<void> {
     const continueBtn = this.page.getByTestId('application.continue');
     // Wait until the page has rendered either mode, so the check below does not race the first load.
     await continueBtn

@@ -775,6 +775,140 @@ test.describe('Persona 08: Loan Operations (ROLE-LOAN-OPS)', () => {
     await authPage.logout();
   });
 
+  /** Loan operations as an owner may be: the same person, with the permission to reveal identity details on the bank form. */
+  const loanOpsWhoMayReveal = {
+    ...PERSONAS.loanOps!,
+    permissions: [...PERSONAS.loanOps!.permissions, 'customer.reveal_sensitive'],
+  };
+
+  /** Answers the identity read for the case, and records what it was asked. */
+  const answersFormIdentity = async (page: Page, status = 200) => {
+    const bodies: Record<string, unknown>[] = [];
+    await page.route(`**/v1/lender-cases/${CASE_ID}/form-identity`, async (route) => {
+      bodies.push(JSON.parse(route.request().postData() || '{}'));
+      if (status !== 200) {
+        await route.fulfill({
+          status,
+          contentType: 'application/json',
+          body: apiErrorBody(
+            'FORBIDDEN',
+            status,
+            'Filling the form with identity details is unavailable: the project has no second factor.',
+          ),
+        });
+        return;
+      }
+      await route.fulfill({
+        status: 200,
+        headers: { 'Cache-Control': 'no-store' },
+        contentType: 'application/json',
+        body: JSON.stringify({
+          lenderCaseId: CASE_ID,
+          people: [],
+          revealedAt: new Date().toISOString(),
+        }),
+      });
+    });
+    return bodies;
+  };
+
+  test('TC-LO-04F: a person who may reveal identity details is offered them on the form, with a reason, and the read is made once', async ({
+    page,
+  }) => {
+    const authPage = new AuthPage(page);
+    const casePage = new LenderCasePage(page);
+    const state: CaseState = {
+      status: 'PACKAGE_READY',
+      lockVersion: 2,
+      submittedAt: null,
+      lenderReference: null,
+    };
+    await mockApplicationWorkspace(page, state);
+    await mockPack(page);
+    await submitsOk(page, state, 'APP-QA_001');
+    const identityReads = await answersFormIdentity(page);
+
+    await authPage.loginAs(loanOpsWhoMayReveal, `/applications/${APP_ID}`);
+    await casePage.openStage('ready');
+    await casePage.openSubmitDialog();
+    await expect(casePage.identityCheckbox).toBeChecked();
+    await expect(casePage.identityReasonInput).toHaveValue('Submission to the banking partner');
+    await casePage.identityReasonInput.fill('Branch docket for the banking partner');
+    const downloading = page.waitForEvent('download', { timeout: 60_000 });
+    await casePage.confirmSubmissionAsFilled();
+    await downloading;
+    await expect(casePage.panel).toContainText('Banking partner case successfully submitted.');
+    expect(identityReads).toEqual([{ reason: 'Branch docket for the banking partner' }]);
+    await authPage.logout();
+  });
+
+  test('TC-LO-04G: with the choice cleared, or without the permission, the identity read is never made', async ({
+    page,
+  }) => {
+    const authPage = new AuthPage(page);
+    const casePage = new LenderCasePage(page);
+    const state: CaseState = {
+      status: 'PACKAGE_READY',
+      lockVersion: 2,
+      submittedAt: null,
+      lenderReference: null,
+    };
+    await mockApplicationWorkspace(page, state);
+    await mockPack(page);
+    await submitsOk(page, state, 'APP-QA_001');
+    const identityReads = await answersFormIdentity(page);
+
+    // Without the permission the dialog does not offer it at all.
+    await authPage.loginAs(PERSONAS.loanOps!, `/applications/${APP_ID}`);
+    await casePage.openStage('ready');
+    await casePage.openSubmitDialog();
+    await expect(casePage.identityCheckbox).toHaveCount(0);
+    await expect(casePage.identityReasonInput).toHaveCount(0);
+    await authPage.logout();
+
+    // With it, clearing the choice sends nothing.
+    await authPage.loginAs(loanOpsWhoMayReveal, `/applications/${APP_ID}`);
+    await casePage.openStage('ready');
+    await casePage.openSubmitDialog();
+    await casePage.identityCheckbox.uncheck();
+    await expect(casePage.identityReasonInput).toHaveCount(0);
+    const downloading = page.waitForEvent('download', { timeout: 60_000 });
+    await casePage.confirmSubmissionAsFilled();
+    await downloading;
+    await expect(casePage.panel).toContainText('Banking partner case successfully submitted.');
+    expect(identityReads).toEqual([]);
+    await authPage.logout();
+  });
+
+  test('TC-LO-04H: when the API refuses the identity details the package still downloads and the message says the form is masked', async ({
+    page,
+  }) => {
+    const authPage = new AuthPage(page);
+    const casePage = new LenderCasePage(page);
+    const state: CaseState = {
+      status: 'PACKAGE_READY',
+      lockVersion: 2,
+      submittedAt: null,
+      lenderReference: null,
+    };
+    await mockApplicationWorkspace(page, state);
+    await mockPack(page);
+    await submitsOk(page, state, 'APP-QA_001');
+    const identityReads = await answersFormIdentity(page, 403);
+
+    await authPage.loginAs(loanOpsWhoMayReveal, `/applications/${APP_ID}`);
+    await casePage.openStage('ready');
+    await casePage.openSubmitDialog();
+    const downloading = page.waitForEvent('download', { timeout: 60_000 });
+    await casePage.confirmSubmissionAsFilled();
+    await expectFullPackage(await downloading);
+    await expect(casePage.panel).toContainText('Banking partner case successfully submitted.');
+    await expect(casePage.panel).toContainText('could not be filled in');
+    await expect(casePage.panel).toContainText('no second factor');
+    expect(identityReads).toHaveLength(1);
+    await authPage.logout();
+  });
+
   test('TC-LO-04C: Download package in the row menu saves the full package of a submitted case', async ({
     page,
   }) => {
@@ -797,6 +931,62 @@ test.describe('Persona 08: Loan Operations (ROLE-LOAN-OPS)', () => {
     await expectFullPackage(await download);
     await expect(casePage.panel).toContainText('The full package (');
     await expect(casePage.panel).toContainText('was downloaded.');
+    expect(packRequests).toHaveLength(1);
+    await authPage.logout();
+  });
+
+  test('TC-LO-04I: a completed file offers the full package from its banner, beside the application download', async ({
+    page,
+  }) => {
+    const authPage = new AuthPage(page);
+    const casePage = new LenderCasePage(page);
+    const state: CaseState = {
+      status: 'DISBURSED',
+      lockVersion: 6,
+      submittedAt: new Date().toISOString(),
+      lenderReference: 'LND-QA-REF-001',
+    };
+    await mockApplicationWorkspace(page, state);
+    const packRequests = await mockPack(page);
+    // Registered after the workspace, so this answer wins: the same file, paid out.
+    await page.route(`**/v1/applications/${APP_ID}`, async (route) => {
+      await route.fulfill({
+        status: 200,
+        headers: { ETag: '"9"' },
+        contentType: 'application/json',
+        body: JSON.stringify({
+          id: APP_ID,
+          customerId: 'cus_qa_001',
+          branchId: 'MUM01',
+          productCategory: 'PERSONAL_LOAN',
+          productVersionId: 'pv_qa_001',
+          requestedAmount: '300000.00',
+          currency: 'INR',
+          tenureMonths: 36,
+          purposeCode: 'PERSONAL_NEEDS',
+          applicantType: 'SALARIED',
+          status: 'DISBURSED',
+          onHold: false,
+          holdReason: null,
+          holdUntil: null,
+          salesOwnerId: 'usr_rm_01',
+          opsOwnerId: 'usr_loanops_01',
+          opsQueueId: null,
+          version: 9,
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        }),
+      });
+    });
+
+    await authPage.loginAs(PERSONAS.loanOps!, `/applications/${APP_ID}`);
+    await casePage.openStage('disbursed');
+    const button = page.getByTestId('application.download-package');
+    await expect(button).toBeVisible();
+    const download = page.waitForEvent('download', { timeout: 60_000 });
+    await button.click();
+    await expectFullPackage(await download);
+    await expect(page.getByText('was downloaded.')).toBeVisible();
     expect(packRequests).toHaveLength(1);
     await authPage.logout();
   });
@@ -1107,6 +1297,114 @@ test.describe('Persona 08: Loan Operations (ROLE-LOAN-OPS)', () => {
   // covers an overdue item being visible, a condition being closed, a document being tracked, and the mandate
   // being recorded.
   // =========================================================================
+  test('TC-LO-09B: a refused payout cancellation says why inside the dialog', async ({ page }) => {
+    const authPage = new AuthPage(page);
+    const answersJson = (body: unknown, status = 200) => ({
+      status,
+      contentType: 'application/json',
+      body: JSON.stringify(body),
+    });
+    await page.route('**/v1/lender-cases/lcs_case_001/sanctions', (route) =>
+      route.fulfill(
+        answersJson({
+          data: [
+            {
+              id: 'snc_001',
+              lenderCaseId: 'lcs_case_001',
+              version: 1,
+              amount: 400000,
+              tenureMonths: 36,
+              rateValue: 12.5,
+              rateType: 'FIXED',
+              status: 'ACTIVE',
+              conditions: [],
+              sanctionDate: '2026-12-01',
+              validUntil: '2027-03-01',
+              createdAt: new Date().toISOString(),
+            },
+          ],
+        }),
+      ),
+    );
+    await page.route('**/v1/sanctions/snc_001/tranches', (route) =>
+      route.fulfill(
+        answersJson({
+          data: [
+            {
+              id: 'trn_001',
+              sanctionId: 'snc_001',
+              trancheNo: 1,
+              amount: 400000,
+              currency: 'INR',
+              disbursedOn: '2026-12-16',
+              status: 'RECORDED',
+              recordedBy: 'usr_rm_01',
+              lockVersion: 0,
+              createdAt: new Date().toISOString(),
+            },
+          ],
+        }),
+      ),
+    );
+    await page.route('**/v1/sanctions/snc_001/post-sanction', (route) =>
+      route.fulfill(
+        answersJson({
+          state: {
+            sanctionId: 'snc_001',
+            mandateStatus: 'NOT_STARTED',
+            mandateReference: null,
+            esignStatus: 'NOT_STARTED',
+            esignCompletedAt: null,
+            lockVersion: 0,
+          },
+          offer: null,
+          conditions: [],
+          items: [],
+        }),
+      ),
+    );
+    const sent: unknown[] = [];
+    await page.route('**/v1/tranches/trn_001/void', async (route) => {
+      sent.push(route.request().postDataJSON());
+      await route.fulfill(
+        answersJson(
+          {
+            error: {
+              code: 'EXCEEDS_SANCTION',
+              message: 'Payout amount (500000) exceeds remaining approval limit (400000.00)',
+              httpStatus: 422,
+              correlationId: 'e2e',
+              details: [],
+              retryable: false,
+            },
+          },
+          422,
+        ),
+      );
+    });
+
+    await authPage.loginAs(PERSONAS.loanOps!, '/sanctions/lcs_case_001');
+    await page.getByTestId('void-tranche-btn-trn_001').click();
+    const dialog = page.getByRole('dialog', { name: 'Cancel Loan Payout #1' });
+    await page.getByTestId('void-reason-input').fill('Wrong payout date was entered');
+    await page.getByTestId('create-replacement-checkbox').click();
+
+    // A ticked replacement with no amount sends nothing: it would cancel the payout and record nothing in its place.
+    const amount = dialog.getByRole('spinbutton', { name: 'Replacement Amount (₹)' });
+    await amount.fill('');
+    await page.getByTestId('confirm-void-btn').click();
+    await expect(dialog).toContainText('Enter the replacement amount and payout date');
+    expect(sent).toHaveLength(0);
+
+    await amount.fill('500000');
+    await page.getByTestId('confirm-void-btn').click();
+    await expect(dialog).toContainText('exceeds remaining approval limit');
+    await expect(dialog).toBeVisible();
+    expect(sent).toHaveLength(1);
+    await dialog.getByRole('button', { name: 'Dismiss' }).click();
+    await authPage.logout();
+  });
+
   test('TC-LO-09: Loan Operations tracks post-sanction conditions, documents and the eNACH mandate', async ({
     page,
   }) => {

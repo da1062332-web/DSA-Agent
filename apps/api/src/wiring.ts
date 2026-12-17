@@ -20,6 +20,7 @@ import { PostgresDataSharingPort } from './modules/compliance/data-sharing-port'
 import { createConnectorConsentPort } from './modules/crm/customers/connector-consent-port';
 import { createConsentPort, createPartyPort } from './modules/crm/customers/consent-port';
 import { createBorrowerFinancialsPort } from './modules/crm/customers/borrower-financials-port';
+import { createFormIdentityPort } from './modules/crm/customers/form-identity-port';
 import { createCompositeComplaintSubjectPort } from './modules/crm/leads/subject-port';
 import { createTaskPort } from './modules/crm/tasks/task-port';
 import { createActivityPort } from './modules/crm/activities/activity-port';
@@ -178,6 +179,8 @@ export function createProductionDeps(
     partyPort: createPartyPort(),
     // Lender matching clubs co-applicant income and reads EMIs, age, pincode and vintage from the customer profiles through it.
     borrowerFinancialsPort: createBorrowerFinancialsPort(),
+    // The bank application form reads the clear PAN, date of birth, mobile and email through this port, behind step-up and consent.
+    formIdentityPort: createFormIdentityPort({ audit }),
     complaintSubjectPort: createCompositeComplaintSubjectPort({
       application: createApplicationSubjectPort(),
     }),
@@ -268,8 +271,8 @@ export function createOutboxSubscribers(deps: ApiDeps): OutboxSubscriber[] {
     createPushSubscriber(deps, pushTransportFromEnv()),
     // P2-01: a verified disbursement tranche is priced from the lender's payout grid without anyone pressing calculate.
     createCommissionSubscriber(deps),
-    // P2-02: a sanction cancelled inside the lender's clawback window proposes the reversal (PENDING only — SOD-07
-    // still needs a second person to approve money going back out).
+    // P2-02: a sanction cancelled inside the lender's clawback window, or a cancelled payout, proposes the reversal
+    // (PENDING only — SOD-07 still needs a second person to approve money going back out).
     createClawbackSubscriber(deps),
     // P4-15: a verified bank-analysis provider webhook updates its analysis (fail closed on an unrecognised result).
     createBankAnalysisWebhookSubscriber(deps),

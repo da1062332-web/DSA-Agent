@@ -12,6 +12,7 @@ import { describe, expect, it } from 'vitest';
 import {
   clawbackAutoContext,
   createClawbackSubscriber,
+  type CancelledPayoutCandidateRow,
   type ClawbackCandidateRow,
 } from '../src/modules/finance/clawback-subscriber';
 import { relayContext } from '../src/modules/platform/outbox-relay';
@@ -30,6 +31,8 @@ const candidate = (over: Partial<ClawbackCandidateRow> = {}): ClawbackCandidateR
   gross_amount: '12500.00',
   event_date: new Date(2026, 10, 20),
   window_days: 90,
+  payable_id: null,
+  payable_state: null,
   ...over,
 });
 
@@ -47,14 +50,22 @@ const cancelled = (over: Record<string, unknown> = {}): DomainEventEnvelope =>
     data: { lenderCaseId: CASE, fromStatus: 'SANCTIONED', toStatus: 'SANCTION_CANCELLED', ...over },
   }) as unknown as DomainEventEnvelope;
 
-function build(found: ClawbackCandidateRow[] = [candidate()]) {
+function build(found: ClawbackCandidateRow[] = [candidate()], onPayout: CancelledPayoutCandidateRow[] = []) {
   const repo = new InMemoryFinanceRepository();
   const deps = { txRunner: fakeTxRunner } as unknown as ApiDeps;
   const asked: string[] = [];
-  const subscriber = createClawbackSubscriber(deps, repo, async (_tx, _tenant, lenderCaseId) => {
-    asked.push(lenderCaseId);
-    return found;
-  });
+  const subscriber = createClawbackSubscriber(
+    deps,
+    repo,
+    async (_tx, _tenant, lenderCaseId) => {
+      asked.push(lenderCaseId);
+      return found;
+    },
+    async (_tx, _tenant, trancheId) => {
+      asked.push(trancheId);
+      return onPayout;
+    },
+  );
   return { repo, subscriber, asked };
 }
 
@@ -127,5 +138,90 @@ describe('P2-02 automatic clawback on a cancelled sanction', () => {
     const { repo, subscriber } = build([]);
     await subscriber(realRelayCtx(), cancelled());
     expect(repo.adjustments).toHaveLength(0);
+  });
+});
+
+describe('P2-02 reversal proposed for a cancelled payout', () => {
+  const TRANCHE = 'trn_01J00000000000000000000001';
+  const PAYABLE = 'cpay_01J00000000000000000000001';
+  const voided = (data: Record<string, unknown> = { trancheId: TRANCHE }): DomainEventEnvelope =>
+    ({ ...cancelled(), type: 'disbursement.voided', data }) as unknown as DomainEventEnvelope;
+  const booked = (payableState: string | null): CancelledPayoutCandidateRow => ({
+    id: CALC,
+    gross_amount: '12500.00',
+    payable_id: payableState ? PAYABLE : null,
+    payable_state: payableState,
+  });
+
+  it('TEST-REC-248 proposes taking back the commission, PENDING, and holds an unpaid partner share', async () => {
+    const { repo, subscriber, asked } = build([], [booked('ELIGIBLE')]);
+    await subscriber(realRelayCtx(), voided());
+
+    expect(asked).toEqual([TRANCHE]);
+    expect(repo.adjustments).toHaveLength(1);
+    expect(repo.adjustments[0]).toMatchObject({
+      adjustment_type: 'CLAWBACK',
+      calculation_id: CALC,
+      payable_id: PAYABLE,
+      amount: '12500.00',
+      status: 'PENDING',
+      evidence_ref: `disbursement_tranche:${TRANCHE}`,
+    });
+  });
+
+  it('TEST-REC-249 leaves a partner share already in a payout or paid as it is, and says so', async () => {
+    for (const state of ['IN_PAYOUT', 'APPROVED', 'PAID']) {
+      const { repo, subscriber } = build([], [booked(state)]);
+      await subscriber(realRelayCtx(), voided());
+      expect(repo.adjustments[0]!.payable_id, state).toBeNull();
+      expect(repo.adjustments[0]!.reason, state).toMatch(/already in a payout or paid/);
+    }
+  });
+
+  it('TEST-REC-250 proposes the commission alone when there is no partner share', async () => {
+    const { repo, subscriber } = build([], [booked(null)]);
+    await subscriber(realRelayCtx(), voided());
+    expect(repo.adjustments[0]).toMatchObject({ payable_id: null, calculation_id: CALC });
+    expect(repo.adjustments[0]!.reason).toBe(
+      'Payout cancelled, so the commission booked on it was not earned.',
+    );
+  });
+
+  it('TEST-REC-251 proposes nothing when no commission was booked, or the event names no payout', async () => {
+    const none = build([], []);
+    await none.subscriber(realRelayCtx(), voided());
+    expect(none.repo.adjustments).toHaveLength(0);
+
+    const nameless = build([], [booked('ELIGIBLE')]);
+    await expect(nameless.subscriber(realRelayCtx(), voided({}))).resolves.toBeUndefined();
+    expect(nameless.repo.adjustments).toHaveLength(0);
+  });
+});
+
+describe('P2-02 an approval cancelled on the loan approvals screen', () => {
+  const fromScreen = (data: Record<string, unknown> = { lenderCaseId: CASE }): DomainEventEnvelope =>
+    ({ ...cancelled(), type: 'sanction.cancelled', data }) as unknown as DomainEventEnvelope;
+
+  it('TEST-REC-252 proposes the reversal and holds an unpaid partner share', async () => {
+    const { repo, subscriber, asked } = build([
+      candidate({ payable_id: 'cpay_01J00000000000000000000001', payable_state: 'ELIGIBLE' }),
+    ]);
+    await subscriber(realRelayCtx(), fromScreen());
+
+    expect(asked).toEqual([CASE]);
+    expect(repo.adjustments[0]).toMatchObject({
+      calculation_id: CALC,
+      payable_id: 'cpay_01J00000000000000000000001',
+      status: 'PENDING',
+    });
+    expect(repo.adjustments[0]!.reason).toMatch(/90-day clawback window/);
+  });
+
+  it('TEST-REC-253 leaves a paid partner share as it is, and says so', async () => {
+    const { repo, subscriber } = build([candidate({ payable_id: 'cpay_02', payable_state: 'PAID' })]);
+    await subscriber(realRelayCtx(), fromScreen());
+
+    expect(repo.adjustments[0]!.payable_id).toBeNull();
+    expect(repo.adjustments[0]!.reason).toMatch(/already in a payout or paid/);
   });
 });
