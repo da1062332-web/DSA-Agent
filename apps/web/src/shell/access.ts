@@ -117,14 +117,6 @@ const DOCUMENT_TABS: NavTab[] = [
     module: 'MOD-VER',
     notForRoles: OWNER_ONLY,
   },
-  {
-    // The workbench lists the requests (verification.read) and records the checks (verification.perform): it needs both.
-    label: 'Verification workbench',
-    to: '/verifications/workbench',
-    allOf: ['verification.read', 'verification.perform'],
-    module: 'MOD-VER',
-    notForRoles: OWNER_ONLY,
-  },
 ];
 /** The tabs of the Documents page, in order: the checklists first, then the screens that open beside them. */
 export const DOCUMENT_SCREENS: NavTab[] = [DOCUMENTS_SCREEN, ...DOCUMENT_TABS];
@@ -355,6 +347,9 @@ export const NAV_GROUPS: NavGroup[] = [
  * '/leads/new' (create) is stricter than '/leads' (read). Every other route is covered by the nav item whose path is its prefix.
  */
 export const EXTRA_ROUTE_RULES: (AccessRule & { to: string })[] = [
+  // The check workbench has no menu item or tab of its own (it opens from the verification list, the detail page and the verifier's
+  // dashboard). It lists the requests (verification.read) and records the checks (verification.perform): it needs both.
+  { to: '/verifications/workbench', allOf: ['verification.read', 'verification.perform'], module: 'MOD-VER' },
   { to: '/leads/new', anyOf: ['lead.create'] },
   // The duplicate review queue (API-LEAD-008) answers 403 without lead.merge.
   { to: '/leads/duplicates', anyOf: ['lead.merge'] },
@@ -725,16 +720,6 @@ export const ALL_SEARCHABLE_ITEMS: SearchableItem[] = [
     anyOf: ['verification.read', 'verification.perform'],
     description: 'Field inspection, residence, and employment checks',
     keywords: ['kyc check', 'field verification', 'tele-verification', 'checks'],
-  },
-  {
-    id: 'verification-workbench',
-    label: 'Verification Workbench',
-    category: 'Loans',
-    submodule: 'Verification',
-    to: '/verifications/workbench',
-    anyOf: ['verification.read', 'verification.perform'],
-    description: 'Credit officer queue for verifying applicant documents and data',
-    keywords: ['workbench', 'underwriting', 'document review', 'verification queue'],
   },
   {
     id: 'lender-cases',

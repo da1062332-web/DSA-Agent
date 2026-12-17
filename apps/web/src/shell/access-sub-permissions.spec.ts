@@ -241,17 +241,15 @@ describe('roles after the role matrix is applied (Notion Roles §6)', () => {
 });
 
 describe('verification screens', () => {
-  it('TEST-SUBPERM-03 the workbench needs verification.read and verification.perform together; the list needs read', () => {
+  it('TEST-SUBPERM-03 the check workbench page needs verification.read and verification.perform together; the list needs read', () => {
     // The list is for people who run or oversee checks (task P0-07): read alone, which an RM holds for the application page, is not enough.
     expect(labelsFor(['verification.read'])).not.toContain('Verification');
     expect(labelsFor(['verification.read', 'audit.read'])).toContain('Verification');
-    expect(labelsFor(['verification.read', 'audit.read'])).not.toContain('Verification workbench');
     // perform alone opens neither: both lists answer 403 without verification.read.
     expect(labelsFor(['verification.perform'])).not.toContain('Verification');
-    expect(labelsFor(['verification.perform'])).not.toContain('Verification workbench');
-    expect(labelsFor(['verification.read', 'verification.perform'])).toEqual(
-      expect.arrayContaining(['Verification', 'Verification workbench']),
-    );
+    expect(labelsFor(['verification.read', 'verification.perform'])).toContain('Verification');
+    // The workbench has no menu item or tab of its own: it opens from the list, the detail page and the verifier's dashboard.
+    expect(labelsFor(['verification.read', 'verification.perform'])).not.toContain('Verification workbench');
     const can = (c: string) => ['verification.read', 'verification.perform'].includes(c);
     expect(routeAllowed('/verifications/workbench', can, false)).toBe(true);
     expect(routeAllowed('/verifications/workbench', (c) => c === 'verification.read', false)).toBe(false);
@@ -262,12 +260,10 @@ describe('tenant module entitlements', () => {
   it('TEST-SUBPERM-04 a screen of a module the tenant has switched off is neither shown nor opened', () => {
     const held = ['verification.read', 'verification.perform', 'finance.view', 'document.upload'];
     const on = labelsFor(held);
-    expect(on).toEqual(
-      expect.arrayContaining(['Verification', 'Verification workbench', 'Commission', 'Document sharing']),
-    );
+    expect(on).toEqual(expect.arrayContaining(['Verification', 'Commission', 'Document sharing']));
 
     const off = labelsFor(held, { disabledModules: ['MOD-VER', 'MOD-COM', 'MOD-DSH'] });
-    for (const gone of ['Verification', 'Verification workbench', 'Commission', 'Document sharing'])
+    for (const gone of ['Verification', 'Commission', 'Document sharing'])
       expect(off, gone).not.toContain(gone);
 
     const can = (c: string) => held.includes(c);
@@ -284,6 +280,8 @@ describe('tenant module entitlements', () => {
     expect(found([])).toContain('/verifications');
     expect(found(['MOD-VER'])).not.toContain('/verifications');
     expect(found(['MOD-VER'])).not.toContain('/verifications/workbench');
+    // Search does not offer the workbench either; it opens from the verification screens.
+    expect(found([])).not.toContain('/verifications/workbench');
   });
 });
 

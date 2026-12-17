@@ -42,24 +42,26 @@ describe('TEST-DOCTABS the tabs on the Documents page', () => {
     expect(documentTabFor('/documents/types', paths)).toBe('/documents');
     expect(documentTabFor('/verifications', paths)).toBe('/verifications');
     expect(documentTabFor('/verifications/vrf_1', paths)).toBe('/verifications');
-    expect(documentTabFor('/verifications/workbench', paths)).toBe('/verifications/workbench');
-    expect(documentTabFor('/verifications/workbench/', paths)).toBe('/verifications/workbench');
+    // The check workbench is a page under Verification, not a tab of its own.
+    expect(documentTabFor('/verifications/workbench', paths)).toBe('/verifications');
+    expect(documentTabFor('/verifications/workbench/', paths)).toBe('/verifications');
     expect(documentTabFor('/documentsx', paths)).toBeNull();
   });
 
-  it('TEST-DOCTABS-02 a person who may open all four screens gets four tabs, in order, and the open page is selected', () => {
+  it('TEST-DOCTABS-02 a person who may open all three screens gets three tabs, in order, and the open page is selected', () => {
     withMe(ALL);
-    const html = render('/verifications/workbench');
-    expect(tabs(html)).toEqual(['documents', 'document-sharing', 'verification', 'verification-workbench']);
+    const html = render('/verifications/vrf_1');
+    expect(tabs(html)).toEqual(['documents', 'document-sharing', 'verification']);
+    expect(html).not.toContain('verification-workbench');
     expect(html).toMatch(
-      /aria-selected="true"[^>]*data-testid="documents\.section-tab\.verification-workbench"|data-testid="documents\.section-tab\.verification-workbench"[^>]*aria-selected="true"/,
+      /aria-selected="true"[^>]*data-testid="documents\.section-tab\.verification"|data-testid="documents\.section-tab\.verification"[^>]*aria-selected="true"/,
     );
   });
 
   it('TEST-DOCTABS-03 each tab links to its own page', () => {
     withMe(ALL);
     const html = render('/documents');
-    for (const to of ['/documents', '/document-sharing', '/verifications', '/verifications/workbench'])
+    for (const to of ['/documents', '/document-sharing', '/verifications'])
       expect(html).toContain(`href="${to}"`);
   });
 

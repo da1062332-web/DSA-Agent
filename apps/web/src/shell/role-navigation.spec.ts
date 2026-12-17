@@ -142,7 +142,7 @@ const EXPECT: Record<string, { sees: string[]; hidden: string[] }> = {
     hidden: ['Leads', 'Customers', 'Applications', 'Rule sets', 'Verification'],
   },
   'ROLE-DOC-VERIFIER': {
-    sees: ['Documents', 'Verification', 'Verification workbench', 'Applications'],
+    sees: ['Documents', 'Verification', 'Applications'],
     hidden: [
       'Leads',
       'Customers',

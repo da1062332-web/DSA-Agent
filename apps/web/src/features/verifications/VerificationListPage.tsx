@@ -173,6 +173,7 @@ export function VerificationListPage() {
             <Button
               variant="outlined"
               onClick={() => navigate('/verifications/workbench')}
+              data-testid="verification.open-workbench"
               sx={{ fontWeight: 600, borderRadius: 2, textTransform: 'none' }}
             >
               Workbench View
