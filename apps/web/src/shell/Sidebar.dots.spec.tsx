@@ -16,10 +16,15 @@ vi.mock('../features/notifications/unread-notices', async (importOriginal) => ({
   },
 }));
 
-const render = (props: { connectorLogin?: boolean; collapsed?: boolean } = {}) =>
+const render = (props: { connectorLogin?: boolean; collapsed?: boolean; at?: string } = {}) =>
   renderToString(
-    <MemoryRouter initialEntries={['/']}>
-      <SidebarContent isAdmin can={() => true} {...props} />
+    <MemoryRouter initialEntries={[props.at ?? '/']}>
+      <SidebarContent
+        isAdmin
+        can={() => true}
+        connectorLogin={props.connectorLogin}
+        collapsed={props.collapsed}
+      />
     </MemoryRouter>,
   );
 const dots = (html: string) => [...html.matchAll(/data-testid="(shell\.nav-dot\.[^"]+)"/g)].map((m) => m[1]!);
@@ -60,6 +65,34 @@ describe('sidebar notification dots', () => {
       { id: 'ntf_2', deepLink: '/documents' },
     ];
     expect(dots(render()).sort()).toEqual(['shell.nav-dot.documents', 'shell.nav-dot.payouts']);
+  });
+
+  it('TEST-NAVDOT-17 a notification for a tab of Documents (a verification, a customer upload link) dots the one Documents item', () => {
+    unread = [
+      { id: 'ntf_1', deepLink: '/verifications/vrf_1' },
+      { id: 'ntf_2', deepLink: '/document-sharing' },
+    ];
+    expect(dots(render())).toEqual(['shell.nav-dot.documents']);
+  });
+
+  it('TEST-NAVDOT-18 the menu has one Documents item, and it stays current on each of its tabs', () => {
+    const html = render();
+    expect(html).toContain('data-testid="shell.nav.documents"');
+    for (const gone of ['document-sharing', 'verification', 'verification-workbench'])
+      expect(html, gone).not.toContain(`data-testid="shell.nav.${gone}"`);
+    const current = (at: string) => {
+      const tag = render({ at }).match(/<a[^>]*data-testid="shell\.nav\.documents"[^>]*>/)?.[0] ?? '';
+      return /class="[^"]*\bactive\b/.test(tag);
+    };
+    for (const at of [
+      '/documents',
+      '/document-sharing',
+      '/verifications',
+      '/verifications/workbench',
+      '/verifications/vrf_1',
+    ])
+      expect(current(at), at).toBe(true);
+    expect(current('/applications')).toBe(false);
   });
 
   it('TEST-NAVDOT-13 the dot reads as a notification to a screen reader', () => {

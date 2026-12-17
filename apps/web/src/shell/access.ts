@@ -26,12 +26,23 @@ export interface AccessRule {
   notForRoles?: string[];
 }
 
+/** A screen that opens as a tab of a menu item instead of having a menu item of its own. */
+export interface NavTab extends AccessRule {
+  label: string;
+  to: string;
+}
+
 export interface NavItem extends AccessRule {
   label: string;
   /** Route when the screen exists. Omit for modules that are not built yet. */
   to?: string;
   /** Spec reference, shown in the tooltip for items that are not built. */
   task?: string;
+  /**
+   * Screens that open as tabs on this item's page. The item stays highlighted on them, a notification for one of them dots it, and it
+   * is shown (leading to the first tab the person may open) to someone who may open a tab but not the item's own screen.
+   */
+  tabs?: NavTab[];
 }
 
 /**
@@ -73,6 +84,50 @@ const NOT_FOR_RM = ['ROLE-RM'];
 // verification screens. They stay one search away: the menu search and the route guard follow the permission, not this list.
 /** Field visits are an RM's and a manager's planned visits; a Telecaller works the phone and has none. */
 const NOT_FOR_OWNER_OR_TELECALLER = ['ROLE-ORG-OWNER', 'ROLE-SALES-EXEC'];
+
+// The document workbench is for people who hold a document permission (view, download, review, waive): application.read opens
+// the application, not the workbench. document.upload is not here: it belongs to Document sharing (customer upload links).
+const DOCUMENTS_SCREEN: NavTab = {
+  label: 'Documents',
+  to: '/documents',
+  anyOf: ['document.view', 'document.download', 'document.review', 'document.waive'],
+  notForRoles: OWNER_ONLY,
+};
+const DOCUMENT_TABS: NavTab[] = [
+  {
+    label: 'Document sharing',
+    to: '/document-sharing',
+    anyOf: ['document.upload', 'share.create'],
+    module: 'MOD-DSH',
+  },
+  {
+    // The verification list is for the people who run or oversee checks (task P0-07). An RM holds verification.read so the
+    // application page can show document status, but has no use for the list itself.
+    label: 'Verification',
+    to: '/verifications',
+    allOf: ['verification.read'],
+    anyOf: [
+      'verification.perform',
+      'verification.create',
+      'verification.update',
+      'verification.complete',
+      'application.review',
+      'audit.read',
+    ],
+    module: 'MOD-VER',
+    notForRoles: OWNER_ONLY,
+  },
+  {
+    // The workbench lists the requests (verification.read) and records the checks (verification.perform): it needs both.
+    label: 'Verification workbench',
+    to: '/verifications/workbench',
+    allOf: ['verification.read', 'verification.perform'],
+    module: 'MOD-VER',
+    notForRoles: OWNER_ONLY,
+  },
+];
+/** The tabs of the Documents page, in order: the checklists first, then the screens that open beside them. */
+export const DOCUMENT_SCREENS: NavTab[] = [DOCUMENTS_SCREEN, ...DOCUMENT_TABS];
 
 export const NAV_GROUPS: NavGroup[] = [
   {
@@ -133,44 +188,14 @@ export const NAV_GROUPS: NavGroup[] = [
     title: 'Loans',
     items: [
       { label: 'Applications', to: '/applications', anyOf: ['application.read'] },
-      // The document workbench is for people who hold a document permission (view, download, review, waive): application.read opens
-      // the application, not the workbench. document.upload is not here: it belongs to Document sharing (customer upload links).
+      // One menu item for everything about documents: the checklists, the customer upload links and the two verification screens open as
+      // tabs on the Documents page (DocumentsSectionTabs). A person who can open only one of them lands on that one.
       {
         label: 'Documents',
-        to: '/documents',
-        anyOf: ['document.view', 'document.download', 'document.review', 'document.waive'],
-        notForRoles: OWNER_ONLY,
-      },
-      {
-        label: 'Document sharing',
-        to: '/document-sharing',
-        anyOf: ['document.upload', 'share.create'],
-        module: 'MOD-DSH',
-      },
-      {
-        // The verification list is for the people who run or oversee checks (task P0-07). An RM holds verification.read so the
-        // application page can show document status, but has no use for the list itself.
-        label: 'Verification',
-        to: '/verifications',
-        allOf: ['verification.read'],
-        anyOf: [
-          'verification.perform',
-          'verification.create',
-          'verification.update',
-          'verification.complete',
-          'application.review',
-          'audit.read',
-        ],
-        module: 'MOD-VER',
-        notForRoles: OWNER_ONLY,
-      },
-      {
-        // The workbench lists the requests (verification.read) and records the checks (verification.perform): it needs both.
-        label: 'Verification workbench',
-        to: '/verifications/workbench',
-        allOf: ['verification.read', 'verification.perform'],
-        module: 'MOD-VER',
-        notForRoles: OWNER_ONLY,
+        to: DOCUMENTS_SCREEN.to,
+        anyOf: DOCUMENTS_SCREEN.anyOf,
+        notForRoles: DOCUMENTS_SCREEN.notForRoles,
+        tabs: DOCUMENT_TABS,
       },
       { label: 'Banking partner cases', to: '/lender-cases', anyOf: opens('lender_case.read') },
       // F-05: lender emails read against each lender's rules; the ones not applied automatically wait here for review.
@@ -379,6 +404,24 @@ export function hasCloserMenuItem(to: string, pathname: string, menu: readonly N
   );
 }
 
+/** A person whose every role is in a screen's notForRoles does not get it in the menu (someone who also holds another role does). */
+const hiddenForHeldRoles = (rule: AccessRule, heldRoles: readonly string[]): boolean =>
+  !!rule.notForRoles && heldRoles.length > 0 && heldRoles.every((r) => rule.notForRoles!.includes(r));
+
+/**
+ * The tabs of the Documents page this person is offered: the screens they may open, leaving out the checker screens for the roles that
+ * do not do that work (the DSA owner). The page of a screen left out still opens by its link.
+ */
+export function visibleDocumentScreens(
+  can: (code: string) => boolean,
+  disabledModules: readonly string[] = [],
+  heldRoles: readonly string[] = [],
+): NavTab[] {
+  return DOCUMENT_SCREENS.filter(
+    (s) => !hiddenForHeldRoles(s, heldRoles) && routeAllowed(s.to, can, false, disabledModules),
+  );
+}
+
 /**
  * Groups and items the current user may see. A group with no visible item is dropped. `connectorLogin` is a connector portal login,
  * which holds no role and sees the portal only; `disabledModules` is from GET /v1/me (tenant entitlements).
@@ -392,30 +435,38 @@ export function visibleGroups(
   heldRoles: readonly string[] = [],
 ): NavGroup[] {
   if (connectorLogin) return CONNECTOR_LOGIN_GROUPS;
-  // A person whose every role is in an item's notForRoles does not get the item in the menu (someone who also holds another role does).
-  const hiddenForRoles = (i: NavItem) =>
-    !!i.notForRoles && heldRoles.length > 0 && heldRoles.every((r) => i.notForRoles!.includes(r));
+  const hiddenForRoles = (i: AccessRule) => hiddenForHeldRoles(i, heldRoles);
+  const shown = (i: NavItem) =>
+    (!platformRealm || (!!i.to && PLATFORM_REALM_SCREENS.has(i.to))) &&
+    // The Platform Console belongs to the platform realm only. A customer-tenant role that holds platform.console by mistake
+    // (found on hosted, 2026-10-17) must not get a menu entry that leads to a refusal.
+    (platformRealm || i.to !== '/platform-admin') &&
+    // The connector portal is for connector logins; staff have nothing there.
+    !i.connectorOnly &&
+    !hiddenForRoles(i) &&
+    ruleAllows(i, can, disabledModules);
+  // An item with tabs is shown when its own screen or one of its tabs may be opened; it leads to the first of them the person may open.
+  const withTabs = (i: NavItem): NavItem[] => {
+    if (!i.tabs) return shown(i) ? [i] : [];
+    const own = shown(i);
+    const tabs = platformRealm
+      ? []
+      : i.tabs.filter((t) => !hiddenForRoles(t) && ruleAllows(t, can, disabledModules));
+    const first = own ? i.to : tabs[0]?.to;
+    return first ? [{ ...i, to: first, tabs }] : [];
+  };
   // A platform operator holds no tenant admin permission, yet its one admin-group screen is the Platform Console.
   return NAV_GROUPS.filter((g) => !g.adminOnly || isAdmin || platformRealm)
-    .map((g) => ({
-      ...g,
-      items: g.items.filter(
-        (i) =>
-          (!platformRealm || (!!i.to && PLATFORM_REALM_SCREENS.has(i.to))) &&
-          // The Platform Console belongs to the platform realm only. A customer-tenant role that holds platform.console by mistake
-          // (found on hosted, 2026-10-17) must not get a menu entry that leads to a refusal.
-          (platformRealm || i.to !== '/platform-admin') &&
-          // The connector portal is for connector logins; staff have nothing there.
-          !i.connectorOnly &&
-          !hiddenForRoles(i) &&
-          ruleAllows(i, can, disabledModules),
-      ),
-    }))
+    .map((g) => ({ ...g, items: g.items.flatMap(withTabs) }))
     .filter((g) => g.items.length > 0);
 }
 
 const underPath = (pathname: string, to: string): boolean =>
   to === '/' ? pathname === '/' : pathname === to || pathname.startsWith(`${to}/`);
+
+/** Is this page the item's own screen or one of its tabs? The menu item stays highlighted on all of them. */
+export const itemHoldsPath = (item: NavItem, pathname: string): boolean =>
+  (!!item.to && underPath(pathname, item.to)) || !!item.tabs?.some((t) => underPath(pathname, t.to));
 
 /** The rule that governs a path: the longest matching nav item or extra rule. Undefined for a path no rule covers (the not-found page). */
 /**
@@ -434,6 +485,8 @@ export function ruleFor(pathname: string): (AccessRule & { to: string }) | undef
   if (nested) return nested.rule;
   const candidates = [
     ...NAV_GROUPS.flatMap((g) => g.items).filter((i): i is NavItem & { to: string } => !!i.to),
+    // A screen that opens as a tab of a menu item has a rule of its own.
+    ...NAV_GROUPS.flatMap((g) => g.items).flatMap((i) => i.tabs ?? []),
     ...EXTRA_ROUTE_RULES,
   ];
   return candidates

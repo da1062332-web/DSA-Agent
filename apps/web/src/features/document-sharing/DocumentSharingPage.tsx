@@ -38,6 +38,7 @@ import {
   Typography,
 } from '@mui/material';
 import { DataTable, PageHeader } from '../../ui';
+import { DocumentsSectionTabs } from '../documents/DocumentsSectionTabs';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiFetch, errorText, newIdempotencyKey } from '../../api/client';
 import { Can } from '../../shell/Can';
@@ -288,6 +289,7 @@ export function DocumentSharingPage() {
 
   return (
     <Box>
+      <DocumentsSectionTabs />
       <PageHeader
         title="Document Sharing"
         subtitle="Secure upload links for customers, and consent-checked case packages for banking partners"

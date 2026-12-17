@@ -25,6 +25,7 @@ import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   getSearchableItems,
   hasCloserMenuItem,
+  itemHoldsPath,
   NAV_GROUPS,
   searchSuggestions,
   type SearchableItem,
@@ -244,14 +245,17 @@ export function SidebarContent({
   // A dot at the right of each menu item whose page holds an unread notification (a lead assigned to the person, a task, an application),
   // and on a section that is shut or on the narrow rail. A connector portal login has no notifications.
   const unreadNotices = useUnreadNotices(!connectorLogin);
-  const dotRoutes = useMemo(
-    () =>
-      navRoutesWithNotices(
-        unreadNotices,
-        displayGroups.flatMap((g) => g.items.flatMap((item) => (item.to ? [item.to] : []))),
-      ),
-    [unreadNotices, displayGroups],
-  );
+  const dotRoutes = useMemo(() => {
+    // A notification for a tab of an item (a verification, under Documents) dots the item that holds the tab.
+    const ownerOf = new Map<string, string>();
+    for (const item of displayGroups.flatMap((g) => g.items)) {
+      if (!item.to) continue;
+      ownerOf.set(item.to, item.to);
+      for (const tab of item.tabs ?? []) ownerOf.set(tab.to, item.to);
+    }
+    const found = navRoutesWithNotices(unreadNotices, [...ownerOf.keys()]);
+    return new Set([...found].flatMap((route) => ownerOf.get(route) ?? []));
+  }, [unreadNotices, displayGroups]);
   const groupHasDot = (group: { items: { to?: string }[] }) =>
     group.items.some((item) => item.to && dotRoutes.has(item.to));
   const slug = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, '-');
@@ -278,7 +282,11 @@ export function SidebarContent({
           const groupTitleMatches = group.title.toLowerCase().includes(query);
           const matchingItems = groupTitleMatches
             ? group.items
-            : group.items.filter((item) => item.label.toLowerCase().includes(query));
+            : group.items.filter(
+                (item) =>
+                  item.label.toLowerCase().includes(query) ||
+                  !!item.tabs?.some((t) => t.label.toLowerCase().includes(query)),
+              );
           return {
             ...group,
             items: matchingItems,
@@ -712,7 +720,8 @@ export function SidebarContent({
                 (item) =>
                   item.to &&
                   (location.pathname === item.to ||
-                    (item.to !== '/' && location.pathname.startsWith(item.to))),
+                    (item.to !== '/' && location.pathname.startsWith(item.to)) ||
+                    itemHoldsPath(item, location.pathname)),
               );
 
               return (
@@ -903,6 +912,14 @@ export function SidebarContent({
                           component={NavLink}
                           to={item.to}
                           end={item.to === '/' || hasCloserMenuItem(item.to, location.pathname, groups)}
+                          // A tab of the item is open (Verification under Documents): the link is not on its own path, but is current.
+                          className={
+                            !!item.tabs?.length &&
+                            !hasCloserMenuItem(item.to, location.pathname, groups) &&
+                            itemHoldsPath(item, location.pathname)
+                              ? 'active'
+                              : undefined
+                          }
                           onClick={onNavigate}
                           data-testid={`shell.nav.${item.label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`}
                           sx={{

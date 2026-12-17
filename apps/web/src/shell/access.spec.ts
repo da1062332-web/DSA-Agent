@@ -14,6 +14,7 @@ import {
   routeAllowed,
   ruleFor,
   searchSuggestions,
+  visibleDocumentScreens,
   visibleGroups,
   visibleSettings,
 } from './access';
@@ -582,8 +583,16 @@ describe('sidebar: items that are not for the DSA owner', () => {
       'Customer feedback',
     ])
       expect(owner, kept).toContain(kept);
-    for (const left of ['Activity', 'Documents', 'Verification', 'Verification workbench'])
-      expect(owner, left).not.toContain(left);
+    expect(owner, 'Activity').not.toContain('Activity');
+    // The one Documents item is there for the owner, but it opens on Document sharing and offers no checker tab.
+    const ownerDocuments = visibleGroups(true, everything, false, false, [], ['ROLE-ORG-OWNER'])
+      .flatMap((g) => g.items)
+      .find((i) => i.label === 'Documents');
+    expect(ownerDocuments?.to).toBe('/document-sharing');
+    expect(ownerDocuments?.tabs?.map((t) => t.label)).toEqual(['Document sharing']);
+    expect(visibleDocumentScreens(everything, [], ['ROLE-ORG-OWNER']).map((s) => s.label)).toEqual([
+      'Document sharing',
+    ]);
     // Left out of the menu, not closed: the search and the route guard still follow the permission.
     const found = getSearchableItems(true, everything, false, false, []).map((i) => i.label);
     for (const label of ['Activity', 'Documents', 'Verification']) expect(found, label).toContain(label);

@@ -15,6 +15,7 @@ import { useNavigate } from 'react-router-dom';
 import { fetchVerifications } from './api';
 import type { VerificationRequest } from './types';
 import { VerificationCreateDialog } from './VerificationCreateDialog';
+import { DocumentsSectionTabs } from '../documents/DocumentsSectionTabs';
 import { FILTER_TYPE_OPTIONS } from './verification-types';
 import { Can } from '../../shell/Can';
 import { ApplicationName, BranchName, CustomerName, UserName } from '../../shell/display';
@@ -160,6 +161,7 @@ export function VerificationListPage() {
 
   return (
     <Container maxWidth={false} disableGutters>
+      <DocumentsSectionTabs />
       {/* Header */}
       <PageHeader
         title="Verification Cases"
