@@ -7,6 +7,8 @@ import {
   move,
   patternError,
   previewNames,
+  selectAllDocuments,
+  toggleDocumentOrder,
 } from './pack-profile';
 
 describe('P2-04 pack profile helpers', () => {
@@ -39,5 +41,19 @@ describe('P2-04 pack profile helpers', () => {
     expect(appendToken('', 'seq')).toBe('{seq}');
     expect(appendToken('{seq}', 'docType')).toBe('{seq}_{docType}');
     expect(appendToken('{seq}-', 'original')).toBe('{seq}-{original}');
+  });
+
+  it('toggles documents in order and supports selectAllDocuments up to the limit', () => {
+    expect(toggleDocumentOrder([], 'PAN')).toEqual(['PAN']);
+    expect(toggleDocumentOrder(['PAN', 'ITR'], 'BANK_STATEMENT')).toEqual(['PAN', 'ITR', 'BANK_STATEMENT']);
+    expect(toggleDocumentOrder(['PAN', 'ITR'], 'PAN')).toEqual(['ITR']);
+    expect(toggleDocumentOrder(['PAN', 'ITR'], 'AADHAAR', 2)).toEqual(['PAN', 'ITR']);
+
+    expect(selectAllDocuments(['PAN'], ['PAN', 'ITR', 'BANK_STATEMENT'])).toEqual([
+      'PAN',
+      'ITR',
+      'BANK_STATEMENT',
+    ]);
+    expect(selectAllDocuments(['PAN'], ['ITR', 'BANK_STATEMENT'], 2)).toEqual(['PAN', 'ITR']);
   });
 });

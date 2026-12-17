@@ -76,6 +76,33 @@ export function move<T>(list: readonly T[], i: number, by: -1 | 1): T[] {
   return out;
 }
 
+export const MAX_PACK_DOCUMENT_ORDER = 60;
+
+/** Toggles a document type code in the ordered list (appends at the end when checked, removes when unchecked). */
+export function toggleDocumentOrder(
+  order: readonly string[],
+  code: string,
+  max = MAX_PACK_DOCUMENT_ORDER,
+): string[] {
+  if (order.includes(code)) return order.filter((c) => c !== code);
+  if (order.length >= max) return [...order];
+  return [...order, code];
+}
+
+/** Appends all missing document type codes up to max, preserving the order of already-selected items. */
+export function selectAllDocuments(
+  order: readonly string[],
+  codes: readonly string[],
+  max = MAX_PACK_DOCUMENT_ORDER,
+): string[] {
+  const out = [...order];
+  for (const code of codes) {
+    if (out.length >= max) break;
+    if (!out.includes(code)) out.push(code);
+  }
+  return out;
+}
+
 /** null when the pattern is valid, else the reason in plain words. */
 export function patternError(pattern: string): string | null {
   const r = PackFilenamePatternSchema.safeParse(pattern);

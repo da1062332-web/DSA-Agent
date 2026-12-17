@@ -7,7 +7,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as useMeModule from '../../api/useMe';
 import { DownloadPackButton } from './DownloadPackButton';
-import { LenderPackProfileCard } from './LenderPackProfileCard';
+import { LenderPackProfileCard, PackProfileDialog } from './LenderPackProfileCard';
 
 vi.mock('../../api/useMe', async () => {
   const actual = await vi.importActual<typeof useMeModule>('../../api/useMe');
@@ -103,5 +103,29 @@ describe('P2-04 Lender pack profile card', () => {
     );
     setMe(['lender.read', 'document.download']);
     expect(render(<DownloadPackButton lenderCaseId="lcs_1" frozen />)).toBe('');
+  });
+
+  it('renders checkboxes for document selection inside PackProfileDialog', () => {
+    const html = render(
+      <PackProfileDialog
+        path={PATH}
+        profile={saved}
+        types={[
+          { code: 'PAN', name: 'PAN card' },
+          { code: 'BANK_STATEMENT', name: 'Bank statement' },
+          { code: 'ITR', name: 'Income tax return' },
+        ]}
+        onClose={() => {}}
+        disablePortal
+      />,
+    );
+    expect(html).toContain('data-testid="lenderPack.checklist"');
+    expect(html).toContain('data-testid="lenderPack.check.PAN"');
+    expect(html).toContain('data-testid="lenderPack.check.BANK_STATEMENT"');
+    expect(html).toContain('data-testid="lenderPack.check.ITR"');
+    expect(html).toContain('data-testid="lenderPack.selectAll"');
+    expect(html).toContain('data-testid="lenderPack.clearAll"');
+    expect(html).toContain('#1');
+    expect(html).toContain('#2');
   });
 });

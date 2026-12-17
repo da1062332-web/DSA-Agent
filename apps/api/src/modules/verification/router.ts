@@ -12,6 +12,7 @@ import {
   type PermissionCode,
   type RequestContext,
 } from '@dsa/contracts';
+import { createOutboxPort } from '@dsa/kernel';
 import { Router, type Request, type Response, type NextFunction } from 'express';
 import { monotonicFactory } from 'ulid';
 import type { ApiDeps } from '../types';
@@ -79,6 +80,8 @@ function extractId(req: Request): string {
 
 export function createRouter(deps: ApiDeps): Router {
   const router = Router();
+  // The notification subscriber reads these events (CMP-NTF.01.1). Each is written in the transaction of the change it reports.
+  const outbox = () => deps.outboxPort ?? createOutboxPort(deps.ids);
 
   /**
    * GET /verifications
@@ -138,7 +141,20 @@ export function createRouter(deps: ApiDeps): Router {
       const id = `vrf_${nextUlid()}`;
 
       const created = await deps.txRunner.withTenantTx(ctx, async (tx) => {
-        return createVerification(tx, ctx, id, body);
+        const made = await createVerification(tx, ctx, id, body);
+        await outbox().emit(tx, ctx, {
+          type: 'verification.requested',
+          subject: { type: 'VERIFICATION_REQUEST', id },
+          data: {
+            verificationId: id,
+            applicationId: made.applicationId,
+            verificationType: made.verificationType,
+            assignedToUserId: made.assignedToUserId,
+            assignedToQueueId: made.assignedToQueueId,
+            createdByUserId: ctx.principal.id,
+          },
+        });
+        return made;
       });
 
       res.setHeader('ETag', `"${created.lockVersion}"`);
@@ -162,7 +178,22 @@ export function createRouter(deps: ApiDeps): Router {
       const body = UpdateVerificationRequestSchema.parse(req.body);
 
       const updated = await deps.txRunner.withTenantTx(ctx, async (tx) => {
-        return updateVerification(tx, ctx, id, ifMatch, body);
+        // Only a change of verifier is told, so the assignee before the update is read in the same transaction.
+        const before = body.assignedToUserId ? await getVerificationById(tx, ctx, id) : null;
+        const changed = await updateVerification(tx, ctx, id, ifMatch, body);
+        if (changed.assignedToUserId && changed.assignedToUserId !== before?.assignedToUserId) {
+          await outbox().emit(tx, ctx, {
+            type: 'verification.assigned',
+            subject: { type: 'VERIFICATION_REQUEST', id },
+            data: {
+              verificationId: id,
+              applicationId: changed.applicationId,
+              assignedToUserId: changed.assignedToUserId,
+              assignedByUserId: ctx.principal.id,
+            },
+          });
+        }
+        return changed;
       });
 
       res.setHeader('ETag', `"${updated.lockVersion}"`);
@@ -193,7 +224,19 @@ export function createRouter(deps: ApiDeps): Router {
         const body = CompleteVerificationRequestSchema.parse(req.body);
 
         const completed = await deps.txRunner.withTenantTx(ctx, async (tx) => {
-          return completeVerification(tx, ctx, id, ifMatch, body);
+          const done = await completeVerification(tx, ctx, id, ifMatch, body);
+          await outbox().emit(tx, ctx, {
+            type: 'verification.completed',
+            subject: { type: 'VERIFICATION_REQUEST', id },
+            data: {
+              verificationId: id,
+              applicationId: done.applicationId,
+              status: done.status,
+              createdByUserId: done.createdBy,
+              completedByUserId: ctx.principal.id,
+            },
+          });
+          return done;
         });
 
         res.setHeader('ETag', `"${completed.lockVersion}"`);
