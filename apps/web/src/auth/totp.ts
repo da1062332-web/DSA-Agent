@@ -3,6 +3,7 @@
 import type { Factor } from '@supabase/supabase-js';
 import { getSupabase, isBypassActive } from './supabase';
 import { BYPASS_FACTOR_ID, testAuthEnabled, testOtp } from './test-auth';
+import { AUTHENTICATOR_BRAND, otpauthQrSvg, relabelOtpauthUri } from './authenticator-label';
 
 const PLACEHOLDER_QR = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100"><rect width="100" height="100" fill="#f8fafc"/><rect x="12" y="12" width="28" height="28" rx="4" fill="#0f172a"/><rect x="60" y="12" width="28" height="28" rx="4" fill="#0f172a"/><rect x="12" y="60" width="28" height="28" rx="4" fill="#0f172a"/><rect x="18" y="18" width="16" height="16" rx="2" fill="#ffffff"/><rect x="66" y="18" width="16" height="16" rx="2" fill="#ffffff"/><rect x="18" y="66" width="16" height="16" rx="2" fill="#ffffff"/><circle cx="50" cy="50" r="14" fill="#2563eb"/><path d="M46 50l3 3 6-6" stroke="#ffffff" stroke-width="2.5" fill="none"/></svg>`;
 
@@ -25,7 +26,10 @@ export async function verifiedTotpFactors(): Promise<Factor[]> {
   return data.totp ?? [];
 }
 
-/** Starts enrolment. Leftover unverified factors (or existing factors when resetting) are removed first. */
+/**
+ * Starts enrolment. Leftover unverified factors (or existing factors when resetting) are removed first. The authenticator app shows
+ * `friendlyName` ("DSA-name-role") as the account; Supabase's own label is the host of the site URL, which says nothing about who it is.
+ */
 export async function startTotpEnrolment(friendlyName: string, resetExisting = false) {
   if (isBypassActive()) {
     return {
@@ -53,9 +57,29 @@ export async function startTotpEnrolment(friendlyName: string, resetExisting = f
   // same day while the verified authenticator from earlier that day is kept until the new one is verified.
   let name = friendlyName;
   for (let n = 2; kept.has(name); n++) name = `${friendlyName} (${n})`;
-  const { data, error } = await supabase.auth.mfa.enroll({ factorType: 'totp', friendlyName: name });
+  const { data, error } = await supabase.auth.mfa.enroll({
+    factorType: 'totp',
+    friendlyName: name,
+    issuer: AUTHENTICATOR_BRAND,
+  });
   if (error) throw error;
-  return { factorId: data.id, qrCode: data.totp.qr_code, secret: data.totp.secret };
+  // The phone shows the label as asked for; only Supabase's factor name carries the " (2)" that keeps names apart.
+  return {
+    factorId: data.id,
+    qrCode: await labelledQr(data.totp.uri, friendlyName, data.totp.qr_code),
+    secret: data.totp.secret,
+  };
+}
+
+/** The barcode with the person's own label in it. If that cannot be drawn, Supabase's barcode is shown as it was sent. */
+async function labelledQr(uri: string | undefined, label: string, sent: string): Promise<string> {
+  const relabelled = relabelOtpauthUri(uri, label);
+  if (!relabelled) return sent;
+  try {
+    return await otpauthQrSvg(relabelled);
+  } catch {
+    return sent;
+  }
 }
 
 /** Verifies a 6-digit code; on success the session is upgraded to aal2 (and step-up is fresh for 900 s). */

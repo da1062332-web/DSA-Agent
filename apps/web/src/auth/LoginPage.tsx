@@ -28,6 +28,9 @@ import { mfaSkipRequested, testAuthEnabled, testOtp } from './test-auth';
 import { secondFactorPlan } from './secondFactor';
 import { isMfaDisabledError, setMfaProjectState } from './mfa-project';
 import { enrolmentErrorMessage, startTotpEnrolment } from './totp';
+import { authenticatorLabel } from './authenticator-label';
+import { apiFetch } from '../api/client';
+import type { Me } from '../api/useMe';
 import { SecondFactorDialog, signInWithTestCode, type SecondFactorState } from './SecondFactorDialog';
 import { loadAuthConfig, useAuthConfig, type AuthConfig } from './auth-config';
 import { loginRedirect, secondFactorDialogAllowed, signInFinishesWithoutCode } from './mfa-flow';
@@ -355,10 +358,17 @@ export function LoginPage() {
         return;
       }
       try {
-        const enrolment = await startTotpEnrolment(
-          `Authenticator ${new Date().toISOString().slice(0, 10)}`,
-          false,
-        );
+        // The phone lists this account as "DSA-name-role". /v1/me is the one call the API answers before the second factor; if it
+        // cannot be read, the label is built from the sign-in email and set-up goes on.
+        let me: Me | null = null;
+        try {
+          me = await apiFetch<Me>('/v1/me');
+        } catch {
+          me = null;
+        }
+        // The page's own session value can still be empty right after sign-in, so the email comes from the auth client.
+        const signedIn = (await getSupabase().auth.getSession()).data.session;
+        const enrolment = await startTotpEnrolment(authenticatorLabel(me, signedIn?.user.email), false);
         setMfaProjectState('enabled');
         setSecondFactor({ mode: 'enrol', resetExisting, enrolment });
       } catch (err) {
