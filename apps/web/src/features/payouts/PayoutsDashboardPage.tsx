@@ -671,6 +671,7 @@ export function PayoutsDashboardPage() {
           <Tab label={`1. Payout Requests (${requests.length})`} />
           <Tab label={`2. Approval Queue (${pendingApprovals.length})`} />
           <Tab label={`3. Payment Recording & Batches (${readyForPayment.length})`} />
+          <Tab label={`4. Payment Done (${paidPayouts.length})`} data-testid="payouts.tab.payment-done" />
         </Tabs>
       </Paper>
 
@@ -763,19 +764,6 @@ export function PayoutsDashboardPage() {
                 />
               </Card>
 
-              <Card data-testid="payouts.paid-card">
-                <CardHeader
-                  title={`Payments Recorded (${paidPayouts.length})`}
-                  subheader="Payouts whose bank payment is done: the amount after TDS, the masked bank reference and the day it was paid"
-                />
-                <Divider />
-                <DataTable<PayoutRequest>
-                  columns={paidColumns}
-                  data={paidPayouts}
-                  emptyTitle="No payments recorded yet."
-                />
-              </Card>
-
               {createdBatches.length > 0 && (
                 <Card>
                   <CardHeader
@@ -791,6 +779,22 @@ export function PayoutsDashboardPage() {
                 </Card>
               )}
             </Stack>
+          )}
+
+          {/* TAB 4: Payment Done: the payouts whose bank payment is recorded */}
+          {activeTab === 3 && (
+            <Card data-testid="payouts.paid-card">
+              <CardHeader
+                title={`Payment Done (${paidPayouts.length})`}
+                subheader="Payouts whose bank payment is done: the amount after TDS, the masked bank reference and the day it was paid"
+              />
+              <Divider />
+              <DataTable<PayoutRequest>
+                columns={paidColumns}
+                data={paidPayouts}
+                emptyTitle="No payments recorded yet."
+              />
+            </Card>
           )}
         </>
       )}

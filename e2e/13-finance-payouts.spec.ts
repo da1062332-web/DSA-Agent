@@ -238,7 +238,7 @@ test.describe('Persona 13: Finance & Payout Management (ROLE-FINANCE-EXEC & ROLE
     await authPage.logout();
   });
 
-  test('TC-FIN-03B: a payout whose payment is recorded stays on the page: the Paid card and the Payments Recorded list', async ({
+  test('TC-FIN-03B: a payout whose payment is recorded stays on the page: the Paid card and the Payment Done tab', async ({
     page,
   }) => {
     const authPage = new AuthPage(page);
@@ -265,11 +265,14 @@ test.describe('Persona 13: Finance & Payout Management (ROLE-FINANCE-EXEC & ROLE
     await authPage.loginAs(PERSONAS.commissionApprover, '/payouts');
     await expect(page.getByTestId('payouts.stat.paid')).toContainText('1');
 
-    // Nothing is waiting for payment, and the payment is not lost: it is listed with what was paid, the masked reference and the day.
+    // Nothing is waiting for payment, and the payment is not lost: the Payment Done tab lists it with what was paid, the masked
+    // reference and the day.
     await payoutPage.switchToPaymentTab();
     await expect(page.getByText('No approved payouts waiting for payment execution.')).toBeVisible();
+    await expect(page.getByRole('tab', { name: '4. Payment Done (1)' })).toBeVisible();
+    await payoutPage.switchToPaymentDoneTab();
     const card = page.getByTestId('payouts.paid-card');
-    await expect(card).toContainText('Payments Recorded (1)');
+    await expect(card).toContainText('Payment Done (1)');
     await expect(card).toContainText('₹2,500');
     await expect(card).toContainText('₹50');
     await expect(card).toContainText('₹2,450');
